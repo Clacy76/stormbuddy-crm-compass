@@ -58,7 +58,7 @@ async function resolveAccess(admin: Admin, token: string, email: string) {
   if (!acc) return null;
   if (acc.revoked_at) return { state: "revoked" as const };
   if (new Date(acc.expires_at) < new Date()) return { state: "expired" as const };
-  if (!emailMatches(acc.email, email)) return { state: "email" as const };
+  if (!emailMatches(acc.email, email)) return { state: "email" as const, companyId: acc.company_id };
   return { state: "ok" as const, acc };
 }
 
@@ -171,8 +171,9 @@ export const crewTranslate = createServerFn({ method: "POST" })
     if (!data.texts.length) return {} as Record<string, string>;
     const { supabaseAdmin: admin } = await import("@/integrations/supabase/client.server");
     const r = await resolveAccess(admin, data.token, data.email);
-    if (!r || r.state !== "ok") return {} as Record<string, string>;
-    const company = r.acc.company_id;
+    // Only static screen text is translated, so a live (not expired/revoked) link is enough — even before the email step.
+    if (!r || (r.state !== "ok" && r.state !== "email")) return {} as Record<string, string>;
+    const company = r.state === "ok" ? r.acc.company_id : r.companyId;
     const { data: cached } = await admin.from("ui_translations").select("src,out").eq("company_id", company).eq("lang", "es").in("src", data.texts);
     const out: Record<string, string> = Object.fromEntries((cached ?? []).map((c) => [c.src, c.out]));
     const missing = data.texts.filter((t) => !(t in out));
