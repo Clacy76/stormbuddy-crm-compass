@@ -67,7 +67,7 @@ async function main() {
   const up2 = await c.home2.storage.from("field-photos").upload(`${A}/homeowner/${lead}/evil.pdf`, new Blob(["x"]));
   check("Other homeowner cannot upload into this job", !!up2.error);
   await c.owner.from("homeowner_links").update({ revoked_at: new Date().toISOString() }).eq("company_id", A).eq("lead_rec_id", lead);
-  check("Removed homeowner loses access", ((await c.home.from("shared_items").select("id")).data ?? []).length === 0 && !!(await c.home.storage.from("field-photos").download(p1)).error);
+  const r1 = ((await c.home.from("shared_items").select("id")).data ?? []).length; const r2 = await c.home.storage.from("field-photos").download(p1); check("Removed homeowner loses access", r1 === 0 && !!r2.error, `rows=${r1} dl=${r2.error ? "blocked" : "allowed"}`);
   const again = (await c.home.rpc("accept_homeowner_invite", { _token: tok })).data as { ok: boolean };
   check("Old invite cannot restore access", again?.ok === false);
 }
