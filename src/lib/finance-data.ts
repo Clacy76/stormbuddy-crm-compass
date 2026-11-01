@@ -88,7 +88,7 @@ export const people: Person[] = [
 export const expenses: Expense[] = [
   { id: "E-1", date: "2026-09-06", category: "Labor", projectId: null, description: "Payroll: Arturo Alvarez - September 2026 Payroll", amount: 11700, status: "Paid", createdBy: "Priya Nair", approvedBy: "Owner" },
   { id: "E-2", date: "2026-08-10", category: "Labor", projectId: null, description: "Crew day - gutter reset", amount: 545, status: "Paid", createdBy: "Priya Nair", approvedBy: "Owner" },
-  { id: "E-3", date: "2026-11-02", category: "Materials", projectId: "J-2207", description: "Architectural shingles + underlayment", amount: 6420, status: "Approved", createdBy: "Office", approvedBy: "Owner" },
+  { id: "E-3", date: "2026-11-02", category: "Materials", projectId: "J-2207", description: "Architectural shingles + underlayment", amount: 6420, status: "Pending approval", createdBy: "Office" },
   { id: "E-4", date: "2026-11-04", category: "Fuel", projectId: "J-2206", description: "Truck fuel - two weeks", amount: 388, status: "Pending approval", createdBy: "Office" },
   { id: "E-5", date: "2026-11-05", category: "Equipment", projectId: "J-2205", description: "TPO welding machine rental", amount: 1150, status: "Pending approval", createdBy: "Office" },
 ];

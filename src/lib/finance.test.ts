@@ -37,7 +37,7 @@ describe("financial rules", () => {
   it("warns about overdue invoices and payments waiting for approval", () => {
     const texts = financialAlerts(expenses, invoices, jobFinances, "2026-11-01").map((a) => a.text);
     expect(texts.some((x) => x.includes("3 invoices are overdue"))).toBe(true);
-    expect(texts.some((x) => x.includes("2 payments waiting for approval"))).toBe(true);
+    expect(texts.some((x) => x.includes("3 payments waiting for approval"))).toBe(true);
     expect(texts.some((x) => x.includes("over its approved budget"))).toBe(true);
   });
 });
