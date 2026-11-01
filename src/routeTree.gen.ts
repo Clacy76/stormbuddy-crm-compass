@@ -14,6 +14,7 @@ import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as DashboardIndexRouteImport } from './routes/dashboard.index'
 import { Route as DashboardAcademyRouteImport } from './routes/dashboard.academy'
+import { Route as DashboardAccountingRouteImport } from './routes/dashboard.accounting'
 import { Route as DashboardAdminRouteImport } from './routes/dashboard.admin'
 import { Route as DashboardAgentsRouteImport } from './routes/dashboard.agents'
 import { Route as DashboardAgreementsRouteImport } from './routes/dashboard.agreements'
@@ -61,6 +62,11 @@ const DashboardIndexRoute = DashboardIndexRouteImport.update({
 const DashboardAcademyRoute = DashboardAcademyRouteImport.update({
   id: '/academy',
   path: '/academy',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardAccountingRoute = DashboardAccountingRouteImport.update({
+  id: '/accounting',
+  path: '/accounting',
   getParentRoute: () => DashboardRoute,
 } as any)
 const DashboardAdminRoute = DashboardAdminRouteImport.update({
@@ -184,6 +190,7 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof DashboardRouteWithChildren
   '/api/chat': typeof ApiChatRoute
   '/dashboard/academy': typeof DashboardAcademyRoute
+  '/dashboard/accounting': typeof DashboardAccountingRoute
   '/dashboard/admin': typeof DashboardAdminRoute
   '/dashboard/agents': typeof DashboardAgentsRoute
   '/dashboard/agreements': typeof DashboardAgreementsRoute
@@ -213,6 +220,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/api/chat': typeof ApiChatRoute
   '/dashboard/academy': typeof DashboardAcademyRoute
+  '/dashboard/accounting': typeof DashboardAccountingRoute
   '/dashboard/admin': typeof DashboardAdminRoute
   '/dashboard/agents': typeof DashboardAgentsRoute
   '/dashboard/agreements': typeof DashboardAgreementsRoute
@@ -244,6 +252,7 @@ export interface FileRoutesById {
   '/dashboard': typeof DashboardRouteWithChildren
   '/api/chat': typeof ApiChatRoute
   '/dashboard/academy': typeof DashboardAcademyRoute
+  '/dashboard/accounting': typeof DashboardAccountingRoute
   '/dashboard/admin': typeof DashboardAdminRoute
   '/dashboard/agents': typeof DashboardAgentsRoute
   '/dashboard/agreements': typeof DashboardAgreementsRoute
@@ -276,6 +285,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/api/chat'
     | '/dashboard/academy'
+    | '/dashboard/accounting'
     | '/dashboard/admin'
     | '/dashboard/agents'
     | '/dashboard/agreements'
@@ -305,6 +315,7 @@ export interface FileRouteTypes {
     | '/'
     | '/api/chat'
     | '/dashboard/academy'
+    | '/dashboard/accounting'
     | '/dashboard/admin'
     | '/dashboard/agents'
     | '/dashboard/agreements'
@@ -335,6 +346,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/api/chat'
     | '/dashboard/academy'
+    | '/dashboard/accounting'
     | '/dashboard/admin'
     | '/dashboard/agents'
     | '/dashboard/agreements'
@@ -402,6 +414,13 @@ declare module '@tanstack/react-router' {
       path: '/academy'
       fullPath: '/dashboard/academy'
       preLoaderRoute: typeof DashboardAcademyRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/accounting': {
+      id: '/dashboard/accounting'
+      path: '/accounting'
+      fullPath: '/dashboard/accounting'
+      preLoaderRoute: typeof DashboardAccountingRouteImport
       parentRoute: typeof DashboardRoute
     }
     '/dashboard/admin': {
@@ -570,6 +589,7 @@ declare module '@tanstack/react-router' {
 
 interface DashboardRouteChildren {
   DashboardAcademyRoute: typeof DashboardAcademyRoute
+  DashboardAccountingRoute: typeof DashboardAccountingRoute
   DashboardAdminRoute: typeof DashboardAdminRoute
   DashboardAgentsRoute: typeof DashboardAgentsRoute
   DashboardAgreementsRoute: typeof DashboardAgreementsRoute
@@ -598,6 +618,7 @@ interface DashboardRouteChildren {
 
 const DashboardRouteChildren: DashboardRouteChildren = {
   DashboardAcademyRoute: DashboardAcademyRoute,
+  DashboardAccountingRoute: DashboardAccountingRoute,
   DashboardAdminRoute: DashboardAdminRoute,
   DashboardAgentsRoute: DashboardAgentsRoute,
   DashboardAgreementsRoute: DashboardAgreementsRoute,
