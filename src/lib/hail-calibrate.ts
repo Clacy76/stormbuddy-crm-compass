@@ -29,7 +29,8 @@ export function calibratedBands(cells: HailCell[], lat: number, lng: number, ban
   const half = Math.ceil((R / 69) / 0.01) + pad;
   const halfLng = Math.ceil((R / (69 * Math.cos((lat * Math.PI) / 180))) / 0.01) + pad;
   const ny = half * 2 + 1, nx = halfLng * 2 + 1;
-  const lat0 = Math.round(lat * 100) / 100 - half * 0.01, lng0 = Math.round(lng * 100) / 100 - halfLng * 0.01;
+  // Grid points sit on MRMS cell centres (x.xx5) so every stored cell lands in its own slot.
+  const lat0 = Math.floor(lat * 100) / 100 + 0.005 - half * 0.01, lng0 = Math.floor(lng * 100) / 100 + 0.005 - halfLng * 0.01;
   let g = new Float32Array(ny * nx);
   for (const c of cells) {
     const i = Math.round((c.lat - lat0) / 0.01), j = Math.round((c.lng - lng0) / 0.01);
