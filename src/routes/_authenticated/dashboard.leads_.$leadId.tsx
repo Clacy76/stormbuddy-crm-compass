@@ -261,6 +261,8 @@ function LeadWorkspace() {
               <Link className="text-primary underline" to="/dashboard/jobs">Jobs board</Link>
               <Link className="text-primary underline" to="/dashboard/production">Production schedule</Link>
               <Link className="text-primary underline" to="/dashboard/purchasing">Material orders</Link>
+              <Link className="text-primary underline" to="/dashboard/crews">Assign vendor / crew</Link>
+              <Link className="text-primary underline" to="/dashboard/trade-connect">Find a vendor in Trade Connect</Link>
             </div>
           </> : <p className="text-muted-foreground">No job yet. Once the contract is signed, hand off to production from the Sales & Contracts steps.</p>}
         </Card>
