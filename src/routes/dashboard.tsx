@@ -41,6 +41,8 @@ const nav = groups.flatMap(g => [...g.items]);
 function DashboardLayout() {
   const path = useRouterState({ select: (s) => s.location.pathname });
   const current = nav.find((n) => n.to === path) ?? nav[0];
+  const { pins, toggle } = usePins();
+  const recent = useRecentPages(path);
   return (
     <CrmProvider><StormWatchProvider><SupportProvider>
       <SidebarProvider>
@@ -53,21 +55,30 @@ function DashboardLayout() {
               </Link>
             </SidebarHeader>
             <SidebarContent>
+              <PinnedSection items={nav} pins={pins} path={path} />
               {groups.map(group => { const active = group.items.some((n) => n.to === path); return <Collapsible key={group.label} defaultOpen={active || group.label === "Dashboard"} className="group/collapsible">
                 <SidebarGroup className="py-1">
                   <SidebarGroupLabel asChild><CollapsibleTrigger className={`flex w-full items-center gap-2 text-sm font-semibold ${active ? "text-sidebar-primary" : "text-sidebar-foreground"}`}><group.icon className="h-4 w-4" /><span className="flex-1 text-left">{group.label}</span><ChevronDown className="h-4 w-4 transition-transform group-data-[state=open]/collapsible:rotate-180" /></CollapsibleTrigger></SidebarGroupLabel>
-                  <CollapsibleContent><SidebarGroupContent><SidebarMenu>{group.items.map(n => <SidebarMenuItem key={n.to}><SidebarMenuButton asChild isActive={path === n.to} tooltip={n.label}><Link to={n.to}><n.icon /><span>{n.label}</span></Link></SidebarMenuButton></SidebarMenuItem>)}</SidebarMenu></SidebarGroupContent></CollapsibleContent>
+                  <CollapsibleContent><SidebarGroupContent><SidebarMenu>{group.items.map(n => <SidebarMenuItem key={n.to}><SidebarMenuButton asChild isActive={path === n.to} tooltip={n.label}><Link to={n.to}><n.icon /><span>{n.label}</span></Link></SidebarMenuButton><SidebarMenuAction aria-label={pins.includes(n.to) ? `Unpin ${n.label}` : `Pin ${n.label}`} onClick={() => toggle(n.to)}><Star className={pins.includes(n.to) ? "fill-sidebar-primary text-sidebar-primary" : ""} /></SidebarMenuAction></SidebarMenuItem>)}</SidebarMenu></SidebarGroupContent></CollapsibleContent>
                 </SidebarGroup>
               </Collapsible>; })}
+              <RecentSection items={nav} recent={recent} path={path} />
             </SidebarContent>
                       </Sidebar>
           <div className="flex min-w-0 flex-1 flex-col">
             <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-border bg-background/90 px-4 backdrop-blur">
               <SidebarTrigger />
-              <h1 className="font-display text-lg font-bold text-ink">{path === "/dashboard" ? "Dashboard" : current?.label ?? "Dashboard"}</h1>
-              <Badge variant="demo" className="ml-auto">Demo · fictional data</Badge>
-              <StormBell />
-              <ThemeToggle />
+              <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-sm">
+                <Link to="/dashboard" className="text-muted-foreground hover:text-foreground">Dashboard</Link>
+                {path !== "/dashboard" && <><ChevronRight className="h-3.5 w-3.5 text-muted-foreground" /><span className="truncate font-semibold text-ink">{current?.label}</span></>}
+              </nav>
+              <div className="ml-auto flex items-center gap-2">
+                <GlobalSearch items={nav} />
+                <CreateMenu />
+                <Badge variant="demo" className="hidden lg:inline-flex">Demo · fictional data</Badge>
+                <StormBell />
+                <ThemeToggle />
+              </div>
             </header>
             <main className="min-w-0 flex-1 p-4 md:p-5"><CrmScreenshot key={path} path={path}><Outlet /></CrmScreenshot></main>
           </div>
