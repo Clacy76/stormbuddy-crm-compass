@@ -184,11 +184,11 @@ function Storm() {
                   {historyQ.isLoading ? <p className="text-xs text-muted-foreground">Loading 2-year storm history…</p> : historyQ.data?.error ? <p className="text-xs text-muted-foreground">{historyQ.data.error}</p> : historyQ.data && (() => {
                     const h = historySummary(historyQ.data.events);
                     return <>
-                      <p className="text-xs">{h.hailCount} hail · {h.windCount} wind · {h.tornadoCount} tornado reports{h.biggestHail != null && ` · biggest hail ${h.biggestHail.toFixed(2)}"`}{h.lastHail && ` · last hail ${h.lastHail.slice(0, 10)}`}</p>
+                      <p className="text-xs">{h.hailDays} hail days · {h.windCount} wind · {h.tornadoCount} tornado reports{h.biggestHail != null && ` · biggest hail ${h.biggestHail.toFixed(2)}"`}{h.lastHail && ` · last hail ${h.lastHail.slice(0, 10)}`}</p>
                       <div className="mt-2 max-h-72 overflow-auto rounded border border-border">
                         <table className="w-full text-xs tabular-nums">
                           <thead className="sticky top-0 bg-muted text-muted-foreground">
-                            <tr>{["Date", "At home", "1 mi", "3 mi", "10 mi", "Wind"].map((h, i) => <th key={h} className={`px-2 py-1.5 font-semibold ${i ? "text-right" : "text-left"}`}>{h}</th>)}</tr>
+                            <tr>{["Date", "At home", "1 mi", "3 mi", "10 mi", "Wind", "Source"].map((h, i) => <th key={h} className={`px-2 py-1.5 font-semibold ${i ? "text-right" : "text-left"}`}>{h}</th>)}</tr>
                           </thead>
                           <tbody>
                             {historyTable(historyQ.data.events).map((r) => (
@@ -196,12 +196,13 @@ function Storm() {
                                 <td className="whitespace-nowrap px-2 py-1.5">{new Date(r.day + "T12:00").toLocaleDateString()}</td>
                                 {r.hail.map((v, i) => <td key={i} className={`px-2 py-1.5 text-right ${v == null ? "text-muted-foreground" : v >= 1 ? "font-bold text-destructive" : "font-medium"}`}>{v == null ? "—" : `${v.toFixed(2)}"`}</td>)}
                                 <td className="whitespace-nowrap px-2 py-1.5 text-right text-muted-foreground">{r.tornado ? "Tornado" : r.wind ? `${r.wind} mph` : r.windDamage ? "Damage" : "—"}</td>
+                                <td className="whitespace-nowrap px-2 py-1.5 text-right text-[10px] text-muted-foreground">{r.radar && r.reported ? "Radar + spotter" : r.radar ? "Radar" : "Spotter"}</td>
                               </tr>
                             ))}
                           </tbody>
                         </table>
                       </div>
-                      <p className="text-[10px] text-muted-foreground">NWS local storm reports {historyQ.data.from} to {historyQ.data.to}.</p>
+                      <p className="text-[10px] text-muted-foreground">NEXRAD radar hail estimates (0.75" and up) and NWS spotter reports, {historyQ.data.from} to {historyQ.data.to}. Radar sizes are estimates; confirm on the roof.{historyQ.data.radarFailed ? ` ${historyQ.data.radarFailed} radar months did not load. Refresh to retry.` : ""}</p>
                     </>;
                   })()}
                 </div>

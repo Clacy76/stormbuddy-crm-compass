@@ -42,6 +42,7 @@ export function historySummary(events: HistoryEvent[]) {
   const hail = events.filter((e) => e.kind === "hail");
   return {
     hailCount: hail.length,
+    hailDays: new Set(hail.map((e) => e.date.slice(0, 10))).size,
     biggestHail: hail.reduce<number | null>((m, e) => (e.size != null && (m == null || e.size > m) ? e.size : m), null),
     lastHail: hail[0]?.date ?? null,
     windCount: events.filter((e) => e.kind === "wind").length,
