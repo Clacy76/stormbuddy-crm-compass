@@ -12,7 +12,7 @@ const skyIcon = (t: string) => /thunder/i.test(t) ? CloudLightning : /rain|showe
 import { useCrm } from "@/components/app/CrmContext";
 import { useStormWatch } from "@/components/app/StormWatch";
 import type { MapPin as LeadPin } from "@/components/app/StormMap";
-import { markerFor, markerClass, repColor, repInitials } from "@/lib/storm-watch";
+import { markerFor, markerClass, repColorMap, repInitials, repRoster } from "@/lib/storm-watch";
 import { DemoNotice } from "@/components/app/CrmUi";
 import { jobStages, usd } from "@/lib/demo-data";
 import { layoutFor, nextActions, MAP_HEIGHT, ROLES, type DashBlock, type DashMode, type DashRole } from "@/lib/dashboard-layout";
@@ -57,10 +57,11 @@ function Overview() {
   const todayQ = useQuery({ queryKey: ["spc", "today"], queryFn: () => getStormReports({ data: { day: "today" } }), staleTime: 5 * 60_000 });
   const reports = useMemo(() => [...(todayQ.data?.reports ?? []), ...(hailQ.data?.reports ?? [])], [todayQ.data, hailQ.data]);
   const hail = reports.filter((r) => r.kind === "hail").sort((a, b) => Number(b.magnitude) - Number(a.magnitude));
+  const repColors = useMemo(() => repColorMap(repRoster(leads)), [leads]);
   const pins = useMemo<LeadPin[]>(() => leads.filter((l) => l.lat != null && l.lng != null).map((l) => {
     const h = leadHits.find((x) => x.lead.id === l.id);
-    return { id: l.id, name: l.name, address: l.address, lat: l.lat!, lng: l.lng!, marker: markerFor(l), markerClass: markerClass(markerFor(l)), hit: h ? { report: h.report, miles: h.miles } : undefined, rep: l.rep, repColor: repColor(l.rep), repInitials: repInitials(l.rep) };
-  }), [leads, leadHits]);
+    return { id: l.id, name: l.name, address: l.address, lat: l.lat!, lng: l.lng!, marker: markerFor(l), markerClass: markerClass(markerFor(l)), hit: h ? { report: h.report, miles: h.miles } : undefined, rep: l.rep, repColor: repColors[l.rep], repInitials: repInitials(l.rep) };
+  }), [leads, leadHits, repColors]);
   const days = (forecastQ.data?.periods ?? []).filter((p) => p.isDaytime).slice(0, 5);
   const now = forecastQ.data?.periods[0];
   const NowIcon = skyIcon(now?.short ?? "");

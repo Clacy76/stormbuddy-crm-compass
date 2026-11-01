@@ -13,7 +13,7 @@ import { CLIENT_HAIL_RADIUS_MILES, formatMagnitude, formatReportTime, type Repor
 import { geocodeAddress } from "@/lib/geocode.functions";
 import type { StormMapFocus, MapPin } from "@/components/app/StormMap";
 import { useStormWatch } from "@/components/app/StormWatch";
-import { checkAddress, findLeadHits, markerFor, markerClass, MARKER_TYPES, repColor, repInitials, repRoster, type AddressCheck } from "@/lib/storm-watch";
+import { checkAddress, findLeadHits, markerFor, markerClass, MARKER_TYPES, repColorMap, repInitials, repRoster, type AddressCheck } from "@/lib/storm-watch";
 import type { MarkerType } from "@/lib/demo-data";
 
 const StormMap = lazy(() => import("@/components/app/StormMap").then((m) => ({ default: m.StormMap })));
@@ -73,9 +73,10 @@ function Storm() {
   }, [all, watchedReports]);
 
   const roster = useMemo(() => repRoster(leads), [leads]);
+  const repColors = useMemo(() => repColorMap(roster), [roster]);
   const leadPins = useMemo<MapPin[]>(() => leads.filter((l) => l.lat != null && l.lng != null && shownMarkers[markerFor(l)] && !hiddenReps[l.rep]).map((l) => {
     const h = hits.find((x) => x.lead.id === l.id);
-    return { id: l.id, name: l.name, address: l.address, lat: l.lat!, lng: l.lng!, marker: markerFor(l), markerClass: markerClass(markerFor(l)), hit: h ? { report: h.report, miles: h.miles } : undefined, rep: l.rep, repColor: repColor(l.rep), repInitials: repInitials(l.rep) };
+    return { id: l.id, name: l.name, address: l.address, lat: l.lat!, lng: l.lng!, marker: markerFor(l), markerClass: markerClass(markerFor(l)), hit: h ? { report: h.report, miles: h.miles } : undefined, rep: l.rep, repColor: repColors[l.rep], repInitials: repInitials(l.rep) };
   }), [leads, hits, shownMarkers, hiddenReps]);
   const pins = useMemo<MapPin[]>(() => check ? [...leadPins, {
     id: "checked-address", name: "Address you checked", address: check.address, lat: check.lat, lng: check.lng,
