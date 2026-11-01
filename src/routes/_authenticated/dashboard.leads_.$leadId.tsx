@@ -1,6 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { ArrowLeft, CalendarDays, Camera, ClipboardCheck, FileSignature, FileText, Hammer, MapPin, ScanLine } from "lucide-react";
+import { AlertTriangle, ArrowLeft, CalendarDays, Camera, Check, ChevronDown, ChevronRight, ClipboardCheck, DollarSign, FileSignature, FileText, FolderOpen, Hammer, LayoutDashboard, MapPin, ScanLine } from "lucide-react";
+import { JobFiles } from "@/components/app/JobFiles";
+import { defaultSection, milestones, nextAction, progress, type JobType, type Section, type WorkspaceFacts } from "@/lib/job-workspace";
+import { useDashRole } from "@/lib/dash-role";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useCompany } from "@/lib/company";
@@ -15,7 +18,7 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { usd, type Lead, type LeadStatus } from "@/lib/demo-data";
+import { jobStages, usd, type Lead, type LeadStatus } from "@/lib/demo-data";
 
 export const Route = createFileRoute("/_authenticated/dashboard/leads_/$leadId")({
   head: () => ({ meta: [
@@ -30,7 +33,7 @@ export const Route = createFileRoute("/_authenticated/dashboard/leads_/$leadId")
 });
 
 const statuses: LeadStatus[] = ["New", "Contacted", "Inspection", "Proposal", "Won", "Lost"];
-type Note = { notes?: string; phone?: string; email?: string };
+type Note = { notes?: string; phone?: string; email?: string; jobType?: JobType; claimFiled?: boolean };
 
 function LeadWorkspace() {
   const { leadId } = Route.useParams();
@@ -45,6 +48,9 @@ function LeadWorkspace() {
   const [uploads, setUploads] = useState<{ id: string; source: string; photos: string[]; measurements: Record<string, unknown>; created_at: string }[]>([]);
   const [urls, setUrls] = useState<Record<string, string>>({});
   const [notes, setNotes] = useState("");
+  const role = useDashRole();
+  const [section, setSection] = useState<Section>(() => defaultSection(role));
+  const [mapOpen, setMapOpen] = useState(true);
 
   useEffect(() => { setNotes(lead?.notes ?? ""); }, [lead?.id]);
   const [myPhotos, setMyPhotos] = useState(0);
@@ -84,6 +90,50 @@ function LeadWorkspace() {
   const job = jobs.find((j) => normalizeAddress(j.address) === normalizeAddress(lead.address));
   const appts = events.filter((e) => e.client === lead.name);
   const photoCount = uploads.reduce((n, u) => n + u.photos.length, 0) + reports.reduce((n, r) => n + (r.photos?.length ?? 0), 0);
+  const jobType: JobType = lead.jobType ?? "retail";
+  const facts: WorkspaceFacts = {
+    hasAppointment: appts.length > 0, hasHealthReport: reports.length > 0,
+    hasMeasurements: uploads.some((u) => Object.keys(u.measurements).length > 0), hasProposal: proposals.length > 0,
+    docSent: docs.some((d) => d.status !== "draft"), docSigned: docs.some((d) => d.status === "signed"),
+    docProblem: docs.some((d) => d.status === "expired" || d.status === "voided"), claimFiled: !!lead.claimFiled,
+    job: job ? { stage: job.stage, crew: job.crew } : null,
+  };
+  const ms = milestones(facts, jobType);
+  const next = nextAction(ms);
+  const pct = progress(ms);
+  const showMoney = perms("job_costs") !== "none" || perms("accounting") !== "none";
+  const sections: { id: Section; label: string; icon: typeof FileText; show: boolean }[] = [
+    { id: "overview", label: "Overview", icon: LayoutDashboard, show: true },
+    { id: "inspection", label: "Inspection", icon: ClipboardCheck, show: true },
+    { id: "sales", label: "Sales & Contracts", icon: FileSignature, show: perms("proposals") !== "none" },
+    { id: "production", label: "Production", icon: Hammer, show: perms("jobs") !== "none" },
+    { id: "financials", label: "Financials", icon: DollarSign, show: showMoney },
+    { id: "documents", label: "Documents", icon: FolderOpen, show: true },
+  ];
+  const visible = sections.filter((x) => x.show);
+  const tab = visible.some((x) => x.id === section) ? section : "overview";
+  const outstanding = [!facts.hasHealthReport && "Health report", !facts.hasProposal && "Proposal", !facts.docSigned && "Signed contract", jobType === "insurance" && !facts.claimFiled && "Insurance claim"].filter(Boolean) as string[];
+  const blockers = ms.filter((m) => m.status === "blocked");
+  const activity = [
+    ...reports.map((r) => ({ d: r.date, t: `Health report · ${r.condition}` })),
+    ...proposals.map((p) => ({ d: p.created_at, t: `Proposal · ${p.summary || "created"}` })),
+    ...docs.map((d) => ({ d: d.created_at, t: `${d.title} · ${d.status}` })),
+    ...uploads.map((u) => ({ d: u.created_at, t: `${u.photos.length} photos from Buddy Scope` })),
+    { d: lead.created, t: `Lead created · ${lead.source}` },
+  ].sort((x, y) => y.d.localeCompare(x.d)).slice(0, 6);
+  const upcoming = appts[0];
+  const actionLink = (id: string) => {
+    const cls = "inline-flex items-center gap-1.5 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground";
+    const label = <>{next?.label} <ChevronRight className="h-4 w-4" /></>;
+    if (id === "inspection") return <Link className={cls} to="/dashboard/calendar">{label}</Link>;
+    if (id === "report") return <Link className={cls} to="/dashboard/health-reports" search={{ lead: lead.id }}>{label}</Link>;
+    if (id === "measure" || id === "proposal") return <Link className={cls} to="/dashboard/buddyscope" search={{ address: lead.address }}>{label}</Link>;
+    if (id === "signature") return <Link className={cls} to="/dashboard/agreements">{label}</Link>;
+    if (id === "materials") return <Link className={cls} to="/dashboard/purchasing">{label}</Link>;
+    if (id === "crew" || id === "build") return <Link className={cls} to="/dashboard/production">{label}</Link>;
+    if (id === "invoice") return <Link className={cls} to="/dashboard/accounting">{label}</Link>;
+    return <button className={cls} onClick={() => setSection(next?.section ?? "overview")}>{label}</button>;
+  };
 
   return (
     <div className="space-y-4">
@@ -92,81 +142,160 @@ function LeadWorkspace() {
       <Card className="p-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <p className="text-xs text-muted-foreground">{lead.id} · {lead.source} · created {lead.created}</p>
+            <p className="text-xs text-muted-foreground">{lead.id}{job ? ` · Job ${job.id}` : ""} · {lead.source} · created {lead.created}</p>
             <h1 className="font-display text-2xl font-bold text-ink">{lead.name}</h1>
             <p className="mt-1 inline-flex items-center gap-1 text-sm text-muted-foreground"><MapPin className="h-4 w-4" />{lead.address}</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {canEdit ? (
-              <select aria-label="Lead status" className="rounded-md border border-input bg-background px-2 py-1.5 text-sm" value={lead.status} onChange={(e) => { update({ status: e.target.value as LeadStatus }); toast.success(`Status: ${e.target.value}`); }}>
-                {statuses.map((s) => <option key={s}>{s}</option>)}
+              <select aria-label="Lead status" className="h-9 rounded-md border border-input bg-background px-2 text-sm" value={lead.status} onChange={(e) => { update({ status: e.target.value as LeadStatus }); toast.success(`Status: ${e.target.value}`); }}>
+                {statuses.map((x) => <option key={x}>{x}</option>)}
               </select>
             ) : <Badge>{lead.status}</Badge>}
-            <span className="rounded-md bg-muted px-3 py-1.5 text-sm font-semibold">{usd(lead.value)}</span>
+            {canEdit && <select aria-label="Job type" className="h-9 rounded-md border border-input bg-background px-2 text-sm" value={jobType} onChange={(e) => update({ jobType: e.target.value as JobType })}><option value="retail">Retail job</option><option value="insurance">Insurance job</option></select>}
             <span className="rounded-md bg-muted px-3 py-1.5 text-sm">Rep: {lead.rep}</span>
           </div>
         </div>
-        <div className="mt-4 flex flex-wrap gap-2">
-          <Button asChild size="sm"><Link to="/dashboard/buddyscope" search={{ address: lead.address }}><ScanLine /> Measure & estimate</Link></Button>
-          <Button asChild size="sm" variant="outline"><Link to="/dashboard/health-reports" search={{ lead: lead.id }}><ClipboardCheck /> Health report</Link></Button>
-          <Button asChild size="sm" variant="outline"><Link to="/dashboard/agreements"><FileSignature /> Send contract</Link></Button>
-          <Button asChild size="sm" variant="outline"><Link to="/dashboard/calendar"><CalendarDays /> Schedule</Link></Button>
+        <div className="mt-4 flex flex-wrap items-center gap-3 rounded-md border border-primary/40 bg-primary/5 p-3">
+          <div className="min-w-0 flex-1"><p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Next action</p><p className="font-semibold text-ink">{next ? next.label : "All steps complete"}{blockers[0]?.note ? <span className="ml-2 text-sm font-normal text-destructive">· {blockers[0].note}</span> : null}</p></div>
+          {next && actionLink(next.id)}
         </div>
       </Card>
 
-      <SalesWorkflow lead={lead} hasReport={reports.length > 0} hasProposal={proposals.length > 0} />
-
-      <div className="grid gap-4 lg:grid-cols-3">
-        <Card className="p-4 lg:col-span-1">
-          <h2 className="font-display text-sm font-bold text-ink">Contact & notes</h2>
-          <div className="mt-3 grid gap-2">
-            <div><Label htmlFor="ph">Phone</Label><Input id="ph" disabled={!canEdit} defaultValue={lead.phone ?? ""} onBlur={(e) => e.target.value !== (lead.phone ?? "") && update({ phone: e.target.value })} /></div>
-            <div><Label htmlFor="em">Email</Label><Input id="em" type="email" disabled={!canEdit} defaultValue={lead.email ?? ""} onBlur={(e) => e.target.value !== (lead.email ?? "") && update({ email: e.target.value })} /></div>
-            <div><Label htmlFor="nt">Notes</Label><Textarea id="nt" rows={5} disabled={!canEdit} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Gate code, insurance company, roof age…" /></div>
-            {canEdit && <Button size="sm" disabled={notes === (lead.notes ?? "")} onClick={() => { update({ notes }); toast.success("Notes saved"); }}>Save notes</Button>}
-          </div>
-        </Card>
-
-        <Card className="p-4 lg:col-span-2">
-          <h2 className="flex items-center gap-2 font-display text-sm font-bold text-ink"><Camera className="h-4 w-4" /> Photos & measurements ({photoCount + myPhotos} photos)</h2>
-          <div className="mt-3"><LeadPhotos companyId={active.companyId} leadId={lead.id} canEdit={canEdit} onCount={setMyPhotos} /></div>
-          {uploads.length === 0 && reports.length === 0 ? null : (
-            <div className="mt-3 space-y-3">
-              {uploads.map((u) => (
-                <div key={u.id}>
-                  <p className="text-xs text-muted-foreground">{u.source === "manual" ? "Added here" : "Buddy Scope"} · {new Date(u.created_at).toLocaleString()}{Object.entries(u.measurements).slice(0, 4).map(([k, v]) => ` · ${k}: ${String(v)}`).join("")}</p>
-                  <div className="mt-1 flex flex-wrap gap-1.5">{u.photos.map((p) => urls[p] && <a key={p} href={urls[p]} target="_blank" rel="noreferrer"><img src={urls[p]} alt={`Roof photo at ${lead.address}`} className="h-20 w-20 rounded object-cover" /></a>)}</div>
-                </div>
-              ))}
-              {reports.map((r) => (
-                <div key={r.id}>
-                  <p className="text-xs text-muted-foreground">Health report · {r.date} · {r.condition}</p>
-                  <div className="mt-1 flex flex-wrap gap-1.5">{(r.photos ?? []).slice(0, 8).map((p, i) => <img key={i} src={p} alt={`Inspection photo ${i + 1}`} className="h-20 w-20 rounded object-cover" />)}</div>
-                </div>
-              ))}
-            </div>
-          )}
-        </Card>
-      </div>
-
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <Panel icon={ClipboardCheck} title="Health reports" empty="None yet" items={reports.map((r) => `${r.date} · ${r.condition}`)} />
-        <Panel icon={FileText} title="Proposals" empty="None yet" items={proposals.map((p) => `${new Date(p.created_at).toLocaleDateString()} · ${p.summary || "Proposal"}`)} />
-        <Panel icon={FileSignature} title="Documents" empty="None sent" items={docs.map((d) => `${d.title} · ${d.status}`)} />
-        <Panel icon={CalendarDays} title="Appointments" empty="None scheduled" items={appts.map((a) => `${a.date} ${a.time} · ${a.title}`)} />
-      </div>
-      <Card className="flex flex-wrap items-center justify-between gap-2 p-4">
-        <p className="flex items-center gap-2 text-sm"><Hammer className="h-4 w-4" />{job ? <>Job <b>{job.id}</b> · {job.type} · {job.crew}</> : "No job yet — hand off to production from the steps above once signed."}</p>
-        {job && <Link to="/dashboard/jobs" className="text-sm text-primary underline">Open jobs board</Link>}
+      <Card className="p-4">
+        <button className="flex w-full items-center justify-between gap-2" onClick={() => setMapOpen((o) => !o)} aria-expanded={mapOpen}>
+          <span className="font-display text-sm font-bold text-ink">Job road map · {pct}% complete</span>
+          <ChevronDown className={`h-4 w-4 transition-transform ${mapOpen ? "rotate-180" : ""}`} />
+        </button>
+        <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted"><div className="h-full bg-primary" style={{ width: `${pct}%` }} /></div>
+        {mapOpen && <ol className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6">
+          {ms.map((m) => (
+            <li key={m.id}><button onClick={() => setSection(m.section)} className={`w-full rounded-md border p-2 text-left text-xs ${m.status === "done" ? "border-primary/40 bg-primary/5" : m.status === "current" ? "border-primary ring-1 ring-primary" : m.status === "blocked" ? "border-destructive bg-destructive/5" : "border-border"}`}>
+              <p className="flex items-center gap-1 font-semibold">{m.status === "done" ? <Check className="h-3 w-3 text-primary" /> : m.status === "blocked" ? <AlertTriangle className="h-3 w-3 text-destructive" /> : null}{m.label}</p>
+              <p className="mt-0.5 capitalize text-muted-foreground">{m.status === "current" ? "Up next" : m.status}</p>
+            </button></li>
+          ))}
+        </ol>}
       </Card>
+
+      <nav aria-label="Job sections" className="sticky top-0 z-10 -mx-1 flex gap-1 overflow-x-auto bg-background/95 px-1 py-1 backdrop-blur">
+        {visible.map((x) => <button key={x.id} onClick={() => setSection(x.id)} className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-md px-3 text-sm font-medium ${tab === x.id ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}><x.icon className="h-4 w-4" />{x.label}</button>)}
+      </nav>
+
+      {tab === "overview" && (
+        <div className="grid gap-4 lg:grid-cols-3">
+          <Card className="p-4">
+            <h2 className="font-display text-sm font-bold text-ink">Customer & property</h2>
+            <div className="mt-3 grid gap-2">
+              <div><Label htmlFor="ph">Phone</Label><Input id="ph" disabled={!canEdit} defaultValue={lead.phone ?? ""} onBlur={(e) => e.target.value !== (lead.phone ?? "") && update({ phone: e.target.value })} /></div>
+              <div><Label htmlFor="em">Email</Label><Input id="em" type="email" disabled={!canEdit} defaultValue={lead.email ?? ""} onBlur={(e) => e.target.value !== (lead.email ?? "") && update({ email: e.target.value })} /></div>
+              <div><Label htmlFor="nt">Notes</Label><Textarea id="nt" rows={4} disabled={!canEdit} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Gate code, insurance company, roof age…" /></div>
+              {canEdit && <Button size="sm" disabled={notes === (lead.notes ?? "")} onClick={() => { update({ notes }); toast.success("Notes saved"); }}>Save notes</Button>}
+            </div>
+          </Card>
+          <Card className="space-y-3 p-4 text-sm">
+            <h2 className="font-display text-sm font-bold text-ink">Who & when</h2>
+            <p><span className="text-muted-foreground">Sales rep:</span> {lead.rep}</p>
+            <p><span className="text-muted-foreground">Production:</span> {job ? job.crew : "Not handed off yet"}</p>
+            <p><span className="text-muted-foreground">Next appointment:</span> {upcoming ? `${upcoming.date} ${upcoming.time} · ${upcoming.title}` : "None scheduled"}</p>
+            <div><p className="text-muted-foreground">Still needed:</p>{outstanding.length ? <ul className="mt-1 list-disc pl-5">{outstanding.map((o) => <li key={o}>{o}</li>)}</ul> : <p>Nothing outstanding</p>}</div>
+            <div><p className="text-muted-foreground">Blockers:</p>{blockers.length ? <ul className="mt-1 list-disc pl-5 text-destructive">{blockers.map((b) => <li key={b.id}>{b.label}: {b.note}</li>)}</ul> : <p>None</p>}</div>
+          </Card>
+          <Card className="p-4">
+            <h2 className="font-display text-sm font-bold text-ink">Recent activity</h2>
+            <ul className="mt-2 space-y-1.5 text-sm">{activity.map((a, i) => <li key={i}><span className="text-xs text-muted-foreground">{new Date(a.d).toLocaleDateString()}</span> · {a.t}</li>)}</ul>
+          </Card>
+        </div>
+      )}
+
+      {tab === "inspection" && (
+        <div className="space-y-4">
+          <Card className="p-4">
+            <h2 className="flex items-center gap-2 font-display text-sm font-bold text-ink"><Camera className="h-4 w-4" /> Photos ({photoCount + myPhotos})</h2>
+            <div className="mt-3"><LeadPhotos companyId={active.companyId} leadId={lead.id} canEdit={canEdit} onCount={setMyPhotos} /></div>
+            {(uploads.length > 0 || reports.length > 0) && (
+              <div className="mt-4 space-y-3 border-t border-border pt-3">
+                {uploads.map((u) => (
+                  <div key={u.id}>
+                    <p className="text-xs text-muted-foreground">Buddy Scope · {new Date(u.created_at).toLocaleString()}{Object.entries(u.measurements).slice(0, 4).map(([k, v]) => ` · ${k}: ${String(v)}`).join("")}</p>
+                    <div className="mt-1 flex flex-wrap gap-1.5">{u.photos.map((p) => urls[p] && <a key={p} href={urls[p]} target="_blank" rel="noreferrer"><img src={urls[p]} alt={`Roof photo at ${lead.address}`} className="h-20 w-20 rounded object-cover" /></a>)}</div>
+                  </div>
+                ))}
+                {reports.map((r) => (
+                  <div key={r.id}>
+                    <p className="text-xs text-muted-foreground">Health report · {r.date} · {r.condition}</p>
+                    <div className="mt-1 flex flex-wrap gap-1.5">{(r.photos ?? []).slice(0, 8).map((p, i) => <img key={i} src={p} alt={`Inspection photo ${i + 1}`} className="h-20 w-20 rounded object-cover" />)}</div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </Card>
+          <div className="grid gap-4 md:grid-cols-3">
+            <Panel icon={CalendarDays} title="Appointments" empty="None scheduled" items={appts.map((a) => `${a.date} ${a.time} · ${a.title}`)} action={<Link className="text-xs text-primary underline" to="/dashboard/calendar">Schedule</Link>} />
+            <Panel icon={ClipboardCheck} title="Health reports" empty="None yet" items={reports.map((r) => `${r.date} · ${r.condition}`)} action={<Link className="text-xs text-primary underline" to="/dashboard/health-reports" search={{ lead: lead.id }}>Create</Link>} />
+            <Panel icon={ScanLine} title="Measurements" empty="None yet" items={uploads.filter((u) => Object.keys(u.measurements).length).map((u) => Object.entries(u.measurements).slice(0, 3).map(([k, v]) => `${k}: ${String(v)}`).join(" · "))} action={<Link className="text-xs text-primary underline" to="/dashboard/buddyscope" search={{ address: lead.address }}>Buddy Scope</Link>} />
+          </div>
+        </div>
+      )}
+
+      {tab === "sales" && (
+        <div className="space-y-4">
+          <SalesWorkflow lead={lead} hasReport={reports.length > 0} hasProposal={proposals.length > 0} />
+          <div className="grid gap-4 md:grid-cols-2">
+            <Panel icon={FileText} title="Proposals & estimates" empty="None yet" items={proposals.map((p) => `${new Date(p.created_at).toLocaleDateString()} · ${p.summary || "Proposal"}`)} action={<Link className="text-xs text-primary underline" to="/dashboard/proposals">Open proposals</Link>} />
+            <Panel icon={FileSignature} title="Contracts & signatures" empty="None sent" items={docs.map((d) => `${d.title} · ${d.status}`)} action={<Link className="text-xs text-primary underline" to="/dashboard/agreements">Documents & contracts</Link>} />
+          </div>
+          {jobType === "insurance" && canEdit && (
+            <Card className="flex items-center justify-between gap-2 p-4 text-sm"><span>Insurance claim filed?</span><label className="inline-flex items-center gap-2"><input type="checkbox" checked={!!lead.claimFiled} onChange={(e) => update({ claimFiled: e.target.checked })} /> Filed</label></Card>
+          )}
+        </div>
+      )}
+
+      {tab === "production" && (
+        <Card className="space-y-3 p-4 text-sm">
+          <h2 className="flex items-center gap-2 font-display text-sm font-bold text-ink"><Hammer className="h-4 w-4" /> Production</h2>
+          {job ? <>
+            <p>Job <b>{job.id}</b> · {job.type}</p>
+            <p><span className="text-muted-foreground">Stage:</span> {jobStages[job.stage]} · <span className="text-muted-foreground">Crew:</span> {job.crew} · <span className="text-muted-foreground">Start:</span> {job.start}</p>
+            <div className="flex flex-wrap gap-2">
+              <Link className="text-primary underline" to="/dashboard/jobs">Jobs board</Link>
+              <Link className="text-primary underline" to="/dashboard/production">Production schedule</Link>
+              <Link className="text-primary underline" to="/dashboard/purchasing">Material orders</Link>
+            </div>
+          </> : <p className="text-muted-foreground">No job yet. Once the contract is signed, hand off to production from the Sales & Contracts steps.</p>}
+        </Card>
+      )}
+
+      {tab === "financials" && showMoney && (
+        <Card className="p-4">
+          <h2 className="flex items-center gap-2 font-display text-sm font-bold text-ink"><DollarSign className="h-4 w-4" /> Financials</h2>
+          <dl className="mt-3 grid gap-2 sm:grid-cols-5">
+            {[["Estimated", usd(lead.value), "From the lead"], ["Committed", facts.docSigned && job ? usd(job.value) : "—", "Signed contract value"], ["Invoiced", "—", "Not connected yet"], ["Collected", "—", "Not connected yet"], ["Paid out", "—", "See My Pay / Accounting"]].map(([k, v, n]) => (
+              <div key={k} className="rounded-md border border-border p-3"><dt className="text-xs text-muted-foreground">{k}</dt><dd className="font-display text-lg font-bold">{v}</dd><p className="text-[11px] text-muted-foreground">{n}</p></div>
+            ))}
+          </dl>
+          <div className="mt-3 flex gap-3 text-sm"><Link className="text-primary underline" to="/dashboard/job-profit">Job profit</Link><Link className="text-primary underline" to="/dashboard/accounting">Accounting</Link></div>
+        </Card>
+      )}
+
+      {tab === "documents" && (
+        <Card className="p-4">
+          <h2 className="flex items-center gap-2 font-display text-sm font-bold text-ink"><FolderOpen className="h-4 w-4" /> Job documents</h2>
+          <div className="mt-3"><JobFiles companyId={active.companyId} leadId={lead.id} canEdit={canEdit} linked={[
+            ...docs.map((d) => ({ key: `d${d.id}`, title: d.title, category: "Contracts", source: "Documents & Contracts", date: d.created_at, status: d.status, href: "/dashboard/agreements" })),
+            ...proposals.map((p) => ({ key: `p${p.id}`, title: p.summary || "Proposal", category: "Proposals", source: "Stormy proposal", date: p.created_at, href: "/dashboard/proposals" })),
+            ...reports.map((r) => ({ key: `r${r.id}`, title: `Health report · ${r.condition}`, category: "Inspection", source: "Health reports", date: r.date, href: "/dashboard/health-reports" })),
+          ]} /></div>
+        </Card>
+      )}
     </div>
   );
 }
 
-function Panel({ icon: Icon, title, items, empty }: { icon: typeof FileText; title: string; items: string[]; empty: string }) {
+function Panel({ icon: Icon, title, items, empty, action }: { icon: typeof FileText; title: string; items: string[]; empty: string; action?: React.ReactNode }) {
   return (
     <Card className="p-4">
-      <h3 className="flex items-center gap-2 font-display text-sm font-bold text-ink"><Icon className="h-4 w-4" />{title}</h3>
+      <div className="flex items-center justify-between gap-2"><h3 className="flex items-center gap-2 font-display text-sm font-bold text-ink"><Icon className="h-4 w-4" />{title}</h3>{action}</div>
       {items.length ? <ul className="mt-2 space-y-1 text-sm">{items.map((t, i) => <li key={i} className="truncate">{t}</li>)}</ul> : <p className="mt-2 text-sm text-muted-foreground">{empty}</p>}
     </Card>
   );
