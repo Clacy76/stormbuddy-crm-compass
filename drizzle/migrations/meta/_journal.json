@@ -22,6 +22,13 @@
       "when": 1793550298240,
       "tag": "0002_migration",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1793551590110,
+      "tag": "0003_create_crm_state",
+      "breakpoints": true
     }
   ]
 }

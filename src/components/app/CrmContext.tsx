@@ -1,4 +1,5 @@
-import { createContext, useContext, useState, type Dispatch, type SetStateAction, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type Dispatch, type SetStateAction, type ReactNode } from "react";
+import { supabase } from "@/integrations/supabase/client";
 import { leads as leadSeed, jobs as jobSeed, type Lead, type Job } from "@/lib/demo-data";
 import { clientProperties, calendarSeed, vendorSeed, type ClientProperty, type CalendarEvent, type PrivateVendor, type ClientMessage } from "@/lib/crm-demo";
 
@@ -21,6 +22,29 @@ export function CrmProvider({ children }: { children: ReactNode }) {
     "L-1042": [{ id: "M-1", sender: "client", text: "Hi, could we schedule a roof inspection this week?" }, { id: "M-2", sender: "roofer", text: "Absolutely. We have a Tuesday morning opening." }],
     "L-1041": [{ id: "M-3", sender: "client", text: "Thanks for checking on our home after the storm." }],
   });
+  const [loaded, setLoaded] = useState(false);
+  useEffect(() => {
+    supabase.from("crm_state").select("data").eq("id", "main").maybeSingle().then(({ data }) => {
+      const d = data?.data as Partial<Record<string, unknown>> | undefined;
+      if (d) {
+        if (d["leads"]) setLeads(d["leads"] as Lead[]);
+        if (d["jobs"]) setJobs(d["jobs"] as Job[]);
+        if (d["clients"]) setClients(d["clients"] as ClientProperty[]);
+        if (d["events"]) setEvents(d["events"] as CalendarEvent[]);
+        if (d["vendors"]) setVendors(d["vendors"] as PrivateVendor[]);
+        if (d["threads"]) setThreads(d["threads"] as Record<string, ClientMessage[]>);
+      }
+      setLoaded(true);
+    });
+  }, []);
+  useEffect(() => {
+    if (!loaded) return;
+    const t = setTimeout(() => {
+      const data = JSON.parse(JSON.stringify({ leads, jobs, clients, events, vendors, threads }));
+      supabase.from("crm_state").upsert({ id: "main", data, updated_at: new Date().toISOString() }).then(({ error }) => { if (error) console.error("CRM save failed", error); });
+    }, 600);
+    return () => clearTimeout(t);
+  }, [loaded, leads, jobs, clients, events, vendors, threads]);
   return <Context.Provider value={{ leads, setLeads, jobs, setJobs, clients, setClients, events, setEvents, vendors, setVendors, threads, setThreads }}>{children}</Context.Provider>;
 }
 export function useCrm() {
