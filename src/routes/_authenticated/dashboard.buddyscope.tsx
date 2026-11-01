@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { CheckCircle, Clock, Ruler } from "lucide-react";
 import { EmbeddedApp } from "@/components/app/EmbeddedApp";
+import { BuddyScopeSync } from "@/components/app/BuddyScopeSync";
 import { demoPageMeta } from "@/lib/page-meta";
 
 // One page for the whole measurement-to-estimate flow: Buddy Scope is where
@@ -49,6 +50,7 @@ function BuddyscopePage() {
         </ul>
       </section>
       {address && <p className="rounded-md border border-primary bg-primary/5 px-3 py-2 text-sm">Measurements requested for <b>{address}</b>. Finish the order in Buddy Scope below — the address isn't sent over automatically yet.</p>}
+      <BuddyScopeSync />
       <EmbeddedApp title="Buddy Scope" src="https://buddyscope.co" />
     </div>
   );
