@@ -37,6 +37,7 @@ import { Route as DashboardMeasurementsRouteImport } from './routes/dashboard.me
 import { Route as DashboardProposalsRouteImport } from './routes/dashboard.proposals'
 import { Route as DashboardStormRouteImport } from './routes/dashboard.storm'
 import { Route as DashboardSupportRouteImport } from './routes/dashboard.support'
+import { Route as DashboardTeamRouteImport } from './routes/dashboard.team'
 import { Route as DashboardTradeConnectRouteImport } from './routes/dashboard.trade-connect'
 import { Route as DashboardVendorsRouteImport } from './routes/dashboard.vendors'
 
@@ -180,6 +181,11 @@ const DashboardSupportRoute = DashboardSupportRouteImport.update({
   path: '/support',
   getParentRoute: () => DashboardRoute,
 } as any)
+const DashboardTeamRoute = DashboardTeamRouteImport.update({
+  id: '/team',
+  path: '/team',
+  getParentRoute: () => DashboardRoute,
+} as any)
 const DashboardTradeConnectRoute = DashboardTradeConnectRouteImport.update({
   id: '/trade-connect',
   path: '/trade-connect',
@@ -219,6 +225,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/proposals': typeof DashboardProposalsRoute
   '/dashboard/storm': typeof DashboardStormRoute
   '/dashboard/support': typeof DashboardSupportRoute
+  '/dashboard/team': typeof DashboardTeamRoute
   '/dashboard/trade-connect': typeof DashboardTradeConnectRoute
   '/dashboard/vendors': typeof DashboardVendorsRoute
   '/dashboard/': typeof DashboardIndexRoute
@@ -250,6 +257,7 @@ export interface FileRoutesByTo {
   '/dashboard/proposals': typeof DashboardProposalsRoute
   '/dashboard/storm': typeof DashboardStormRoute
   '/dashboard/support': typeof DashboardSupportRoute
+  '/dashboard/team': typeof DashboardTeamRoute
   '/dashboard/trade-connect': typeof DashboardTradeConnectRoute
   '/dashboard/vendors': typeof DashboardVendorsRoute
   '/dashboard': typeof DashboardIndexRoute
@@ -283,6 +291,7 @@ export interface FileRoutesById {
   '/dashboard/proposals': typeof DashboardProposalsRoute
   '/dashboard/storm': typeof DashboardStormRoute
   '/dashboard/support': typeof DashboardSupportRoute
+  '/dashboard/team': typeof DashboardTeamRoute
   '/dashboard/trade-connect': typeof DashboardTradeConnectRoute
   '/dashboard/vendors': typeof DashboardVendorsRoute
   '/dashboard/': typeof DashboardIndexRoute
@@ -317,6 +326,7 @@ export interface FileRouteTypes {
     | '/dashboard/proposals'
     | '/dashboard/storm'
     | '/dashboard/support'
+    | '/dashboard/team'
     | '/dashboard/trade-connect'
     | '/dashboard/vendors'
     | '/dashboard/'
@@ -348,6 +358,7 @@ export interface FileRouteTypes {
     | '/dashboard/proposals'
     | '/dashboard/storm'
     | '/dashboard/support'
+    | '/dashboard/team'
     | '/dashboard/trade-connect'
     | '/dashboard/vendors'
     | '/dashboard'
@@ -380,6 +391,7 @@ export interface FileRouteTypes {
     | '/dashboard/proposals'
     | '/dashboard/storm'
     | '/dashboard/support'
+    | '/dashboard/team'
     | '/dashboard/trade-connect'
     | '/dashboard/vendors'
     | '/dashboard/'
@@ -589,6 +601,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardSupportRouteImport
       parentRoute: typeof DashboardRoute
     }
+    '/dashboard/team': {
+      id: '/dashboard/team'
+      path: '/team'
+      fullPath: '/dashboard/team'
+      preLoaderRoute: typeof DashboardTeamRouteImport
+      parentRoute: typeof DashboardRoute
+    }
     '/dashboard/trade-connect': {
       id: '/dashboard/trade-connect'
       path: '/trade-connect'
@@ -631,6 +650,7 @@ interface DashboardRouteChildren {
   DashboardProposalsRoute: typeof DashboardProposalsRoute
   DashboardStormRoute: typeof DashboardStormRoute
   DashboardSupportRoute: typeof DashboardSupportRoute
+  DashboardTeamRoute: typeof DashboardTeamRoute
   DashboardTradeConnectRoute: typeof DashboardTradeConnectRoute
   DashboardVendorsRoute: typeof DashboardVendorsRoute
   DashboardIndexRoute: typeof DashboardIndexRoute
@@ -661,6 +681,7 @@ const DashboardRouteChildren: DashboardRouteChildren = {
   DashboardProposalsRoute: DashboardProposalsRoute,
   DashboardStormRoute: DashboardStormRoute,
   DashboardSupportRoute: DashboardSupportRoute,
+  DashboardTeamRoute: DashboardTeamRoute,
   DashboardTradeConnectRoute: DashboardTradeConnectRoute,
   DashboardVendorsRoute: DashboardVendorsRoute,
   DashboardIndexRoute: DashboardIndexRoute,

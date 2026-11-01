@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { AlertTriangle, Download, Plus, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
@@ -13,10 +13,12 @@ import { demoPageMeta } from "@/lib/page-meta";
 import {
   EXPENSE_CATEGORIES, csv, canApprove, canSeeAccounting, canSeePayroll, financialAlerts, findDuplicateExpense,
   invoices as invoiceSeed, jobFinances as jobSeed, jobNumbers, isOverBudget, money, payables as payableSeed,
-  people as peopleSeed, expenses as expenseSeed, totals,
+  people as peopleSeed, expenses as expenseSeed, totals, CURRENT_REP, repDeals, repPay, commissionFor, projectRevenue,
   type Expense, type ExpenseCategory, type Invoice, type JobFinance, type Payable, type Person, type Role,
 } from "@/lib/finance-data";
 import { suggestCategory } from "@/lib/finance-ai.functions";
+import { useDashRole } from "@/lib/dash-role";
+import { revenueSeries } from "@/lib/demo-data";
 
 export const Route = createFileRoute("/dashboard/accounting")({
   head: () => demoPageMeta("Accounting", "Company finances, workforce obligations and job profitability in one place."),
@@ -38,7 +40,57 @@ function download(name: string, text: string) {
 }
 
 function AccountingPage() {
-  const [role, setRole] = useState<Role>("owner");
+  const role: Role = useDashRole();
+  if (role === "sales") return <MyPay />;
+  return <Books role={role} />;
+}
+
+function MyPay() {
+  const rep = peopleSeed.find((p) => p.name === CURRENT_REP)!;
+  const pay = repPay(rep.name, rep.rate, repDeals);
+  const [contract, setContract] = useState("");
+  const calc = commissionFor(Number(contract) || 0, rep.rate);
+  return (
+    <div className="flex flex-col gap-4">
+      <div>
+        <h2 className="font-display text-xl font-bold text-ink">My Pay</h2>
+        <p className="mt-1 text-sm text-muted-foreground">{rep.name} · {rep.rate}% commission on booked jobs. Only your own jobs and pay are shown.</p>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Kpi label="Paid to you" value={money(pay.paid)} note="Commission already sent" />
+        <Kpi label="Owed to you" value={money(pay.owed)} note="Sold jobs, not paid yet" />
+        <Kpi label="Pending" value={money(pay.pending)} note="If these deals close" />
+      </div>
+      <section className="rounded-lg border border-border bg-card p-4">
+        <p className="font-display text-sm font-bold text-ink">My jobs</p>
+        <Table className="mt-3">
+          <TableHeader><TableRow><TableHead>Job</TableHead><TableHead>Customer</TableHead><TableHead>Contract</TableHead><TableHead>My commission</TableHead><TableHead>Status</TableHead></TableRow></TableHeader>
+          <TableBody>
+            {pay.deals.map((d) => (
+              <TableRow key={d.jobId}>
+                <TableCell className="font-medium">{d.jobId}<span className="block text-xs text-muted-foreground">{d.address}</span></TableCell>
+                <TableCell>{d.customer}</TableCell>
+                <TableCell>{money(d.contract)}</TableCell>
+                <TableCell>{money(commissionFor(d.contract, rep.rate))}</TableCell>
+                <TableCell>{d.status === "Paid" ? <Badge variant="outline">Paid {d.paidOn}</Badge> : d.status === "Owed" ? <Badge variant="destructive">Owed</Badge> : <Badge variant="demo">Not sold yet</Badge>}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </section>
+      <section className="rounded-lg border border-border bg-card p-4">
+        <p className="font-display text-sm font-bold text-ink">Pay calculator</p>
+        <p className="text-xs text-muted-foreground">Type a contract amount to see what you'd earn.</p>
+        <div className="mt-3 flex flex-wrap items-end gap-3">
+          <Field label="Contract amount"><Input type="number" aria-label="Contract amount" value={contract} placeholder="0.00" onChange={(e) => setContract(e.target.value)} /></Field>
+          <p className="pb-2 text-sm">At {rep.rate}% you earn <span className="font-display text-lg font-extrabold text-ink">{money(calc)}</span></p>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function Books({ role }: { role: Role }) {
   const [people, setPeople] = useState<Person[]>(peopleSeed);
   const [expenses, setExpenses] = useState<Expense[]>(expenseSeed);
   const [invoices, setInvoices] = useState<Invoice[]>(invoiceSeed);
@@ -52,11 +104,6 @@ function AccountingPage() {
   const [receipts, setReceipts] = useState<Record<string, string>>({});
   const [form, setForm] = useState({ date: TODAY, category: "Materials" as ExpenseCategory, projectId: "none", description: "", amount: "" });
 
-  // The same role the dashboard uses; read after mount so the screen matches what was picked.
-  useEffect(() => {
-    const r = localStorage.getItem("sb-dash-role");
-    if (r === "owner" || r === "sales" || r === "pm" || r === "office") setRole(r);
-  }, []);
 
   const t = useMemo(() => totals(expenses, invoices), [expenses, invoices]);
   const alerts = useMemo(() => financialAlerts(expenses, invoices, jobs, TODAY), [expenses, invoices, jobs]);
@@ -190,7 +237,31 @@ function AccountingPage() {
         <TabsTrigger value="workforce">Workforce</TabsTrigger>
         <TabsTrigger value="jobs">Job Finances</TabsTrigger>
         <TabsTrigger value="accounting">Accounting</TabsTrigger>
+        {canSeeAccounting(role) && <TabsTrigger value="projections">Projections</TabsTrigger>}
       </TabsList>
+
+      {canSeeAccounting(role) && (
+        <TabsContent value="projections" className="flex flex-col gap-3">
+          <div className="grid gap-3 sm:grid-cols-3">
+            <Kpi label="Expected collections" value={money(t.outstanding)} note="Open invoices still to come in" />
+            <Kpi label="Projected job profit" value={money(jobs.reduce((s, j) => s + jobNumbers(j).projectedProfit, 0))} note="Active jobs once finished" />
+            <Kpi label="Net cash next 30 days" value={money(t.outstanding - payables.filter((p) => p.status !== "Paid").reduce((s, p) => s + p.amount, 0))} note="Collections minus bills due" />
+          </div>
+          <section className="rounded-lg border border-border bg-card p-4">
+            <p className="font-display text-sm font-bold text-ink">Revenue forecast</p>
+            <p className="text-xs text-muted-foreground">Last 6 months and the next 3, following the recent trend (thousands of dollars)</p>
+            <div className="mt-4 flex h-40 items-end gap-2">
+              {(() => { const hist = revenueSeries.slice(-6).map((r) => r.revenue); const next = projectRevenue(hist, 3); const all = [...hist.map((v, i) => ({ v, label: revenueSeries.slice(-6)[i]!.m, f: false })), ...next.map((v, i) => ({ v, label: `+${i + 1} mo`, f: true }))]; const max = Math.max(...all.map((a) => a.v), 1); return all.map((a, i) => (
+                <div key={i} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
+                  <span className="text-[10px] text-muted-foreground">${a.v}k</span>
+                  <div className={`w-full rounded-t ${a.f ? "border-2 border-dashed border-primary bg-primary/20" : "bg-primary/70"}`} style={{ height: `${(a.v / max) * 100}%` }} />
+                  <span className="text-[10px] text-muted-foreground">{a.label}</span>
+                </div>
+              )); })()}
+            </div>
+          </section>
+        </TabsContent>
+      )}
 
       <TabsContent value="overview" className="grid gap-3 lg:grid-cols-2">
         <section className="rounded-lg border border-border bg-card p-4">
@@ -198,7 +269,7 @@ function AccountingPage() {
           <p className="text-xs text-muted-foreground">Billed revenue by month</p>
           <div className="mt-4 flex h-40 items-end gap-2">
             {[62, 48, 74, 90, 66, 100].map((h, i) => (
-              <div key={i} className="flex flex-1 flex-col items-center gap-1">
+              <div key={i} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
                 <div className="w-full rounded-t bg-primary/70" style={{ height: `${h}%` }} />
                 <span className="text-[10px] text-muted-foreground">{["Jun", "Jul", "Aug", "Sep", "Oct", "Nov"][i]}</span>
               </div>

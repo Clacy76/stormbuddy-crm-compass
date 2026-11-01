@@ -17,6 +17,8 @@ import { DemoNotice } from "@/components/app/CrmUi";
 import { jobStages, usd } from "@/lib/demo-data";
 import { layoutFor, nextActions, MAP_HEIGHT, ROLES, type DashBlock, type DashMode, type DashRole } from "@/lib/dashboard-layout";
 import { useEffect, type ReactNode } from "react";
+import { setDashRole } from "@/lib/dash-role";
+import { CURRENT_REP, people as staff, repDeals, repPay, totals as bookTotals, expenses as bookExpenses, invoices as bookInvoices, money } from "@/lib/finance-data";
 import { Zap, CheckSquare, ScanLine, ChevronRight } from "lucide-react";
 
 export const Route = createFileRoute("/dashboard/")({
@@ -46,7 +48,7 @@ function Overview() {
   const [role, setRole] = useState<DashRole>("owner");
   const [mode, setMode] = useState<DashMode>("simple");
   useEffect(() => { const r = localStorage.getItem("sb-dash-role"); const m = localStorage.getItem("sb-dash-mode"); if (r && ROLES.some((x) => x.id === r)) setRole(r as DashRole); if (m === "simple" || m === "advanced") setMode(m); }, []);
-  const pickRole = (r: DashRole) => { setRole(r); localStorage.setItem("sb-dash-role", r); };
+  const pickRole = (r: DashRole) => { setRole(r); setDashRole(r); };
   const pickMode = (m: DashMode) => { setMode(m); localStorage.setItem("sb-dash-mode", m); };
   const layout = layoutFor(role, mode);
   const [done, setDone] = useState<Record<string, boolean>>({});
@@ -164,6 +166,8 @@ function Overview() {
       </div>
     </div>
 
+    <RoleStrip role={role} />
+
     <section className="grid gap-3 lg:grid-cols-[1.4fr_1fr]">
       <div className="rounded-xl border-2 border-primary bg-card p-4 shadow-sm">
         <p className="flex items-center gap-1 text-[11px] font-bold uppercase tracking-widest text-ink-primary"><Zap className="h-3.5 w-3.5" />Your next action</p>
@@ -186,4 +190,18 @@ function Overview() {
     {rendered}
     {mode === "simple" && <p className="text-center text-xs text-muted-foreground">Want revenue charts, the full pipeline and more? Switch to <button className="font-semibold text-ink-primary underline" onClick={() => pickMode("advanced")}>Advanced</button>.</p>}
   </div>;
+}
+
+function RoleStrip({ role }: { role: DashRole }) {
+  if (role === "sales") {
+    const rep = staff.find((p) => p.name === CURRENT_REP)!;
+    const p = repPay(rep.name, rep.rate, repDeals);
+    return <Link to="/dashboard/accounting" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 shadow-sm hover:border-primary"><div><p className="text-[11px] font-bold uppercase tracking-widest text-ink-primary">My pay · {rep.name}</p><p className="text-sm text-muted-foreground">{p.deals.length} jobs · {rep.rate}% commission</p></div><div className="flex gap-6 text-sm"><span>Paid <b>{money(p.paid)}</b></span><span>Owed <b>{money(p.owed)}</b></span><span>Pending <b>{money(p.pending)}</b></span></div><ChevronRight className="h-5 w-5 text-ink-primary" /></Link>;
+  }
+  if (role === "pm") return <Link to="/dashboard/team" className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 shadow-sm hover:border-primary"><div><p className="text-[11px] font-bold uppercase tracking-widest text-ink-primary">My team</p><p className="text-sm text-muted-foreground">Add teammates under you and watch their jobs move.</p></div><ChevronRight className="h-5 w-5 text-ink-primary" /></Link>;
+  if (role === "office") {
+    const t = bookTotals(bookExpenses, bookInvoices);
+    return <Link to="/dashboard/accounting" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 shadow-sm hover:border-primary"><div><p className="text-[11px] font-bold uppercase tracking-widest text-ink-primary">The books</p><p className="text-sm text-muted-foreground">Accounting, payroll and projections</p></div><div className="flex gap-6 text-sm"><span>Revenue <b>{money(t.revenue)}</b></span><span>Profit <b>{money(t.profit)}</b></span><span>Outstanding <b>{money(t.outstanding)}</b></span></div><ChevronRight className="h-5 w-5 text-ink-primary" /></Link>;
+  }
+  return null;
 }
