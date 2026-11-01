@@ -7,7 +7,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { crewPost, getCrewPortal } from "@/lib/crew.functions";
+import { crewPost, crewTranslate, getCrewPortal } from "@/lib/crew.functions";
+import { LanguageEngine, LanguageToggle } from "@/components/app/Language";
 import { requestLabel } from "@/lib/crew";
 import { photoToDataUrl } from "@/lib/image-data-url";
 
@@ -44,11 +45,13 @@ function CrewPortal() {
   useEffect(() => { const saved = localStorage.getItem(key); if (saved) load(saved); else setData({ state: "email" }); }, [key, load]);
 
   const shell = (body: React.ReactNode) => (
+    <LanguageEngine scope={`crew-${token.slice(0, 12)}`} translate={(texts) => crewTranslate({ data: { token, email: email || typed, texts } })}>
     <div className="min-h-screen bg-muted/40">
       <Toaster richColors position="top-center" />
-      <header className="border-b border-border bg-card"><div className="mx-auto flex max-w-5xl items-center gap-2 px-4 py-3"><HardHat className="h-5 w-5 text-primary" /><span className="font-display font-bold">Crew portal</span>{data?.state === "ok" && <span className="ml-auto text-sm text-muted-foreground">{data.crew} · for {data.company}</span>}</div></header>
+      <header className="border-b border-border bg-card"><div className="mx-auto flex max-w-5xl items-center gap-2 px-4 py-3"><HardHat className="h-5 w-5 text-primary" /><span className="font-display font-bold">Crew portal</span><span className="ml-auto flex items-center gap-3">{data?.state === "ok" && <span className="text-sm text-muted-foreground" translate="no">{data.crew} · {data.company}</span>}<LanguageToggle /></span></div></header>
       <main className="mx-auto max-w-5xl p-4">{body}</main>
     </div>
+    </LanguageEngine>
   );
 
   if (!data) return shell(<p className="py-20 text-center text-muted-foreground"><Loader2 className="mx-auto h-6 w-6 animate-spin" /></p>);

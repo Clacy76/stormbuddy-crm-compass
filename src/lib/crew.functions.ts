@@ -58,7 +58,7 @@ async function resolveAccess(admin: Admin, token: string, email: string) {
   if (!acc) return null;
   if (acc.revoked_at) return { state: "revoked" as const };
   if (new Date(acc.expires_at) < new Date()) return { state: "expired" as const };
-  if (!emailMatches(acc.email, email)) return { state: "email" as const };
+  if (!emailMatches(acc.email, email)) return { state: "email" as const, companyId: acc.company_id };
   return { state: "ok" as const, acc };
 }
 
@@ -159,4 +159,32 @@ export const crewPost = createServerFn({ method: "POST" })
     const { error } = await admin.from("crew_messages").insert({ company_id: a.company_id, assignment_id: a.id, sender: "crew", author, kind: data.kind, body, photo_path });
     if (error) throw new Error("Could not send");
     return { ok: true };
+  });
+
+/** Spanish for the crew portal: only for a valid crew link, cached per contractor like the main app. */
+export const crewTranslate = createServerFn({ method: "POST" })
+  .inputValidator((d: { token: string; email: string; texts: string[] }) => ({
+    token: String(d.token), email: String(d.email ?? ""),
+    texts: Array.from(new Set((Array.isArray(d.texts) ? d.texts : []).map(String).filter((t) => t && t.length <= 600))).slice(0, 80),
+  }))
+  .handler(async ({ data }) => {
+    if (!data.texts.length) return {} as Record<string, string>;
+    const { supabaseAdmin: admin } = await import("@/integrations/supabase/client.server");
+    const r = await resolveAccess(admin, data.token, data.email);
+    // Only static screen text is translated, so a live (not expired/revoked) link is enough — even before the email step.
+    if (!r || (r.state !== "ok" && r.state !== "email")) return {} as Record<string, string>;
+    const company = r.state === "ok" ? r.acc.company_id : r.companyId;
+    const { data: cached } = await admin.from("ui_translations").select("src,out").eq("company_id", company).eq("lang", "es").in("src", data.texts);
+    const out: Record<string, string> = Object.fromEntries((cached ?? []).map((c) => [c.src, c.out]));
+    const missing = data.texts.filter((t) => !(t in out));
+    if (missing.length) {
+      const { aiTranslate } = await import("@/lib/translate.server");
+      const got = await aiTranslate(missing, "es");
+      if (got) {
+        const rows = missing.map((src, i) => ({ company_id: company, lang: "es", src, out: got[i] ?? src }));
+        rows.forEach((x) => (out[x.src] = x.out));
+        await admin.from("ui_translations").upsert(rows, { onConflict: "company_id,lang,src", ignoreDuplicates: true });
+      }
+    }
+    return out;
   });
