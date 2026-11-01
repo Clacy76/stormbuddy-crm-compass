@@ -41,7 +41,7 @@ export function CustomerPortal({ companyId, leadId, label, address, email, canEd
     const fromHome = (s.data ?? []).filter((x) => x.from_homeowner).map((x) => x.path);
     if (fromHome.length) {
       const { data } = await supabase.storage.from("field-photos").createSignedUrls(fromHome, 3600);
-      setUrls(Object.fromEntries((data ?? []).filter((d) => d.signedUrl).map((d) => [d.path!, d.signedUrl])));
+      setUrls(Object.fromEntries((data ?? []).filter((d) => d.signedUrl).map((d) => [d.path!, d.signedUrl as string])));
     }
   }, [companyId, leadId]);
   useEffect(() => { void load(); }, [load]);
