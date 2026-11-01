@@ -202,7 +202,7 @@ function Storm() {
                           </tbody>
                         </table>
                       </div>
-                      <p className="text-[10px] text-muted-foreground">NEXRAD radar hail estimates (0.75" and up) and NWS spotter reports, {historyQ.data.from} to {historyQ.data.to}. Radar sizes are estimates; confirm on the roof.{historyQ.data.radarFailed ? ` ${historyQ.data.radarFailed} radar months did not load. Refresh to retry.` : ""}</p>
+                      <p className="text-[10px] text-muted-foreground">NEXRAD radar hail estimates (0.5" and up) and NWS spotter reports, {historyQ.data.from} to {historyQ.data.to}. Radar sizes are estimates; confirm on the roof.{historyQ.data.radarFailed ? ` ${historyQ.data.radarFailed} radar months did not load. Refresh to retry.` : ""}</p>
                     </>;
                   })()}
                 </div>

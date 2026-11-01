@@ -106,15 +106,18 @@ export const getStormHistory = createServerFn({ method: "POST" })
       for (let t = from.getTime(); t < to.getTime(); t += 31 * 86400_000) windows.push(`${ymd(new Date(t))}:${ymd(new Date(Math.min(t + 31 * 86400_000, to.getTime())))}`);
       const radar: ReturnType<typeof parseRadarHail> = [];
       let radarFailed = 0;
-      for (let i = 0; i < windows.length; i += 6) {
-        await Promise.all(windows.slice(i, i + 6).map(async (w) => {
+      const month = async (w: string) => {
+        for (let attempt = 0; attempt < 3; attempt++) {
           try {
             const r = await fetch(`https://www.ncei.noaa.gov/swdiws/csv/nx3hail/${w}?bbox=${bbox}`, { headers: { "User-Agent": UA } });
-            if (!r.ok) { radarFailed++; return; }
-            radar.push(...parseRadarHail(await r.text(), data.lat, data.lng));
-          } catch { radarFailed++; }
-        }));
-      }
+            const text = r.ok ? await r.text() : "";
+            if (text.startsWith("ZTIME") || text.includes("count,")) { radar.push(...parseRadarHail(text, data.lat, data.lng)); return; }
+          } catch { /* retry */ }
+          await new Promise((ok) => setTimeout(ok, 800 * (attempt + 1)));
+        }
+        radarFailed++;
+      };
+      for (let i = 0; i < windows.length; i += 3) await Promise.all(windows.slice(i, i + 3).map(month));
       const events = [...reports.map((e) => ({ ...e, source: "report" as const })), ...radar].sort((a, b) => b.date.localeCompare(a.date));
       return { ...base, events, error: null, radarFailed };
     } catch (e) {
