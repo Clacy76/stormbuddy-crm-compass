@@ -4,7 +4,8 @@ import { useCompanyOptional } from "./company";
 
 const KEY = "sb-dash-role";
 const EVENT = "sb-dash-role-change";
-const isRole = (r: string | null): r is DashRole => r === "owner" || r === "sales" || r === "pm" || r === "office";
+import { ALL_ROLES } from "./permissions";
+const isRole = (r: string | null): r is DashRole => !!r && (ALL_ROLES as string[]).includes(r);
 
 /** Owners can preview other roles' screens. This only changes what is shown — the database still decides access. */
 export function setDashRole(role: DashRole) {
