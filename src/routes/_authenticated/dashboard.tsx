@@ -1,5 +1,5 @@
 import { createFileRoute, Link, Outlet, useRouterState } from "@tanstack/react-router";
-import { CloudLightning, Headset, LayoutDashboard, Package, Settings, Store, Users, Hammer, CalendarDays, MapPinned, MessageSquare, ShieldCheck, Contact, Bot, LineChart, UserCog, Puzzle, Mail, FileSignature, FileText, Megaphone, Landmark, GraduationCap, ScanLine, Handshake, ChevronDown, ChevronRight, Wallet, Star, UsersRound } from "lucide-react";
+import { CloudLightning, Headset, LayoutDashboard, Package, Settings, Store, Users, Hammer, CalendarDays, MapPinned, MessageSquare, ShieldCheck, Contact, Bot, LineChart, UserCog, Puzzle, Mail, FileSignature, FileText, Megaphone, Landmark, GraduationCap, ScanLine, Handshake, ChevronDown, ChevronRight, Wallet, Star, UsersRound, ClipboardCheck } from "lucide-react";
 import { useDashRole, usePerms } from "@/lib/dash-role";
 import { canSeePage, type Perms } from "@/lib/permissions";
 import { Restricted } from "@/components/app/P2";
@@ -106,7 +106,7 @@ function Workspace() {
                 <ThemeToggle />
               </div>
             </header>
-            <main className="min-w-0 flex-1 p-4 md:p-5"><CrmScreenshot key={path} path={path}><Outlet /></CrmScreenshot></main>
+            <main className="min-w-0 flex-1 p-4 md:p-5">{allowed ? <CrmScreenshot key={path} path={path}><Outlet /></CrmScreenshot> : <Restricted what={current.label} />}</main>
           </div>
         </div>
         <SupportWidget />
