@@ -116,7 +116,7 @@ function JobView({ job, token, email, reload }: { job: Job; token: string; email
   );
 }
 
-function PhotoPick({ value, onChange, id }: { value?: string; onChange: (v?: string) => void; id: string }) {
+function PhotoPick({ value, onChange, id }: { value?: string | undefined; onChange: (v?: string) => void; id: string }) {
   return <label htmlFor={id} className="inline-flex cursor-pointer items-center gap-1 text-xs text-primary"><Camera className="h-4 w-4" />{value ? "Photo added ✓" : "Add photo"}
     <input id={id} type="file" accept="image/*" capture="environment" className="sr-only" onChange={async (e) => { const f = e.target.files?.[0]; if (f) onChange(await photoToDataUrl(f)); }} /></label>;
 }
@@ -133,7 +133,7 @@ function DeliveryActions({ busy, received, onSend }: { busy: boolean; received: 
   </div>;
 }
 
-function RequestMaterials({ busy, job, onSend }: { busy: boolean; job: Job; onSend: (p: { item: string; qty: number; unit: string; body: string; photo?: string }, done: () => void) => void }) {
+function RequestMaterials({ busy, job, onSend }: { busy: boolean; job: Job; onSend: (p: { item: string; qty: number; unit: string; body: string; photo?: string | undefined }, done: () => void) => void }) {
   const known = job.orders.flatMap((o) => o.items.map((i) => ({ name: i.name, unit: i.unit })));
   const [item, setItem] = useState(""); const [qty, setQty] = useState(""); const [unit, setUnit] = useState(""); const [body, setBody] = useState(""); const [photo, setPhoto] = useState<string>();
   return <section className="rounded-xl border-2 border-primary/40 bg-card p-4">
@@ -150,7 +150,7 @@ function RequestMaterials({ busy, job, onSend }: { busy: boolean; job: Job; onSe
   </section>;
 }
 
-function Thread({ job, busy, onSend }: { job: Job; busy: boolean; onSend: (p: { kind: "message" | "progress"; body: string; progress?: number; photo?: string }, done: () => void) => void }) {
+function Thread({ job, busy, onSend }: { job: Job; busy: boolean; onSend: (p: { kind: "message" | "progress"; body: string; progress?: number; photo?: string | undefined }, done: () => void) => void }) {
   const [body, setBody] = useState(""); const [photo, setPhoto] = useState<string>(); const [prog, setProg] = useState(String(job.progress));
   return <section className="flex h-fit flex-col rounded-xl border border-border bg-card p-4 lg:sticky lg:top-4">
     <h3 className="flex items-center gap-2 font-semibold"><MessageSquare className="h-4 w-4" /> Messages & progress</h3>

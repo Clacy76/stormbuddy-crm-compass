@@ -107,7 +107,7 @@ export const getCrewPortal = createServerFn({ method: "POST" })
 
 /** Crew posts a message, progress update, delivery confirmation/issue, or extra material request. */
 export const crewPost = createServerFn({ method: "POST" })
-  .inputValidator((d: { token: string; email: string; assignmentId: string; kind: string; body?: string; progress?: number; orderId?: string; item?: string; qty?: number; unit?: string; photo?: string }) => {
+  .inputValidator((d: { token: string; email: string; assignmentId: string; kind: string; body?: string; progress?: number; orderId?: string; item?: string; qty?: number; unit?: string; photo?: string | undefined }) => {
     const kinds = ["message", "progress", "received", "issue", "request"] as const;
     const kind = kinds.find((k) => k === d.kind);
     if (!kind) throw new Error("Unknown action");
@@ -134,7 +134,7 @@ export const crewPost = createServerFn({ method: "POST" })
       if (!m || !m[1] || !m[2]) throw new Error("Bad photo");
       const mime = m[1]; const b64 = m[2];
       const bin = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-      const path = `${a.company_id}/crew/${a.id}/${crypto.randomUUID()}.${mime.split("/")[1].replace("jpeg", "jpg")}`;
+      const path = `${a.company_id}/crew/${a.id}/${crypto.randomUUID()}.${(mime.split("/")[1] ?? "jpg").replace("jpeg", "jpg")}`;
       const { error } = await admin.storage.from("field-photos").upload(path, bin, { contentType: mime });
       if (error) throw new Error("Photo upload failed");
       photo_path = path;
