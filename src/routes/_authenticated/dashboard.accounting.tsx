@@ -20,6 +20,7 @@ import { suggestCategory } from "@/lib/finance-ai.functions";
 import { useDashRole } from "@/lib/dash-role";
 import { revenueSeries } from "@/lib/demo-data";
 import { EarningsCenter, CommissionReviews } from "@/components/app/EarningsCenter";
+import { Restricted } from "@/components/app/P2";
 
 export const Route = createFileRoute("/_authenticated/dashboard/accounting")({
   head: () => demoPageMeta("Accounting", "Company finances, workforce obligations and job profitability in one place."),
@@ -43,6 +44,7 @@ function download(name: string, text: string) {
 function AccountingPage() {
   const role: Role = useDashRole();
   if (role === "sales") return <EarningsCenter />;
+  if (role === "pm") return <Restricted what="company books and payroll" />;
   return (
     <div className="flex flex-col gap-4">
       <Books role={role} />

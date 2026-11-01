@@ -48,7 +48,8 @@ function Overview() {
   const [alert, setAlert] = useState(true);
   const [role, setRole] = useState<DashRole>("owner");
   const [mode, setMode] = useState<DashMode>("simple");
-  useEffect(() => { const r = localStorage.getItem("sb-dash-role"); const m = localStorage.getItem("sb-dash-mode"); if (r && ROLES.some((x) => x.id === r)) setRole(r as DashRole); if (m === "simple" || m === "advanced") setMode(m); }, []);
+  useEffect(() => { const m = localStorage.getItem("sb-dash-mode"); if (m === "simple" || m === "advanced") setMode(m); }, []);
+  useEffect(() => { setRole(effectiveRole); }, [effectiveRole]);
   const pickRole = (r: DashRole) => { setRole(r); setDashRole(r); };
   const pickMode = (m: DashMode) => { setMode(m); localStorage.setItem("sb-dash-mode", m); };
   const layout = layoutFor(role, mode);
