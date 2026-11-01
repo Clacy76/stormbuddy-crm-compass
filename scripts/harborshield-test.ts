@@ -77,7 +77,7 @@ async function main() {
   const tJ = (await c.owner.rpc("invite_to_room", { _room: g, _email: emails.adjuster, _name: "Adjuster", _role: "adjuster" })).data as string;
   check("Internal rooms refuse invites", !!(await c.owner.rpc("invite_to_room", { _room: internal, _email: emails.agent, _name: "x", _role: "guest" })).error);
   check("Wrong person cannot use agent invite", ((await c.adjuster.rpc("accept_room_invite", { _token: tA })).data as { ok: boolean }).ok === false);
-  check("Agent joins by invite", ((await c.agent.rpc("accept_room_invite", { _token: tA })).data as { ok: boolean }).ok === true);
+  const ja = await c.agent.rpc("accept_room_invite", { _token: tA }); check("Agent joins by invite", (ja.data as { ok: boolean } | null)?.ok === true, ja.error?.message ?? JSON.stringify(ja.data));
   check("Adjuster joins by invite", ((await c.adjuster.rpc("accept_room_invite", { _token: tJ })).data as { ok: boolean }).ok === true);
   check("Agent posts in room", !(await c.agent.from("room_messages").insert({ room_id: g, company_id: A, author_id: ids[4], author_name: "Agent", author_side: "guest", body: "Claim filed" })).error);
   check("Adjuster sees agent message", ((await c.adjuster.from("room_messages").select("body").eq("room_id", g)).data ?? []).some((m) => m.body === "Claim filed"));
