@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { mergePhotoNames } from "@/lib/proposal-facts";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, lastAssistantMessageIsCompleteWithToolCalls, type UIMessage } from "ai";
 import { useNavigate } from "@tanstack/react-router";
@@ -40,6 +41,7 @@ const TOOL_TITLES: Record<string, string> = {
   addJob: "Creating the job",
   openPage: "Opening that page",
   createProposal: "Writing the proposal",
+  gatherProposalFacts: "Pulling the lead, photos and hail history",
 };
 
 const friendly = (name?: string) => (name && TOOL_TITLES[name]) || "Using a tool";
@@ -101,9 +103,15 @@ export function Stormy() {
       }
 
       if (toolCall.toolName === "createProposal") {
-        const photos = photosIn(messagesRef.current);
+        let saved: string[] = [];
+        const leadId = text(input.leadId);
+        if (leadId) {
+          const { data: ph } = await supabase.from("lead_photos").select("name").eq("company_id", companyId).eq("lead_rec_id", leadId).limit(60);
+          saved = (ph ?? []).map((p) => p.name || "Photo");
+        }
+        const photos = mergePhotoNames(photosIn(messagesRef.current), saved);
         if (!photos.length) {
-          done({ ok: false, reason: "No photos attached yet. Ask the roofer to attach pictures of the roof and the damage, then try again." });
+          done({ ok: false, reason: "No photos on this lead or in the chat yet. Ask the roofer to add pictures of the roof and the damage, then try again." });
           return;
         }
         const { data, error: saveError } = await supabase
