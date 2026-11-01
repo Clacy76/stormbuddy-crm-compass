@@ -12,4 +12,4 @@ Approved plan: .lovable/plan/storm-buddy-platform-optimization-plan-2026-11-01.m
 
 - [x] P0 foundation: logins, companies, roles, data isolation, Phase 2 records in database (38/38 security tests)
 - [ ] Role-based workspaces spec (Owner, Sales Manager, Sales Rep, PM, Office Manager, …)
-- [ ] Full functionality breakdown document (every feature, real vs demo, what is missing)
+- [ ] Full functionality breakdown PDF with screenshots of each screen (every feature, real vs demo, what is missing)
