@@ -56,7 +56,7 @@ function AccountingPage() {
     if (r === "owner" || r === "sales" || r === "pm" || r === "office") setRole(r);
   }, []);
 
-  const t = useMemo(() => totalsOf(expenses, invoices), [expenses, invoices]);
+  const t = useMemo(() => totals(expenses, invoices), [expenses, invoices]);
   const alerts = useMemo(() => financialAlerts(expenses, invoices, jobs, TODAY), [expenses, invoices, jobs]);
   const pendingPayments = expenses.filter((e) => e.status === "Pending approval");
 
@@ -292,7 +292,7 @@ function AccountingPage() {
               <div className="flex flex-wrap items-end justify-between gap-2">
                 <div>
                   <p className="font-display text-sm font-bold text-ink">Expense ledger</p>
-                  <p className="text-xs text-muted-foreground">Categorized operating costs and vendor payments · Total {money(t.expenses)}</p>
+                  <p className="text-xs text-muted-foreground">Categorized operating costs and vendor payments · Booked {money(t.expenses)} · {money(t.pending)} waiting for approval</p>
                 </div>
               </div>
               <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-6">
