@@ -134,6 +134,13 @@
       "when": 1793574880020,
       "tag": "0018_project_rooms_messaging",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1793575076354,
+      "tag": "0019_room_guard_definer_bypass",
+      "breakpoints": true
     }
   ]
 }
