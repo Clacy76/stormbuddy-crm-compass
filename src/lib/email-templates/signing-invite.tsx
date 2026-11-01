@@ -23,7 +23,7 @@ const Email = ({ signerName, companyName, title, link, expires }: Props) => (
 
 export const template = {
   component: Email,
-  subject: (d: Record<string, any>) => `Please sign: ${d.title || 'your document'}`,
+  subject: (d: Record<string, any>) => `Please sign: ${d['title'] || 'your document'}`,
   displayName: 'Signing invite',
   previewData: { signerName: 'Maria', companyName: 'Lone Star Roofing', title: 'Roof replacement agreement', link: 'https://example.com', expires: 'Nov 8, 2026' },
 } satisfies TemplateEntry

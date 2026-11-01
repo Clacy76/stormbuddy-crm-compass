@@ -25,7 +25,7 @@ function DocumentCenter() {
   const [docs, setDocs] = useState<Doc[]>([]);
   const [sel, setSel] = useState<Doc | null>(null);
   const [events, setEvents] = useState<Ev[]>([]);
-  const [form, setForm] = useState({ templateId: DOC_TEMPLATES[0].id, title: DOC_TEMPLATES[0].name, signer_name: "", signer_email: "", address: "", price: "", body: "" });
+  const [form, setForm] = useState<{ templateId: string; title: string; signer_name: string; signer_email: string; address: string; price: string; body: string }>({ templateId: DOC_TEMPLATES[0].id, title: DOC_TEMPLATES[0].name, signer_name: "", signer_email: "", address: "", price: "", body: "" });
   const [days, setDays] = useState(7);
   const [busy, setBusy] = useState(false);
 
@@ -40,9 +40,9 @@ function DocumentCenter() {
   const preview = form.body || fillTemplate(tpl.body, { company: active.name, customer: form.signer_name, address: form.address, price: form.price });
 
   const create = async () => {
-    if (!form.title.trim()) return toast.error("Add a title");
+    if (!form.title.trim()) { toast.error("Add a title"); return; }
     const { data, error } = await supabase.from("documents").insert({ company_id: companyId, title: form.title, doc_type: tpl.type, body: preview, signer_name: form.signer_name, signer_email: form.signer_email.trim() }).select().single();
-    if (error) return toast.error("You don't have permission to create documents");
+    if (error || !data) { toast.error("You don't have permission to create documents"); return; }
     await supabase.from("document_events").insert({ document_id: data.id, company_id: companyId, event: "created", detail: `From template “${tpl.name}”` });
     toast.success("Document created");
     setForm({ ...form, signer_name: "", signer_email: "", address: "", price: "", body: "" });
@@ -61,7 +61,7 @@ function DocumentCenter() {
 
   const voidDoc = async (d: Doc) => {
     const { error } = await supabase.from("documents").update({ status: "voided", sign_token: null }).eq("id", d.id);
-    if (error) return toast.error("Could not void");
+    if (error) { toast.error("Could not void"); return; }
     await supabase.from("document_events").insert({ document_id: d.id, company_id: companyId, event: "voided", detail: "Signing link cancelled" });
     await load(); setSel({ ...d, status: "voided", sign_token: null });
   };
