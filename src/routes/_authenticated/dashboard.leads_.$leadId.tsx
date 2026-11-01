@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useCompany } from "@/lib/company";
 import { usePerms } from "@/lib/dash-role";
 import { useCrm } from "@/components/app/CrmContext";
+import { LeadPhotos } from "@/components/app/LeadPhotos";
 import { SalesWorkflow } from "@/components/app/SalesWorkflow";
 import { findLeadByAddress, normalizeAddress } from "@/lib/field-intake";
 import { Badge } from "@/components/ui/badge";
@@ -41,11 +42,13 @@ function LeadWorkspace() {
   const [reports, setReports] = useState<{ id: string; date: string; condition: string; photos: string[] }[]>([]);
   const [proposals, setProposals] = useState<{ id: number; summary: string; created_at: string }[]>([]);
   const [docs, setDocs] = useState<{ id: string; title: string; status: string; created_at: string }[]>([]);
-  const [uploads, setUploads] = useState<{ id: string; photos: string[]; measurements: Record<string, unknown>; created_at: string }[]>([]);
+  const [uploads, setUploads] = useState<{ id: string; source: string; photos: string[]; measurements: Record<string, unknown>; created_at: string }[]>([]);
   const [urls, setUrls] = useState<Record<string, string>>({});
   const [notes, setNotes] = useState("");
 
   useEffect(() => { setNotes(lead?.notes ?? ""); }, [lead?.id]);
+  const [myPhotos, setMyPhotos] = useState(0);
+  const [tick, setTick] = useState(0);
   useEffect(() => {
     if (!lead) return;
     const c = active.companyId;
@@ -54,7 +57,7 @@ function LeadWorkspace() {
         supabase.from("crm_records").select("data").eq("company_id", c).eq("kind", "health_reports"),
         supabase.from("proposals").select("id,summary,created_at,address").eq("company_id", c),
         supabase.from("documents").select("id,title,status,created_at,signer_name").eq("company_id", c).eq("signer_name", lead.name),
-        supabase.from("field_uploads").select("id,photos,measurements,created_at,lead_rec_id,address").eq("company_id", c).order("created_at", { ascending: false }),
+        supabase.from("field_uploads").select("id,source,photos,measurements,created_at,lead_rec_id,address").eq("company_id", c).order("created_at", { ascending: false }),
       ]);
       setReports((r.data ?? []).map((x) => x.data as { id: string; leadId: string; date: string; condition: string; photos: string[] }).filter((x) => x.leadId === lead.id));
       const same = (a: string) => !!findLeadByAddress([{ id: "x", address: lead.address }], a);
@@ -68,7 +71,7 @@ function LeadWorkspace() {
         setUrls(Object.fromEntries((s ?? []).flatMap((x) => (x.signedUrl && x.path ? [[x.path, x.signedUrl] as const] : []))));
       }
     })();
-  }, [lead?.id, lead?.address, lead?.name, active.companyId]);
+  }, [lead?.id, lead?.address, lead?.name, active.companyId, tick]);
 
   if (!lead) return (
     <div className="space-y-3">
@@ -125,12 +128,13 @@ function LeadWorkspace() {
         </Card>
 
         <Card className="p-4 lg:col-span-2">
-          <h2 className="flex items-center gap-2 font-display text-sm font-bold text-ink"><Camera className="h-4 w-4" /> Photos & measurements ({photoCount} photos)</h2>
-          {uploads.length === 0 && reports.length === 0 ? <p className="mt-2 text-sm text-muted-foreground">No photos yet. Photos from the Buddy Scope app and health reports show up here.</p> : (
+          <h2 className="flex items-center gap-2 font-display text-sm font-bold text-ink"><Camera className="h-4 w-4" /> Photos & measurements ({photoCount + myPhotos} photos)</h2>
+          <div className="mt-3"><LeadPhotos companyId={active.companyId} leadId={lead.id} canEdit={canEdit} onCount={setMyPhotos} /></div>
+          {uploads.length === 0 && reports.length === 0 ? null : (
             <div className="mt-3 space-y-3">
               {uploads.map((u) => (
                 <div key={u.id}>
-                  <p className="text-xs text-muted-foreground">Buddy Scope · {new Date(u.created_at).toLocaleString()}{Object.entries(u.measurements).slice(0, 4).map(([k, v]) => ` · ${k}: ${String(v)}`).join("")}</p>
+                  <p className="text-xs text-muted-foreground">{u.source === "manual" ? "Added here" : "Buddy Scope"} · {new Date(u.created_at).toLocaleString()}{Object.entries(u.measurements).slice(0, 4).map(([k, v]) => ` · ${k}: ${String(v)}`).join("")}</p>
                   <div className="mt-1 flex flex-wrap gap-1.5">{u.photos.map((p) => urls[p] && <a key={p} href={urls[p]} target="_blank" rel="noreferrer"><img src={urls[p]} alt={`Roof photo at ${lead.address}`} className="h-20 w-20 rounded object-cover" /></a>)}</div>
                 </div>
               ))}

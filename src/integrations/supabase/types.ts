@@ -545,6 +545,50 @@ export type Database = {
           },
         ]
       }
+      lead_photos: {
+        Row: {
+          company_id: string
+          created_at: string
+          created_by: string | null
+          folder: string
+          id: string
+          lead_rec_id: string
+          name: string
+          path: string
+          updated_at: string
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          created_by?: string | null
+          folder?: string
+          id?: string
+          lead_rec_id: string
+          name?: string
+          path: string
+          updated_at?: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          created_by?: string | null
+          folder?: string
+          id?: string
+          lead_rec_id?: string
+          name?: string
+          path?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lead_photos_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           created_at: string
