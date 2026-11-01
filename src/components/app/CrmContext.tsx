@@ -27,12 +27,12 @@ export function CrmProvider({ children }: { children: ReactNode }) {
     supabase.from("crm_state").select("data").eq("id", "main").maybeSingle().then(({ data }) => {
       const d = data?.data as Partial<Record<string, unknown>> | undefined;
       if (d) {
-        if (d.leads) setLeads(d.leads as Lead[]);
-        if (d.jobs) setJobs(d.jobs as Job[]);
-        if (d.clients) setClients(d.clients as ClientProperty[]);
-        if (d.events) setEvents(d.events as CalendarEvent[]);
-        if (d.vendors) setVendors(d.vendors as PrivateVendor[]);
-        if (d.threads) setThreads(d.threads as Record<string, ClientMessage[]>);
+        if (d["leads"]) setLeads(d["leads"] as Lead[]);
+        if (d["jobs"]) setJobs(d["jobs"] as Job[]);
+        if (d["clients"]) setClients(d["clients"] as ClientProperty[]);
+        if (d["events"]) setEvents(d["events"] as CalendarEvent[]);
+        if (d["vendors"]) setVendors(d["vendors"] as PrivateVendor[]);
+        if (d["threads"]) setThreads(d["threads"] as Record<string, ClientMessage[]>);
       }
       loaded.current = true;
     });
