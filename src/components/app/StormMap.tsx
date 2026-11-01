@@ -10,6 +10,7 @@ export interface StormMapFocus { lat: number; lng: number; zoom: number; key: nu
 export function StormMap({ reports, alerts, pins, focus, home, height = 520, onPick }: { onPick?: (lat: number, lng: number) => void; reports: StormReport[]; alerts: WeatherAlert[]; pins: MapPin[]; focus: StormMapFocus | null; home?: { lat: number; lng: number; address: string }; height?: number | string }) {
   const element = useRef<HTMLDivElement>(null);
   const mapRef = useRef<LeafletMap | null>(null);
+  const baseRef = useRef("Street");
   const pickRef = useRef(onPick); pickRef.current = onPick;
   const viewRef = useRef<{ center: [number, number]; zoom: number }>(home ? { center: [home.lat, home.lng], zoom: 9 } : { center: [38.5, -96], zoom: 4 });
 
@@ -29,8 +30,10 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
       const dark = L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", { maxZoom: 19, attribution: "© OpenStreetMap, © CARTO" + data });
       const radar = L.tileLayer("https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/{z}/{x}/{y}.png", { opacity: 0.6, attribution: "Radar: NEXRAD via Iowa Mesonet" });
       const storm = L.layerGroup([L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", { maxZoom: 19, attribution: "© CARTO" + data }), L.tileLayer("https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/{z}/{x}/{y}.png", { opacity: 0.7, attribution: "Radar: NEXRAD" })]);
-      street.addTo(map);
-      L.control.layers({ "Street": street, "Satellite": satellite, "Satellite + labels": hybrid, "Terrain": terrain, "Dark": dark, "Storm radar": storm }, { "Live radar overlay": radar }, { position: "bottomleft", collapsed: false }).addTo(map);
+      const bases: Record<string, L.Layer> = { "Street": street, "Satellite": satellite, "Satellite + labels": hybrid, "Terrain": terrain, "Dark": dark, "Storm radar": storm };
+      (bases[baseRef.current] ?? street).addTo(map);
+      map.on("baselayerchange", (e) => { baseRef.current = e.name; });
+      L.control.layers(bases, { "Live radar overlay": radar }, { position: "bottomleft", collapsed: false }).addTo(map);
       const css = getComputedStyle(element.current);
       const t = (n: string) => css.getPropertyValue(n).trim();
       const color = { hail: t("--warning"), wind: t("--primary"), tornado: t("--destructive"), success: t("--success") };
