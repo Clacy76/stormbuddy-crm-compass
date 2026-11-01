@@ -43,6 +43,13 @@
       "when": 1793556072742,
       "tag": "0005_revoke_anon_helper_execute",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1793556297039,
+      "tag": "0006_role_workspaces_permissions",
+      "breakpoints": true
     }
   ]
 }
