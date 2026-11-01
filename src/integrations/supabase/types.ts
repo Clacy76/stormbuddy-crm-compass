@@ -14,6 +14,36 @@ export type Database = {
   }
   public: {
     Tables: {
+      access_audit: {
+        Row: {
+          action: string
+          actor: string | null
+          at: string
+          company_id: string
+          detail: string
+          id: number
+          lead_rec_id: string | null
+        }
+        Insert: {
+          action: string
+          actor?: string | null
+          at?: string
+          company_id: string
+          detail?: string
+          id?: never
+          lead_rec_id?: string | null
+        }
+        Update: {
+          action?: string
+          actor?: string | null
+          at?: string
+          company_id?: string
+          detail?: string
+          id?: never
+          lead_rec_id?: string | null
+        }
+        Relationships: []
+      }
       buddy_conversation: {
         Row: {
           company_id: string | null
@@ -906,6 +936,62 @@ export type Database = {
         }
         Relationships: []
       }
+      homeowner_links: {
+        Row: {
+          accepted_at: string | null
+          address: string
+          company_id: string
+          created_at: string
+          created_by: string | null
+          email: string
+          expires_at: string
+          homeowner_id: string | null
+          id: string
+          label: string
+          lead_rec_id: string
+          revoked_at: string | null
+          token_hash: string
+        }
+        Insert: {
+          accepted_at?: string | null
+          address?: string
+          company_id: string
+          created_at?: string
+          created_by?: string | null
+          email: string
+          expires_at: string
+          homeowner_id?: string | null
+          id?: string
+          label?: string
+          lead_rec_id: string
+          revoked_at?: string | null
+          token_hash: string
+        }
+        Update: {
+          accepted_at?: string | null
+          address?: string
+          company_id?: string
+          created_at?: string
+          created_by?: string | null
+          email?: string
+          expires_at?: string
+          homeowner_id?: string | null
+          id?: string
+          label?: string
+          lead_rec_id?: string
+          revoked_at?: string | null
+          token_hash?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "homeowner_links_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       integration_keys: {
         Row: {
           company_id: string
@@ -1080,6 +1166,41 @@ export type Database = {
         }
         Relationships: []
       }
+      project_roadmaps: {
+        Row: {
+          company_id: string
+          lead_rec_id: string
+          stages: Json
+          updated_at: string
+          updated_by: string | null
+          updates: Json
+        }
+        Insert: {
+          company_id: string
+          lead_rec_id: string
+          stages?: Json
+          updated_at?: string
+          updated_by?: string | null
+          updates?: Json
+        }
+        Update: {
+          company_id?: string
+          lead_rec_id?: string
+          stages?: Json
+          updated_at?: string
+          updated_by?: string | null
+          updates?: Json
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_roadmaps_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       proposals: {
         Row: {
           address: string
@@ -1152,6 +1273,56 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "role_permissions_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      shared_items: {
+        Row: {
+          category: string
+          company_id: string
+          created_at: string
+          from_homeowner: boolean
+          id: string
+          kind: string
+          lead_rec_id: string
+          name: string
+          path: string
+          ref_id: string | null
+          shared_by: string | null
+        }
+        Insert: {
+          category?: string
+          company_id: string
+          created_at?: string
+          from_homeowner?: boolean
+          id?: string
+          kind?: string
+          lead_rec_id: string
+          name?: string
+          path: string
+          ref_id?: string | null
+          shared_by?: string | null
+        }
+        Update: {
+          category?: string
+          company_id?: string
+          created_at?: string
+          from_homeowner?: boolean
+          id?: string
+          kind?: string
+          lead_rec_id?: string
+          name?: string
+          path?: string
+          ref_id?: string | null
+          shared_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shared_items_company_id_fkey"
             columns: ["company_id"]
             isOneToOne: false
             referencedRelation: "companies"
@@ -1261,6 +1432,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      accept_homeowner_invite: { Args: { _token: string }; Returns: Json }
       accept_invite: { Args: { _code: string }; Returns: string }
       can_record: {
         Args: { _company: string; _kind: string; _write: boolean }
@@ -1268,6 +1440,16 @@ export type Database = {
       }
       claim_unclaimed: { Args: { _company: string }; Returns: Json }
       create_company: { Args: { _name: string }; Returns: string }
+      create_homeowner_invite: {
+        Args: {
+          _address: string
+          _company: string
+          _email: string
+          _label: string
+          _lead: string
+        }
+        Returns: string
+      }
       default_scope: {
         Args: { _action: string; _area: string; _role: string }
         Returns: string
@@ -1285,6 +1467,10 @@ export type Database = {
         Returns: boolean
       }
       import_crm_bundle: { Args: { _company: string }; Returns: undefined }
+      is_homeowner: {
+        Args: { _company: string; _lead: string }
+        Returns: boolean
+      }
       is_member: { Args: { _company: string }; Returns: boolean }
       my_permissions: { Args: { _company: string }; Returns: Json }
       my_role: { Args: { _company: string }; Returns: string }
