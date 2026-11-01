@@ -103,6 +103,13 @@
   --navy: oklch(0.27 0.06 245);
   --navy-deep: oklch(0.22 0.06 250);
   --navy-foreground: oklch(0.97 0.01 240);
+  /* Per-sales-rep map colors: a rep keeps the same color everywhere. */
+  --rep-1: oklch(0.55 0.19 250);
+  --rep-2: oklch(0.58 0.21 330);
+  --rep-3: oklch(0.66 0.14 195);
+  --rep-4: oklch(0.52 0.18 295);
+  --rep-5: oklch(0.45 0.12 200);
+  --rep-6: oklch(0.6 0.1 260);
   --cyan: var(--accent);
   --border: oklch(0.91 0.015 250);
   --input: oklch(0.91 0.015 250);
@@ -159,6 +166,12 @@
   --navy: oklch(0.24 0.05 250);
   --navy-deep: oklch(0.16 0.035 250);
   --navy-foreground: oklch(0.96 0.01 240);
+  --rep-1: oklch(0.68 0.17 250);
+  --rep-2: oklch(0.7 0.19 330);
+  --rep-3: oklch(0.78 0.12 195);
+  --rep-4: oklch(0.66 0.17 295);
+  --rep-5: oklch(0.62 0.11 200);
+  --rep-6: oklch(0.75 0.09 260);
   --border: oklch(0.37 0.03 250);
   --input: oklch(0.38 0.03 250);
   --ring: var(--primary);
@@ -221,6 +234,8 @@
 .map-pin-in-progress { background: var(--success); color: var(--background); }
 .map-pin-done { background: var(--muted); color: var(--muted-foreground); }
 .map-pin-checked { background: var(--secondary); color: var(--secondary-foreground); }
+/* Small chip on a pin naming the rep who picked that home. */
+.map-pin-rep { position: absolute; top: -7px; right: -8px; display: grid; place-items: center; min-width: 16px; height: 16px; padding: 0 3px; border-radius: 999px; border: 1.5px solid var(--card); font-size: 9px; font-weight: 800; line-height: 1; color: var(--primary-foreground); box-shadow: 0 1px 3px color-mix(in oklab, var(--navy) 30%, transparent); }
 .map-pin-hit { width: auto; min-width: 44px; padding: 0 6px; background: var(--destructive); color: var(--destructive-foreground); font-size: 12px; font-weight: 800; animation: pin-pulse 1.6s ease-in-out infinite; }
 @keyframes pin-pulse { 0%,100% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--destructive) 55%, transparent); } 50% { box-shadow: 0 0 0 8px color-mix(in oklab, var(--destructive) 0%, transparent); } }
 .map-pin-selected { outline: 3px solid var(--primary); outline-offset: 3px; }
