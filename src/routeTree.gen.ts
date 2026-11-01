@@ -10,49 +10,49 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as DashboardRouteImport } from './routes/dashboard'
+import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
-import { Route as DashboardIndexRouteImport } from './routes/dashboard.index'
-import { Route as DashboardAcademyRouteImport } from './routes/dashboard.academy'
-import { Route as DashboardAccountingRouteImport } from './routes/dashboard.accounting'
-import { Route as DashboardAdminRouteImport } from './routes/dashboard.admin'
-import { Route as DashboardAgentsRouteImport } from './routes/dashboard.agents'
-import { Route as DashboardAgreementsRouteImport } from './routes/dashboard.agreements'
-import { Route as DashboardAnalyticsRouteImport } from './routes/dashboard.analytics'
-import { Route as DashboardAuditRouteImport } from './routes/dashboard.audit'
-import { Route as DashboardBuddyscopeRouteImport } from './routes/dashboard.buddyscope'
-import { Route as DashboardCalendarRouteImport } from './routes/dashboard.calendar'
-import { Route as DashboardCampaignsRouteImport } from './routes/dashboard.campaigns'
-import { Route as DashboardCanvassingRouteImport } from './routes/dashboard.canvassing'
-import { Route as DashboardChatRouteImport } from './routes/dashboard.chat'
-import { Route as DashboardCustomerProgressRouteImport } from './routes/dashboard.customer-progress'
-import { Route as DashboardEmailRouteImport } from './routes/dashboard.email'
-import { Route as DashboardHarborshieldRouteImport } from './routes/dashboard.harborshield'
-import { Route as DashboardIntegrationsRouteImport } from './routes/dashboard.integrations'
-import { Route as DashboardJobProfitRouteImport } from './routes/dashboard.job-profit'
-import { Route as DashboardJobsRouteImport } from './routes/dashboard.jobs'
-import { Route as DashboardLeadGenerationRouteImport } from './routes/dashboard.lead-generation'
-import { Route as DashboardLeadsRouteImport } from './routes/dashboard.leads'
-import { Route as DashboardLendersRouteImport } from './routes/dashboard.lenders'
-import { Route as DashboardMarketplaceRouteImport } from './routes/dashboard.marketplace'
-import { Route as DashboardMaterialsRouteImport } from './routes/dashboard.materials'
-import { Route as DashboardMeasurementsRouteImport } from './routes/dashboard.measurements'
-import { Route as DashboardProductionRouteImport } from './routes/dashboard.production'
-import { Route as DashboardProposalsRouteImport } from './routes/dashboard.proposals'
-import { Route as DashboardPurchasingRouteImport } from './routes/dashboard.purchasing'
-import { Route as DashboardStormRouteImport } from './routes/dashboard.storm'
-import { Route as DashboardSupportRouteImport } from './routes/dashboard.support'
-import { Route as DashboardTeamRouteImport } from './routes/dashboard.team'
-import { Route as DashboardTradeConnectRouteImport } from './routes/dashboard.trade-connect'
-import { Route as DashboardVendorsRouteImport } from './routes/dashboard.vendors'
+import { Route as AuthenticatedDashboardIndexRouteImport } from './routes/_authenticated/dashboard.index'
+import { Route as AuthenticatedDashboardAcademyRouteImport } from './routes/_authenticated/dashboard.academy'
+import { Route as AuthenticatedDashboardAccountingRouteImport } from './routes/_authenticated/dashboard.accounting'
+import { Route as AuthenticatedDashboardAdminRouteImport } from './routes/_authenticated/dashboard.admin'
+import { Route as AuthenticatedDashboardAgentsRouteImport } from './routes/_authenticated/dashboard.agents'
+import { Route as AuthenticatedDashboardAgreementsRouteImport } from './routes/_authenticated/dashboard.agreements'
+import { Route as AuthenticatedDashboardAnalyticsRouteImport } from './routes/_authenticated/dashboard.analytics'
+import { Route as AuthenticatedDashboardAuditRouteImport } from './routes/_authenticated/dashboard.audit'
+import { Route as AuthenticatedDashboardBuddyscopeRouteImport } from './routes/_authenticated/dashboard.buddyscope'
+import { Route as AuthenticatedDashboardCalendarRouteImport } from './routes/_authenticated/dashboard.calendar'
+import { Route as AuthenticatedDashboardCampaignsRouteImport } from './routes/_authenticated/dashboard.campaigns'
+import { Route as AuthenticatedDashboardCanvassingRouteImport } from './routes/_authenticated/dashboard.canvassing'
+import { Route as AuthenticatedDashboardChatRouteImport } from './routes/_authenticated/dashboard.chat'
+import { Route as AuthenticatedDashboardCustomerProgressRouteImport } from './routes/_authenticated/dashboard.customer-progress'
+import { Route as AuthenticatedDashboardEmailRouteImport } from './routes/_authenticated/dashboard.email'
+import { Route as AuthenticatedDashboardHarborshieldRouteImport } from './routes/_authenticated/dashboard.harborshield'
+import { Route as AuthenticatedDashboardIntegrationsRouteImport } from './routes/_authenticated/dashboard.integrations'
+import { Route as AuthenticatedDashboardJobProfitRouteImport } from './routes/_authenticated/dashboard.job-profit'
+import { Route as AuthenticatedDashboardJobsRouteImport } from './routes/_authenticated/dashboard.jobs'
+import { Route as AuthenticatedDashboardLeadGenerationRouteImport } from './routes/_authenticated/dashboard.lead-generation'
+import { Route as AuthenticatedDashboardLeadsRouteImport } from './routes/_authenticated/dashboard.leads'
+import { Route as AuthenticatedDashboardLendersRouteImport } from './routes/_authenticated/dashboard.lenders'
+import { Route as AuthenticatedDashboardMarketplaceRouteImport } from './routes/_authenticated/dashboard.marketplace'
+import { Route as AuthenticatedDashboardMaterialsRouteImport } from './routes/_authenticated/dashboard.materials'
+import { Route as AuthenticatedDashboardMeasurementsRouteImport } from './routes/_authenticated/dashboard.measurements'
+import { Route as AuthenticatedDashboardProductionRouteImport } from './routes/_authenticated/dashboard.production'
+import { Route as AuthenticatedDashboardProposalsRouteImport } from './routes/_authenticated/dashboard.proposals'
+import { Route as AuthenticatedDashboardPurchasingRouteImport } from './routes/_authenticated/dashboard.purchasing'
+import { Route as AuthenticatedDashboardStormRouteImport } from './routes/_authenticated/dashboard.storm'
+import { Route as AuthenticatedDashboardSupportRouteImport } from './routes/_authenticated/dashboard.support'
+import { Route as AuthenticatedDashboardTeamRouteImport } from './routes/_authenticated/dashboard.team'
+import { Route as AuthenticatedDashboardTradeConnectRouteImport } from './routes/_authenticated/dashboard.trade-connect'
+import { Route as AuthenticatedDashboardVendorsRouteImport } from './routes/_authenticated/dashboard.vendors'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const DashboardRoute = DashboardRouteImport.update({
-  id: '/dashboard',
+const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
+  id: '/_authenticated/dashboard',
   path: '/dashboard',
   getParentRoute: () => rootRouteImport,
 } as any)
@@ -61,286 +61,318 @@ const ApiChatRoute = ApiChatRouteImport.update({
   path: '/api/chat',
   getParentRoute: () => rootRouteImport,
 } as any)
-const DashboardIndexRoute = DashboardIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => DashboardRoute,
-} as any)
-const DashboardAcademyRoute = DashboardAcademyRouteImport.update({
-  id: '/academy',
-  path: '/academy',
-  getParentRoute: () => DashboardRoute,
-} as any)
-const DashboardAccountingRoute = DashboardAccountingRouteImport.update({
-  id: '/accounting',
-  path: '/accounting',
-  getParentRoute: () => DashboardRoute,
-} as any)
-const DashboardAdminRoute = DashboardAdminRouteImport.update({
-  id: '/admin',
-  path: '/admin',
-  getParentRoute: () => DashboardRoute,
-} as any)
-const DashboardAgentsRoute = DashboardAgentsRouteImport.update({
-  id: '/agents',
-  path: '/agents',
-  getParentRoute: () => DashboardRoute,
-} as any)
-const DashboardAgreementsRoute = DashboardAgreementsRouteImport.update({
-  id: '/agreements',
-  path: '/agreements',
-  getParentRoute: () => DashboardRoute,
-} as any)
-const DashboardAnalyticsRoute = DashboardAnalyticsRouteImport.update({
-  id: '/analytics',
-  path: '/analytics',
-  getParentRoute: () => DashboardRoute,
-} as any)
-const DashboardAuditRoute = DashboardAuditRouteImport.update({
-  id: '/audit',
-  path: '/audit',
-  getParentRoute: () => DashboardRoute,
-} as any)
-const DashboardBuddyscopeRoute = DashboardBuddyscopeRouteImport.update({
-  id: '/buddyscope',
-  path: '/buddyscope',
-  getParentRoute: () => DashboardRoute,
-} as any)
-const DashboardCalendarRoute = DashboardCalendarRouteImport.update({
-  id: '/calendar',
-  path: '/calendar',
-  getParentRoute: () => DashboardRoute,
-} as any)
-const DashboardCampaignsRoute = DashboardCampaignsRouteImport.update({
-  id: '/campaigns',
-  path: '/campaigns',
-  getParentRoute: () => DashboardRoute,
-} as any)
-const DashboardCanvassingRoute = DashboardCanvassingRouteImport.update({
-  id: '/canvassing',
-  path: '/canvassing',
-  getParentRoute: () => DashboardRoute,
-} as any)
-const DashboardChatRoute = DashboardChatRouteImport.update({
-  id: '/chat',
-  path: '/chat',
-  getParentRoute: () => DashboardRoute,
-} as any)
-const DashboardCustomerProgressRoute =
-  DashboardCustomerProgressRouteImport.update({
+const AuthenticatedDashboardIndexRoute =
+  AuthenticatedDashboardIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
+const AuthenticatedDashboardAcademyRoute =
+  AuthenticatedDashboardAcademyRouteImport.update({
+    id: '/academy',
+    path: '/academy',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
+const AuthenticatedDashboardAccountingRoute =
+  AuthenticatedDashboardAccountingRouteImport.update({
+    id: '/accounting',
+    path: '/accounting',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
+const AuthenticatedDashboardAdminRoute =
+  AuthenticatedDashboardAdminRouteImport.update({
+    id: '/admin',
+    path: '/admin',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
+const AuthenticatedDashboardAgentsRoute =
+  AuthenticatedDashboardAgentsRouteImport.update({
+    id: '/agents',
+    path: '/agents',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
+const AuthenticatedDashboardAgreementsRoute =
+  AuthenticatedDashboardAgreementsRouteImport.update({
+    id: '/agreements',
+    path: '/agreements',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
+const AuthenticatedDashboardAnalyticsRoute =
+  AuthenticatedDashboardAnalyticsRouteImport.update({
+    id: '/analytics',
+    path: '/analytics',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
+const AuthenticatedDashboardAuditRoute =
+  AuthenticatedDashboardAuditRouteImport.update({
+    id: '/audit',
+    path: '/audit',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
+const AuthenticatedDashboardBuddyscopeRoute =
+  AuthenticatedDashboardBuddyscopeRouteImport.update({
+    id: '/buddyscope',
+    path: '/buddyscope',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
+const AuthenticatedDashboardCalendarRoute =
+  AuthenticatedDashboardCalendarRouteImport.update({
+    id: '/calendar',
+    path: '/calendar',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
+const AuthenticatedDashboardCampaignsRoute =
+  AuthenticatedDashboardCampaignsRouteImport.update({
+    id: '/campaigns',
+    path: '/campaigns',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
+const AuthenticatedDashboardCanvassingRoute =
+  AuthenticatedDashboardCanvassingRouteImport.update({
+    id: '/canvassing',
+    path: '/canvassing',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
+const AuthenticatedDashboardChatRoute =
+  AuthenticatedDashboardChatRouteImport.update({
+    id: '/chat',
+    path: '/chat',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
+const AuthenticatedDashboardCustomerProgressRoute =
+  AuthenticatedDashboardCustomerProgressRouteImport.update({
     id: '/customer-progress',
     path: '/customer-progress',
-    getParentRoute: () => DashboardRoute,
+    getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
-const DashboardEmailRoute = DashboardEmailRouteImport.update({
-  id: '/email',
-  path: '/email',
-  getParentRoute: () => DashboardRoute,
-} as any)
-const DashboardHarborshieldRoute = DashboardHarborshieldRouteImport.update({
-  id: '/harborshield',
-  path: '/harborshield',
-  getParentRoute: () => DashboardRoute,
-} as any)
-const DashboardIntegrationsRoute = DashboardIntegrationsRouteImport.update({
-  id: '/integrations',
-  path: '/integrations',
-  getParentRoute: () => DashboardRoute,
-} as any)
-const DashboardJobProfitRoute = DashboardJobProfitRouteImport.update({
-  id: '/job-profit',
-  path: '/job-profit',
-  getParentRoute: () => DashboardRoute,
-} as any)
-const DashboardJobsRoute = DashboardJobsRouteImport.update({
-  id: '/jobs',
-  path: '/jobs',
-  getParentRoute: () => DashboardRoute,
-} as any)
-const DashboardLeadGenerationRoute = DashboardLeadGenerationRouteImport.update({
-  id: '/lead-generation',
-  path: '/lead-generation',
-  getParentRoute: () => DashboardRoute,
-} as any)
-const DashboardLeadsRoute = DashboardLeadsRouteImport.update({
-  id: '/leads',
-  path: '/leads',
-  getParentRoute: () => DashboardRoute,
-} as any)
-const DashboardLendersRoute = DashboardLendersRouteImport.update({
-  id: '/lenders',
-  path: '/lenders',
-  getParentRoute: () => DashboardRoute,
-} as any)
-const DashboardMarketplaceRoute = DashboardMarketplaceRouteImport.update({
-  id: '/marketplace',
-  path: '/marketplace',
-  getParentRoute: () => DashboardRoute,
-} as any)
-const DashboardMaterialsRoute = DashboardMaterialsRouteImport.update({
-  id: '/materials',
-  path: '/materials',
-  getParentRoute: () => DashboardRoute,
-} as any)
-const DashboardMeasurementsRoute = DashboardMeasurementsRouteImport.update({
-  id: '/measurements',
-  path: '/measurements',
-  getParentRoute: () => DashboardRoute,
-} as any)
-const DashboardProductionRoute = DashboardProductionRouteImport.update({
-  id: '/production',
-  path: '/production',
-  getParentRoute: () => DashboardRoute,
-} as any)
-const DashboardProposalsRoute = DashboardProposalsRouteImport.update({
-  id: '/proposals',
-  path: '/proposals',
-  getParentRoute: () => DashboardRoute,
-} as any)
-const DashboardPurchasingRoute = DashboardPurchasingRouteImport.update({
-  id: '/purchasing',
-  path: '/purchasing',
-  getParentRoute: () => DashboardRoute,
-} as any)
-const DashboardStormRoute = DashboardStormRouteImport.update({
-  id: '/storm',
-  path: '/storm',
-  getParentRoute: () => DashboardRoute,
-} as any)
-const DashboardSupportRoute = DashboardSupportRouteImport.update({
-  id: '/support',
-  path: '/support',
-  getParentRoute: () => DashboardRoute,
-} as any)
-const DashboardTeamRoute = DashboardTeamRouteImport.update({
-  id: '/team',
-  path: '/team',
-  getParentRoute: () => DashboardRoute,
-} as any)
-const DashboardTradeConnectRoute = DashboardTradeConnectRouteImport.update({
-  id: '/trade-connect',
-  path: '/trade-connect',
-  getParentRoute: () => DashboardRoute,
-} as any)
-const DashboardVendorsRoute = DashboardVendorsRouteImport.update({
-  id: '/vendors',
-  path: '/vendors',
-  getParentRoute: () => DashboardRoute,
-} as any)
+const AuthenticatedDashboardEmailRoute =
+  AuthenticatedDashboardEmailRouteImport.update({
+    id: '/email',
+    path: '/email',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
+const AuthenticatedDashboardHarborshieldRoute =
+  AuthenticatedDashboardHarborshieldRouteImport.update({
+    id: '/harborshield',
+    path: '/harborshield',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
+const AuthenticatedDashboardIntegrationsRoute =
+  AuthenticatedDashboardIntegrationsRouteImport.update({
+    id: '/integrations',
+    path: '/integrations',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
+const AuthenticatedDashboardJobProfitRoute =
+  AuthenticatedDashboardJobProfitRouteImport.update({
+    id: '/job-profit',
+    path: '/job-profit',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
+const AuthenticatedDashboardJobsRoute =
+  AuthenticatedDashboardJobsRouteImport.update({
+    id: '/jobs',
+    path: '/jobs',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
+const AuthenticatedDashboardLeadGenerationRoute =
+  AuthenticatedDashboardLeadGenerationRouteImport.update({
+    id: '/lead-generation',
+    path: '/lead-generation',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
+const AuthenticatedDashboardLeadsRoute =
+  AuthenticatedDashboardLeadsRouteImport.update({
+    id: '/leads',
+    path: '/leads',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
+const AuthenticatedDashboardLendersRoute =
+  AuthenticatedDashboardLendersRouteImport.update({
+    id: '/lenders',
+    path: '/lenders',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
+const AuthenticatedDashboardMarketplaceRoute =
+  AuthenticatedDashboardMarketplaceRouteImport.update({
+    id: '/marketplace',
+    path: '/marketplace',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
+const AuthenticatedDashboardMaterialsRoute =
+  AuthenticatedDashboardMaterialsRouteImport.update({
+    id: '/materials',
+    path: '/materials',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
+const AuthenticatedDashboardMeasurementsRoute =
+  AuthenticatedDashboardMeasurementsRouteImport.update({
+    id: '/measurements',
+    path: '/measurements',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
+const AuthenticatedDashboardProductionRoute =
+  AuthenticatedDashboardProductionRouteImport.update({
+    id: '/production',
+    path: '/production',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
+const AuthenticatedDashboardProposalsRoute =
+  AuthenticatedDashboardProposalsRouteImport.update({
+    id: '/proposals',
+    path: '/proposals',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
+const AuthenticatedDashboardPurchasingRoute =
+  AuthenticatedDashboardPurchasingRouteImport.update({
+    id: '/purchasing',
+    path: '/purchasing',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
+const AuthenticatedDashboardStormRoute =
+  AuthenticatedDashboardStormRouteImport.update({
+    id: '/storm',
+    path: '/storm',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
+const AuthenticatedDashboardSupportRoute =
+  AuthenticatedDashboardSupportRouteImport.update({
+    id: '/support',
+    path: '/support',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
+const AuthenticatedDashboardTeamRoute =
+  AuthenticatedDashboardTeamRouteImport.update({
+    id: '/team',
+    path: '/team',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
+const AuthenticatedDashboardTradeConnectRoute =
+  AuthenticatedDashboardTradeConnectRouteImport.update({
+    id: '/trade-connect',
+    path: '/trade-connect',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
+const AuthenticatedDashboardVendorsRoute =
+  AuthenticatedDashboardVendorsRouteImport.update({
+    id: '/vendors',
+    path: '/vendors',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/dashboard': typeof DashboardRouteWithChildren
+  '/dashboard': typeof AuthenticatedDashboardRouteWithChildren
   '/api/chat': typeof ApiChatRoute
-  '/dashboard/academy': typeof DashboardAcademyRoute
-  '/dashboard/accounting': typeof DashboardAccountingRoute
-  '/dashboard/admin': typeof DashboardAdminRoute
-  '/dashboard/agents': typeof DashboardAgentsRoute
-  '/dashboard/agreements': typeof DashboardAgreementsRoute
-  '/dashboard/analytics': typeof DashboardAnalyticsRoute
-  '/dashboard/audit': typeof DashboardAuditRoute
-  '/dashboard/buddyscope': typeof DashboardBuddyscopeRoute
-  '/dashboard/calendar': typeof DashboardCalendarRoute
-  '/dashboard/campaigns': typeof DashboardCampaignsRoute
-  '/dashboard/canvassing': typeof DashboardCanvassingRoute
-  '/dashboard/chat': typeof DashboardChatRoute
-  '/dashboard/customer-progress': typeof DashboardCustomerProgressRoute
-  '/dashboard/email': typeof DashboardEmailRoute
-  '/dashboard/harborshield': typeof DashboardHarborshieldRoute
-  '/dashboard/integrations': typeof DashboardIntegrationsRoute
-  '/dashboard/job-profit': typeof DashboardJobProfitRoute
-  '/dashboard/jobs': typeof DashboardJobsRoute
-  '/dashboard/lead-generation': typeof DashboardLeadGenerationRoute
-  '/dashboard/leads': typeof DashboardLeadsRoute
-  '/dashboard/lenders': typeof DashboardLendersRoute
-  '/dashboard/marketplace': typeof DashboardMarketplaceRoute
-  '/dashboard/materials': typeof DashboardMaterialsRoute
-  '/dashboard/measurements': typeof DashboardMeasurementsRoute
-  '/dashboard/production': typeof DashboardProductionRoute
-  '/dashboard/proposals': typeof DashboardProposalsRoute
-  '/dashboard/purchasing': typeof DashboardPurchasingRoute
-  '/dashboard/storm': typeof DashboardStormRoute
-  '/dashboard/support': typeof DashboardSupportRoute
-  '/dashboard/team': typeof DashboardTeamRoute
-  '/dashboard/trade-connect': typeof DashboardTradeConnectRoute
-  '/dashboard/vendors': typeof DashboardVendorsRoute
-  '/dashboard/': typeof DashboardIndexRoute
+  '/dashboard/academy': typeof AuthenticatedDashboardAcademyRoute
+  '/dashboard/accounting': typeof AuthenticatedDashboardAccountingRoute
+  '/dashboard/admin': typeof AuthenticatedDashboardAdminRoute
+  '/dashboard/agents': typeof AuthenticatedDashboardAgentsRoute
+  '/dashboard/agreements': typeof AuthenticatedDashboardAgreementsRoute
+  '/dashboard/analytics': typeof AuthenticatedDashboardAnalyticsRoute
+  '/dashboard/audit': typeof AuthenticatedDashboardAuditRoute
+  '/dashboard/buddyscope': typeof AuthenticatedDashboardBuddyscopeRoute
+  '/dashboard/calendar': typeof AuthenticatedDashboardCalendarRoute
+  '/dashboard/campaigns': typeof AuthenticatedDashboardCampaignsRoute
+  '/dashboard/canvassing': typeof AuthenticatedDashboardCanvassingRoute
+  '/dashboard/chat': typeof AuthenticatedDashboardChatRoute
+  '/dashboard/customer-progress': typeof AuthenticatedDashboardCustomerProgressRoute
+  '/dashboard/email': typeof AuthenticatedDashboardEmailRoute
+  '/dashboard/harborshield': typeof AuthenticatedDashboardHarborshieldRoute
+  '/dashboard/integrations': typeof AuthenticatedDashboardIntegrationsRoute
+  '/dashboard/job-profit': typeof AuthenticatedDashboardJobProfitRoute
+  '/dashboard/jobs': typeof AuthenticatedDashboardJobsRoute
+  '/dashboard/lead-generation': typeof AuthenticatedDashboardLeadGenerationRoute
+  '/dashboard/leads': typeof AuthenticatedDashboardLeadsRoute
+  '/dashboard/lenders': typeof AuthenticatedDashboardLendersRoute
+  '/dashboard/marketplace': typeof AuthenticatedDashboardMarketplaceRoute
+  '/dashboard/materials': typeof AuthenticatedDashboardMaterialsRoute
+  '/dashboard/measurements': typeof AuthenticatedDashboardMeasurementsRoute
+  '/dashboard/production': typeof AuthenticatedDashboardProductionRoute
+  '/dashboard/proposals': typeof AuthenticatedDashboardProposalsRoute
+  '/dashboard/purchasing': typeof AuthenticatedDashboardPurchasingRoute
+  '/dashboard/storm': typeof AuthenticatedDashboardStormRoute
+  '/dashboard/support': typeof AuthenticatedDashboardSupportRoute
+  '/dashboard/team': typeof AuthenticatedDashboardTeamRoute
+  '/dashboard/trade-connect': typeof AuthenticatedDashboardTradeConnectRoute
+  '/dashboard/vendors': typeof AuthenticatedDashboardVendorsRoute
+  '/dashboard/': typeof AuthenticatedDashboardIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/api/chat': typeof ApiChatRoute
-  '/dashboard/academy': typeof DashboardAcademyRoute
-  '/dashboard/accounting': typeof DashboardAccountingRoute
-  '/dashboard/admin': typeof DashboardAdminRoute
-  '/dashboard/agents': typeof DashboardAgentsRoute
-  '/dashboard/agreements': typeof DashboardAgreementsRoute
-  '/dashboard/analytics': typeof DashboardAnalyticsRoute
-  '/dashboard/audit': typeof DashboardAuditRoute
-  '/dashboard/buddyscope': typeof DashboardBuddyscopeRoute
-  '/dashboard/calendar': typeof DashboardCalendarRoute
-  '/dashboard/campaigns': typeof DashboardCampaignsRoute
-  '/dashboard/canvassing': typeof DashboardCanvassingRoute
-  '/dashboard/chat': typeof DashboardChatRoute
-  '/dashboard/customer-progress': typeof DashboardCustomerProgressRoute
-  '/dashboard/email': typeof DashboardEmailRoute
-  '/dashboard/harborshield': typeof DashboardHarborshieldRoute
-  '/dashboard/integrations': typeof DashboardIntegrationsRoute
-  '/dashboard/job-profit': typeof DashboardJobProfitRoute
-  '/dashboard/jobs': typeof DashboardJobsRoute
-  '/dashboard/lead-generation': typeof DashboardLeadGenerationRoute
-  '/dashboard/leads': typeof DashboardLeadsRoute
-  '/dashboard/lenders': typeof DashboardLendersRoute
-  '/dashboard/marketplace': typeof DashboardMarketplaceRoute
-  '/dashboard/materials': typeof DashboardMaterialsRoute
-  '/dashboard/measurements': typeof DashboardMeasurementsRoute
-  '/dashboard/production': typeof DashboardProductionRoute
-  '/dashboard/proposals': typeof DashboardProposalsRoute
-  '/dashboard/purchasing': typeof DashboardPurchasingRoute
-  '/dashboard/storm': typeof DashboardStormRoute
-  '/dashboard/support': typeof DashboardSupportRoute
-  '/dashboard/team': typeof DashboardTeamRoute
-  '/dashboard/trade-connect': typeof DashboardTradeConnectRoute
-  '/dashboard/vendors': typeof DashboardVendorsRoute
-  '/dashboard': typeof DashboardIndexRoute
+  '/dashboard/academy': typeof AuthenticatedDashboardAcademyRoute
+  '/dashboard/accounting': typeof AuthenticatedDashboardAccountingRoute
+  '/dashboard/admin': typeof AuthenticatedDashboardAdminRoute
+  '/dashboard/agents': typeof AuthenticatedDashboardAgentsRoute
+  '/dashboard/agreements': typeof AuthenticatedDashboardAgreementsRoute
+  '/dashboard/analytics': typeof AuthenticatedDashboardAnalyticsRoute
+  '/dashboard/audit': typeof AuthenticatedDashboardAuditRoute
+  '/dashboard/buddyscope': typeof AuthenticatedDashboardBuddyscopeRoute
+  '/dashboard/calendar': typeof AuthenticatedDashboardCalendarRoute
+  '/dashboard/campaigns': typeof AuthenticatedDashboardCampaignsRoute
+  '/dashboard/canvassing': typeof AuthenticatedDashboardCanvassingRoute
+  '/dashboard/chat': typeof AuthenticatedDashboardChatRoute
+  '/dashboard/customer-progress': typeof AuthenticatedDashboardCustomerProgressRoute
+  '/dashboard/email': typeof AuthenticatedDashboardEmailRoute
+  '/dashboard/harborshield': typeof AuthenticatedDashboardHarborshieldRoute
+  '/dashboard/integrations': typeof AuthenticatedDashboardIntegrationsRoute
+  '/dashboard/job-profit': typeof AuthenticatedDashboardJobProfitRoute
+  '/dashboard/jobs': typeof AuthenticatedDashboardJobsRoute
+  '/dashboard/lead-generation': typeof AuthenticatedDashboardLeadGenerationRoute
+  '/dashboard/leads': typeof AuthenticatedDashboardLeadsRoute
+  '/dashboard/lenders': typeof AuthenticatedDashboardLendersRoute
+  '/dashboard/marketplace': typeof AuthenticatedDashboardMarketplaceRoute
+  '/dashboard/materials': typeof AuthenticatedDashboardMaterialsRoute
+  '/dashboard/measurements': typeof AuthenticatedDashboardMeasurementsRoute
+  '/dashboard/production': typeof AuthenticatedDashboardProductionRoute
+  '/dashboard/proposals': typeof AuthenticatedDashboardProposalsRoute
+  '/dashboard/purchasing': typeof AuthenticatedDashboardPurchasingRoute
+  '/dashboard/storm': typeof AuthenticatedDashboardStormRoute
+  '/dashboard/support': typeof AuthenticatedDashboardSupportRoute
+  '/dashboard/team': typeof AuthenticatedDashboardTeamRoute
+  '/dashboard/trade-connect': typeof AuthenticatedDashboardTradeConnectRoute
+  '/dashboard/vendors': typeof AuthenticatedDashboardVendorsRoute
+  '/dashboard': typeof AuthenticatedDashboardIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/dashboard': typeof DashboardRouteWithChildren
+  '/_authenticated/dashboard': typeof AuthenticatedDashboardRouteWithChildren
   '/api/chat': typeof ApiChatRoute
-  '/dashboard/academy': typeof DashboardAcademyRoute
-  '/dashboard/accounting': typeof DashboardAccountingRoute
-  '/dashboard/admin': typeof DashboardAdminRoute
-  '/dashboard/agents': typeof DashboardAgentsRoute
-  '/dashboard/agreements': typeof DashboardAgreementsRoute
-  '/dashboard/analytics': typeof DashboardAnalyticsRoute
-  '/dashboard/audit': typeof DashboardAuditRoute
-  '/dashboard/buddyscope': typeof DashboardBuddyscopeRoute
-  '/dashboard/calendar': typeof DashboardCalendarRoute
-  '/dashboard/campaigns': typeof DashboardCampaignsRoute
-  '/dashboard/canvassing': typeof DashboardCanvassingRoute
-  '/dashboard/chat': typeof DashboardChatRoute
-  '/dashboard/customer-progress': typeof DashboardCustomerProgressRoute
-  '/dashboard/email': typeof DashboardEmailRoute
-  '/dashboard/harborshield': typeof DashboardHarborshieldRoute
-  '/dashboard/integrations': typeof DashboardIntegrationsRoute
-  '/dashboard/job-profit': typeof DashboardJobProfitRoute
-  '/dashboard/jobs': typeof DashboardJobsRoute
-  '/dashboard/lead-generation': typeof DashboardLeadGenerationRoute
-  '/dashboard/leads': typeof DashboardLeadsRoute
-  '/dashboard/lenders': typeof DashboardLendersRoute
-  '/dashboard/marketplace': typeof DashboardMarketplaceRoute
-  '/dashboard/materials': typeof DashboardMaterialsRoute
-  '/dashboard/measurements': typeof DashboardMeasurementsRoute
-  '/dashboard/production': typeof DashboardProductionRoute
-  '/dashboard/proposals': typeof DashboardProposalsRoute
-  '/dashboard/purchasing': typeof DashboardPurchasingRoute
-  '/dashboard/storm': typeof DashboardStormRoute
-  '/dashboard/support': typeof DashboardSupportRoute
-  '/dashboard/team': typeof DashboardTeamRoute
-  '/dashboard/trade-connect': typeof DashboardTradeConnectRoute
-  '/dashboard/vendors': typeof DashboardVendorsRoute
-  '/dashboard/': typeof DashboardIndexRoute
+  '/_authenticated/dashboard/academy': typeof AuthenticatedDashboardAcademyRoute
+  '/_authenticated/dashboard/accounting': typeof AuthenticatedDashboardAccountingRoute
+  '/_authenticated/dashboard/admin': typeof AuthenticatedDashboardAdminRoute
+  '/_authenticated/dashboard/agents': typeof AuthenticatedDashboardAgentsRoute
+  '/_authenticated/dashboard/agreements': typeof AuthenticatedDashboardAgreementsRoute
+  '/_authenticated/dashboard/analytics': typeof AuthenticatedDashboardAnalyticsRoute
+  '/_authenticated/dashboard/audit': typeof AuthenticatedDashboardAuditRoute
+  '/_authenticated/dashboard/buddyscope': typeof AuthenticatedDashboardBuddyscopeRoute
+  '/_authenticated/dashboard/calendar': typeof AuthenticatedDashboardCalendarRoute
+  '/_authenticated/dashboard/campaigns': typeof AuthenticatedDashboardCampaignsRoute
+  '/_authenticated/dashboard/canvassing': typeof AuthenticatedDashboardCanvassingRoute
+  '/_authenticated/dashboard/chat': typeof AuthenticatedDashboardChatRoute
+  '/_authenticated/dashboard/customer-progress': typeof AuthenticatedDashboardCustomerProgressRoute
+  '/_authenticated/dashboard/email': typeof AuthenticatedDashboardEmailRoute
+  '/_authenticated/dashboard/harborshield': typeof AuthenticatedDashboardHarborshieldRoute
+  '/_authenticated/dashboard/integrations': typeof AuthenticatedDashboardIntegrationsRoute
+  '/_authenticated/dashboard/job-profit': typeof AuthenticatedDashboardJobProfitRoute
+  '/_authenticated/dashboard/jobs': typeof AuthenticatedDashboardJobsRoute
+  '/_authenticated/dashboard/lead-generation': typeof AuthenticatedDashboardLeadGenerationRoute
+  '/_authenticated/dashboard/leads': typeof AuthenticatedDashboardLeadsRoute
+  '/_authenticated/dashboard/lenders': typeof AuthenticatedDashboardLendersRoute
+  '/_authenticated/dashboard/marketplace': typeof AuthenticatedDashboardMarketplaceRoute
+  '/_authenticated/dashboard/materials': typeof AuthenticatedDashboardMaterialsRoute
+  '/_authenticated/dashboard/measurements': typeof AuthenticatedDashboardMeasurementsRoute
+  '/_authenticated/dashboard/production': typeof AuthenticatedDashboardProductionRoute
+  '/_authenticated/dashboard/proposals': typeof AuthenticatedDashboardProposalsRoute
+  '/_authenticated/dashboard/purchasing': typeof AuthenticatedDashboardPurchasingRoute
+  '/_authenticated/dashboard/storm': typeof AuthenticatedDashboardStormRoute
+  '/_authenticated/dashboard/support': typeof AuthenticatedDashboardSupportRoute
+  '/_authenticated/dashboard/team': typeof AuthenticatedDashboardTeamRoute
+  '/_authenticated/dashboard/trade-connect': typeof AuthenticatedDashboardTradeConnectRoute
+  '/_authenticated/dashboard/vendors': typeof AuthenticatedDashboardVendorsRoute
+  '/_authenticated/dashboard/': typeof AuthenticatedDashboardIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -421,46 +453,46 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
-    | '/dashboard'
+    | '/_authenticated/dashboard'
     | '/api/chat'
-    | '/dashboard/academy'
-    | '/dashboard/accounting'
-    | '/dashboard/admin'
-    | '/dashboard/agents'
-    | '/dashboard/agreements'
-    | '/dashboard/analytics'
-    | '/dashboard/audit'
-    | '/dashboard/buddyscope'
-    | '/dashboard/calendar'
-    | '/dashboard/campaigns'
-    | '/dashboard/canvassing'
-    | '/dashboard/chat'
-    | '/dashboard/customer-progress'
-    | '/dashboard/email'
-    | '/dashboard/harborshield'
-    | '/dashboard/integrations'
-    | '/dashboard/job-profit'
-    | '/dashboard/jobs'
-    | '/dashboard/lead-generation'
-    | '/dashboard/leads'
-    | '/dashboard/lenders'
-    | '/dashboard/marketplace'
-    | '/dashboard/materials'
-    | '/dashboard/measurements'
-    | '/dashboard/production'
-    | '/dashboard/proposals'
-    | '/dashboard/purchasing'
-    | '/dashboard/storm'
-    | '/dashboard/support'
-    | '/dashboard/team'
-    | '/dashboard/trade-connect'
-    | '/dashboard/vendors'
-    | '/dashboard/'
+    | '/_authenticated/dashboard/academy'
+    | '/_authenticated/dashboard/accounting'
+    | '/_authenticated/dashboard/admin'
+    | '/_authenticated/dashboard/agents'
+    | '/_authenticated/dashboard/agreements'
+    | '/_authenticated/dashboard/analytics'
+    | '/_authenticated/dashboard/audit'
+    | '/_authenticated/dashboard/buddyscope'
+    | '/_authenticated/dashboard/calendar'
+    | '/_authenticated/dashboard/campaigns'
+    | '/_authenticated/dashboard/canvassing'
+    | '/_authenticated/dashboard/chat'
+    | '/_authenticated/dashboard/customer-progress'
+    | '/_authenticated/dashboard/email'
+    | '/_authenticated/dashboard/harborshield'
+    | '/_authenticated/dashboard/integrations'
+    | '/_authenticated/dashboard/job-profit'
+    | '/_authenticated/dashboard/jobs'
+    | '/_authenticated/dashboard/lead-generation'
+    | '/_authenticated/dashboard/leads'
+    | '/_authenticated/dashboard/lenders'
+    | '/_authenticated/dashboard/marketplace'
+    | '/_authenticated/dashboard/materials'
+    | '/_authenticated/dashboard/measurements'
+    | '/_authenticated/dashboard/production'
+    | '/_authenticated/dashboard/proposals'
+    | '/_authenticated/dashboard/purchasing'
+    | '/_authenticated/dashboard/storm'
+    | '/_authenticated/dashboard/support'
+    | '/_authenticated/dashboard/team'
+    | '/_authenticated/dashboard/trade-connect'
+    | '/_authenticated/dashboard/vendors'
+    | '/_authenticated/dashboard/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  DashboardRoute: typeof DashboardRouteWithChildren
+  AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRouteWithChildren
   ApiChatRoute: typeof ApiChatRoute
 }
 
@@ -473,11 +505,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/dashboard': {
-      id: '/dashboard'
+    '/_authenticated/dashboard': {
+      id: '/_authenticated/dashboard'
       path: '/dashboard'
       fullPath: '/dashboard'
-      preLoaderRoute: typeof DashboardRouteImport
+      preLoaderRoute: typeof AuthenticatedDashboardRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/chat': {
@@ -487,319 +519,334 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiChatRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/dashboard/': {
-      id: '/dashboard/'
+    '/_authenticated/dashboard/': {
+      id: '/_authenticated/dashboard/'
       path: '/'
       fullPath: '/dashboard/'
-      preLoaderRoute: typeof DashboardIndexRouteImport
-      parentRoute: typeof DashboardRoute
+      preLoaderRoute: typeof AuthenticatedDashboardIndexRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
     }
-    '/dashboard/academy': {
-      id: '/dashboard/academy'
+    '/_authenticated/dashboard/academy': {
+      id: '/_authenticated/dashboard/academy'
       path: '/academy'
       fullPath: '/dashboard/academy'
-      preLoaderRoute: typeof DashboardAcademyRouteImport
-      parentRoute: typeof DashboardRoute
+      preLoaderRoute: typeof AuthenticatedDashboardAcademyRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
     }
-    '/dashboard/accounting': {
-      id: '/dashboard/accounting'
+    '/_authenticated/dashboard/accounting': {
+      id: '/_authenticated/dashboard/accounting'
       path: '/accounting'
       fullPath: '/dashboard/accounting'
-      preLoaderRoute: typeof DashboardAccountingRouteImport
-      parentRoute: typeof DashboardRoute
+      preLoaderRoute: typeof AuthenticatedDashboardAccountingRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
     }
-    '/dashboard/admin': {
-      id: '/dashboard/admin'
+    '/_authenticated/dashboard/admin': {
+      id: '/_authenticated/dashboard/admin'
       path: '/admin'
       fullPath: '/dashboard/admin'
-      preLoaderRoute: typeof DashboardAdminRouteImport
-      parentRoute: typeof DashboardRoute
+      preLoaderRoute: typeof AuthenticatedDashboardAdminRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
     }
-    '/dashboard/agents': {
-      id: '/dashboard/agents'
+    '/_authenticated/dashboard/agents': {
+      id: '/_authenticated/dashboard/agents'
       path: '/agents'
       fullPath: '/dashboard/agents'
-      preLoaderRoute: typeof DashboardAgentsRouteImport
-      parentRoute: typeof DashboardRoute
+      preLoaderRoute: typeof AuthenticatedDashboardAgentsRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
     }
-    '/dashboard/agreements': {
-      id: '/dashboard/agreements'
+    '/_authenticated/dashboard/agreements': {
+      id: '/_authenticated/dashboard/agreements'
       path: '/agreements'
       fullPath: '/dashboard/agreements'
-      preLoaderRoute: typeof DashboardAgreementsRouteImport
-      parentRoute: typeof DashboardRoute
+      preLoaderRoute: typeof AuthenticatedDashboardAgreementsRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
     }
-    '/dashboard/analytics': {
-      id: '/dashboard/analytics'
+    '/_authenticated/dashboard/analytics': {
+      id: '/_authenticated/dashboard/analytics'
       path: '/analytics'
       fullPath: '/dashboard/analytics'
-      preLoaderRoute: typeof DashboardAnalyticsRouteImport
-      parentRoute: typeof DashboardRoute
+      preLoaderRoute: typeof AuthenticatedDashboardAnalyticsRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
     }
-    '/dashboard/audit': {
-      id: '/dashboard/audit'
+    '/_authenticated/dashboard/audit': {
+      id: '/_authenticated/dashboard/audit'
       path: '/audit'
       fullPath: '/dashboard/audit'
-      preLoaderRoute: typeof DashboardAuditRouteImport
-      parentRoute: typeof DashboardRoute
+      preLoaderRoute: typeof AuthenticatedDashboardAuditRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
     }
-    '/dashboard/buddyscope': {
-      id: '/dashboard/buddyscope'
+    '/_authenticated/dashboard/buddyscope': {
+      id: '/_authenticated/dashboard/buddyscope'
       path: '/buddyscope'
       fullPath: '/dashboard/buddyscope'
-      preLoaderRoute: typeof DashboardBuddyscopeRouteImport
-      parentRoute: typeof DashboardRoute
+      preLoaderRoute: typeof AuthenticatedDashboardBuddyscopeRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
     }
-    '/dashboard/calendar': {
-      id: '/dashboard/calendar'
+    '/_authenticated/dashboard/calendar': {
+      id: '/_authenticated/dashboard/calendar'
       path: '/calendar'
       fullPath: '/dashboard/calendar'
-      preLoaderRoute: typeof DashboardCalendarRouteImport
-      parentRoute: typeof DashboardRoute
+      preLoaderRoute: typeof AuthenticatedDashboardCalendarRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
     }
-    '/dashboard/campaigns': {
-      id: '/dashboard/campaigns'
+    '/_authenticated/dashboard/campaigns': {
+      id: '/_authenticated/dashboard/campaigns'
       path: '/campaigns'
       fullPath: '/dashboard/campaigns'
-      preLoaderRoute: typeof DashboardCampaignsRouteImport
-      parentRoute: typeof DashboardRoute
+      preLoaderRoute: typeof AuthenticatedDashboardCampaignsRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
     }
-    '/dashboard/canvassing': {
-      id: '/dashboard/canvassing'
+    '/_authenticated/dashboard/canvassing': {
+      id: '/_authenticated/dashboard/canvassing'
       path: '/canvassing'
       fullPath: '/dashboard/canvassing'
-      preLoaderRoute: typeof DashboardCanvassingRouteImport
-      parentRoute: typeof DashboardRoute
+      preLoaderRoute: typeof AuthenticatedDashboardCanvassingRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
     }
-    '/dashboard/chat': {
-      id: '/dashboard/chat'
+    '/_authenticated/dashboard/chat': {
+      id: '/_authenticated/dashboard/chat'
       path: '/chat'
       fullPath: '/dashboard/chat'
-      preLoaderRoute: typeof DashboardChatRouteImport
-      parentRoute: typeof DashboardRoute
+      preLoaderRoute: typeof AuthenticatedDashboardChatRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
     }
-    '/dashboard/customer-progress': {
-      id: '/dashboard/customer-progress'
+    '/_authenticated/dashboard/customer-progress': {
+      id: '/_authenticated/dashboard/customer-progress'
       path: '/customer-progress'
       fullPath: '/dashboard/customer-progress'
-      preLoaderRoute: typeof DashboardCustomerProgressRouteImport
-      parentRoute: typeof DashboardRoute
+      preLoaderRoute: typeof AuthenticatedDashboardCustomerProgressRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
     }
-    '/dashboard/email': {
-      id: '/dashboard/email'
+    '/_authenticated/dashboard/email': {
+      id: '/_authenticated/dashboard/email'
       path: '/email'
       fullPath: '/dashboard/email'
-      preLoaderRoute: typeof DashboardEmailRouteImport
-      parentRoute: typeof DashboardRoute
+      preLoaderRoute: typeof AuthenticatedDashboardEmailRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
     }
-    '/dashboard/harborshield': {
-      id: '/dashboard/harborshield'
+    '/_authenticated/dashboard/harborshield': {
+      id: '/_authenticated/dashboard/harborshield'
       path: '/harborshield'
       fullPath: '/dashboard/harborshield'
-      preLoaderRoute: typeof DashboardHarborshieldRouteImport
-      parentRoute: typeof DashboardRoute
+      preLoaderRoute: typeof AuthenticatedDashboardHarborshieldRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
     }
-    '/dashboard/integrations': {
-      id: '/dashboard/integrations'
+    '/_authenticated/dashboard/integrations': {
+      id: '/_authenticated/dashboard/integrations'
       path: '/integrations'
       fullPath: '/dashboard/integrations'
-      preLoaderRoute: typeof DashboardIntegrationsRouteImport
-      parentRoute: typeof DashboardRoute
+      preLoaderRoute: typeof AuthenticatedDashboardIntegrationsRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
     }
-    '/dashboard/job-profit': {
-      id: '/dashboard/job-profit'
+    '/_authenticated/dashboard/job-profit': {
+      id: '/_authenticated/dashboard/job-profit'
       path: '/job-profit'
       fullPath: '/dashboard/job-profit'
-      preLoaderRoute: typeof DashboardJobProfitRouteImport
-      parentRoute: typeof DashboardRoute
+      preLoaderRoute: typeof AuthenticatedDashboardJobProfitRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
     }
-    '/dashboard/jobs': {
-      id: '/dashboard/jobs'
+    '/_authenticated/dashboard/jobs': {
+      id: '/_authenticated/dashboard/jobs'
       path: '/jobs'
       fullPath: '/dashboard/jobs'
-      preLoaderRoute: typeof DashboardJobsRouteImport
-      parentRoute: typeof DashboardRoute
+      preLoaderRoute: typeof AuthenticatedDashboardJobsRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
     }
-    '/dashboard/lead-generation': {
-      id: '/dashboard/lead-generation'
+    '/_authenticated/dashboard/lead-generation': {
+      id: '/_authenticated/dashboard/lead-generation'
       path: '/lead-generation'
       fullPath: '/dashboard/lead-generation'
-      preLoaderRoute: typeof DashboardLeadGenerationRouteImport
-      parentRoute: typeof DashboardRoute
+      preLoaderRoute: typeof AuthenticatedDashboardLeadGenerationRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
     }
-    '/dashboard/leads': {
-      id: '/dashboard/leads'
+    '/_authenticated/dashboard/leads': {
+      id: '/_authenticated/dashboard/leads'
       path: '/leads'
       fullPath: '/dashboard/leads'
-      preLoaderRoute: typeof DashboardLeadsRouteImport
-      parentRoute: typeof DashboardRoute
+      preLoaderRoute: typeof AuthenticatedDashboardLeadsRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
     }
-    '/dashboard/lenders': {
-      id: '/dashboard/lenders'
+    '/_authenticated/dashboard/lenders': {
+      id: '/_authenticated/dashboard/lenders'
       path: '/lenders'
       fullPath: '/dashboard/lenders'
-      preLoaderRoute: typeof DashboardLendersRouteImport
-      parentRoute: typeof DashboardRoute
+      preLoaderRoute: typeof AuthenticatedDashboardLendersRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
     }
-    '/dashboard/marketplace': {
-      id: '/dashboard/marketplace'
+    '/_authenticated/dashboard/marketplace': {
+      id: '/_authenticated/dashboard/marketplace'
       path: '/marketplace'
       fullPath: '/dashboard/marketplace'
-      preLoaderRoute: typeof DashboardMarketplaceRouteImport
-      parentRoute: typeof DashboardRoute
+      preLoaderRoute: typeof AuthenticatedDashboardMarketplaceRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
     }
-    '/dashboard/materials': {
-      id: '/dashboard/materials'
+    '/_authenticated/dashboard/materials': {
+      id: '/_authenticated/dashboard/materials'
       path: '/materials'
       fullPath: '/dashboard/materials'
-      preLoaderRoute: typeof DashboardMaterialsRouteImport
-      parentRoute: typeof DashboardRoute
+      preLoaderRoute: typeof AuthenticatedDashboardMaterialsRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
     }
-    '/dashboard/measurements': {
-      id: '/dashboard/measurements'
+    '/_authenticated/dashboard/measurements': {
+      id: '/_authenticated/dashboard/measurements'
       path: '/measurements'
       fullPath: '/dashboard/measurements'
-      preLoaderRoute: typeof DashboardMeasurementsRouteImport
-      parentRoute: typeof DashboardRoute
+      preLoaderRoute: typeof AuthenticatedDashboardMeasurementsRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
     }
-    '/dashboard/production': {
-      id: '/dashboard/production'
+    '/_authenticated/dashboard/production': {
+      id: '/_authenticated/dashboard/production'
       path: '/production'
       fullPath: '/dashboard/production'
-      preLoaderRoute: typeof DashboardProductionRouteImport
-      parentRoute: typeof DashboardRoute
+      preLoaderRoute: typeof AuthenticatedDashboardProductionRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
     }
-    '/dashboard/proposals': {
-      id: '/dashboard/proposals'
+    '/_authenticated/dashboard/proposals': {
+      id: '/_authenticated/dashboard/proposals'
       path: '/proposals'
       fullPath: '/dashboard/proposals'
-      preLoaderRoute: typeof DashboardProposalsRouteImport
-      parentRoute: typeof DashboardRoute
+      preLoaderRoute: typeof AuthenticatedDashboardProposalsRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
     }
-    '/dashboard/purchasing': {
-      id: '/dashboard/purchasing'
+    '/_authenticated/dashboard/purchasing': {
+      id: '/_authenticated/dashboard/purchasing'
       path: '/purchasing'
       fullPath: '/dashboard/purchasing'
-      preLoaderRoute: typeof DashboardPurchasingRouteImport
-      parentRoute: typeof DashboardRoute
+      preLoaderRoute: typeof AuthenticatedDashboardPurchasingRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
     }
-    '/dashboard/storm': {
-      id: '/dashboard/storm'
+    '/_authenticated/dashboard/storm': {
+      id: '/_authenticated/dashboard/storm'
       path: '/storm'
       fullPath: '/dashboard/storm'
-      preLoaderRoute: typeof DashboardStormRouteImport
-      parentRoute: typeof DashboardRoute
+      preLoaderRoute: typeof AuthenticatedDashboardStormRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
     }
-    '/dashboard/support': {
-      id: '/dashboard/support'
+    '/_authenticated/dashboard/support': {
+      id: '/_authenticated/dashboard/support'
       path: '/support'
       fullPath: '/dashboard/support'
-      preLoaderRoute: typeof DashboardSupportRouteImport
-      parentRoute: typeof DashboardRoute
+      preLoaderRoute: typeof AuthenticatedDashboardSupportRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
     }
-    '/dashboard/team': {
-      id: '/dashboard/team'
+    '/_authenticated/dashboard/team': {
+      id: '/_authenticated/dashboard/team'
       path: '/team'
       fullPath: '/dashboard/team'
-      preLoaderRoute: typeof DashboardTeamRouteImport
-      parentRoute: typeof DashboardRoute
+      preLoaderRoute: typeof AuthenticatedDashboardTeamRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
     }
-    '/dashboard/trade-connect': {
-      id: '/dashboard/trade-connect'
+    '/_authenticated/dashboard/trade-connect': {
+      id: '/_authenticated/dashboard/trade-connect'
       path: '/trade-connect'
       fullPath: '/dashboard/trade-connect'
-      preLoaderRoute: typeof DashboardTradeConnectRouteImport
-      parentRoute: typeof DashboardRoute
+      preLoaderRoute: typeof AuthenticatedDashboardTradeConnectRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
     }
-    '/dashboard/vendors': {
-      id: '/dashboard/vendors'
+    '/_authenticated/dashboard/vendors': {
+      id: '/_authenticated/dashboard/vendors'
       path: '/vendors'
       fullPath: '/dashboard/vendors'
-      preLoaderRoute: typeof DashboardVendorsRouteImport
-      parentRoute: typeof DashboardRoute
+      preLoaderRoute: typeof AuthenticatedDashboardVendorsRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
     }
   }
 }
 
-interface DashboardRouteChildren {
-  DashboardAcademyRoute: typeof DashboardAcademyRoute
-  DashboardAccountingRoute: typeof DashboardAccountingRoute
-  DashboardAdminRoute: typeof DashboardAdminRoute
-  DashboardAgentsRoute: typeof DashboardAgentsRoute
-  DashboardAgreementsRoute: typeof DashboardAgreementsRoute
-  DashboardAnalyticsRoute: typeof DashboardAnalyticsRoute
-  DashboardAuditRoute: typeof DashboardAuditRoute
-  DashboardBuddyscopeRoute: typeof DashboardBuddyscopeRoute
-  DashboardCalendarRoute: typeof DashboardCalendarRoute
-  DashboardCampaignsRoute: typeof DashboardCampaignsRoute
-  DashboardCanvassingRoute: typeof DashboardCanvassingRoute
-  DashboardChatRoute: typeof DashboardChatRoute
-  DashboardCustomerProgressRoute: typeof DashboardCustomerProgressRoute
-  DashboardEmailRoute: typeof DashboardEmailRoute
-  DashboardHarborshieldRoute: typeof DashboardHarborshieldRoute
-  DashboardIntegrationsRoute: typeof DashboardIntegrationsRoute
-  DashboardJobProfitRoute: typeof DashboardJobProfitRoute
-  DashboardJobsRoute: typeof DashboardJobsRoute
-  DashboardLeadGenerationRoute: typeof DashboardLeadGenerationRoute
-  DashboardLeadsRoute: typeof DashboardLeadsRoute
-  DashboardLendersRoute: typeof DashboardLendersRoute
-  DashboardMarketplaceRoute: typeof DashboardMarketplaceRoute
-  DashboardMaterialsRoute: typeof DashboardMaterialsRoute
-  DashboardMeasurementsRoute: typeof DashboardMeasurementsRoute
-  DashboardProductionRoute: typeof DashboardProductionRoute
-  DashboardProposalsRoute: typeof DashboardProposalsRoute
-  DashboardPurchasingRoute: typeof DashboardPurchasingRoute
-  DashboardStormRoute: typeof DashboardStormRoute
-  DashboardSupportRoute: typeof DashboardSupportRoute
-  DashboardTeamRoute: typeof DashboardTeamRoute
-  DashboardTradeConnectRoute: typeof DashboardTradeConnectRoute
-  DashboardVendorsRoute: typeof DashboardVendorsRoute
-  DashboardIndexRoute: typeof DashboardIndexRoute
+interface AuthenticatedDashboardRouteChildren {
+  AuthenticatedDashboardAcademyRoute: typeof AuthenticatedDashboardAcademyRoute
+  AuthenticatedDashboardAccountingRoute: typeof AuthenticatedDashboardAccountingRoute
+  AuthenticatedDashboardAdminRoute: typeof AuthenticatedDashboardAdminRoute
+  AuthenticatedDashboardAgentsRoute: typeof AuthenticatedDashboardAgentsRoute
+  AuthenticatedDashboardAgreementsRoute: typeof AuthenticatedDashboardAgreementsRoute
+  AuthenticatedDashboardAnalyticsRoute: typeof AuthenticatedDashboardAnalyticsRoute
+  AuthenticatedDashboardAuditRoute: typeof AuthenticatedDashboardAuditRoute
+  AuthenticatedDashboardBuddyscopeRoute: typeof AuthenticatedDashboardBuddyscopeRoute
+  AuthenticatedDashboardCalendarRoute: typeof AuthenticatedDashboardCalendarRoute
+  AuthenticatedDashboardCampaignsRoute: typeof AuthenticatedDashboardCampaignsRoute
+  AuthenticatedDashboardCanvassingRoute: typeof AuthenticatedDashboardCanvassingRoute
+  AuthenticatedDashboardChatRoute: typeof AuthenticatedDashboardChatRoute
+  AuthenticatedDashboardCustomerProgressRoute: typeof AuthenticatedDashboardCustomerProgressRoute
+  AuthenticatedDashboardEmailRoute: typeof AuthenticatedDashboardEmailRoute
+  AuthenticatedDashboardHarborshieldRoute: typeof AuthenticatedDashboardHarborshieldRoute
+  AuthenticatedDashboardIntegrationsRoute: typeof AuthenticatedDashboardIntegrationsRoute
+  AuthenticatedDashboardJobProfitRoute: typeof AuthenticatedDashboardJobProfitRoute
+  AuthenticatedDashboardJobsRoute: typeof AuthenticatedDashboardJobsRoute
+  AuthenticatedDashboardLeadGenerationRoute: typeof AuthenticatedDashboardLeadGenerationRoute
+  AuthenticatedDashboardLeadsRoute: typeof AuthenticatedDashboardLeadsRoute
+  AuthenticatedDashboardLendersRoute: typeof AuthenticatedDashboardLendersRoute
+  AuthenticatedDashboardMarketplaceRoute: typeof AuthenticatedDashboardMarketplaceRoute
+  AuthenticatedDashboardMaterialsRoute: typeof AuthenticatedDashboardMaterialsRoute
+  AuthenticatedDashboardMeasurementsRoute: typeof AuthenticatedDashboardMeasurementsRoute
+  AuthenticatedDashboardProductionRoute: typeof AuthenticatedDashboardProductionRoute
+  AuthenticatedDashboardProposalsRoute: typeof AuthenticatedDashboardProposalsRoute
+  AuthenticatedDashboardPurchasingRoute: typeof AuthenticatedDashboardPurchasingRoute
+  AuthenticatedDashboardStormRoute: typeof AuthenticatedDashboardStormRoute
+  AuthenticatedDashboardSupportRoute: typeof AuthenticatedDashboardSupportRoute
+  AuthenticatedDashboardTeamRoute: typeof AuthenticatedDashboardTeamRoute
+  AuthenticatedDashboardTradeConnectRoute: typeof AuthenticatedDashboardTradeConnectRoute
+  AuthenticatedDashboardVendorsRoute: typeof AuthenticatedDashboardVendorsRoute
+  AuthenticatedDashboardIndexRoute: typeof AuthenticatedDashboardIndexRoute
 }
 
-const DashboardRouteChildren: DashboardRouteChildren = {
-  DashboardAcademyRoute: DashboardAcademyRoute,
-  DashboardAccountingRoute: DashboardAccountingRoute,
-  DashboardAdminRoute: DashboardAdminRoute,
-  DashboardAgentsRoute: DashboardAgentsRoute,
-  DashboardAgreementsRoute: DashboardAgreementsRoute,
-  DashboardAnalyticsRoute: DashboardAnalyticsRoute,
-  DashboardAuditRoute: DashboardAuditRoute,
-  DashboardBuddyscopeRoute: DashboardBuddyscopeRoute,
-  DashboardCalendarRoute: DashboardCalendarRoute,
-  DashboardCampaignsRoute: DashboardCampaignsRoute,
-  DashboardCanvassingRoute: DashboardCanvassingRoute,
-  DashboardChatRoute: DashboardChatRoute,
-  DashboardCustomerProgressRoute: DashboardCustomerProgressRoute,
-  DashboardEmailRoute: DashboardEmailRoute,
-  DashboardHarborshieldRoute: DashboardHarborshieldRoute,
-  DashboardIntegrationsRoute: DashboardIntegrationsRoute,
-  DashboardJobProfitRoute: DashboardJobProfitRoute,
-  DashboardJobsRoute: DashboardJobsRoute,
-  DashboardLeadGenerationRoute: DashboardLeadGenerationRoute,
-  DashboardLeadsRoute: DashboardLeadsRoute,
-  DashboardLendersRoute: DashboardLendersRoute,
-  DashboardMarketplaceRoute: DashboardMarketplaceRoute,
-  DashboardMaterialsRoute: DashboardMaterialsRoute,
-  DashboardMeasurementsRoute: DashboardMeasurementsRoute,
-  DashboardProductionRoute: DashboardProductionRoute,
-  DashboardProposalsRoute: DashboardProposalsRoute,
-  DashboardPurchasingRoute: DashboardPurchasingRoute,
-  DashboardStormRoute: DashboardStormRoute,
-  DashboardSupportRoute: DashboardSupportRoute,
-  DashboardTeamRoute: DashboardTeamRoute,
-  DashboardTradeConnectRoute: DashboardTradeConnectRoute,
-  DashboardVendorsRoute: DashboardVendorsRoute,
-  DashboardIndexRoute: DashboardIndexRoute,
-}
+const AuthenticatedDashboardRouteChildren: AuthenticatedDashboardRouteChildren =
+  {
+    AuthenticatedDashboardAcademyRoute: AuthenticatedDashboardAcademyRoute,
+    AuthenticatedDashboardAccountingRoute:
+      AuthenticatedDashboardAccountingRoute,
+    AuthenticatedDashboardAdminRoute: AuthenticatedDashboardAdminRoute,
+    AuthenticatedDashboardAgentsRoute: AuthenticatedDashboardAgentsRoute,
+    AuthenticatedDashboardAgreementsRoute:
+      AuthenticatedDashboardAgreementsRoute,
+    AuthenticatedDashboardAnalyticsRoute: AuthenticatedDashboardAnalyticsRoute,
+    AuthenticatedDashboardAuditRoute: AuthenticatedDashboardAuditRoute,
+    AuthenticatedDashboardBuddyscopeRoute:
+      AuthenticatedDashboardBuddyscopeRoute,
+    AuthenticatedDashboardCalendarRoute: AuthenticatedDashboardCalendarRoute,
+    AuthenticatedDashboardCampaignsRoute: AuthenticatedDashboardCampaignsRoute,
+    AuthenticatedDashboardCanvassingRoute:
+      AuthenticatedDashboardCanvassingRoute,
+    AuthenticatedDashboardChatRoute: AuthenticatedDashboardChatRoute,
+    AuthenticatedDashboardCustomerProgressRoute:
+      AuthenticatedDashboardCustomerProgressRoute,
+    AuthenticatedDashboardEmailRoute: AuthenticatedDashboardEmailRoute,
+    AuthenticatedDashboardHarborshieldRoute:
+      AuthenticatedDashboardHarborshieldRoute,
+    AuthenticatedDashboardIntegrationsRoute:
+      AuthenticatedDashboardIntegrationsRoute,
+    AuthenticatedDashboardJobProfitRoute: AuthenticatedDashboardJobProfitRoute,
+    AuthenticatedDashboardJobsRoute: AuthenticatedDashboardJobsRoute,
+    AuthenticatedDashboardLeadGenerationRoute:
+      AuthenticatedDashboardLeadGenerationRoute,
+    AuthenticatedDashboardLeadsRoute: AuthenticatedDashboardLeadsRoute,
+    AuthenticatedDashboardLendersRoute: AuthenticatedDashboardLendersRoute,
+    AuthenticatedDashboardMarketplaceRoute:
+      AuthenticatedDashboardMarketplaceRoute,
+    AuthenticatedDashboardMaterialsRoute: AuthenticatedDashboardMaterialsRoute,
+    AuthenticatedDashboardMeasurementsRoute:
+      AuthenticatedDashboardMeasurementsRoute,
+    AuthenticatedDashboardProductionRoute:
+      AuthenticatedDashboardProductionRoute,
+    AuthenticatedDashboardProposalsRoute: AuthenticatedDashboardProposalsRoute,
+    AuthenticatedDashboardPurchasingRoute:
+      AuthenticatedDashboardPurchasingRoute,
+    AuthenticatedDashboardStormRoute: AuthenticatedDashboardStormRoute,
+    AuthenticatedDashboardSupportRoute: AuthenticatedDashboardSupportRoute,
+    AuthenticatedDashboardTeamRoute: AuthenticatedDashboardTeamRoute,
+    AuthenticatedDashboardTradeConnectRoute:
+      AuthenticatedDashboardTradeConnectRoute,
+    AuthenticatedDashboardVendorsRoute: AuthenticatedDashboardVendorsRoute,
+    AuthenticatedDashboardIndexRoute: AuthenticatedDashboardIndexRoute,
+  }
 
-const DashboardRouteWithChildren = DashboardRoute._addFileChildren(
-  DashboardRouteChildren,
-)
+const AuthenticatedDashboardRouteWithChildren =
+  AuthenticatedDashboardRoute._addFileChildren(
+    AuthenticatedDashboardRouteChildren,
+  )
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  DashboardRoute: DashboardRouteWithChildren,
+  AuthenticatedDashboardRoute: AuthenticatedDashboardRouteWithChildren,
   ApiChatRoute: ApiChatRoute,
 }
 export const routeTree = rootRouteImport
