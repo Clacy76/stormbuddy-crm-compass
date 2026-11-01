@@ -190,7 +190,7 @@ export function Stormy() {
                     const key = `${m.id}-${mi}-${i}`;
                     if (p.type === "text") {
                       if (!p.text) return null;
-                      return m.role === "assistant" ? <MessageResponse key={key}>{p.text}</MessageResponse> : <span key={key} className="text-sm">{p.text}</span>;
+                      return m.role === "assistant" ? <MessageResponse key={key}>{p.text}</MessageResponse> : <span key={key} className="whitespace-pre-wrap text-sm text-secondary-foreground">{p.text}</span>;
                     }
                     if (p.type === "reasoning") return <p key={key} className="text-[11px] italic text-muted-foreground">Thinking…</p>;
                     if (p.type === "file") return <span key={key} className="w-fit rounded bg-muted px-2 py-1 text-[11px] text-muted-foreground">📷 {p.filename ?? "photo"}</span>;
