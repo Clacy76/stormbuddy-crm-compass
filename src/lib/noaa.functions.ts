@@ -77,3 +77,29 @@ export const getForecast = createServerFn({ method: "GET" })
       return { periods: [], error: "Couldn't reach the National Weather Service." };
     }
   });
+
+// Two years of NWS local storm reports (hail/wind/tornado) near one point, via Iowa Environmental Mesonet.
+export const getStormHistory = createServerFn({ method: "POST" })
+  .inputValidator((input: { lat: number; lng: number }) => {
+    const lat = Number(input?.lat), lng = Number(input?.lng);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) throw new Error("Bad point");
+    return { lat, lng };
+  })
+  .handler(async ({ data }) => {
+    const { parseLsrHistory, HISTORY_YEARS, HISTORY_RADIUS_MILES } = await import("@/lib/storm-history");
+    const to = new Date(); const from = new Date(to); from.setUTCFullYear(to.getUTCFullYear() - HISTORY_YEARS);
+    const iso = (d: Date) => d.toISOString().slice(0, 16) + "Z";
+    const base = { from: iso(from).slice(0, 10), to: iso(to).slice(0, 10), radius: HISTORY_RADIUS_MILES };
+    try {
+      const rev = await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${data.lat}&lon=${data.lng}&format=json&zoom=5&addressdetails=1`, { headers: { "User-Agent": UA } });
+      const j = rev.ok ? ((await rev.json()) as { address?: { "ISO3166-2-lvl4"?: string } }) : {};
+      const state = j.address?.["ISO3166-2-lvl4"]?.replace("US-", "");
+      if (!state || state.length !== 2) return { ...base, events: [], error: "Couldn't tell which state this is in." };
+      const res = await fetch(`https://mesonet.agron.iastate.edu/cgi-bin/request/gis/lsr.py?sts=${iso(from)}&ets=${iso(to)}&state=${state}&fmt=csv`, { headers: { "User-Agent": UA } });
+      if (!res.ok) { console.error("LSR history failed", res.status); return { ...base, events: [], error: `Storm history unavailable (${res.status}).` }; }
+      return { ...base, events: parseLsrHistory(await res.text(), data.lat, data.lng).slice(0, 200), error: null };
+    } catch (e) {
+      console.error("LSR history error", e);
+      return { ...base, events: [], error: "Couldn't reach storm history." };
+    }
+  });
