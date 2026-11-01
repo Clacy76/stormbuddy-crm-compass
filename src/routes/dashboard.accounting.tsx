@@ -19,7 +19,7 @@ import {
 import { suggestCategory } from "@/lib/finance-ai.functions";
 import { useDashRole } from "@/lib/dash-role";
 import { revenueSeries } from "@/lib/demo-data";
-import { downloadPayExcel, downloadPayPdf } from "@/lib/pay-export";
+import { EarningsCenter, CommissionReviews } from "@/components/app/EarningsCenter";
 
 export const Route = createFileRoute("/dashboard/accounting")({
   head: () => demoPageMeta("Accounting", "Company finances, workforce obligations and job profitability in one place."),
