@@ -52,6 +52,7 @@ import { Route as AuthenticatedDashboardSupportRouteImport } from './routes/_aut
 import { Route as AuthenticatedDashboardTeamRouteImport } from './routes/_authenticated/dashboard.team'
 import { Route as AuthenticatedDashboardTradeConnectRouteImport } from './routes/_authenticated/dashboard.trade-connect'
 import { Route as AuthenticatedDashboardVendorsRouteImport } from './routes/_authenticated/dashboard.vendors'
+import { Route as AuthenticatedDashboardLeadsLeadIdRouteImport } from './routes/_authenticated/dashboard.leads_.$leadId'
 import { Route as ApiPublicBuddyscopeIntakeRouteImport } from './routes/api/public/buddyscope/intake'
 import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
 
@@ -304,6 +305,12 @@ const AuthenticatedDashboardVendorsRoute =
     path: '/vendors',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
+const AuthenticatedDashboardLeadsLeadIdRoute =
+  AuthenticatedDashboardLeadsLeadIdRouteImport.update({
+    id: '/leads_/$leadId',
+    path: '/leads/$leadId',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
 const ApiPublicBuddyscopeIntakeRoute =
   ApiPublicBuddyscopeIntakeRouteImport.update({
     id: '/api/public/buddyscope/intake',
@@ -360,6 +367,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/trade-connect': typeof AuthenticatedDashboardTradeConnectRoute
   '/dashboard/vendors': typeof AuthenticatedDashboardVendorsRoute
   '/dashboard/': typeof AuthenticatedDashboardIndexRoute
+  '/dashboard/leads/$leadId': typeof AuthenticatedDashboardLeadsLeadIdRoute
   '/api/public/buddyscope/intake': typeof ApiPublicBuddyscopeIntakeRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
 }
@@ -405,6 +413,7 @@ export interface FileRoutesByTo {
   '/dashboard/trade-connect': typeof AuthenticatedDashboardTradeConnectRoute
   '/dashboard/vendors': typeof AuthenticatedDashboardVendorsRoute
   '/dashboard': typeof AuthenticatedDashboardIndexRoute
+  '/dashboard/leads/$leadId': typeof AuthenticatedDashboardLeadsLeadIdRoute
   '/api/public/buddyscope/intake': typeof ApiPublicBuddyscopeIntakeRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
 }
@@ -453,6 +462,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/trade-connect': typeof AuthenticatedDashboardTradeConnectRoute
   '/_authenticated/dashboard/vendors': typeof AuthenticatedDashboardVendorsRoute
   '/_authenticated/dashboard/': typeof AuthenticatedDashboardIndexRoute
+  '/_authenticated/dashboard/leads_/$leadId': typeof AuthenticatedDashboardLeadsLeadIdRoute
   '/api/public/buddyscope/intake': typeof ApiPublicBuddyscopeIntakeRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
 }
@@ -501,6 +511,7 @@ export interface FileRouteTypes {
     | '/dashboard/trade-connect'
     | '/dashboard/vendors'
     | '/dashboard/'
+    | '/dashboard/leads/$leadId'
     | '/api/public/buddyscope/intake'
     | '/lovable/email/transactional/preview'
   fileRoutesByTo: FileRoutesByTo
@@ -546,6 +557,7 @@ export interface FileRouteTypes {
     | '/dashboard/trade-connect'
     | '/dashboard/vendors'
     | '/dashboard'
+    | '/dashboard/leads/$leadId'
     | '/api/public/buddyscope/intake'
     | '/lovable/email/transactional/preview'
   id:
@@ -593,6 +605,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard/trade-connect'
     | '/_authenticated/dashboard/vendors'
     | '/_authenticated/dashboard/'
+    | '/_authenticated/dashboard/leads_/$leadId'
     | '/api/public/buddyscope/intake'
     | '/lovable/email/transactional/preview'
   fileRoutesById: FileRoutesById
@@ -912,6 +925,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardVendorsRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
     }
+    '/_authenticated/dashboard/leads_/$leadId': {
+      id: '/_authenticated/dashboard/leads_/$leadId'
+      path: '/leads/$leadId'
+      fullPath: '/dashboard/leads/$leadId'
+      preLoaderRoute: typeof AuthenticatedDashboardLeadsLeadIdRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
     '/api/public/buddyscope/intake': {
       id: '/api/public/buddyscope/intake'
       path: '/api/public/buddyscope/intake'
@@ -965,6 +985,7 @@ interface AuthenticatedDashboardRouteChildren {
   AuthenticatedDashboardTradeConnectRoute: typeof AuthenticatedDashboardTradeConnectRoute
   AuthenticatedDashboardVendorsRoute: typeof AuthenticatedDashboardVendorsRoute
   AuthenticatedDashboardIndexRoute: typeof AuthenticatedDashboardIndexRoute
+  AuthenticatedDashboardLeadsLeadIdRoute: typeof AuthenticatedDashboardLeadsLeadIdRoute
 }
 
 const AuthenticatedDashboardRouteChildren: AuthenticatedDashboardRouteChildren =
@@ -1018,6 +1039,8 @@ const AuthenticatedDashboardRouteChildren: AuthenticatedDashboardRouteChildren =
       AuthenticatedDashboardTradeConnectRoute,
     AuthenticatedDashboardVendorsRoute: AuthenticatedDashboardVendorsRoute,
     AuthenticatedDashboardIndexRoute: AuthenticatedDashboardIndexRoute,
+    AuthenticatedDashboardLeadsLeadIdRoute:
+      AuthenticatedDashboardLeadsLeadIdRoute,
   }
 
 const AuthenticatedDashboardRouteWithChildren =
