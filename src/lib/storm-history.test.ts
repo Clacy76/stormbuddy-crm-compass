@@ -17,7 +17,7 @@ describe("storm history", () => {
     const s = historySummary(parseLsrHistory(csv, 39.74, -104.99));
     expect(s.hailCount).toBe(2);
     expect(s.biggestHail).toBe(2.5);
-    expect(s.lastHail).toBe("2025-06-01 12:00");
+    expect(s.lastHail).toBe("2025-06-01 06:00");
   });
 });
 

@@ -6,6 +6,14 @@ export interface StormHistory { events: HistoryEvent[]; from: string; to: string
 export const HISTORY_YEARS = 2;
 export const HISTORY_RADIUS_MILES = 10;
 
+/** Storm day in Central time (UTC minus 6h), as "YYYY-MM-DD HH:MM", so evening storms keep their local date. */
+export function stormDay(utc: string): string {
+  const d = new Date(utc.replace(/\//g, "-").replace(" ", "T") + (utc.endsWith("Z") ? "" : "Z"));
+  if (Number.isNaN(d.getTime())) return utc;
+  const t = new Date(d.getTime() - 6 * 3600_000).toISOString();
+  return `${t.slice(0, 10)} ${t.slice(11, 16)}`;
+}
+
 function splitCsvLine(line: string): string[] {
   const out: string[] = []; let cur = ""; let q = false;
   for (let i = 0; i < line.length; i++) {
@@ -33,7 +41,7 @@ export function parseLsrHistory(csv: string, lat: number, lng: number, radius = 
     const miles = milesBetween(lat, lng, la, lo);
     if (miles > radius) continue;
     const mag = Number(f[iMag!]);
-    out.push({ date: (f[iV!] ?? "").replace(/\//g, "-"), kind, size: Number.isFinite(mag) && mag > 0 ? mag : null, miles, place: `${f[iCity!]}, ${f[iCo!]} Co., ${f[iSt!]}` });
+    out.push({ date: stormDay(f[iV!] ?? ""), kind, size: Number.isFinite(mag) && mag > 0 ? mag : null, miles, place: `${f[iCity!]}, ${f[iCo!]} Co., ${f[iSt!]}` });
   }
   return out.sort((a, b) => b.date.localeCompare(a.date));
 }
@@ -54,7 +62,7 @@ export const HISTORY_BANDS = [0.5, 1, 3, 10] as const;
 export interface HistoryRow { day: string; hail: (number | null)[]; wind: number | null; windDamage: boolean; tornado: boolean; radar: boolean; reported: boolean }
 
 /** Minimum radar-estimated hail kept; smaller radar estimates rarely damage roofs and add noise. */
-export const RADAR_MIN_INCHES = 0.75;
+export const RADAR_MIN_INCHES = 0.5;
 export const RADAR_MIN_PROB = 50;
 
 /** Parses NOAA SWDI NEXRAD hail signatures (nx3hail CSV) near a point. Times are UTC; the storm day is the Central-time date. */
@@ -67,8 +75,7 @@ export function parseRadarHail(csv: string, lat: number, lng: number, radius = H
     if (!(p >= RADAR_MIN_PROB) || !(s >= RADAR_MIN_INCHES) || !Number.isFinite(a) || !Number.isFinite(o)) continue;
     const miles = milesBetween(lat, lng, a, o);
     if (miles > radius) continue;
-    const t = new Date(new Date(z!).getTime() - 6 * 3600_000).toISOString();
-    out.push({ date: `${t.slice(0, 10)} ${t.slice(11, 16)}`, kind: "hail", size: s, miles, place: `Radar ${wsr}`, source: "radar" });
+    out.push({ date: stormDay(z!), kind: "hail", size: s, miles, place: `Radar ${wsr}`, source: "radar" });
   }
   return out;
 }
