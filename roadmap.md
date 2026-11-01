@@ -21,4 +21,4 @@ Approved plan: .lovable/plan/storm-buddy-platform-optimization-plan-2026-11-01.m
 - [done] Storm Intelligence & Canvassing Center (Storm Center + Canvassing merged)
 - [ ] English/Spanish switch on every screen
 - [x] External Crew Portal: crews, secure invites, job package, material orders, requests, messaging, progress
-- [ ] Master Production Readiness spec (uploaded) — review and plan
+- [ ] Master Production Readiness directive (14 phases) — Phase 4 crew portal done; awaiting owner pick of next phase
