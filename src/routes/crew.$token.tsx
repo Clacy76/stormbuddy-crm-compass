@@ -28,7 +28,7 @@ function CrewPortal() {
   const key = `crew-email-${token.slice(0, 12)}`;
   const [email, setEmail] = useState(""); const [typed, setTyped] = useState("");
   const [data, setData] = useState<Portal | null>(null); const [busy, setBusy] = useState(false);
-  const [jobId, setJobId] = useState("");
+  const [jobId, setJobId] = useState(""); const [wrong, setWrong] = useState(false);
 
   const load = useCallback(async (e: string) => {
     setBusy(true);
@@ -36,7 +36,7 @@ function CrewPortal() {
       const d = await getCrewPortal({ data: { token, email: e } });
       setData(d);
       if (d.state === "ok") { localStorage.setItem(key, e); setEmail(e); setJobId((j) => j || d.jobs[0]?.id || ""); }
-      else if (d.state === "email") localStorage.removeItem(key);
+      else if (d.state === "email") { localStorage.removeItem(key); setWrong(!!e); }
     } catch { setData({ state: "invalid" }); }
     setBusy(false);
   }, [token, key]);
@@ -58,7 +58,7 @@ function CrewPortal() {
     <form className="mx-auto mt-16 max-w-md space-y-3 rounded-xl border border-border bg-card p-6" onSubmit={(e) => { e.preventDefault(); load(typed.trim()); }}>
       <h1 className="font-display text-xl font-bold">Confirm it's you</h1>
       <p className="text-sm text-muted-foreground">Enter the email address your invite was sent to.</p>
-      {email === "" && typed && !busy && data.state === "email" && localStorage.getItem(key) === null && <p className="text-sm text-destructive" role="alert">{typed ? "That email doesn't match this invite." : ""}</p>}
+      {wrong && <p className="text-sm text-destructive" role="alert">That email doesn't match this invite.</p>}
       <Label htmlFor="crew-email">Email</Label><Input id="crew-email" type="email" required value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="email" />
       <Button className="w-full" disabled={busy}>{busy && <Loader2 className="animate-spin" />}Open my jobs</Button>
     </form>);
