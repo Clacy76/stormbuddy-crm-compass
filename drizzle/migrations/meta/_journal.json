@@ -15,6 +15,13 @@
       "when": 1793549788207,
       "tag": "0001_buddy_conversation_store",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1793550298240,
+      "tag": "0002_migration",
+      "breakpoints": true
     }
   ]
 }
