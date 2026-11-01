@@ -4,12 +4,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import type { DashRole } from "@/lib/dashboard-layout";
+import type { Override } from "@/lib/permissions";
 
 export interface Membership { companyId: string; name: string; role: DashRole }
 interface CompanyState {
   userId: string; email: string; displayName: string;
   companies: Membership[]; active: Membership;
   setActive: (id: string) => void; refresh: () => Promise<void>;
+  overrides: Override[]; reloadPermissions: () => Promise<void>;
 }
 const Ctx = createContext<CompanyState | null>(null);
 const KEY = "sb-company";
@@ -19,6 +21,13 @@ export function CompanyProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<{ id: string; email: string; name: string } | null>(null);
   const [companies, setCompanies] = useState<Membership[] | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
+  const [overrides, setOverrides] = useState<Override[]>([]);
+  const reloadPermissions = useCallback(async () => {
+    if (!activeId) return;
+    const { data } = await supabase.from("role_permissions").select("role, area, action, scope").eq("company_id", activeId);
+    setOverrides(data ?? []);
+  }, [activeId]);
+  useEffect(() => { void reloadPermissions(); }, [reloadPermissions]);
 
   const refresh = useCallback(async () => {
     const { data: u } = await supabase.auth.getUser();
@@ -40,7 +49,7 @@ export function CompanyProvider({ children }: { children: ReactNode }) {
   if (!companies || !user) return <div className="flex min-h-screen items-center justify-center text-sm text-muted-foreground">Loading your account…</div>;
   const active = companies.find((c) => c.companyId === activeId);
   if (!active) return <Onboarding onDone={async (id) => { localStorage.setItem(KEY, id); setActiveId(id); await refresh(); }} />;
-  return <Ctx.Provider value={{ userId: user.id, email: user.email, displayName: user.name, companies, active, setActive, refresh }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ userId: user.id, email: user.email, displayName: user.name, companies, active, setActive, refresh, overrides, reloadPermissions }}>{children}</Ctx.Provider>;
 }
 
 export function useCompany() {
@@ -52,6 +61,7 @@ export const useCompanyOptional = () => useContext(Ctx);
 
 export async function signOut() {
   localStorage.removeItem(KEY);
+  localStorage.removeItem("sb-dash-role");
   await supabase.auth.signOut();
   window.location.replace("/auth");
 }

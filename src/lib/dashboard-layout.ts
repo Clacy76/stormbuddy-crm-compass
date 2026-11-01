@@ -1,6 +1,7 @@
 import type { Lead } from "@/lib/demo-data";
 
-export type DashRole = "owner" | "sales" | "pm" | "office";
+import type { Role } from "@/lib/permissions";
+export type DashRole = Role;
 export type DashMode = "simple" | "advanced";
 export type DashBlock = "kpis" | "map" | "schedule" | "pipeline" | "revenue" | "leadStatus" | "harbor";
 export type MapSize = "lg" | "md" | "sm";
@@ -10,6 +11,9 @@ export const ROLES: { id: DashRole; label: string }[] = [
   { id: "sales", label: "Sales rep" },
   { id: "pm", label: "Project manager" },
   { id: "office", label: "Office manager" },
+  { id: "sales_manager", label: "Sales manager" },
+  { id: "crew", label: "Crew / subcontractor" },
+  { id: "admin", label: "Company administrator" },
 ];
 
 const ALL: DashBlock[] = ["kpis", "map", "schedule", "pipeline", "revenue", "leadStatus", "harbor"];
@@ -18,21 +22,28 @@ const ADVANCED: Record<DashRole, DashBlock[]> = {
   sales: ["kpis", "map", "schedule", "leadStatus", "pipeline", "harbor", "revenue"],
   pm: ["kpis", "pipeline", "schedule", "map", "revenue", "leadStatus", "harbor"],
   office: ["kpis", "schedule", "revenue", "leadStatus", "map", "pipeline", "harbor"],
+  sales_manager: ["kpis", "map", "leadStatus", "pipeline", "schedule", "harbor", "revenue"],
+  crew: ["schedule", "pipeline"],
+  admin: ["kpis", "schedule"],
 };
 const SIMPLE: Record<DashRole, DashBlock[]> = {
   owner: ["kpis", "map", "schedule"],
   sales: ["kpis", "map", "schedule"],
   pm: ["kpis", "pipeline", "schedule"],
   office: ["kpis", "schedule"],
+  sales_manager: ["kpis", "map", "leadStatus"],
+  crew: ["schedule"],
+  admin: ["kpis"],
 };
 const MAP_SIZE: Record<DashMode, Record<DashRole, MapSize>> = {
-  advanced: { owner: "md", sales: "lg", pm: "sm", office: "sm" },
-  simple: { owner: "sm", sales: "md", pm: "sm", office: "sm" },
+  advanced: { owner: "md", sales: "lg", pm: "sm", office: "sm", sales_manager: "lg", crew: "sm", admin: "sm" },
+  simple: { owner: "sm", sales: "md", pm: "sm", office: "sm", sales_manager: "md", crew: "sm", admin: "sm" },
 };
 
 /** Which dashboard sections show, in what order, and how big the storm map is, for a role + view. Advanced always shows every section. */
 export function layoutFor(role: DashRole, mode: DashMode): { blocks: DashBlock[]; mapSize: MapSize } {
-  const order = mode === "advanced" ? [...ADVANCED[role], ...ALL.filter((b) => !ADVANCED[role].includes(b))] : SIMPLE[role];
+  const limited = role === "crew" || role === "admin";
+  const order = mode === "advanced" && !limited ? [...ADVANCED[role], ...ALL.filter((b) => !ADVANCED[role].includes(b))] : mode === "advanced" ? ADVANCED[role] : SIMPLE[role];
   return { blocks: order, mapSize: MAP_SIZE[mode][role] };
 }
 

@@ -1,8 +1,13 @@
-import { createContext, useContext, useEffect, useRef, useState, type Dispatch, type SetStateAction, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type Dispatch, type SetStateAction, type ReactNode } from "react";
+import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import type { Json } from "@/integrations/supabase/types";
 import { useCompany } from "@/lib/company";
 import { leads as leadSeed, jobs as jobSeed, type Lead, type Job } from "@/lib/demo-data";
 import { clientProperties, calendarSeed, vendorSeed, type ClientProperty, type CalendarEvent, type PrivateVendor, type ClientMessage } from "@/lib/crm-demo";
+
+export type CrmKind = "leads" | "jobs" | "customers" | "appointments" | "vendors" | "messages";
+export interface RecordMeta { owner_id: string | null; assignees: string[] }
 
 interface CrmState {
   leads: Lead[]; setLeads: Dispatch<SetStateAction<Lead[]>>;
@@ -11,43 +16,113 @@ interface CrmState {
   events: CalendarEvent[]; setEvents: Dispatch<SetStateAction<CalendarEvent[]>>;
   vendors: PrivateVendor[]; setVendors: Dispatch<SetStateAction<PrivateVendor[]>>;
   threads: Record<string, ClientMessage[]>; setThreads: Dispatch<SetStateAction<Record<string, ClientMessage[]>>>;
+  /** Who owns / is assigned to each record, keyed "kind:id". */
+  meta: Record<string, RecordMeta>;
+  assign: (kind: CrmKind, id: string, change: Partial<RecordMeta>) => Promise<boolean>;
+  loaded: boolean;
 }
 const Context = createContext<CrmState | null>(null);
+const sampleThreads: Record<string, ClientMessage[]> = {
+  "L-1042": [{ id: "M-1", sender: "client", text: "Hi, could we schedule a roof inspection this week?" }, { id: "M-2", sender: "roofer", text: "Absolutely. We have a Tuesday morning opening." }],
+  "L-1041": [{ id: "M-3", sender: "client", text: "Thanks for checking on our home after the storm." }],
+};
+type Rows = Record<CrmKind, Record<string, string>>; // kind -> id -> JSON of last saved data
+const emptyRows = (): Rows => ({ leads: {}, jobs: {}, customers: {}, appointments: {}, vendors: {}, messages: {} });
+
+/**
+ * Each lead, job, customer, appointment, vendor and message thread is its own saved record with an owner,
+ * so the database can limit people to their own / assigned / team records. Screens keep using simple arrays.
+ */
 export function CrmProvider({ children }: { children: ReactNode }) {
-  const companyId = useCompany().active.companyId;
-  const [leads, setLeads] = useState(leadSeed);
-  const [jobs, setJobs] = useState(jobSeed);
-  const [clients, setClients] = useState(clientProperties);
-  const [events, setEvents] = useState(calendarSeed);
-  const [vendors, setVendors] = useState(vendorSeed);
-  const [threads, setThreads] = useState<Record<string, ClientMessage[]>>({
-    "L-1042": [{ id: "M-1", sender: "client", text: "Hi, could we schedule a roof inspection this week?" }, { id: "M-2", sender: "roofer", text: "Absolutely. We have a Tuesday morning opening." }],
-    "L-1041": [{ id: "M-3", sender: "client", text: "Thanks for checking on our home after the storm." }],
-  });
+  const { active } = useCompany();
+  const companyId = active.companyId;
+  const [leads, setLeads] = useState<Lead[]>([]);
+  const [jobs, setJobs] = useState<Job[]>([]);
+  const [clients, setClients] = useState<ClientProperty[]>([]);
+  const [events, setEvents] = useState<CalendarEvent[]>([]);
+  const [vendors, setVendors] = useState<PrivateVendor[]>([]);
+  const [threads, setThreads] = useState<Record<string, ClientMessage[]>>({});
+  const [meta, setMeta] = useState<Record<string, RecordMeta>>({});
   const [loaded, setLoaded] = useState(false);
+  const saved = useRef<Rows>(emptyRows());
+  const loadedFor = useRef<string | null>(null);
+
+  const load = useCallback(async () => {
+    setLoaded(false); loadedFor.current = null;
+    const { data, error } = await supabase.from("crm_records").select("kind, rec_id, data, owner_id, assignees").eq("company_id", companyId).neq("kind", "health_reports");
+    if (error) { toast.error("Couldn't load your records"); return; }
+    const rows = data ?? [];
+    const snap = emptyRows(); const m: Record<string, RecordMeta> = {};
+    const by: Record<string, unknown[]> = {};
+    const th: Record<string, ClientMessage[]> = {};
+    for (const r of rows) {
+      const k = r.kind as CrmKind;
+      snap[k][r.rec_id] = JSON.stringify(r.data);
+      m[`${k}:${r.rec_id}`] = { owner_id: r.owner_id, assignees: r.assignees ?? [] };
+      if (k === "messages") th[r.rec_id] = ((r.data as { list?: ClientMessage[] }).list) ?? [];
+      else (by[k] ??= []).push(r.data);
+    }
+    let seed = false;
+    if (rows.length === 0 && active.role === "owner") {
+      // Brand-new company: start from labeled sample records the owner can edit or delete.
+      const { count } = await supabase.from("crm_state").select("id", { count: "exact", head: true }).eq("id", companyId);
+      seed = !count;
+    }
+    saved.current = snap;
+    setMeta(m);
+    setLeads(seed ? leadSeed : (by["leads"] as Lead[] | undefined) ?? []);
+    setJobs(seed ? jobSeed : (by["jobs"] as Job[] | undefined) ?? []);
+    setClients(seed ? clientProperties : (by["customers"] as ClientProperty[] | undefined) ?? []);
+    setEvents(seed ? calendarSeed : (by["appointments"] as CalendarEvent[] | undefined) ?? []);
+    setVendors(seed ? vendorSeed : (by["vendors"] as PrivateVendor[] | undefined) ?? []);
+    setThreads(seed ? sampleThreads : th);
+    loadedFor.current = companyId;
+    setLoaded(true);
+  }, [companyId, active.role]);
+  useEffect(() => { void load(); }, [load]);
+
   useEffect(() => {
-    supabase.from("crm_state").select("data").eq("id", companyId).maybeSingle().then(({ data }) => {
-      const d = data?.data as Partial<Record<string, unknown>> | undefined;
-      if (d) {
-        if (d["leads"]) setLeads(d["leads"] as Lead[]);
-        if (d["jobs"]) setJobs(d["jobs"] as Job[]);
-        if (d["clients"]) setClients(d["clients"] as ClientProperty[]);
-        if (d["events"]) setEvents(d["events"] as CalendarEvent[]);
-        if (d["vendors"]) setVendors(d["vendors"] as PrivateVendor[]);
-        if (d["threads"]) setThreads(d["threads"] as Record<string, ClientMessage[]>);
+    if (!loaded || loadedFor.current !== companyId) return;
+    const t = setTimeout(async () => {
+      if (loadedFor.current !== companyId) return;
+      const current: Record<CrmKind, Record<string, unknown>> = {
+        leads: Object.fromEntries(leads.map((x) => [x.id, x])), jobs: Object.fromEntries(jobs.map((x) => [x.id, x])),
+        customers: Object.fromEntries(clients.map((x) => [x.id, x])), appointments: Object.fromEntries(events.map((x) => [x.id, x])),
+        vendors: Object.fromEntries(vendors.map((x) => [x.id, x])),
+        messages: Object.fromEntries(Object.entries(threads).map(([k, list]) => [k, { leadId: k, list }])),
+      };
+      let failed = false;
+      for (const kind of Object.keys(current) as CrmKind[]) {
+        const before = saved.current[kind];
+        const changed = Object.entries(current[kind]).filter(([id, v]) => before[id] !== JSON.stringify(v));
+        const removed = Object.keys(before).filter((id) => !(id in current[kind]));
+        for (const [id, v] of changed) {
+          const isNew = !(id in before);
+          const q = isNew
+            ? supabase.from("crm_records").insert({ company_id: companyId, kind, rec_id: id, data: v as Json })
+            : supabase.from("crm_records").update({ data: v as Json, updated_at: new Date().toISOString() }).eq("company_id", companyId).eq("kind", kind).eq("rec_id", id);
+          const { error } = await q;
+          if (error) failed = true; else before[id] = JSON.stringify(v);
+        }
+        if (removed.length) {
+          const { error, data } = await supabase.from("crm_records").delete().eq("company_id", companyId).eq("kind", kind).in("rec_id", removed).select("rec_id");
+          if (error || (data ?? []).length < removed.length) failed = true;
+          for (const r of data ?? []) delete before[r.rec_id];
+        }
       }
-      setLoaded(true);
-    });
-  }, [companyId]);
-  useEffect(() => {
-    if (!loaded) return;
-    const t = setTimeout(() => {
-      const data = JSON.parse(JSON.stringify({ leads, jobs, clients, events, vendors, threads }));
-      supabase.from("crm_state").upsert({ id: companyId, company_id: companyId, data, updated_at: new Date().toISOString() }).then(({ error }) => { if (error) console.error("CRM save failed", error); });
+      if (failed) { toast.error("Some changes weren't saved — your role doesn't allow them."); void load(); }
     }, 600);
     return () => clearTimeout(t);
-  }, [loaded, leads, jobs, clients, events, vendors, threads]);
-  return <Context.Provider value={{ leads, setLeads, jobs, setJobs, clients, setClients, events, setEvents, vendors, setVendors, threads, setThreads }}>{children}</Context.Provider>;
+  }, [loaded, companyId, leads, jobs, clients, events, vendors, threads, load]);
+
+  const assign = useCallback(async (kind: CrmKind, id: string, change: Partial<RecordMeta>) => {
+    const { error, data } = await supabase.from("crm_records").update(change).eq("company_id", companyId).eq("kind", kind).eq("rec_id", id).select("rec_id");
+    if (error || !data?.length) { toast.error("You can't reassign this record."); return false; }
+    setMeta((m) => ({ ...m, [`${kind}:${id}`]: { ...(m[`${kind}:${id}`] ?? { owner_id: null, assignees: [] }), ...change } }));
+    return true;
+  }, [companyId]);
+
+  return <Context.Provider value={{ leads, setLeads, jobs, setJobs, clients, setClients, events, setEvents, vendors, setVendors, threads, setThreads, meta, assign, loaded }}>{children}</Context.Provider>;
 }
 export function useCrm() {
   const state = useContext(Context);

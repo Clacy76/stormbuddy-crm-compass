@@ -75,6 +75,39 @@ export type Database = {
           },
         ]
       }
+      commission_audit: {
+        Row: {
+          action: string
+          actor: string | null
+          after: Json | null
+          at: string
+          before: Json | null
+          commission_id: string
+          company_id: string
+          id: number
+        }
+        Insert: {
+          action: string
+          actor?: string | null
+          after?: Json | null
+          at?: string
+          before?: Json | null
+          commission_id: string
+          company_id: string
+          id?: never
+        }
+        Update: {
+          action?: string
+          actor?: string | null
+          after?: Json | null
+          at?: string
+          before?: Json | null
+          commission_id?: string
+          company_id?: string
+          id?: never
+        }
+        Relationships: []
+      }
       commissions: {
         Row: {
           company_id: string
@@ -233,6 +266,47 @@ export type Database = {
           },
         ]
       }
+      crm_records: {
+        Row: {
+          assignees: string[]
+          company_id: string
+          created_at: string
+          data: Json
+          kind: string
+          owner_id: string | null
+          rec_id: string
+          updated_at: string
+        }
+        Insert: {
+          assignees?: string[]
+          company_id: string
+          created_at?: string
+          data: Json
+          kind: string
+          owner_id?: string | null
+          rec_id: string
+          updated_at?: string
+        }
+        Update: {
+          assignees?: string[]
+          company_id?: string
+          created_at?: string
+          data?: Json
+          kind?: string
+          owner_id?: string | null
+          rec_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crm_records_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       crm_state: {
         Row: {
           company_id: string | null
@@ -289,6 +363,7 @@ export type Database = {
           body: string
           company_id: string | null
           created_at: string
+          created_by: string | null
           customer: string
           id: number
           photos: Json
@@ -299,6 +374,7 @@ export type Database = {
           body?: string
           company_id?: string | null
           created_at?: string
+          created_by?: string | null
           customer?: string
           id?: never
           photos?: Json
@@ -309,6 +385,7 @@ export type Database = {
           body?: string
           company_id?: string | null
           created_at?: string
+          created_by?: string | null
           customer?: string
           id?: never
           photos?: Json
@@ -317,6 +394,106 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "proposals_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      role_permissions: {
+        Row: {
+          action: string
+          area: string
+          company_id: string
+          role: string
+          scope: string
+          updated_at: string
+        }
+        Insert: {
+          action: string
+          area: string
+          company_id: string
+          role: string
+          scope: string
+          updated_at?: string
+        }
+        Update: {
+          action?: string
+          area?: string
+          company_id?: string
+          role?: string
+          scope?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "role_permissions_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      team_members: {
+        Row: {
+          company_id: string
+          team_id: string
+          user_id: string
+        }
+        Insert: {
+          company_id: string
+          team_id: string
+          user_id: string
+        }
+        Update: {
+          company_id?: string
+          team_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "team_members_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "team_members_team_id_fkey"
+            columns: ["team_id"]
+            isOneToOne: false
+            referencedRelation: "teams"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      teams: {
+        Row: {
+          company_id: string
+          created_at: string
+          id: string
+          manager_id: string | null
+          name: string
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          id?: string
+          manager_id?: string | null
+          name: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          id?: string
+          manager_id?: string | null
+          name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "teams_company_id_fkey"
             columns: ["company_id"]
             isOneToOne: false
             referencedRelation: "companies"
@@ -336,6 +513,10 @@ export type Database = {
       }
       claim_unclaimed: { Args: { _company: string }; Returns: Json }
       create_company: { Args: { _name: string }; Returns: string }
+      default_scope: {
+        Args: { _action: string; _area: string; _role: string }
+        Returns: string
+      }
       flag_commission: {
         Args: { _id: string; _notes: string; _reason: string }
         Returns: undefined
@@ -344,7 +525,29 @@ export type Database = {
         Args: { _company: string; _roles: string[] }
         Returns: boolean
       }
+      has_perm: {
+        Args: { _action: string; _area: string; _company: string }
+        Returns: boolean
+      }
+      import_crm_bundle: { Args: { _company: string }; Returns: undefined }
       is_member: { Args: { _company: string }; Returns: boolean }
+      my_permissions: { Args: { _company: string }; Returns: Json }
+      my_role: { Args: { _company: string }; Returns: string }
+      my_scope: {
+        Args: { _action: string; _area: string; _company: string }
+        Returns: string
+      }
+      my_team_users: { Args: { _company: string }; Returns: string[] }
+      row_allowed: {
+        Args: {
+          _action: string
+          _area: string
+          _assignees: string[]
+          _company: string
+          _owner: string
+        }
+        Returns: boolean
+      }
       shares_company: { Args: { _other: string }; Returns: boolean }
       unclaimed_count: { Args: never; Returns: Json }
     }

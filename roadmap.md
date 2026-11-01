@@ -11,4 +11,5 @@ Approved plan: .lovable/plan/storm-buddy-platform-optimization-plan-2026-11-01.m
 - [ ] Step 7 — Mobile field experience
 
 - [x] P0 foundation: logins, companies, roles, data isolation, Phase 2 records in database (38/38 security tests)
-- [ ] Role-based workspaces spec (Owner, Sales Manager, Sales Rep, PM, Office Manager, …)
+- [x] Role-based workspaces: 7 roles, permission editor, teams, per-record access, health reports, sales steps, job assignments (80/80 security tests)
+- [x] Feature breakdown PDF with screenshots
