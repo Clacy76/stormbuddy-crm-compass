@@ -1,5 +1,7 @@
 import { createFileRoute, ClientOnly } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
+import { getStormHistory } from "@/lib/noaa.functions";
+import { historySummary } from "@/lib/storm-history";
 import { useServerFn } from "@tanstack/react-start";
 import { lazy, Suspense, useMemo, useState } from "react";
 import { CloudHail, Wind, Tornado, AlertTriangle, RefreshCw, Home, LogIn, Zap, Search, UserPlus, X } from "lucide-react";
@@ -55,6 +57,7 @@ function Storm() {
   const [checkInput, setCheckInput] = useState("");
   const [checking, setChecking] = useState(false);
   const [check, setCheck] = useState<AddressCheck | null>(null);
+  const historyQ = useQuery({ queryKey: ["storm-history", check?.lat, check?.lng], enabled: !!check, staleTime: 60 * 60_000, queryFn: () => getStormHistory({ data: { lat: check!.lat, lng: check!.lng } }) });
   const [measure, setMeasure] = useState<string | null>(null);
 
   const reportsQ = useQuery({ queryKey: ["spc", day], queryFn: () => getStormReports({ data: { day } }), staleTime: 5 * 60_000 });
@@ -175,6 +178,19 @@ function Storm() {
                 </div>}
                 {check.precision === "city" && <p className="text-xs text-warning-ink">Located at the centre of the city — a full street address gives a truer answer.</p>}
                 <p className="text-[11px] text-muted-foreground">Checked against {windowLabel} · {check.hailReportsChecked} hail {check.hailReportsChecked === 1 ? "report" : "reports"}.</p>
+                <div className="rounded-md border border-border p-2">
+                  <p className="text-xs font-semibold">Past 2 years within 10 miles</p>
+                  {historyQ.isLoading ? <p className="text-xs text-muted-foreground">Loading 2-year storm history…</p> : historyQ.data?.error ? <p className="text-xs text-muted-foreground">{historyQ.data.error}</p> : historyQ.data && (() => {
+                    const h = historySummary(historyQ.data.events);
+                    return <>
+                      <p className="text-xs">{h.hailCount} hail · {h.windCount} wind · {h.tornadoCount} tornado reports{h.biggestHail != null && ` · biggest hail ${h.biggestHail.toFixed(2)}"`}{h.lastHail && ` · last hail ${h.lastHail.slice(0, 10)}`}</p>
+                      <ul className="mt-1 max-h-40 space-y-0.5 overflow-y-auto text-[11px] text-muted-foreground">
+                        {historyQ.data.events.slice(0, 50).map((e, i) => <li key={i}>{e.date.slice(0, 10)} · {e.kind === "hail" ? `${e.size?.toFixed(2) ?? "?"}" hail` : e.kind === "wind" ? `wind${e.size ? ` ${e.size} mph` : " damage"}` : "tornado"} · {e.miles.toFixed(1)} mi · {e.place}</li>)}
+                      </ul>
+                      <p className="text-[10px] text-muted-foreground">NWS local storm reports {historyQ.data.from} to {historyQ.data.to}.</p>
+                    </>;
+                  })()}
+                </div>
                 <div className="flex gap-2">
                   <Button size="sm" variant="outline" className="flex-1" onClick={addCheckedAsLead}><UserPlus />Add as monitored lead</Button>
                   <Button size="sm" variant="ghost" onClick={() => { setCheck(null); setCheckInput(""); }}><X />Clear</Button>
