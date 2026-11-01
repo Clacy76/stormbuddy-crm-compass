@@ -7,7 +7,7 @@ export interface MapPin { id: string; name: string; address: string; lat: number
 export interface StormMapFocus { lat: number; lng: number; zoom: number; key: number }
 
 // Real NOAA reports and NWS alerts on OpenStreetMap; Leaflet loads only after hydration.
-export function StormMap({ reports, alerts, pins, focus, home, height = 520 }: { reports: StormReport[]; alerts: WeatherAlert[]; pins: MapPin[]; focus: StormMapFocus | null; home?: { lat: number; lng: number; address: string }; height?: number }) {
+export function StormMap({ reports, alerts, pins, focus, home, height = 520 }: { reports: StormReport[]; alerts: WeatherAlert[]; pins: MapPin[]; focus: StormMapFocus | null; home?: { lat: number; lng: number; address: string }; height?: number | string }) {
   const element = useRef<HTMLDivElement>(null);
   const mapRef = useRef<LeafletMap | null>(null);
   const viewRef = useRef<{ center: [number, number]; zoom: number }>(home ? { center: [home.lat, home.lng], zoom: 9 } : { center: [38.5, -96], zoom: 4 });
