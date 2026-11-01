@@ -1,9 +1,9 @@
 // Server-only Buddy assistant: the model call, its tools, and chat persistence.
 import { createClient } from "@supabase/supabase-js";
 import { createOpenAI } from "@ai-sdk/openai";
-import { convertToModelMessages, stepCountIs, streamText, tool, type UIMessage } from "ai";
+import { convertToModelMessages, stepCountIs, streamText, tool, type ToolSet, type UIMessage } from "ai";
 import { z } from "zod";
-import type { Database } from "@/integrations/supabase/types";
+import type { Database, Json } from "@/integrations/supabase/types";
 import { CLIENT_HAIL_RADIUS_MILES, formatMagnitude, formatReportTime, nearestHail, parseSpcCsv, spcReportUrl, type StormReport } from "@/lib/noaa";
 import { createLovableAiGatewayRunIdFetch, getLovableAiGatewayRunId, withLovableAiGatewayRunIdHeader } from "@/lib/run-id";
 
@@ -35,7 +35,7 @@ function db() {
 export async function loadConversation(): Promise<UIMessage[]> {
   try {
     const { data } = await db().from("buddy_conversation").select("data").eq("id", BUDDY_CONVERSATION_ID).maybeSingle();
-    const rows = (data?.data ?? []) as UIMessage[];
+    const rows = (data?.data ?? []) as unknown as UIMessage[];
     return Array.isArray(rows) ? rows : [];
   } catch (error) {
     console.error("buddy: could not load the chat", error);
@@ -48,7 +48,7 @@ async function saveConversation(messages: UIMessage[]) {
   try {
     const { error } = await db()
       .from("buddy_conversation")
-      .upsert({ id: BUDDY_CONVERSATION_ID, data: messages, updated_at: new Date().toISOString() }, { onConflict: "id" });
+      .upsert({ id: BUDDY_CONVERSATION_ID, data: messages as unknown as Json, updated_at: new Date().toISOString() }, { onConflict: "id" });
     if (error) console.error("buddy: could not save the chat", error.message);
   } catch (error) {
     console.error("buddy: could not save the chat", error);
@@ -197,7 +197,7 @@ const createProposal = tool({
   }),
 });
 
-const tools = { checkHail, stormSummary, listLeads, addLead, addJob, openPage, createProposal };
+const tools = { checkHail, stormSummary, listLeads, addLead, addJob, openPage, createProposal } as unknown as ToolSet;
 
 const SYSTEM = `You are Buddy, the assistant inside StormBuddy, the CRM a roofing contractor runs their company from.
 You talk to owners, sales reps, project managers and office managers. Sound like a capable coworker on a job site: short, plain, practical. No marketing talk, no long preambles.
