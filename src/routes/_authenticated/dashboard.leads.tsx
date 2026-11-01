@@ -1,5 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { useCompany } from "@/lib/company";
+import { usePerms } from "@/lib/dash-role";
+import { useMembers } from "@/lib/members";
+import { SalesWorkflow } from "@/components/app/SalesWorkflow";
 import { MeasurePrompt } from "@/components/app/MeasurePrompt";
 import { ArrowUpDown, Plus, Search, Users, Phone, Trophy, FileText, Download } from "lucide-react";
 import { toast } from "sonner";
@@ -32,7 +37,20 @@ const tone: Record<LeadStatus, "info" | "secondary" | "warning" | "default" | "s
 type Key = "name" | "value" | "created" | "status";
 
 function Leads() {
-  const { leads: rows, setLeads: setRows } = useCrm();
+  const { leads: rows, setLeads: setRows, meta, assign } = useCrm();
+  const { active, displayName } = useCompany();
+  const perms = usePerms();
+  const { members } = useMembers();
+  const canReassign = perms("leads", "edit") === "team" || perms("leads", "edit") === "company";
+  const [selected, setSelected] = useState<string | null>(null);
+  const [linked, setLinked] = useState<{ reports: string[]; proposals: string[] }>({ reports: [], proposals: [] });
+  useEffect(() => {
+    void Promise.all([
+      supabase.from("crm_records").select("data").eq("company_id", active.companyId).eq("kind", "health_reports"),
+      supabase.from("proposals").select("address").eq("company_id", active.companyId),
+    ]).then(([r, p]) => setLinked({ reports: (r.data ?? []).map((x) => (x.data as { leadId?: string }).leadId ?? ""), proposals: (p.data ?? []).map((x) => x.address) }));
+  }, [active.companyId]);
+  const sel = rows.find((r) => r.id === selected);
   const [q, setQ] = useState("");
   const [status, setStatus] = useState("all");
   const [sort, setSort] = useState<{ k: Key; asc: boolean }>({ k: "created", asc: false });
@@ -61,7 +79,7 @@ function Leads() {
           <TableHeader><TableRow><TableHead>ID</TableHead><H k="name">Name</H><TableHead>Address</TableHead><TableHead>Source</TableHead><H k="status">Status</H><H k="value">Est. value</H><TableHead>Rep</TableHead><H k="created">Created</H></TableRow></TableHeader>
           <TableBody>
             {view.map((r) => (
-              <TableRow key={r.id}>
+              <TableRow key={r.id} className={`cursor-pointer ${selected === r.id ? "bg-muted" : ""}`} onClick={() => setSelected(r.id)}>
                 <TableCell className="text-muted-foreground">{r.id}</TableCell>
                 <TableCell className="font-medium">{r.name}</TableCell>
                 <TableCell className="text-sm">{r.address}</TableCell>
@@ -73,7 +91,14 @@ function Leads() {
                   </Select>
                 </TableCell>
                 <TableCell>{usd(r.value)}</TableCell>
-                <TableCell className="text-sm">{r.rep}</TableCell>
+                <TableCell className="text-sm" onClick={(e) => e.stopPropagation()}>{canReassign ? (
+                  <select aria-label={`Assign ${r.name}`} className="rounded border border-input bg-background px-1 py-0.5 text-xs" value={meta[`leads:${r.id}`]?.owner_id ?? ""} onChange={async (e) => {
+                    const m = members.find((x) => x.user_id === e.target.value);
+                    if (await assign("leads", r.id, { owner_id: e.target.value })) { setRows((p) => p.map((x) => (x.id === r.id ? { ...x, rep: m?.name ?? x.rep } : x))); toast.success(`Assigned to ${m?.name}`); }
+                  }}>
+                    <option value="" disabled>{r.rep}</option>
+                    {members.filter((m) => ["owner", "sales", "sales_manager"].includes(m.role)).map((m) => <option key={m.user_id} value={m.user_id}>{m.name}</option>)}
+                  </select>) : r.rep}</TableCell>
                 <TableCell className="text-sm">{r.created}</TableCell>
               </TableRow>
             ))}
@@ -81,7 +106,8 @@ function Leads() {
           </TableBody>
         </Table>
       </Card>
-      <p className="text-xs text-muted-foreground">Fictional demo leads. Changes live only in this browser tab.</p>
+      {sel ? <SalesWorkflow lead={sel} hasReport={linked.reports.includes(sel.id)} hasProposal={linked.proposals.some((a) => a === sel.address)} /> : <p className="text-sm text-muted-foreground">Click a lead to see its sales steps.</p>}
+      <p className="text-xs text-muted-foreground">Leads are saved to your company. Sample leads are fictional. {perms("leads") === "own" ? "You see only leads assigned to you." : perms("leads") === "team" ? "You see your team's leads." : ""}</p>
 
       <MeasurePrompt address={measure} onClose={() => setMeasure(null)} />
       <Dialog open={open} onOpenChange={setOpen}>
@@ -89,7 +115,7 @@ function Leads() {
           <DialogHeader><DialogTitle>Add lead</DialogTitle></DialogHeader>
           <form id="lead" className="grid gap-3" onSubmit={(e) => {
             e.preventDefault(); const f = new FormData(e.currentTarget);
-            const l: Lead = { id: `L-${Date.now()}`, name: String(f.get("name")), address: String(f.get("address")), source: String(f.get("source") || "Door knock"), status: "New", value: Number(f.get("value") || 0), rep: "You", created: new Date().toISOString().slice(0, 10) };
+            const l: Lead = { id: `L-${Date.now()}`, name: String(f.get("name")), address: String(f.get("address")), source: String(f.get("source") || "Door knock"), status: "New", value: Number(f.get("value") || 0), rep: displayName || "You", created: new Date().toISOString().slice(0, 10) };
             setRows((p) => [l, ...p]); setOpen(false); toast.success(`Lead ${l.id} added (demo)`); if (l.address.trim()) setMeasure(l.address);
           }}>
             <div><Label htmlFor="n">Name</Label><Input id="n" name="name" required /></div>
