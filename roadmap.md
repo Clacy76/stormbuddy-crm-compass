@@ -28,5 +28,6 @@ Approved plan: .lovable/plan/storm-buddy-platform-optimization-plan-2026-11-01.m
 - [ ] Guided Photo Inspection spec (categories, checklists, templates, inspection PDF) — awaiting owner go-ahead
 - [ ] Email domain: owner must add notify NS records at one.com (not found in DNS yet)
 - [x] Diagnostic v4 + checklist PDF for Dave
-- [ ] HarborShield 360 revamp + connection to StormBuddy (and Kore Klient): roadmap sync, 2-way docs, multiparty rooms — existing app is at app.harborshield360.com (outside Lovable, old programmers); awaiting owner choice on rebuild approach
-- [ ] HarborShield 360 direct lead spec (uploaded) — read after Phase 1
+- [x] HarborShield 360 Phase 1 (homeowner portal /home, invites, roadmap, 2-way files) + Phase 2 chat (customer chat, group/internal rooms, guest invites) — 43/43 tests
+- [ ] HarborShield Phase 2 rest: signing from /home, email/push notifications (email domain not live) ; Phase 3: property profile, storm alerts, AI Concierge, marketplace links
+- [x] Direct lead messaging (Chat with customer on every lead, shared with HarborShield My Messages)
