@@ -160,3 +160,30 @@ export const crewPost = createServerFn({ method: "POST" })
     if (error) throw new Error("Could not send");
     return { ok: true };
   });
+
+/** Spanish for the crew portal: only for a valid crew link, cached per contractor like the main app. */
+export const crewTranslate = createServerFn({ method: "POST" })
+  .inputValidator((d: { token: string; email: string; texts: string[] }) => ({
+    token: String(d.token), email: String(d.email ?? ""),
+    texts: Array.from(new Set((Array.isArray(d.texts) ? d.texts : []).map(String).filter((t) => t && t.length <= 600))).slice(0, 80),
+  }))
+  .handler(async ({ data }) => {
+    if (!data.texts.length) return {} as Record<string, string>;
+    const { supabaseAdmin: admin } = await import("@/integrations/supabase/client.server");
+    const r = await resolveAccess(admin, data.token, data.email);
+    if (!r || r.state !== "ok") return {} as Record<string, string>;
+    const company = r.acc.company_id;
+    const { data: cached } = await admin.from("ui_translations").select("src,out").eq("company_id", company).eq("lang", "es").in("src", data.texts);
+    const out: Record<string, string> = Object.fromEntries((cached ?? []).map((c) => [c.src, c.out]));
+    const missing = data.texts.filter((t) => !(t in out));
+    if (missing.length) {
+      const { aiTranslate } = await import("@/lib/translate.server");
+      const got = await aiTranslate(missing, "es");
+      if (got) {
+        const rows = missing.map((src, i) => ({ company_id: company, lang: "es", src, out: got[i] ?? src }));
+        rows.forEach((x) => (out[x.src] = x.out));
+        await admin.from("ui_translations").upsert(rows, { onConflict: "company_id,lang,src", ignoreDuplicates: true });
+      }
+    }
+    return out;
+  });

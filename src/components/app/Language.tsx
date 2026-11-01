@@ -18,6 +18,18 @@ const SKIP = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "CODE", "PRE", "TEXTAREA", 
  */
 export function LanguageProvider({ children }: { children: ReactNode }) {
   const { active } = useCompany();
+  const translate = async (batch: string[]) => {
+    const { data } = await supabase.auth.getSession();
+    const res = await fetch("/api/translate", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${data.session?.access_token ?? ""}`, "X-Company-Id": active.companyId }, body: JSON.stringify({ lang: "es", texts: batch }) }).catch(() => null);
+    return res?.ok ? ((await res.json()) as { translations: Record<string, string> }).translations : {};
+  };
+  return <LanguageEngine scope={active.companyId} translate={translate}>{children}</LanguageEngine>;
+}
+
+/** Same on-screen translator, with the translation call supplied by the caller (e.g. the crew portal). */
+export function LanguageEngine({ children, scope, translate }: { children: ReactNode; scope: string; translate: (batch: string[]) => Promise<Record<string, string>> }) {
+  const active = { companyId: scope };
+  const tr = useRef(translate); tr.current = translate;
   const [lang, setLangState] = useState<Lang>("en");
   const original = useRef(new WeakMap<Node, string>());
   const attrOriginal = useRef(new WeakMap<Element, Record<string, string>>());
@@ -85,10 +97,8 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
         const batch = Array.from(pending.current).slice(0, 80);
         batch.forEach((b) => pending.current.delete(b));
         if (!batch.length) return;
-        const { data } = await supabase.auth.getSession();
-        const res = await fetch("/api/translate", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${data.session?.access_token ?? ""}`, "X-Company-Id": active.companyId }, body: JSON.stringify({ lang: "es", texts: batch }) }).catch(() => null);
-        if (res?.ok) {
-          const { translations } = (await res.json()) as { translations: Record<string, string> };
+        const translations = await tr.current(batch).catch(() => ({} as Record<string, string>));
+        if (Object.keys(translations).length) {
           Object.assign(cache.current, translations);
           localStorage.setItem(`sb-tr-es-${active.companyId}`, JSON.stringify(cache.current));
         }
