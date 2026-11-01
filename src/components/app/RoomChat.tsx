@@ -1,0 +1,104 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Paperclip, Search, Send } from "lucide-react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+
+type Msg = { id: string; author_id: string; author_name: string; author_side: string; body: string; attachment_path: string | null; attachment_name: string | null; created_at: string };
+
+/** One shared conversation, used by both StormBuddy (side "contractor") and HarborShield 360 (side "homeowner"/"guest"). */
+export function RoomChat({ roomId, companyId, side, myName }: { roomId: string; companyId: string; side: "contractor" | "homeowner" | "guest"; myName: string }) {
+  const [msgs, setMsgs] = useState<Msg[]>([]);
+  const [text, setText] = useState("");
+  const [q, setQ] = useState("");
+  const [me, setMe] = useState("");
+  const [urls, setUrls] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const endRef = useRef<HTMLDivElement>(null);
+
+  const sign = useCallback(async (list: Msg[]) => {
+    const paths = list.map((m) => m.attachment_path).filter((p): p is string => !!p);
+    if (!paths.length) return;
+    const { data } = await supabase.storage.from("field-photos").createSignedUrls(paths, 600);
+    setUrls((u) => ({ ...u, ...Object.fromEntries((data ?? []).filter((d) => d.signedUrl).map((d) => [d.path!, d.signedUrl as string])) }));
+  }, []);
+
+  const markRead = useCallback(async (uid: string) => {
+    await supabase.from("room_members").update({ last_read_at: new Date().toISOString() }).eq("room_id", roomId).eq("user_id", uid).is("revoked_at", null);
+  }, [roomId]);
+
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      const { data: u } = await supabase.auth.getUser();
+      if (!u.user || !alive) return;
+      setMe(u.user.id);
+      const { data } = await supabase.from("room_messages").select("*").eq("room_id", roomId).order("created_at").limit(500);
+      if (!alive) return;
+      setMsgs((data ?? []) as Msg[]); void sign((data ?? []) as Msg[]); void markRead(u.user.id);
+    })();
+    const ch = supabase.channel(`room-${roomId}-${Math.random().toString(36).slice(2)}`)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "room_messages", filter: `room_id=eq.${roomId}` }, (p) => {
+        const m = p.new as Msg;
+        setMsgs((prev) => (prev.some((x) => x.id === m.id) ? prev : [...prev, m]));
+        void sign([m]);
+      })
+      .subscribe();
+    return () => { alive = false; void supabase.removeChannel(ch); };
+  }, [roomId, sign, markRead]);
+
+  useEffect(() => { endRef.current?.scrollIntoView({ block: "nearest" }); if (me) void markRead(me); }, [msgs.length, me, markRead]);
+
+  const send = async (file?: File) => {
+    if (!text.trim() && !file) return;
+    setBusy(true);
+    let attachment_path: string | null = null, attachment_name: string | null = null;
+    if (file) {
+      if (file.size > 20 * 1024 * 1024) { toast.error("Files must be under 20 MB"); setBusy(false); return; }
+      if (!/^(image\/|application\/pdf)/.test(file.type)) { toast.error("Only photos and PDFs"); setBusy(false); return; }
+      const path = `${companyId}/rooms/${roomId}/${crypto.randomUUID()}-${file.name.replace(/[^\w.-]+/g, "_")}`;
+      const up = await supabase.storage.from("field-photos").upload(path, file, { contentType: file.type });
+      if (up.error) { toast.error("Couldn't attach the file"); setBusy(false); return; }
+      attachment_path = path; attachment_name = file.name;
+    }
+    const { data, error } = await supabase.from("room_messages").insert({ room_id: roomId, company_id: companyId, author_id: me, author_name: myName, author_side: side, body: text.trim(), attachment_path, attachment_name }).select().single();
+    setBusy(false);
+    if (error) { toast.error("Message not sent — check your connection and try again"); return; }
+    setText(""); setMsgs((p) => (p.some((x) => x.id === data.id) ? p : [...p, data as Msg])); void sign([data as Msg]);
+    if (fileRef.current) fileRef.current.value = "";
+  };
+
+  const shown = useMemo(() => (q ? msgs.filter((m) => `${m.body} ${m.author_name} ${m.attachment_name ?? ""}`.toLowerCase().includes(q.toLowerCase())) : msgs), [msgs, q]);
+
+  return (
+    <div className="flex h-[28rem] flex-col rounded-lg border border-border bg-card">
+      <div className="flex items-center gap-2 border-b border-border p-2"><Search className="h-4 w-4 text-muted-foreground" /><Input aria-label="Search messages" className="h-8" placeholder="Search this conversation" value={q} onChange={(e) => setQ(e.target.value)} /></div>
+      <div className="flex-1 space-y-2 overflow-y-auto p-3">
+        {shown.length === 0 && <p className="text-center text-sm text-muted-foreground">{q ? "No matches." : "No messages yet. Say hello."}</p>}
+        {shown.map((m) => {
+          const mine = m.author_id === me;
+          return (
+            <div key={m.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
+              <div className={`max-w-[80%] rounded-lg px-3 py-2 text-sm ${mine ? "bg-primary text-primary-foreground" : "bg-muted text-foreground"}`}>
+                <p className={`text-[11px] font-semibold ${mine ? "text-primary-foreground/80" : "text-muted-foreground"}`}>{m.author_name || (m.author_side === "contractor" ? "Contractor" : "Customer")} · {new Date(m.created_at).toLocaleString()}</p>
+                {m.body && <p className="whitespace-pre-wrap">{m.body}</p>}
+                {m.attachment_path && (urls[m.attachment_path]
+                  ? (/\.pdf$/i.test(m.attachment_path) ? <a className="underline" href={urls[m.attachment_path]} target="_blank" rel="noreferrer">{m.attachment_name}</a> : <a href={urls[m.attachment_path]} target="_blank" rel="noreferrer"><img src={urls[m.attachment_path]} alt={m.attachment_name ?? "Photo"} className="mt-1 max-h-48 rounded" /></a>)
+                  : <p className="text-xs">{m.attachment_name}</p>)}
+              </div>
+            </div>
+          );
+        })}
+        <div ref={endRef} />
+      </div>
+      <form className="flex gap-2 border-t border-border p-2" onSubmit={(e) => { e.preventDefault(); void send(); }}>
+        <input ref={fileRef} type="file" accept="image/*,application/pdf" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) void send(f); }} />
+        <Button type="button" size="icon" variant="ghost" aria-label="Attach photo or PDF" onClick={() => fileRef.current?.click()}><Paperclip /></Button>
+        <Input aria-label="Message" placeholder="Type a message" value={text} onChange={(e) => setText(e.target.value)} maxLength={4000} />
+        <Button type="submit" disabled={busy || !text.trim()}><Send />Send</Button>
+      </form>
+    </div>
+  );
+}
