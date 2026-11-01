@@ -13,7 +13,7 @@ import { CLIENT_HAIL_RADIUS_MILES, formatMagnitude, formatReportTime, type Repor
 import { geocodeAddress } from "@/lib/geocode.functions";
 import type { StormMapFocus, MapPin } from "@/components/app/StormMap";
 import { useStormWatch } from "@/components/app/StormWatch";
-import { checkAddress, findLeadHits, markerFor, markerClass, MARKER_TYPES, type AddressCheck } from "@/lib/storm-watch";
+import { checkAddress, findLeadHits, markerFor, markerClass, MARKER_TYPES, repColor, repInitials, repRoster, type AddressCheck } from "@/lib/storm-watch";
 import type { MarkerType } from "@/lib/demo-data";
 
 const StormMap = lazy(() => import("@/components/app/StormMap").then((m) => ({ default: m.StormMap })));
@@ -37,6 +37,7 @@ const KINDS: { kind: ReportKind; label: string; icon: typeof CloudHail }[] = [
 function Storm() {
   const { leads, setLeads } = useCrm();
   const [shownMarkers, setShownMarkers] = useState<Record<string, boolean>>(Object.fromEntries(MARKER_TYPES.map((m) => [m, true])));
+  const [hiddenReps, setHiddenReps] = useState<Record<string, boolean>>({});
   const { simulated, simulate, clearSimulated, home, setHomeAddress, watchedReports } = useStormWatch();
   const [homeInput, setHomeInput] = useState("");
   const [savingHome, setSavingHome] = useState(false);
@@ -71,10 +72,11 @@ function Storm() {
     });
   }, [all, watchedReports]);
 
-  const leadPins = useMemo<MapPin[]>(() => leads.filter((l) => l.lat != null && l.lng != null && shownMarkers[markerFor(l)]).map((l) => {
+  const roster = useMemo(() => repRoster(leads), [leads]);
+  const leadPins = useMemo<MapPin[]>(() => leads.filter((l) => l.lat != null && l.lng != null && shownMarkers[markerFor(l)] && !hiddenReps[l.rep]).map((l) => {
     const h = hits.find((x) => x.lead.id === l.id);
-    return { id: l.id, name: l.name, address: l.address, lat: l.lat!, lng: l.lng!, marker: markerFor(l), markerClass: markerClass(markerFor(l)), hit: h ? { report: h.report, miles: h.miles } : undefined };
-  }), [leads, hits, shownMarkers]);
+    return { id: l.id, name: l.name, address: l.address, lat: l.lat!, lng: l.lng!, marker: markerFor(l), markerClass: markerClass(markerFor(l)), hit: h ? { report: h.report, miles: h.miles } : undefined, rep: l.rep, repColor: repColor(l.rep), repInitials: repInitials(l.rep) };
+  }), [leads, hits, shownMarkers, hiddenReps]);
   const pins = useMemo<MapPin[]>(() => check ? [...leadPins, {
     id: "checked-address", name: "Address you checked", address: check.address, lat: check.lat, lng: check.lng,
     marker: "Checked", markerClass: "map-pin-checked", icon: "🔍", hit: check.hit ?? undefined,
@@ -162,6 +164,16 @@ function Storm() {
                   <Button size="sm" variant="ghost" onClick={() => { setCheck(null); setCheckInput(""); }}><X />Clear</Button>
                 </div>
               </>}
+            </CardContent></Card>
+          <Card><CardHeader><CardTitle className="text-base">Sales reps</CardTitle></CardHeader>
+            <CardContent className="space-y-2 text-sm">
+              <p className="text-xs text-muted-foreground">Each rep's pins carry their color and initials, so you can tell whose homes are whose. Everyone on the team sees the same colors.</p>
+              <div className="space-y-1">{roster.map((r) => <button key={r.rep} aria-pressed={!hiddenReps[r.rep]} onClick={() => setHiddenReps((h) => ({ ...h, [r.rep]: !h[r.rep] }))} className="flex w-full items-center gap-2 rounded px-1 py-1 text-left hover:bg-muted">
+                <span className="h-3.5 w-3.5 shrink-0 rounded-full" style={{ background: r.color }} />
+                <span className={`truncate ${hiddenReps[r.rep] ? "opacity-40" : ""}`}>{r.rep}</span>
+                <span className="ml-auto text-xs text-muted-foreground">{r.count}</span>
+              </button>)}</div>
+              <p className="text-[11px] text-muted-foreground">Tap a rep to hide or show their pins.</p>
             </CardContent></Card>
           <Card><CardHeader><CardTitle className="text-base">Lead markers</CardTitle></CardHeader>
             <CardContent className="space-y-3 text-sm">
