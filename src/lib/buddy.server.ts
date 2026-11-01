@@ -249,7 +249,7 @@ function makeGatherProposalFacts(auth: ChatAuth) {
       const client = db(auth.token);
       const { data: leadRows } = await client.from("crm_records").select("rec_id, data").eq("company_id", auth.companyId).eq("kind", "leads");
       const leads = (leadRows ?? []).map((r) => ({ id: r.rec_id, ...(r.data as Record<string, unknown>), address: (r.data as { address?: string })?.address }));
-      const lead = findLeadByAddress(leads, address) as (Record<string, unknown> & { id: string; lat?: number; lng?: number }) | undefined;
+      const lead = findLeadByAddress(leads, address) as ({ id: string; lat?: number; lng?: number; name?: unknown; phone?: unknown; email?: unknown; rep?: unknown; status?: unknown; value?: unknown; source?: unknown; address?: unknown }) | undefined;
       let savedPhotos: { name: string; folder: string }[] = [];
       let fieldUploads: unknown[] = [];
       if (lead) {

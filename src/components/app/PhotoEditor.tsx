@@ -36,7 +36,7 @@ function draw(ctx: CanvasRenderingContext2D, m: Mark) {
 }
 
 /** Full-screen photo markup: zoom/pan, freehand, circles, boxes, arrows, text. Saves a marked-up copy; the original is never changed. */
-export function PhotoEditor({ src, name, onCancel, onSave }: { src: string; name: string; onCancel: () => void; onSave?: (blob: Blob) => Promise<void> }) {
+export function PhotoEditor({ src, name, onCancel, onSave }: { src: string; name: string; onCancel: () => void; onSave?: ((blob: Blob) => Promise<void>) | undefined }) {
   const wrap = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [img, setImg] = useState<HTMLImageElement | null>(null);

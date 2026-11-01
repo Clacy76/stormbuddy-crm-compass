@@ -70,7 +70,7 @@ export function Stormy() {
     sendAutomaticallyWhen: lastAssistantMessageIsCompleteWithToolCalls,
     async onToolCall({ toolCall }) {
       if (toolCall.dynamic) return;
-      const input = (toolCall.input ?? {}) as { name?: string; address?: string; customer?: string; page?: string; body?: string; summary?: string; source?: string; stage?: string };
+      const input = (toolCall.input ?? {}) as { name?: string; address?: string; customer?: string; page?: string; body?: string; summary?: string; leadId?: string; source?: string; stage?: string };
       const text = (v?: string) => (typeof v === "string" ? v.trim() : "");
       const id = toolCall.toolCallId;
       const done = (output: unknown) => addToolOutput({ tool: toolCall.toolName, toolCallId: id, output });
