@@ -109,7 +109,7 @@ function Overview() {
         {alert && hail[0] && <div className="absolute bottom-10 left-3 z-[500] w-56 rounded-lg border border-border bg-card p-3 text-xs shadow-md">
           <div className="flex justify-between"><p className="font-bold text-ink-primary">HAIL DETECTED</p><button aria-label="Close" onClick={() => setAlert(false)}><X className="h-3 w-3" /></button></div>
           <p className="mt-1">Largest hail detected in {hail[0].location}, {hail[0].state} ({formatMagnitude(hail[0]).replace(" hail", "")})</p>
-          <Button asChild size="sm" variant="hero" className="mt-2 w-full"><Link to="/dashboard/canvassing">View affected neighborhood</Link></Button>
+          <Button asChild size="sm" variant="hero" className="mt-2 w-full"><Link to="/dashboard/storm">View affected neighborhood</Link></Button>
         </div>}
         <span className="absolute right-3 top-3 z-[500] rounded-full bg-card px-2 py-1 text-[10px] font-bold text-destructive shadow">● Live NOAA storm reports</span>
       </section>

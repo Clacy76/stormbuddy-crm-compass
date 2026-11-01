@@ -108,7 +108,7 @@ export function StormBell() {
             </div>
           ))}
         </div>
-        <div className="p-2"><Button asChild size="sm" variant="outline" className="w-full"><Link to="/dashboard/storm">Open Storm Center map</Link></Button></div>
+        <div className="p-2"><Button asChild size="sm" variant="outline" className="w-full"><Link to="/dashboard/storm">Open Storm Intelligence map</Link></Button></div>
       </PopoverContent>
     </Popover>
   );
