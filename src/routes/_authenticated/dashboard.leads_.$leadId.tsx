@@ -10,6 +10,8 @@ import { useCompany } from "@/lib/company";
 import { usePerms } from "@/lib/dash-role";
 import { useCrm } from "@/components/app/CrmContext";
 import { LeadPhotos } from "@/components/app/LeadPhotos";
+import { CustomerPortal } from "@/components/app/CustomerPortal";
+import { ProjectRooms } from "@/components/app/ProjectRooms";
 import { SalesWorkflow } from "@/components/app/SalesWorkflow";
 import { findLeadByAddress, normalizeAddress } from "@/lib/field-intake";
 import { Badge } from "@/components/ui/badge";
@@ -38,7 +40,7 @@ type Note = { notes?: string; phone?: string; email?: string; jobType?: JobType;
 function LeadWorkspace() {
   const { leadId } = Route.useParams();
   const { leads, setLeads, jobs, events, loaded } = useCrm();
-  const { active } = useCompany();
+  const { active, displayName } = useCompany();
   const perms = usePerms();
   const canEdit = perms("leads", "edit") !== "none";
   const lead = leads.find((l) => l.id === leadId) as (Lead & Note) | undefined;
@@ -279,6 +281,9 @@ function LeadWorkspace() {
           <div className="mt-3 flex gap-3 text-sm"><Link className="text-primary underline" to="/dashboard/job-profit">Job profit</Link><Link className="text-primary underline" to="/dashboard/accounting">Accounting</Link></div>
         </Card>
       )}
+
+      {tab === "overview" && <CustomerPortal companyId={active.companyId} leadId={lead.id} label={lead.name} address={lead.address} {...(lead.email ? { email: lead.email } : {})} canEdit={canEdit} />}
+      {tab === "overview" && <ProjectRooms companyId={active.companyId} leadId={lead.id} myName={displayName || "Contractor"} canEdit={canEdit} />}
 
       {tab === "documents" && (
         <Card className="p-4">

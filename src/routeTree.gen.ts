@@ -14,10 +14,12 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
+import { Route as AuthenticatedHomeRouteImport } from './routes/_authenticated/home'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as ApiTranscribeRouteImport } from './routes/api/transcribe'
 import { Route as ApiTranslateRouteImport } from './routes/api/translate'
 import { Route as CrewTokenRouteImport } from './routes/crew.$token'
+import { Route as JoinTokenRouteImport } from './routes/join.$token'
 import { Route as SignTokenRouteImport } from './routes/sign.$token'
 import { Route as AuthenticatedDashboardIndexRouteImport } from './routes/_authenticated/dashboard.index'
 import { Route as AuthenticatedDashboardAcademyRouteImport } from './routes/_authenticated/dashboard.academy'
@@ -84,6 +86,11 @@ const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
   path: '/dashboard',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedHomeRoute = AuthenticatedHomeRouteImport.update({
+  id: '/home',
+  path: '/home',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const ApiChatRoute = ApiChatRouteImport.update({
   id: '/api/chat',
   path: '/api/chat',
@@ -102,6 +109,11 @@ const ApiTranslateRoute = ApiTranslateRouteImport.update({
 const CrewTokenRoute = CrewTokenRouteImport.update({
   id: '/crew/$token',
   path: '/crew/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const JoinTokenRoute = JoinTokenRouteImport.update({
+  id: '/join/$token',
+  path: '/join/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SignTokenRoute = SignTokenRouteImport.update({
@@ -354,10 +366,12 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
   '/dashboard': typeof AuthenticatedDashboardRouteWithChildren
+  '/home': typeof AuthenticatedHomeRoute
   '/api/chat': typeof ApiChatRoute
   '/api/transcribe': typeof ApiTranscribeRoute
   '/api/translate': typeof ApiTranslateRoute
   '/crew/$token': typeof CrewTokenRoute
+  '/join/$token': typeof JoinTokenRoute
   '/sign/$token': typeof SignTokenRoute
   '/dashboard/academy': typeof AuthenticatedDashboardAcademyRoute
   '/dashboard/accounting': typeof AuthenticatedDashboardAccountingRoute
@@ -404,10 +418,12 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/home': typeof AuthenticatedHomeRoute
   '/api/chat': typeof ApiChatRoute
   '/api/transcribe': typeof ApiTranscribeRoute
   '/api/translate': typeof ApiTranslateRoute
   '/crew/$token': typeof CrewTokenRoute
+  '/join/$token': typeof JoinTokenRoute
   '/sign/$token': typeof SignTokenRoute
   '/dashboard/academy': typeof AuthenticatedDashboardAcademyRoute
   '/dashboard/accounting': typeof AuthenticatedDashboardAccountingRoute
@@ -457,10 +473,12 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRouteWithChildren
+  '/_authenticated/home': typeof AuthenticatedHomeRoute
   '/api/chat': typeof ApiChatRoute
   '/api/transcribe': typeof ApiTranscribeRoute
   '/api/translate': typeof ApiTranslateRoute
   '/crew/$token': typeof CrewTokenRoute
+  '/join/$token': typeof JoinTokenRoute
   '/sign/$token': typeof SignTokenRoute
   '/_authenticated/dashboard/academy': typeof AuthenticatedDashboardAcademyRoute
   '/_authenticated/dashboard/accounting': typeof AuthenticatedDashboardAccountingRoute
@@ -510,10 +528,12 @@ export interface FileRouteTypes {
     | '/auth'
     | '/reset-password'
     | '/dashboard'
+    | '/home'
     | '/api/chat'
     | '/api/transcribe'
     | '/api/translate'
     | '/crew/$token'
+    | '/join/$token'
     | '/sign/$token'
     | '/dashboard/academy'
     | '/dashboard/accounting'
@@ -560,10 +580,12 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/reset-password'
+    | '/home'
     | '/api/chat'
     | '/api/transcribe'
     | '/api/translate'
     | '/crew/$token'
+    | '/join/$token'
     | '/sign/$token'
     | '/dashboard/academy'
     | '/dashboard/accounting'
@@ -612,10 +634,12 @@ export interface FileRouteTypes {
     | '/auth'
     | '/reset-password'
     | '/_authenticated/dashboard'
+    | '/_authenticated/home'
     | '/api/chat'
     | '/api/transcribe'
     | '/api/translate'
     | '/crew/$token'
+    | '/join/$token'
     | '/sign/$token'
     | '/_authenticated/dashboard/academy'
     | '/_authenticated/dashboard/accounting'
@@ -668,6 +692,7 @@ export interface RootRouteChildren {
   ApiTranscribeRoute: typeof ApiTranscribeRoute
   ApiTranslateRoute: typeof ApiTranslateRoute
   CrewTokenRoute: typeof CrewTokenRoute
+  JoinTokenRoute: typeof JoinTokenRoute
   SignTokenRoute: typeof SignTokenRoute
   ApiPublicBuddyscopeIntakeRoute: typeof ApiPublicBuddyscopeIntakeRoute
   ApiPublicJobsHailIngestRoute: typeof ApiPublicJobsHailIngestRoute
@@ -711,6 +736,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/home': {
+      id: '/_authenticated/home'
+      path: '/home'
+      fullPath: '/home'
+      preLoaderRoute: typeof AuthenticatedHomeRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/api/chat': {
       id: '/api/chat'
       path: '/api/chat'
@@ -737,6 +769,13 @@ declare module '@tanstack/react-router' {
       path: '/crew/$token'
       fullPath: '/crew/$token'
       preLoaderRoute: typeof CrewTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/join/$token': {
+      id: '/join/$token'
+      path: '/join/$token'
+      fullPath: '/join/$token'
+      preLoaderRoute: typeof JoinTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sign/$token': {
@@ -1132,10 +1171,12 @@ const AuthenticatedDashboardRouteWithChildren =
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRouteWithChildren
+  AuthenticatedHomeRoute: typeof AuthenticatedHomeRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedDashboardRoute: AuthenticatedDashboardRouteWithChildren,
+  AuthenticatedHomeRoute: AuthenticatedHomeRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
@@ -1150,6 +1191,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiTranscribeRoute: ApiTranscribeRoute,
   ApiTranslateRoute: ApiTranslateRoute,
   CrewTokenRoute: CrewTokenRoute,
+  JoinTokenRoute: JoinTokenRoute,
   SignTokenRoute: SignTokenRoute,
   ApiPublicBuddyscopeIntakeRoute: ApiPublicBuddyscopeIntakeRoute,
   ApiPublicJobsHailIngestRoute: ApiPublicJobsHailIngestRoute,
