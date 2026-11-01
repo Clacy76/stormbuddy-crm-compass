@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
 import { useCompany } from "@/lib/company";
 import type { DashRole } from "@/lib/dashboard-layout";
+import { toast } from "sonner";
 
 export type RecordKind = "schedule" | "campaigns" | "customer_jobs" | "job_costs" | "thresholds" | "purchasing" | "books" | "payroll";
 
@@ -42,6 +43,10 @@ export function useCompanyRecord<T>(kind: RecordKind, seed: T): [T, Dispatch<Set
     }, 500);
     return () => clearTimeout(t);
   }, [value, loaded, kind, active.companyId, userId]);
-  const set: Dispatch<SetStateAction<T>> = (v) => { dirty.current = true; setValue(v); };
+  const canWrite = recordAccess(kind, active.role).write;
+  const set: Dispatch<SetStateAction<T>> = (v) => {
+    if (!canWrite) { toast.error("Your role can view this but not change it."); return; }
+    dirty.current = true; setValue(v);
+  };
   return [value, set, loaded];
 }

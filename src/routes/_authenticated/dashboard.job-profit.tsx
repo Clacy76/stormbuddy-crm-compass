@@ -4,7 +4,7 @@ import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { demoPageMeta } from "@/lib/page-meta";
 import { money } from "@/lib/finance-data";
-import { budgetAlerts, DEFAULT_THRESHOLDS, jobCostSeed, jobProfit, profitTips, type Thresholds } from "@/lib/phase2";
+import { budgetAlerts, DEFAULT_THRESHOLDS, jobCostSeed, jobProfit, profitTips, type Thresholds, type JobCost } from "@/lib/phase2";
 import { useCompanyRecord, recordAccess } from "@/lib/company-records";
 import { useDashRole } from "@/lib/dash-role";
 import { Restricted } from "@/components/app/P2";
@@ -16,8 +16,15 @@ export const Route = createFileRoute("/_authenticated/dashboard/job-profit")({
 });
 
 function JobProfit() {
+  const role = useDashRole();
+  if (!recordAccess("job_costs", role).read) return <Restricted what="job costs and margins" />;
+  return <JobProfitInner />;
+}
+
+function JobProfitInner() {
   const [t, setT] = useCompanyRecord<Thresholds>("thresholds", DEFAULT_THRESHOLDS);
-  const rows = jobCostSeed.map((j) => ({ j, p: jobProfit(j), alerts: budgetAlerts(j, t), tips: profitTips(j) }));
+  const [costs] = useCompanyRecord<JobCost[]>("job_costs", jobCostSeed);
+  const rows = costs.map((j) => ({ j, p: jobProfit(j), alerts: budgetAlerts(j, t), tips: profitTips(j) }));
   const total = rows.reduce((a, r) => ({ c: a.c + r.p.current, profit: a.profit + r.p.profit, out: a.out + r.p.outstanding }), { c: 0, profit: 0, out: 0 });
   const num = (k: keyof Thresholds) => (e: React.ChangeEvent<HTMLInputElement>) => setT({ ...t, [k]: Number(e.target.value) || 0 });
   return (

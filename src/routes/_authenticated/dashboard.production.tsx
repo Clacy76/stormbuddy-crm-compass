@@ -7,9 +7,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { demoPageMeta } from "@/lib/page-meta";
 import { CREWS, detectConflicts, scheduleSeed, type SchedEvent } from "@/lib/phase2";
-import { useCompanyRecord, recordAccess } from "@/lib/company-records";
-import { useDashRole } from "@/lib/dash-role";
-import { Restricted } from "@/components/app/P2";
+import { useCompanyRecord } from "@/lib/company-records";
+
+
 import { PageHead, Panel } from "@/components/app/P2";
 
 export const Route = createFileRoute("/_authenticated/dashboard/production")({

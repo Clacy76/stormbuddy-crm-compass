@@ -7,9 +7,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { demoPageMeta } from "@/lib/page-meta";
 import { money } from "@/lib/finance-data";
 import { campaignSeed, campaignStats, type Campaign } from "@/lib/phase2";
-import { useCompanyRecord, recordAccess } from "@/lib/company-records";
-import { useDashRole } from "@/lib/dash-role";
-import { Restricted } from "@/components/app/P2";
+import { useCompanyRecord } from "@/lib/company-records";
+
+
 import { Kpi, PageHead, Panel, pct } from "@/components/app/P2";
 
 export const Route = createFileRoute("/_authenticated/dashboard/campaigns")({

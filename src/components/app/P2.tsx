@@ -40,3 +40,12 @@ export function PageHead({ title, sub }: { title: string; sub: string }) {
 }
 
 export const pct = (n: number | null) => (n === null ? "—" : `${n.toFixed(1)}%`);
+
+export function Restricted({ what }: { what: string }) {
+  return (
+    <div className="rounded-lg border border-border bg-card p-6 text-center">
+      <p className="font-display text-lg font-bold text-ink">Restricted</p>
+      <p className="mt-1 text-sm text-muted-foreground">Your role doesn't have access to {what}. Ask your company owner if you need it.</p>
+    </div>
+  );
+}

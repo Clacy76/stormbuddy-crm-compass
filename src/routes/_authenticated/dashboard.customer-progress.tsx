@@ -5,9 +5,9 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { demoPageMeta } from "@/lib/page-meta";
 import { customerJobSeed, customerView, MILESTONES, type CustomerJob } from "@/lib/phase2";
-import { useCompanyRecord, recordAccess } from "@/lib/company-records";
-import { useDashRole } from "@/lib/dash-role";
-import { Restricted } from "@/components/app/P2";
+import { useCompanyRecord } from "@/lib/company-records";
+
+
 import { PageHead, Panel } from "@/components/app/P2";
 
 export const Route = createFileRoute("/_authenticated/dashboard/customer-progress")({
