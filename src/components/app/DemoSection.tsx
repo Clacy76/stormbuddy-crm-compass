@@ -5,7 +5,8 @@ import { DemoNotice, MetricRow } from "@/components/app/CrmUi";
 
 export type DemoRow = { title: string; detail: string; status: string; link?: { label: string; href: string } };
 
-export function DemoSection({ title, intro, metrics, rows, action }: {
+export function DemoSection({ title, intro, metrics, rows, action, external }: {
+  external?: { label: string; href: string };
   title: string;
   intro: string;
   metrics: { label: string; value: string | number; icon: LucideIcon }[];
@@ -19,7 +20,14 @@ export function DemoSection({ title, intro, metrics, rows, action }: {
           <h2 className="font-display text-2xl font-bold text-foreground">{title}</h2>
           <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{intro}</p>
         </div>
-        <Button onClick={() => toast.success(`${action} — demo only, nothing was sent.`)}>{action}</Button>
+        <div className="flex flex-wrap gap-2">
+          {external && (
+            <Button asChild variant="outline">
+              <a href={external.href} target="_blank" rel="noopener noreferrer">{external.label}<ExternalLink /></a>
+            </Button>
+          )}
+          <Button onClick={() => toast.success(`${action} — demo only, nothing was sent.`)}>{action}</Button>
+        </div>
       </div>
       <DemoNotice />
       <MetricRow items={metrics} />

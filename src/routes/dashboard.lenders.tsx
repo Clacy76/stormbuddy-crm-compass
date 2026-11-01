@@ -9,7 +9,7 @@ export const Route = createFileRoute("/dashboard/lenders")({
 });
 
 function LendersPage() {
-  return <DemoSection title="Lenders" intro="Offer homeowners financing options right from the proposal." action="Send financing link" metrics={[
+  return <DemoSection external={{ label: "Open Lender Market", href: "https://stormbuddy-lender-market.lovable.app" }} title="Lenders" intro="Offer homeowners financing options right from the proposal." action="Send financing link" metrics={[
     { label: "Partner lenders", value: "3", icon: Landmark },
     { label: "Applications", value: "8", icon: FileText },
     { label: "Approved", value: "5", icon: CheckCircle },

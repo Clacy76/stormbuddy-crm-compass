@@ -9,7 +9,7 @@ export const Route = createFileRoute("/dashboard/academy")({
 });
 
 function AcademyPage() {
-  return <DemoSection title="Academy" intro="Storm Buddy University — SBU: training for your sales and production team." action="Browse courses" metrics={[
+  return <DemoSection external={{ label: "Open Roofing Academy", href: "https://stormbuddy-roofing-academy.lovable.app" }} title="Academy" intro="Storm Buddy University — SBU: training for your sales and production team." action="Browse courses" metrics={[
     { label: "Courses", value: "14", icon: BookOpen },
     { label: "Enrolled", value: "4", icon: Users },
     { label: "Completed", value: "9", icon: Award },
