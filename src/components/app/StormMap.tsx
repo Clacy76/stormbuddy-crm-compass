@@ -1,13 +1,14 @@
 import { useEffect, useRef } from "react";
 import type { Map as LeafletMap } from "leaflet";
 import "leaflet/dist/leaflet.css";
+import type { HailCell } from "@/lib/mrms";
 import { formatMagnitude, formatReportTime, type StormReport, type WeatherAlert } from "@/lib/noaa";
 
 export interface MapPin { id: string; name: string; address: string; lat: number; lng: number; marker: string; markerClass: string; hit?: { report: StormReport; miles: number } | undefined; /** Glyph for a pin that isn't a lead, e.g. a checked address. */ icon?: string | undefined; /** Replaces the "Monitored · no hail nearby" tooltip line. */ statusText?: string | undefined; /** Sales rep who picked this home, plus their color and initials chip. */ rep?: string | undefined; repColor?: string | undefined; repInitials?: string | undefined }
 export interface StormMapFocus { lat: number; lng: number; zoom: number; key: number }
 
 // Real NOAA reports and NWS alerts on OpenStreetMap; Leaflet loads only after hydration.
-export function StormMap({ reports, alerts, pins, focus, home, height = 520, onPick }: { onPick?: (lat: number, lng: number) => void; reports: StormReport[]; alerts: WeatherAlert[]; pins: MapPin[]; focus: StormMapFocus | null; home?: { lat: number; lng: number; address: string }; height?: number | string }) {
+export function StormMap({ reports, alerts, pins, focus, home, height = 520, onPick, liveHail = [] }: { onPick?: (lat: number, lng: number) => void; liveHail?: HailCell[]; reports: StormReport[]; alerts: WeatherAlert[]; pins: MapPin[]; focus: StormMapFocus | null; home?: { lat: number; lng: number; address: string }; height?: number | string }) {
   const element = useRef<HTMLDivElement>(null);
   const mapRef = useRef<LeafletMap | null>(null);
   const baseRef = useRef("Street");
@@ -40,6 +41,13 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
       for (const a of alerts) {
         const c = a.event.includes("Tornado") ? color.tornado : a.event.includes("Flood") ? color.success : color.wind;
         for (const poly of a.polygons) if (poly.length > 2) L.polygon(poly, { color: c, weight: 2, fillOpacity: .12, dashArray: a.event.includes("Watch") ? "6 6" : undefined }).bindTooltip(a.event).addTo(map);
+      }
+      // Live radar hail paths (NOAA MRMS, last 24h): small squares coloured by size.
+      if (liveHail.length) {
+        const hailLayer = L.layerGroup();
+        const sizeColor = (n: number) => n >= 2 ? color.tornado : n >= 1 ? color.wind : color.hail;
+        for (const c of liveHail) L.rectangle([[c.lat - 0.015, c.lng - 0.015], [c.lat + 0.015, c.lng + 0.015]], { stroke: false, fillColor: sizeColor(c.inches), fillOpacity: 0.45, interactive: true }).bindTooltip(`Radar hail ~${c.inches.toFixed(2)}" (last 24h)`).addTo(hailLayer);
+        hailLayer.addTo(map);
       }
       for (const r of reports) {
         const radius = r.kind === "hail" ? Math.min(14, 4 + (Number(r.magnitude) || 100) / 40) : 6;
@@ -81,7 +89,7 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
     const observer = new MutationObserver(() => { teardown?.(); teardown = undefined; void build(); });
     observer.observe(document.documentElement, { attributeFilter: ["data-theme"] });
     return () => { disposed = true; teardown?.(); observer.disconnect(); };
-  }, [reports, alerts, pins, home?.lat, home?.lng]);
+  }, [reports, alerts, pins, home?.lat, home?.lng, liveHail]);
 
   // Re-center when the company location changes.
   useEffect(() => {
