@@ -1,6 +1,6 @@
 import { nearestHail, type StormReport } from "@/lib/noaa";
 
-export interface WatchedLead { id: string; name: string; address: string; lat?: number; lng?: number }
+export interface WatchedLead { id: string; name: string; address: string; lat?: number | undefined; lng?: number | undefined }
 export interface LeadHit { lead: WatchedLead & { lat: number; lng: number }; report: StormReport; miles: number }
 
 /** Every lead with coordinates is checked against hail reports; the closest hail within the radius counts as a hit. */

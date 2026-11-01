@@ -3,7 +3,7 @@ import type { Map as LeafletMap } from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { formatMagnitude, formatReportTime, type StormReport, type WeatherAlert } from "@/lib/noaa";
 
-export interface MapPin { id: string; name: string; address: string; lat: number; lng: number; hit?: { report: StormReport; miles: number } }
+export interface MapPin { id: string; name: string; address: string; lat: number; lng: number; hit?: { report: StormReport; miles: number } | undefined }
 export interface StormMapFocus { lat: number; lng: number; zoom: number; key: number }
 
 // Real NOAA reports and NWS alerts on OpenStreetMap; Leaflet loads only after hydration.

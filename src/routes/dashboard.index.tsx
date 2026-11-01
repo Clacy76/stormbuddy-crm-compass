@@ -11,7 +11,7 @@ const OFFICE = { lat: 33.1626, lng: -96.9375, label: "Sample office · Little El
 const skyIcon = (t: string) => /thunder/i.test(t) ? CloudLightning : /rain|shower/i.test(t) ? CloudRain : /cloud/i.test(t) ? Cloud : Sun;
 import { useCrm } from "@/components/app/CrmContext";
 import { useStormWatch } from "@/components/app/StormWatch";
-import type { MapPin } from "@/components/app/StormMap";
+import type { MapPin as LeadPin } from "@/components/app/StormMap";
 import { DemoNotice } from "@/components/app/CrmUi";
 import { jobStages, usd } from "@/lib/demo-data";
 
@@ -44,7 +44,7 @@ function Overview() {
   const todayQ = useQuery({ queryKey: ["spc", "today"], queryFn: () => getStormReports({ data: { day: "today" } }), staleTime: 5 * 60_000 });
   const reports = useMemo(() => [...(todayQ.data?.reports ?? []), ...(hailQ.data?.reports ?? [])], [todayQ.data, hailQ.data]);
   const hail = reports.filter((r) => r.kind === "hail").sort((a, b) => Number(b.magnitude) - Number(a.magnitude));
-  const pins = useMemo<MapPin[]>(() => leads.filter((l) => l.lat != null && l.lng != null).map((l) => {
+  const pins = useMemo<LeadPin[]>(() => leads.filter((l) => l.lat != null && l.lng != null).map((l) => {
     const h = leadHits.find((x) => x.lead.id === l.id);
     return { id: l.id, name: l.name, address: l.address, lat: l.lat!, lng: l.lng!, hit: h ? { report: h.report, miles: h.miles } : undefined };
   }), [leads, leadHits]);
