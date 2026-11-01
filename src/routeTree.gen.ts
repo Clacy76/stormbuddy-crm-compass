@@ -10,33 +10,216 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as DashboardRouteImport } from './routes/dashboard'
+import { Route as DashboardIndexRouteImport } from './routes/dashboard.index'
+import { Route as DashboardAdminRouteImport } from './routes/dashboard.admin'
+import { Route as DashboardAgentsRouteImport } from './routes/dashboard.agents'
+import { Route as DashboardCalendarRouteImport } from './routes/dashboard.calendar'
+import { Route as DashboardCanvassingRouteImport } from './routes/dashboard.canvassing'
+import { Route as DashboardChatRouteImport } from './routes/dashboard.chat'
+import { Route as DashboardHarborshieldRouteImport } from './routes/dashboard.harborshield'
+import { Route as DashboardJobsRouteImport } from './routes/dashboard.jobs'
+import { Route as DashboardLeadsRouteImport } from './routes/dashboard.leads'
+import { Route as DashboardMarketplaceRouteImport } from './routes/dashboard.marketplace'
+import { Route as DashboardMaterialsRouteImport } from './routes/dashboard.materials'
+import { Route as DashboardStormRouteImport } from './routes/dashboard.storm'
+import { Route as DashboardSupportRouteImport } from './routes/dashboard.support'
+import { Route as DashboardVendorsRouteImport } from './routes/dashboard.vendors'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DashboardRoute = DashboardRouteImport.update({
+  id: '/dashboard',
+  path: '/dashboard',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DashboardIndexRoute = DashboardIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardAdminRoute = DashboardAdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardAgentsRoute = DashboardAgentsRouteImport.update({
+  id: '/agents',
+  path: '/agents',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardCalendarRoute = DashboardCalendarRouteImport.update({
+  id: '/calendar',
+  path: '/calendar',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardCanvassingRoute = DashboardCanvassingRouteImport.update({
+  id: '/canvassing',
+  path: '/canvassing',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardChatRoute = DashboardChatRouteImport.update({
+  id: '/chat',
+  path: '/chat',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardHarborshieldRoute = DashboardHarborshieldRouteImport.update({
+  id: '/harborshield',
+  path: '/harborshield',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardJobsRoute = DashboardJobsRouteImport.update({
+  id: '/jobs',
+  path: '/jobs',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardLeadsRoute = DashboardLeadsRouteImport.update({
+  id: '/leads',
+  path: '/leads',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardMarketplaceRoute = DashboardMarketplaceRouteImport.update({
+  id: '/marketplace',
+  path: '/marketplace',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardMaterialsRoute = DashboardMaterialsRouteImport.update({
+  id: '/materials',
+  path: '/materials',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardStormRoute = DashboardStormRouteImport.update({
+  id: '/storm',
+  path: '/storm',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardSupportRoute = DashboardSupportRouteImport.update({
+  id: '/support',
+  path: '/support',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardVendorsRoute = DashboardVendorsRouteImport.update({
+  id: '/vendors',
+  path: '/vendors',
+  getParentRoute: () => DashboardRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/dashboard': typeof DashboardRouteWithChildren
+  '/dashboard/admin': typeof DashboardAdminRoute
+  '/dashboard/agents': typeof DashboardAgentsRoute
+  '/dashboard/calendar': typeof DashboardCalendarRoute
+  '/dashboard/canvassing': typeof DashboardCanvassingRoute
+  '/dashboard/chat': typeof DashboardChatRoute
+  '/dashboard/harborshield': typeof DashboardHarborshieldRoute
+  '/dashboard/jobs': typeof DashboardJobsRoute
+  '/dashboard/leads': typeof DashboardLeadsRoute
+  '/dashboard/marketplace': typeof DashboardMarketplaceRoute
+  '/dashboard/materials': typeof DashboardMaterialsRoute
+  '/dashboard/storm': typeof DashboardStormRoute
+  '/dashboard/support': typeof DashboardSupportRoute
+  '/dashboard/vendors': typeof DashboardVendorsRoute
+  '/dashboard/': typeof DashboardIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/dashboard/admin': typeof DashboardAdminRoute
+  '/dashboard/agents': typeof DashboardAgentsRoute
+  '/dashboard/calendar': typeof DashboardCalendarRoute
+  '/dashboard/canvassing': typeof DashboardCanvassingRoute
+  '/dashboard/chat': typeof DashboardChatRoute
+  '/dashboard/harborshield': typeof DashboardHarborshieldRoute
+  '/dashboard/jobs': typeof DashboardJobsRoute
+  '/dashboard/leads': typeof DashboardLeadsRoute
+  '/dashboard/marketplace': typeof DashboardMarketplaceRoute
+  '/dashboard/materials': typeof DashboardMaterialsRoute
+  '/dashboard/storm': typeof DashboardStormRoute
+  '/dashboard/support': typeof DashboardSupportRoute
+  '/dashboard/vendors': typeof DashboardVendorsRoute
+  '/dashboard': typeof DashboardIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/dashboard': typeof DashboardRouteWithChildren
+  '/dashboard/admin': typeof DashboardAdminRoute
+  '/dashboard/agents': typeof DashboardAgentsRoute
+  '/dashboard/calendar': typeof DashboardCalendarRoute
+  '/dashboard/canvassing': typeof DashboardCanvassingRoute
+  '/dashboard/chat': typeof DashboardChatRoute
+  '/dashboard/harborshield': typeof DashboardHarborshieldRoute
+  '/dashboard/jobs': typeof DashboardJobsRoute
+  '/dashboard/leads': typeof DashboardLeadsRoute
+  '/dashboard/marketplace': typeof DashboardMarketplaceRoute
+  '/dashboard/materials': typeof DashboardMaterialsRoute
+  '/dashboard/storm': typeof DashboardStormRoute
+  '/dashboard/support': typeof DashboardSupportRoute
+  '/dashboard/vendors': typeof DashboardVendorsRoute
+  '/dashboard/': typeof DashboardIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/dashboard'
+    | '/dashboard/admin'
+    | '/dashboard/agents'
+    | '/dashboard/calendar'
+    | '/dashboard/canvassing'
+    | '/dashboard/chat'
+    | '/dashboard/harborshield'
+    | '/dashboard/jobs'
+    | '/dashboard/leads'
+    | '/dashboard/marketplace'
+    | '/dashboard/materials'
+    | '/dashboard/storm'
+    | '/dashboard/support'
+    | '/dashboard/vendors'
+    | '/dashboard/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/dashboard/admin'
+    | '/dashboard/agents'
+    | '/dashboard/calendar'
+    | '/dashboard/canvassing'
+    | '/dashboard/chat'
+    | '/dashboard/harborshield'
+    | '/dashboard/jobs'
+    | '/dashboard/leads'
+    | '/dashboard/marketplace'
+    | '/dashboard/materials'
+    | '/dashboard/storm'
+    | '/dashboard/support'
+    | '/dashboard/vendors'
+    | '/dashboard'
+  id:
+    | '__root__'
+    | '/'
+    | '/dashboard'
+    | '/dashboard/admin'
+    | '/dashboard/agents'
+    | '/dashboard/calendar'
+    | '/dashboard/canvassing'
+    | '/dashboard/chat'
+    | '/dashboard/harborshield'
+    | '/dashboard/jobs'
+    | '/dashboard/leads'
+    | '/dashboard/marketplace'
+    | '/dashboard/materials'
+    | '/dashboard/storm'
+    | '/dashboard/support'
+    | '/dashboard/vendors'
+    | '/dashboard/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  DashboardRoute: typeof DashboardRouteWithChildren
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +231,155 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/dashboard': {
+      id: '/dashboard'
+      path: '/dashboard'
+      fullPath: '/dashboard'
+      preLoaderRoute: typeof DashboardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/dashboard/': {
+      id: '/dashboard/'
+      path: '/'
+      fullPath: '/dashboard/'
+      preLoaderRoute: typeof DashboardIndexRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/admin': {
+      id: '/dashboard/admin'
+      path: '/admin'
+      fullPath: '/dashboard/admin'
+      preLoaderRoute: typeof DashboardAdminRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/agents': {
+      id: '/dashboard/agents'
+      path: '/agents'
+      fullPath: '/dashboard/agents'
+      preLoaderRoute: typeof DashboardAgentsRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/calendar': {
+      id: '/dashboard/calendar'
+      path: '/calendar'
+      fullPath: '/dashboard/calendar'
+      preLoaderRoute: typeof DashboardCalendarRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/canvassing': {
+      id: '/dashboard/canvassing'
+      path: '/canvassing'
+      fullPath: '/dashboard/canvassing'
+      preLoaderRoute: typeof DashboardCanvassingRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/chat': {
+      id: '/dashboard/chat'
+      path: '/chat'
+      fullPath: '/dashboard/chat'
+      preLoaderRoute: typeof DashboardChatRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/harborshield': {
+      id: '/dashboard/harborshield'
+      path: '/harborshield'
+      fullPath: '/dashboard/harborshield'
+      preLoaderRoute: typeof DashboardHarborshieldRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/jobs': {
+      id: '/dashboard/jobs'
+      path: '/jobs'
+      fullPath: '/dashboard/jobs'
+      preLoaderRoute: typeof DashboardJobsRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/leads': {
+      id: '/dashboard/leads'
+      path: '/leads'
+      fullPath: '/dashboard/leads'
+      preLoaderRoute: typeof DashboardLeadsRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/marketplace': {
+      id: '/dashboard/marketplace'
+      path: '/marketplace'
+      fullPath: '/dashboard/marketplace'
+      preLoaderRoute: typeof DashboardMarketplaceRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/materials': {
+      id: '/dashboard/materials'
+      path: '/materials'
+      fullPath: '/dashboard/materials'
+      preLoaderRoute: typeof DashboardMaterialsRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/storm': {
+      id: '/dashboard/storm'
+      path: '/storm'
+      fullPath: '/dashboard/storm'
+      preLoaderRoute: typeof DashboardStormRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/support': {
+      id: '/dashboard/support'
+      path: '/support'
+      fullPath: '/dashboard/support'
+      preLoaderRoute: typeof DashboardSupportRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/vendors': {
+      id: '/dashboard/vendors'
+      path: '/vendors'
+      fullPath: '/dashboard/vendors'
+      preLoaderRoute: typeof DashboardVendorsRouteImport
+      parentRoute: typeof DashboardRoute
+    }
   }
 }
 
+interface DashboardRouteChildren {
+  DashboardAdminRoute: typeof DashboardAdminRoute
+  DashboardAgentsRoute: typeof DashboardAgentsRoute
+  DashboardCalendarRoute: typeof DashboardCalendarRoute
+  DashboardCanvassingRoute: typeof DashboardCanvassingRoute
+  DashboardChatRoute: typeof DashboardChatRoute
+  DashboardHarborshieldRoute: typeof DashboardHarborshieldRoute
+  DashboardJobsRoute: typeof DashboardJobsRoute
+  DashboardLeadsRoute: typeof DashboardLeadsRoute
+  DashboardMarketplaceRoute: typeof DashboardMarketplaceRoute
+  DashboardMaterialsRoute: typeof DashboardMaterialsRoute
+  DashboardStormRoute: typeof DashboardStormRoute
+  DashboardSupportRoute: typeof DashboardSupportRoute
+  DashboardVendorsRoute: typeof DashboardVendorsRoute
+  DashboardIndexRoute: typeof DashboardIndexRoute
+}
+
+const DashboardRouteChildren: DashboardRouteChildren = {
+  DashboardAdminRoute: DashboardAdminRoute,
+  DashboardAgentsRoute: DashboardAgentsRoute,
+  DashboardCalendarRoute: DashboardCalendarRoute,
+  DashboardCanvassingRoute: DashboardCanvassingRoute,
+  DashboardChatRoute: DashboardChatRoute,
+  DashboardHarborshieldRoute: DashboardHarborshieldRoute,
+  DashboardJobsRoute: DashboardJobsRoute,
+  DashboardLeadsRoute: DashboardLeadsRoute,
+  DashboardMarketplaceRoute: DashboardMarketplaceRoute,
+  DashboardMaterialsRoute: DashboardMaterialsRoute,
+  DashboardStormRoute: DashboardStormRoute,
+  DashboardSupportRoute: DashboardSupportRoute,
+  DashboardVendorsRoute: DashboardVendorsRoute,
+  DashboardIndexRoute: DashboardIndexRoute,
+}
+
+const DashboardRouteWithChildren = DashboardRoute._addFileChildren(
+  DashboardRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  DashboardRoute: DashboardRouteWithChildren,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

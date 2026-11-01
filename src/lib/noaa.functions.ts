@@ -1,0 +1,79 @@
+import { createServerFn } from "@tanstack/react-start";
+import { parseSpcCsv, spcReportUrl, type StormReport, type WeatherAlert } from "@/lib/noaa";
+
+const UA = "StormBuddy storm tracker (support@stormbuddy.co)";
+
+// Public NOAA data: SPC preliminary storm reports for one convective day.
+export const getStormReports = createServerFn({ method: "GET" })
+  .inputValidator((input: { day: string }) => {
+    const day = String(input?.day ?? "today");
+    if (day !== "today" && day !== "yesterday" && !/^\d{4}-\d{2}-\d{2}$/.test(day)) throw new Error("Invalid day");
+    return { day };
+  })
+  .handler(async ({ data }): Promise<{ reports: StormReport[]; error: string | null }> => {
+    try {
+      const res = await fetch(spcReportUrl(data.day), { headers: { "User-Agent": UA } });
+      if (res.status === 404) return { reports: [], error: "NOAA has no report file for that date yet." };
+      if (!res.ok) { console.error("SPC fetch failed", res.status); return { reports: [], error: `NOAA storm reports unavailable (${res.status}).` }; }
+      return { reports: parseSpcCsv(await res.text()), error: null };
+    } catch (e) {
+      console.error("SPC fetch error", e);
+      return { reports: [], error: "Couldn't reach NOAA storm reports." };
+    }
+  });
+
+const EVENTS = ["Tornado Warning", "Severe Thunderstorm Warning", "Tornado Watch", "Severe Thunderstorm Watch", "Flash Flood Warning"];
+
+// Public NOAA data: active National Weather Service severe alerts nationwide.
+export const getActiveAlerts = createServerFn({ method: "GET" }).handler(async (): Promise<{ alerts: WeatherAlert[]; error: string | null }> => {
+  try {
+    const url = `https://api.weather.gov/alerts/active?status=actual&event=${encodeURIComponent(EVENTS.join(","))}`;
+    const res = await fetch(url, { headers: { "User-Agent": UA, Accept: "application/geo+json" } });
+    if (!res.ok) { console.error("NWS fetch failed", res.status, await res.text()); return { alerts: [], error: `NWS alerts unavailable (${res.status}).` }; }
+    const json = (await res.json()) as { features?: Array<{ id: string; geometry: { type: string; coordinates: unknown } | null; properties: Record<string, string> }> };
+    const alerts: WeatherAlert[] = (json.features ?? []).slice(0, 300).map((f) => {
+      const polygons: [number, number][][] = [];
+      const g = f.geometry;
+      const ring = (r: number[][]) => r.map(([lng, lat]) => [lat!, lng!] as [number, number]);
+      if (g?.type === "Polygon") polygons.push(ring((g.coordinates as number[][][])[0] ?? []));
+      if (g?.type === "MultiPolygon") for (const p of g.coordinates as number[][][][]) polygons.push(ring(p[0] ?? []));
+      const p = f.properties;
+      return { id: f.id, event: p["event"] ?? "", headline: p["headline"] ?? "", areaDesc: p["areaDesc"] ?? "", expires: p["expires"] ?? "", polygons };
+    });
+    return { alerts, error: null };
+  } catch (e) {
+    console.error("NWS fetch error", e);
+    return { alerts: [], error: "Couldn't reach the National Weather Service." };
+  }
+});
+
+export interface ForecastPeriod { name: string; temp: number; unit: string; short: string; isDaytime: boolean; precip: number | null; wind: string }
+
+// Public NOAA data: NWS forecast for one point (used for the dashboard weather card).
+export const getForecast = createServerFn({ method: "GET" })
+  .inputValidator((input: { lat: number; lng: number }) => {
+    const lat = Number(input?.lat); const lng = Number(input?.lng);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) throw new Error("Invalid point");
+    return { lat: Number(lat.toFixed(4)), lng: Number(lng.toFixed(4)) };
+  })
+  .handler(async ({ data }): Promise<{ periods: ForecastPeriod[]; error: string | null }> => {
+    try {
+      const headers = { "User-Agent": UA, Accept: "application/geo+json" };
+      const pt = await fetch(`https://api.weather.gov/points/${data.lat},${data.lng}`, { headers });
+      if (!pt.ok) return { periods: [], error: `NWS forecast unavailable (${pt.status}).` };
+      const url = ((await pt.json()) as { properties?: { forecast?: string } }).properties?.forecast;
+      if (!url) return { periods: [], error: "No NWS forecast for this location." };
+      const fc = await fetch(url, { headers });
+      if (!fc.ok) return { periods: [], error: `NWS forecast unavailable (${fc.status}).` };
+      const json = (await fc.json()) as { properties?: { periods?: Array<Record<string, unknown>> } };
+      const periods = (json.properties?.periods ?? []).slice(0, 10).map((p) => ({
+        name: String(p["name"] ?? ""), temp: Number(p["temperature"] ?? 0), unit: String(p["temperatureUnit"] ?? "F"),
+        short: String(p["shortForecast"] ?? ""), isDaytime: Boolean(p["isDaytime"]), wind: String(p["windSpeed"] ?? ""),
+        precip: (p["probabilityOfPrecipitation"] as { value?: number | null } | undefined)?.value ?? null,
+      }));
+      return { periods, error: null };
+    } catch (e) {
+      console.error("NWS forecast error", e);
+      return { periods: [], error: "Couldn't reach the National Weather Service." };
+    }
+  });
