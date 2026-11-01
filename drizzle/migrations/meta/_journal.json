@@ -29,6 +29,13 @@
       "when": 1793551590110,
       "tag": "0003_create_crm_state",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1793555414963,
+      "tag": "0004_companies_auth_isolation",
+      "breakpoints": true
     }
   ]
 }
