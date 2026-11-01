@@ -941,6 +941,7 @@ export type Database = {
           accepted_at: string | null
           address: string
           company_id: string
+          company_name: string
           created_at: string
           created_by: string | null
           email: string
@@ -956,6 +957,7 @@ export type Database = {
           accepted_at?: string | null
           address?: string
           company_id: string
+          company_name?: string
           created_at?: string
           created_by?: string | null
           email: string
@@ -971,6 +973,7 @@ export type Database = {
           accepted_at?: string | null
           address?: string
           company_id?: string
+          company_name?: string
           created_at?: string
           created_by?: string | null
           email?: string

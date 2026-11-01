@@ -32,8 +32,8 @@ function HomeDashboard() {
     (async () => {
       const { data: u } = await supabase.auth.getUser();
       if (!u.user) return;
-      const { data } = await supabase.from("homeowner_links").select("company_id,lead_rec_id,label,address,companies(name)").eq("homeowner_id", u.user.id).is("revoked_at", null).not("accepted_at", "is", null);
-      setProjects((data ?? []).map((d) => ({ company_id: d.company_id, lead_rec_id: d.lead_rec_id, label: d.label, address: d.address, company: (d.companies as { name: string } | null)?.name ?? "Your contractor" })));
+      const { data } = await supabase.from("homeowner_links").select("company_id,lead_rec_id,label,address,company_name").eq("homeowner_id", u.user.id).is("revoked_at", null).not("accepted_at", "is", null);
+      setProjects((data ?? []).map((d) => ({ company_id: d.company_id, lead_rec_id: d.lead_rec_id, label: d.label, address: d.address, company: d.company_name || "Your contractor" })));
     })();
   }, []);
 
@@ -167,7 +167,7 @@ function ProjectView({ project }: { project: Project }) {
 }
 
 function FileTile({ item }: { item: Item }) {
-  const isImg = /\.(jpe?g|png|webp|gif|heic)$/i.test(item.path) || item.category !== "Other" && !/\.pdf$/i.test(item.path);
+  const isImg = !/\.pdf$/i.test(item.path);
   return (
     <a href={item.url} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-lg border border-border">
       {isImg && item.url ? <img src={item.url} alt={item.name} className="h-28 w-full object-cover" /> : <div className="flex h-28 items-center justify-center bg-muted"><FileText className="h-8 w-8 text-muted-foreground" /></div>}
