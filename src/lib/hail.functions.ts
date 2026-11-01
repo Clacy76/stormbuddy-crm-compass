@@ -2,7 +2,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { fromHex, tileCells, tilesAround, type HailCell } from "@/lib/mrms";
 import { milesBetween } from "@/lib/noaa";
-import { calibratedBands, HAIL_BANDS_MILES, SMOOTH_SIGMA_CELLS } from "@/lib/hail-calibrate";
+import { HAIL_BANDS_MILES } from "@/lib/hail-calibrate";
+import { mrmsDayBands } from "@/lib/hail-history.server";
 
 /** Hail within this distance of a home counts as hitting that roof. */
 export const AT_HOME_MILES = 0.5;
@@ -58,22 +59,10 @@ export const getMrmsHistory = createServerFn({ method: "POST" })
   })
   .handler(async ({ data, context }) => {
     const since = new Date(Date.now() - 731 * 86400_000).toISOString().slice(0, 10);
-    // Cover 10 miles plus the smoothing margin so hail paths at the edge are read correctly.
-    const tiles = tilesAround(data.lat, data.lng, 10 + SMOOTH_SIGMA_CELLS * 3 * 0.7);
-    const byDay = new Map<string, HailCell[]>();
-    for (const t of tiles) {
-      const { data: rows, error } = await context.supabase.from("hail_tiles").select("day,cells").eq("tile_lat", t.lat).eq("tile_lon", t.lon).gte("day", since).limit(1000);
-      if (error) { console.error(error); continue; }
-      for (const r of rows ?? []) {
-        const list = byDay.get(r.day) ?? [];
-        for (const c of tileCells(t.lat, t.lon, fromHex(r.cells as unknown as string))) if (Math.abs(c.lat - data.lat) < 0.25 && Math.abs(c.lng - data.lng) < 0.3) list.push(c);
-        byDay.set(r.day, list);
-      }
-    }
     const events: { date: string; kind: "hail"; size: number; miles: number; place: string; source: "radar" }[] = [];
-    for (const [day, cells] of byDay) {
+    for (const { day, bands } of await mrmsDayBands(context.supabase, data.lat, data.lng)) {
       // Smoothed, calibrated size per band (see hail-calibrate.ts); one event per band at the band's edge.
-      calibratedBands(cells, data.lat, data.lng).forEach((size, i) => { if (size != null) events.push({ date: `${day} 12:00`, kind: "hail", size, miles: HAIL_BANDS_MILES[i]!, place: "Radar hail map (MRMS)", source: "radar" }); });
+      bands.forEach((size, i) => { if (size != null) events.push({ date: `${day} 12:00`, kind: "hail", size, miles: HAIL_BANDS_MILES[i]!, place: "Radar hail map (MRMS)", source: "radar" }); });
     }
     const { data: days } = await context.supabase.from("hail_ingest").select("day").in("status", ["done", "v2"]).gte("day", since).limit(1000);
     return { events, loadedDays: (days ?? []).map((d) => d.day) };
