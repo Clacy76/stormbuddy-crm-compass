@@ -1,6 +1,7 @@
 import { createFileRoute, ClientOnly } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { getStormHistory } from "@/lib/noaa.functions";
+import { getMrmsHistory } from "@/lib/hail.functions";
 import { historySummary, historyTable } from "@/lib/storm-history";
 import { useServerFn } from "@tanstack/react-start";
 import { lazy, Suspense, useMemo, useState } from "react";
@@ -43,7 +44,7 @@ function Storm() {
   const { leads, setLeads } = useCrm();
   const [shownMarkers, setShownMarkers] = useState<Record<string, boolean>>(Object.fromEntries(MARKER_TYPES.map((m) => [m, true])));
   const [hiddenReps, setHiddenReps] = useState<Record<string, boolean>>({});
-  const { simulated, simulate, clearSimulated, home, setHomeAddress, watchedReports } = useStormWatch();
+  const { simulated, simulate, clearSimulated, home, setHomeAddress, watchedReports, liveHail, liveHailAt } = useStormWatch();
   const [homeInput, setHomeInput] = useState("");
   const [savingHome, setSavingHome] = useState(false);
   const [day, setDay] = useState("today");
@@ -58,7 +59,13 @@ function Storm() {
   const [checkInput, setCheckInput] = useState("");
   const [checking, setChecking] = useState(false);
   const [check, setCheck] = useState<AddressCheck | null>(null);
-  const historyQ = useQuery({ queryKey: ["storm-history", check?.lat, check?.lng], enabled: !!check, staleTime: 60 * 60_000, queryFn: () => getStormHistory({ data: { lat: check!.lat, lng: check!.lng } }) });
+  const historyQ = useQuery({ queryKey: ["storm-history", check?.lat, check?.lng], enabled: !!check, staleTime: 60 * 60_000, queryFn: async () => {
+    const [h, m] = await Promise.all([getStormHistory({ data: { lat: check!.lat, lng: check!.lng } }), getMrmsHistory({ data: { lat: check!.lat, lng: check!.lng } }).catch(() => ({ events: [], loadedDays: [] as string[] }))]);
+    const loaded = new Set(m.loadedDays);
+    // Days covered by the full radar hail map replace the rougher storm-cell radar points.
+    const events = [...h.events.filter((e) => !(e.source === "radar" && loaded.has(e.date.slice(0, 10)))), ...m.events].sort((a, b) => b.date.localeCompare(a.date));
+    return { ...h, events, mapDays: loaded.size };
+  } });
   const [measure, setMeasure] = useState<string | null>(null);
 
   const reportsQ = useQuery({ queryKey: ["spc", day], queryFn: () => getStormReports({ data: { day } }), staleTime: 5 * 60_000 });
@@ -150,6 +157,7 @@ function Storm() {
             {[0, 1, 1.75, 2.5].map((v) => <option key={v} value={v}>{v ? `${v}"+` : "Any"}</option>)}
           </select>
         </label>
+        <span className="text-xs text-muted-foreground">Live radar hail: {liveHailAt ? `${liveHail.length} hail spots in the last 24h near you · updated ${new Date(liveHailAt).toLocaleTimeString()}` : "waiting for first NOAA update"}</span>
       </CardContent></Card>
 
       {(reportsQ.data?.error || alertsQ.data?.error) && <p className="rounded-md border border-border bg-muted p-3 text-sm">{reportsQ.data?.error} {alertsQ.data?.error}</p>}
@@ -157,7 +165,7 @@ function Storm() {
       <div className="grid gap-4 lg:h-[calc(100vh-6rem)] lg:min-h-[560px] lg:grid-cols-[1fr_320px]">
         <div className="h-[520px] lg:sticky lg:top-2 lg:h-full lg:self-start"><ClientOnly fallback={<div className="h-[520px] rounded-lg border border-border bg-muted" />}>
           <Suspense fallback={<div className="h-[520px] rounded-lg border border-border bg-muted" />}>
-            <StormMap reports={reports} alerts={alerts} pins={pins} focus={focus} home={home} height="100%" onPick={(lat, lng) => void pickPoint(lat, lng)} />
+            <StormMap reports={reports} alerts={alerts} pins={pins} focus={focus} home={home} liveHail={liveHail} height="100%" onPick={(lat, lng) => void pickPoint(lat, lng)} />
           </Suspense>
         </ClientOnly></div>
         <div className="space-y-4 lg:h-full lg:overflow-y-auto lg:overscroll-contain lg:pr-1">
@@ -202,7 +210,7 @@ function Storm() {
                           </tbody>
                         </table>
                       </div>
-                      <p className="text-[10px] text-muted-foreground">NEXRAD radar hail estimates (0.5" and up) and NWS spotter reports, {historyQ.data.from} to {historyQ.data.to}. Radar sizes are estimates; confirm on the roof.{historyQ.data.radarFailed ? ` ${historyQ.data.radarFailed} radar months did not load. Refresh to retry.` : ""}</p>
+                      <p className="text-[10px] text-muted-foreground">NEXRAD radar hail estimates (0.5" and up) and NWS spotter reports, {historyQ.data.from} to {historyQ.data.to}. Radar sizes are estimates; confirm on the roof. Full radar hail maps loaded for {historyQ.data.mapDays} of 731 days.{historyQ.data.radarFailed ? ` ${historyQ.data.radarFailed} radar months did not load. Refresh to retry.` : ""}</p>
                     </>;
                   })()}
                 </div>

@@ -45,7 +45,7 @@ function Bars({ tone }: { tone: string }) {
 
 function Overview() {
   const { clients, leads, jobs, events } = useCrm();
-  const { hits: leadHits, home } = useStormWatch();
+  const { hits: leadHits, home, liveHail } = useStormWatch();
   const [alert, setAlert] = useState(true);
   const effectiveRole = useDashRole();
   const actualRole = useActualRole();
@@ -97,7 +97,7 @@ function Overview() {
     map: <div>
       <section className="relative min-w-0 overflow-hidden rounded-xl">
         <ClientOnly fallback={<div className="h-[300px] rounded-lg border border-border bg-muted" />}><Suspense fallback={<div className="h-[300px] rounded-lg border border-border bg-muted" />}>
-          <StormMap reports={reports} alerts={[]} pins={pins} focus={null} home={home} height={MAP_HEIGHT[layout.mapSize]} />
+          <StormMap reports={reports} alerts={[]} pins={pins} focus={null} home={home} liveHail={liveHail} height={MAP_HEIGHT[layout.mapSize]} />
         </Suspense></ClientOnly>
         <div className="absolute left-14 top-3 z-[500] w-56 rounded-lg border border-border bg-card p-3 text-xs shadow-md">
           <p className="font-bold">Hail data · last 48 hrs</p>

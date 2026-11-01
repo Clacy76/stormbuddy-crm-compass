@@ -840,6 +840,72 @@ export type Database = {
           },
         ]
       }
+      hail_ingest: {
+        Row: {
+          cells: number
+          day: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          cells?: number
+          day: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          cells?: number
+          day?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      hail_live: {
+        Row: {
+          cells: string
+          tile_lat: number
+          tile_lon: number
+          valid_at: string
+        }
+        Insert: {
+          cells: string
+          tile_lat: number
+          tile_lon: number
+          valid_at: string
+        }
+        Update: {
+          cells?: string
+          tile_lat?: number
+          tile_lon?: number
+          valid_at?: string
+        }
+        Relationships: []
+      }
+      hail_tiles: {
+        Row: {
+          cells: string
+          day: string
+          tile_lat: number
+          tile_lon: number
+          updated_at: string
+        }
+        Insert: {
+          cells: string
+          day: string
+          tile_lat: number
+          tile_lon: number
+          updated_at?: string
+        }
+        Update: {
+          cells?: string
+          day?: string
+          tile_lat?: number
+          tile_lon?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       integration_keys: {
         Row: {
           company_id: string

@@ -8,6 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useCrm } from "@/components/app/CrmContext";
 import { getStormReports } from "@/lib/noaa.functions";
+import { getLiveHail } from "@/lib/hail.functions";
+import type { HailCell } from "@/lib/mrms";
 import { geocodeAddress } from "@/lib/geocode.functions";
 import { formatMagnitude, formatReportTime, type StormReport } from "@/lib/noaa";
 import { findLeadHits, simulatedHail, type LeadHit } from "@/lib/storm-watch";
@@ -21,6 +23,9 @@ interface StormWatchState {
   setHomeAddress: (address: string) => Promise<boolean>;
   /** Today's + yesterday's hail reports plus any simulated storms: the window the alerts watch. */
   watchedReports: StormReport[];
+  /** Live NOAA radar hail cells (last 24h) around the company area. */
+  liveHail: HailCell[];
+  liveHailAt: string | null;
 }
 export interface HomeBase { address: string; lat: number; lng: number }
 const DEFAULT_HOME: HomeBase = { address: "Washington, DC", lat: 38.9072, lng: -77.0369 };
@@ -60,7 +65,15 @@ export function StormWatchProvider({ children }: { children: ReactNode }) {
     }
   }, [leads, geocode, setLeads]);
 
-  const reports = useMemo(() => [...(todayQ.data?.reports ?? []), ...(yesterdayQ.data?.reports ?? []), ...simulated], [todayQ.data, yesterdayQ.data, simulated]);
+  const live = useServerFn(getLiveHail);
+  const points = useMemo(() => leads.filter((l) => l.lat != null && l.lng != null).map((l) => ({ id: l.id, lat: l.lat!, lng: l.lng! })), [leads]);
+  const liveQ = useQuery({ queryKey: ["live-hail", home.lat, home.lng, points.map((p) => `${p.id}:${p.lat}:${p.lng}`).join("|")], queryFn: () => live({ data: { center: { lat: home.lat, lng: home.lng }, points } }), staleTime: 4 * 60_000, refetchInterval: 5 * 60_000 });
+  // Radar hail measured right at a lead's roof counts as a hit, placed at the home itself.
+  const radarHits = useMemo<StormReport[]>(() => (liveQ.data?.hits ?? []).flatMap((h) => {
+    const p = points.find((x) => x.id === h.id); if (!p) return [];
+    return [{ kind: "hail" as const, time: "Radar, last 24h", magnitude: String(Math.round(h.inches * 100)), location: "Radar hail map (NOAA MRMS)", county: "", state: "", lat: p.lat, lng: p.lng, comments: "Radar-estimated hail at this address" }];
+  }), [liveQ.data, points]);
+  const reports = useMemo(() => [...(todayQ.data?.reports ?? []), ...(yesterdayQ.data?.reports ?? []), ...radarHits, ...simulated], [todayQ.data, yesterdayQ.data, radarHits, simulated]);
   const hits = useMemo(() => findLeadHits(leads, reports), [leads, reports]);
 
   const notified = useRef(new Set<string>());
@@ -79,7 +92,7 @@ export function StormWatchProvider({ children }: { children: ReactNode }) {
     setSimulated((s) => [...s, simulatedHail(target.lat!, target.lng!, [1, 1.25, 1.75, 2.5][s.length % 4])]);
   };
 
-  return <Ctx.Provider value={{ hits, simulated, simulate, clearSimulated: () => setSimulated([]), home, setHomeAddress, watchedReports: reports }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ hits, simulated, simulate, clearSimulated: () => setSimulated([]), home, setHomeAddress, watchedReports: reports, liveHail: liveQ.data?.cells ?? [], liveHailAt: liveQ.data?.validAt ?? null }}>{children}</Ctx.Provider>;
 }
 
 export function useStormWatch() {

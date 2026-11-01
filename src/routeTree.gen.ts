@@ -57,6 +57,7 @@ import { Route as AuthenticatedDashboardTradeConnectRouteImport } from './routes
 import { Route as AuthenticatedDashboardVendorsRouteImport } from './routes/_authenticated/dashboard.vendors'
 import { Route as AuthenticatedDashboardLeadsLeadIdRouteImport } from './routes/_authenticated/dashboard.leads_.$leadId'
 import { Route as ApiPublicBuddyscopeIntakeRouteImport } from './routes/api/public/buddyscope/intake'
+import { Route as ApiPublicJobsHailIngestRouteImport } from './routes/api/public/jobs/hail-ingest'
 import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
 
 const IndexRoute = IndexRouteImport.update({
@@ -336,6 +337,11 @@ const ApiPublicBuddyscopeIntakeRoute =
     path: '/api/public/buddyscope/intake',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicJobsHailIngestRoute = ApiPublicJobsHailIngestRouteImport.update({
+  id: '/api/public/jobs/hail-ingest',
+  path: '/api/public/jobs/hail-ingest',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LovableEmailTransactionalPreviewRoute =
   LovableEmailTransactionalPreviewRouteImport.update({
     id: '/lovable/email/transactional/preview',
@@ -391,6 +397,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/': typeof AuthenticatedDashboardIndexRoute
   '/dashboard/leads/$leadId': typeof AuthenticatedDashboardLeadsLeadIdRoute
   '/api/public/buddyscope/intake': typeof ApiPublicBuddyscopeIntakeRoute
+  '/api/public/jobs/hail-ingest': typeof ApiPublicJobsHailIngestRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
 }
 export interface FileRoutesByTo {
@@ -440,6 +447,7 @@ export interface FileRoutesByTo {
   '/dashboard': typeof AuthenticatedDashboardIndexRoute
   '/dashboard/leads/$leadId': typeof AuthenticatedDashboardLeadsLeadIdRoute
   '/api/public/buddyscope/intake': typeof ApiPublicBuddyscopeIntakeRoute
+  '/api/public/jobs/hail-ingest': typeof ApiPublicJobsHailIngestRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
 }
 export interface FileRoutesById {
@@ -492,6 +500,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/': typeof AuthenticatedDashboardIndexRoute
   '/_authenticated/dashboard/leads_/$leadId': typeof AuthenticatedDashboardLeadsLeadIdRoute
   '/api/public/buddyscope/intake': typeof ApiPublicBuddyscopeIntakeRoute
+  '/api/public/jobs/hail-ingest': typeof ApiPublicJobsHailIngestRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
 }
 export interface FileRouteTypes {
@@ -544,6 +553,7 @@ export interface FileRouteTypes {
     | '/dashboard/'
     | '/dashboard/leads/$leadId'
     | '/api/public/buddyscope/intake'
+    | '/api/public/jobs/hail-ingest'
     | '/lovable/email/transactional/preview'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -593,6 +603,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/dashboard/leads/$leadId'
     | '/api/public/buddyscope/intake'
+    | '/api/public/jobs/hail-ingest'
     | '/lovable/email/transactional/preview'
   id:
     | '__root__'
@@ -644,6 +655,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard/'
     | '/_authenticated/dashboard/leads_/$leadId'
     | '/api/public/buddyscope/intake'
+    | '/api/public/jobs/hail-ingest'
     | '/lovable/email/transactional/preview'
   fileRoutesById: FileRoutesById
 }
@@ -658,6 +670,7 @@ export interface RootRouteChildren {
   CrewTokenRoute: typeof CrewTokenRoute
   SignTokenRoute: typeof SignTokenRoute
   ApiPublicBuddyscopeIntakeRoute: typeof ApiPublicBuddyscopeIntakeRoute
+  ApiPublicJobsHailIngestRoute: typeof ApiPublicJobsHailIngestRoute
   LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
 }
 
@@ -999,6 +1012,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicBuddyscopeIntakeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/jobs/hail-ingest': {
+      id: '/api/public/jobs/hail-ingest'
+      path: '/api/public/jobs/hail-ingest'
+      fullPath: '/api/public/jobs/hail-ingest'
+      preLoaderRoute: typeof ApiPublicJobsHailIngestRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/lovable/email/transactional/preview': {
       id: '/lovable/email/transactional/preview'
       path: '/lovable/email/transactional/preview'
@@ -1132,6 +1152,7 @@ const rootRouteChildren: RootRouteChildren = {
   CrewTokenRoute: CrewTokenRoute,
   SignTokenRoute: SignTokenRoute,
   ApiPublicBuddyscopeIntakeRoute: ApiPublicBuddyscopeIntakeRoute,
+  ApiPublicJobsHailIngestRoute: ApiPublicJobsHailIngestRoute,
   LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,
 }
 export const routeTree = rootRouteImport
