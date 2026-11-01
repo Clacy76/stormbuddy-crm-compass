@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   canApprove, canSeeAccounting, canSeePayroll, expenses, findDuplicateExpense, financialAlerts,
-  invoices, isOverBudget, jobFinances, jobNumbers, totals,
+  invoices, isOverBudget, jobFinances, jobNumbers, totals, repPay, repDeals, commissionFor, projectRevenue,
 } from "./finance-data";
 
 describe("financial rules", () => {
@@ -28,7 +28,9 @@ describe("financial rules", () => {
 
   it("keeps payroll and payment approval with the owner", () => {
     expect(canSeePayroll("owner")).toBe(true);
-    expect(canSeePayroll("office")).toBe(false);
+    expect(canSeePayroll("office")).toBe(true);
+    expect(canSeePayroll("sales")).toBe(false);
+    expect(canSeePayroll("pm")).toBe(false);
     expect(canApprove("pm")).toBe(false);
     expect(canSeeAccounting("office")).toBe(true);
     expect(canSeeAccounting("sales")).toBe(false);
@@ -39,5 +41,18 @@ describe("financial rules", () => {
     expect(texts.some((x) => x.includes("3 invoices are overdue"))).toBe(true);
     expect(texts.some((x) => x.includes("3 payments waiting for approval"))).toBe(true);
     expect(texts.some((x) => x.includes("over its approved budget"))).toBe(true);
+  });
+
+  it("a sales rep sees only their own commission, split paid / owed / pending", () => {
+    const p = repPay("Dana Whitfield", 8, repDeals);
+    expect(p.deals.every((d) => d.rep === "Dana Whitfield")).toBe(true);
+    expect(p.paid).toBe(2064);
+    expect(p.owed).toBe(1704);
+    expect(p.pending).toBe(16320);
+    expect(commissionFor(10000, 8)).toBe(800);
+  });
+
+  it("projects revenue from the average monthly change", () => {
+    expect(projectRevenue([100, 110, 120], 2)).toEqual([130, 140]);
   });
 });
