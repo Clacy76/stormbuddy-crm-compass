@@ -1,16 +1,19 @@
 import { createFileRoute, ClientOnly } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import { lazy, Suspense, useMemo, useState } from "react";
-import { CloudHail, Wind, Tornado, AlertTriangle, RefreshCw, Home, LogIn, Zap } from "lucide-react";
+import { CloudHail, Wind, Tornado, AlertTriangle, RefreshCw, Home, LogIn, Zap, Search, UserPlus, X } from "lucide-react";
+import { toast } from "sonner";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useCrm } from "@/components/app/CrmContext";
 import { getActiveAlerts, getStormReports } from "@/lib/noaa.functions";
-import { CLIENT_HAIL_RADIUS_MILES, formatMagnitude, formatReportTime, type ReportKind } from "@/lib/noaa";
+import { CLIENT_HAIL_RADIUS_MILES, formatMagnitude, formatReportTime, type ReportKind, type StormReport } from "@/lib/noaa";
+import { geocodeAddress } from "@/lib/geocode.functions";
 import type { StormMapFocus, MapPin } from "@/components/app/StormMap";
 import { useStormWatch } from "@/components/app/StormWatch";
-import { findLeadHits, markerFor, markerClass, MARKER_TYPES } from "@/lib/storm-watch";
+import { checkAddress, findLeadHits, markerFor, markerClass, MARKER_TYPES, repColorMap, repInitials, repRoster, type AddressCheck } from "@/lib/storm-watch";
 import type { MarkerType } from "@/lib/demo-data";
 
 const StormMap = lazy(() => import("@/components/app/StormMap").then((m) => ({ default: m.StormMap })));
@@ -34,7 +37,8 @@ const KINDS: { kind: ReportKind; label: string; icon: typeof CloudHail }[] = [
 function Storm() {
   const { leads, setLeads } = useCrm();
   const [shownMarkers, setShownMarkers] = useState<Record<string, boolean>>(Object.fromEntries(MARKER_TYPES.map((m) => [m, true])));
-  const { simulated, simulate, clearSimulated, home, setHomeAddress } = useStormWatch();
+  const [hiddenReps, setHiddenReps] = useState<Record<string, boolean>>({});
+  const { simulated, simulate, clearSimulated, home, setHomeAddress, watchedReports } = useStormWatch();
   const [homeInput, setHomeInput] = useState("");
   const [savingHome, setSavingHome] = useState(false);
   const [day, setDay] = useState("today");
@@ -43,6 +47,12 @@ function Storm() {
   const [minHail, setMinHail] = useState(0);
   const [focus, setFocus] = useState<StormMapFocus | null>(null);
 
+  // Check-any-address lookup.
+  const geocode = useServerFn(geocodeAddress);
+  const [checkInput, setCheckInput] = useState("");
+  const [checking, setChecking] = useState(false);
+  const [check, setCheck] = useState<AddressCheck | null>(null);
+
   const reportsQ = useQuery({ queryKey: ["spc", day], queryFn: () => getStormReports({ data: { day } }), staleTime: 5 * 60_000 });
   const alertsQ = useQuery({ queryKey: ["nws-alerts"], queryFn: () => getActiveAlerts(), staleTime: 2 * 60_000 });
 
@@ -50,14 +60,55 @@ function Storm() {
   const reports = useMemo(() => all.filter((r) => show[r.kind] && (r.kind !== "hail" || (Number(r.magnitude) || 0) / 100 >= minHail)), [all, show, minHail]);
   const alerts = showAlerts ? alertsQ.data?.alerts ?? [] : [];
   const hits = useMemo(() => findLeadHits(leads, all), [leads, all]);
-  const pins = useMemo<MapPin[]>(() => leads.filter((l) => l.lat != null && l.lng != null && shownMarkers[markerFor(l)]).map((l) => {
+
+  // The lookup checks the day on screen plus the today/yesterday window the alerts watch.
+  const checkPool = useMemo<StormReport[]>(() => {
+    const seen = new Set<string>();
+    return [...all, ...watchedReports].filter((r) => {
+      const k = `${r.kind}:${r.lat}:${r.lng}:${r.time}`;
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
+  }, [all, watchedReports]);
+
+  const roster = useMemo(() => repRoster(leads), [leads]);
+  const repColors = useMemo(() => repColorMap(roster), [roster]);
+  const leadPins = useMemo<MapPin[]>(() => leads.filter((l) => l.lat != null && l.lng != null && shownMarkers[markerFor(l)] && !hiddenReps[l.rep]).map((l) => {
     const h = hits.find((x) => x.lead.id === l.id);
-    return { id: l.id, name: l.name, address: l.address, lat: l.lat!, lng: l.lng!, marker: markerFor(l), markerClass: markerClass(markerFor(l)), hit: h ? { report: h.report, miles: h.miles } : undefined };
-  }), [leads, hits, shownMarkers]);
+    return { id: l.id, name: l.name, address: l.address, lat: l.lat!, lng: l.lng!, marker: markerFor(l), markerClass: markerClass(markerFor(l)), hit: h ? { report: h.report, miles: h.miles } : undefined, rep: l.rep, repColor: repColors[l.rep], repInitials: repInitials(l.rep) };
+  }), [leads, hits, shownMarkers, hiddenReps]);
+  const pins = useMemo<MapPin[]>(() => check ? [...leadPins, {
+    id: "checked-address", name: "Address you checked", address: check.address, lat: check.lat, lng: check.lng,
+    marker: "Checked", markerClass: "map-pin-checked", icon: "🔍", hit: check.hit ?? undefined,
+    statusText: `Checked · no hail within ${CLIENT_HAIL_RADIUS_MILES} miles`,
+  }] : leadPins, [leadPins, check]);
+
   const unmapped = leads.filter((l) => l.lat == null || l.lng == null).length;
   const counts = { hail: all.filter((r) => r.kind === "hail").length, wind: all.filter((r) => r.kind === "wind").length, tornado: all.filter((r) => r.kind === "tornado").length };
   const largest = all.filter((r) => r.kind === "hail").sort((a, b) => Number(b.magnitude) - Number(a.magnitude)).slice(0, 8);
   const go = (lat: number, lng: number, zoom = 9) => setFocus({ lat, lng, zoom, key: Date.now() });
+  const windowLabel = day === "today" ? "today and yesterday" : day === "yesterday" ? "yesterday and today" : `${day}, plus today and yesterday`;
+
+  const runCheck = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const address = checkInput.trim();
+    if (address.length < 3) return;
+    setChecking(true);
+    const geo = await geocode({ data: { address } });
+    setChecking(false);
+    if (!geo) { toast.error(`Couldn't find ${address} on the map.`); return; }
+    const result = checkAddress(address, geo, checkPool);
+    setCheck(result);
+    go(result.lat, result.lng, 12);
+  };
+
+  const addCheckedAsLead = () => {
+    if (!check) return;
+    const id = `L-${Date.now().toString().slice(-6)}`;
+    setLeads((p) => [{ id, name: check.address, address: check.address, source: "Storm check", status: "New", value: 0, rep: "Unassigned", created: new Date().toISOString().slice(0, 10), lat: check.lat, lng: check.lng }, ...p]);
+    toast.success(`${check.address} added as a new lead`, { description: "It's now watched for hail like every other lead." });
+  };
 
   return (
     <div className="space-y-5">
@@ -91,6 +142,40 @@ function Storm() {
           </Suspense>
         </ClientOnly>
         <div className="space-y-4">
+          <Card><CardHeader><CardTitle className="flex items-center gap-2 text-base"><Search className="h-5 w-5 text-ink-primary" />Check an address</CardTitle></CardHeader>
+            <CardContent className="space-y-2 text-sm">
+              <p className="text-xs text-muted-foreground">Type any address — a lead's home, a prospect's street, a job site — to see whether hail landed on it.</p>
+              <form className="flex gap-2" onSubmit={(e) => void runCheck(e)}>
+                <Input className="h-9" placeholder="123 Main St, Denver CO" value={checkInput} onChange={(e) => setCheckInput(e.target.value)} />
+                <Button size="sm" type="submit" disabled={checking}>{checking ? "…" : "Check"}</Button>
+              </form>
+              {check && <>
+                {check.hit ? <div className="rounded-md border border-destructive/40 bg-destructive/5 p-2">
+                  <p className="font-semibold text-destructive">Hail hit this address</p>
+                  <p className="text-xs">{formatMagnitude(check.hit.report)} · {check.hit.miles.toFixed(1)} mi away · {formatReportTime(check.hit.report.time)}</p>
+                  <p className="text-xs text-muted-foreground">Reported near {check.hit.report.location}, {check.hit.report.county} Co., {check.hit.report.state}</p>
+                </div> : <div className="rounded-md border border-success/40 bg-success/5 p-2">
+                  <p className="font-semibold text-success">No hail within {CLIENT_HAIL_RADIUS_MILES} miles</p>
+                  <p className="text-xs text-muted-foreground">{check.nearest ? `Closest report: ${formatMagnitude(check.nearest.report)}, ${check.nearest.miles.toFixed(0)} mi away near ${check.nearest.report.location}, ${check.nearest.report.state}` : check.hailReportsChecked === 0 ? "No hail reported anywhere in the U.S. for this window." : "No hail reports nearby."}</p>
+                </div>}
+                {check.precision === "city" && <p className="text-xs text-warning-ink">Located at the centre of the city — a full street address gives a truer answer.</p>}
+                <p className="text-[11px] text-muted-foreground">Checked against {windowLabel} · {check.hailReportsChecked} hail {check.hailReportsChecked === 1 ? "report" : "reports"}.</p>
+                <div className="flex gap-2">
+                  <Button size="sm" variant="outline" className="flex-1" onClick={addCheckedAsLead}><UserPlus />Add as monitored lead</Button>
+                  <Button size="sm" variant="ghost" onClick={() => { setCheck(null); setCheckInput(""); }}><X />Clear</Button>
+                </div>
+              </>}
+            </CardContent></Card>
+          <Card><CardHeader><CardTitle className="text-base">Sales reps</CardTitle></CardHeader>
+            <CardContent className="space-y-2 text-sm">
+              <p className="text-xs text-muted-foreground">Each rep's pins carry their color and initials, so you can tell whose homes are whose. Everyone on the team sees the same colors.</p>
+              <div className="space-y-1">{roster.map((r) => <button key={r.rep} aria-pressed={!hiddenReps[r.rep]} onClick={() => setHiddenReps((h) => ({ ...h, [r.rep]: !h[r.rep] }))} className="flex w-full items-center gap-2 rounded px-1 py-1 text-left hover:bg-muted">
+                <span className="h-3.5 w-3.5 shrink-0 rounded-full" style={{ background: r.color }} />
+                <span className={`truncate ${hiddenReps[r.rep] ? "opacity-40" : ""}`}>{r.rep}</span>
+                <span className="ml-auto text-xs text-muted-foreground">{r.count}</span>
+              </button>)}</div>
+              <p className="text-[11px] text-muted-foreground">Tap a rep to hide or show their pins.</p>
+            </CardContent></Card>
           <Card><CardHeader><CardTitle className="text-base">Lead markers</CardTitle></CardHeader>
             <CardContent className="space-y-3 text-sm">
               <div className="flex flex-wrap gap-1">{MARKER_TYPES.map((m) => <button key={m} aria-pressed={shownMarkers[m]} onClick={() => setShownMarkers((s) => ({ ...s, [m]: !s[m] }))} className={`flex items-center gap-1 rounded-full border border-border px-2 py-1 text-xs ${shownMarkers[m] ? "" : "opacity-40"}`}><span className={`map-pin ${markerClass(m)} !h-3 !w-3 !border-0 !text-[0px]`} />{m} ({leads.filter((l) => markerFor(l) === m).length})</button>)}</div>
@@ -111,7 +196,7 @@ function Storm() {
             </CardContent></Card>
           <Card><CardHeader><CardTitle className="flex items-center gap-2 text-base"><Home className="h-5 w-5 text-ink-primary" />Leads hit by hail</CardTitle></CardHeader>
             <CardContent className="space-y-2 text-sm">
-              <p className="text-xs text-muted-foreground">Watching {pins.length} lead {pins.length === 1 ? "address" : "addresses"}{unmapped > 0 ? ` · ${unmapped} still being located` : ""}. Hail within {CLIENT_HAIL_RADIUS_MILES} miles counts as a hit.</p>
+              <p className="text-xs text-muted-foreground">Watching {leadPins.length} lead {leadPins.length === 1 ? "address" : "addresses"}{unmapped > 0 ? ` · ${unmapped} still being located` : ""}. Hail within {CLIENT_HAIL_RADIUS_MILES} miles counts as a hit.</p>
               {hits.length === 0 ? <p className="text-muted-foreground">No leads hit for this day.</p> : hits.map(({ lead, report, miles }) => (
                 <button key={lead.id} className="block w-full rounded-md border border-destructive/40 bg-destructive/5 p-2 text-left hover:bg-destructive/10" onClick={() => go(lead.lat, lead.lng, 11)}>
                   <strong>{lead.name}</strong>

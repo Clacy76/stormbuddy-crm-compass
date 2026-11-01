@@ -19,6 +19,8 @@ interface StormWatchState {
   clearSimulated: () => void;
   home: HomeBase;
   setHomeAddress: (address: string) => Promise<boolean>;
+  /** Today's + yesterday's hail reports plus any simulated storms: the window the alerts watch. */
+  watchedReports: StormReport[];
 }
 export interface HomeBase { address: string; lat: number; lng: number }
 const DEFAULT_HOME: HomeBase = { address: "Washington, DC", lat: 38.9072, lng: -77.0369 };
@@ -77,7 +79,7 @@ export function StormWatchProvider({ children }: { children: ReactNode }) {
     setSimulated((s) => [...s, simulatedHail(target.lat!, target.lng!, [1, 1.25, 1.75, 2.5][s.length % 4])]);
   };
 
-  return <Ctx.Provider value={{ hits, simulated, simulate, clearSimulated: () => setSimulated([]), home, setHomeAddress }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ hits, simulated, simulate, clearSimulated: () => setSimulated([]), home, setHomeAddress, watchedReports: reports }}>{children}</Ctx.Provider>;
 }
 
 export function useStormWatch() {
