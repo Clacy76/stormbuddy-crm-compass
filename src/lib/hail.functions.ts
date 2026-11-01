@@ -74,6 +74,6 @@ export const getMrmsHistory = createServerFn({ method: "POST" })
         for (const b of best.values()) events.push({ date: `${r.day} 12:00`, kind: "hail", size: b.size, miles: b.miles, place: "Radar hail map (MRMS)", source: "radar" });
       }
     }
-    const { count } = await context.supabase.from("hail_ingest").select("day", { count: "exact", head: true }).eq("status", "done").gte("day", since);
-    return { events, daysLoaded: count ?? 0 };
+    const { data: days } = await context.supabase.from("hail_ingest").select("day").eq("status", "done").gte("day", since).limit(1000);
+    return { events, loadedDays: (days ?? []).map((d) => d.day) };
   });
