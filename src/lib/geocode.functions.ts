@@ -60,3 +60,33 @@ export const reverseGeocode = createServerFn({ method: "POST" })
       return null;
     }
   });
+
+export interface AddressSuggestion { label: string; lat: number; lng: number }
+
+// Address autocomplete for US addresses (Photon / OpenStreetMap).
+export const suggestAddresses = createServerFn({ method: "POST" })
+  .inputValidator((input: { q: string; lat?: number; lng?: number }) => {
+    const q = String(input?.q ?? "").trim().slice(0, 120);
+    if (q.length < 3) throw new Error("Too short");
+    const lat = Number(input?.lat), lng = Number(input?.lng);
+    return { q, lat: Number.isFinite(lat) ? lat : undefined, lng: Number.isFinite(lng) ? lng : undefined };
+  })
+  .handler(async ({ data }): Promise<AddressSuggestion[]> => {
+    try {
+      const bias = data.lat != null && data.lng != null ? `&lat=${data.lat}&lon=${data.lng}` : "";
+      const res = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(data.q)}&limit=6&lang=en&bbox=-125,24,-66,50${bias}`, { headers: { "User-Agent": UA } });
+      if (!res.ok) return [];
+      type P = { housenumber?: string; street?: string; name?: string; city?: string; state?: string; postcode?: string; countrycode?: string };
+      const j = (await res.json()) as { features?: { properties: P; geometry: { coordinates: [number, number] } }[] };
+      const seen = new Set<string>();
+      return (j.features ?? []).filter((f) => f.properties.countrycode === "US").map((f) => {
+        const p = f.properties;
+        const street = p.street ? [p.housenumber, p.street].filter(Boolean).join(" ") : p.name ?? "";
+        const label = [street, p.city, [p.state, p.postcode].filter(Boolean).join(" ")].filter(Boolean).join(", ");
+        return { label, lng: f.geometry.coordinates[0], lat: f.geometry.coordinates[1] };
+      }).filter((s) => s.label && !seen.has(s.label) && seen.add(s.label));
+    } catch (e) {
+      console.error("suggest failed", e);
+      return [];
+    }
+  });
