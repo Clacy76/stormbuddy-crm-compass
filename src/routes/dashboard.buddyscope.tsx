@@ -7,7 +7,7 @@ import { demoPageMeta } from "@/lib/page-meta";
 // measurements are ordered and delivered, and where the estimate gets built.
 export const Route = createFileRoute("/dashboard/buddyscope")({
   head: () => demoPageMeta("Buddy Scope", "Order roof measurements, then build the estimate and branded proposal from the same report."),
-  validateSearch: (s: Record<string, unknown>): { address?: string } => (typeof s.address === "string" && s.address ? { address: s.address } : {}),
+  validateSearch: (s: Record<string, unknown>): { address?: string } => (typeof s["address"] === "string" && s["address"] ? { address: s["address"] } : {}),
   component: BuddyscopePage,
 });
 
