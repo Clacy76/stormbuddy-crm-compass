@@ -16,6 +16,6 @@ Approved plan: .lovable/plan/storm-buddy-platform-optimization-plan-2026-11-01.m
 
 - [ ] Buddy Scope handoff: open straight in (no second sign-in), carry the address, auto-start measurement on "Yes" — needs changes inside the Buddy Scope app + shared sign-in
 - Buddy Scope photo/measurement intake: StormBuddy side done; Buddy Scope app must send to /api/public/buddyscope/intake with a company connection key (blocked: needs Buddy Scope change)
-- Lead photos: add, name, folder, edit (rotate), delete inside each lead workspace
-- Job Workspace Efficiency Upgrade spec (uploaded) — review and plan after lead photos
+- [done] Lead photos: add, name, folder, rotate, delete
+- [done] Job Workspace upgrade on lead page (version history + customer sharing still open)
 - Storm Center vs Canvassing: explain difference, offer to combine (awaiting owner approval)

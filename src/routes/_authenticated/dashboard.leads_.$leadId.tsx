@@ -178,8 +178,8 @@ function LeadWorkspace() {
         </ol>}
       </Card>
 
-      <nav aria-label="Job sections" className="sticky top-0 z-10 -mx-1 flex gap-1 overflow-x-auto bg-background/95 px-1 py-1 backdrop-blur">
-        {visible.map((x) => <button key={x.id} onClick={() => setSection(x.id)} className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-md px-3 text-sm font-medium ${tab === x.id ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}><x.icon className="h-4 w-4" />{x.label}</button>)}
+      <nav aria-label="Job sections" className="sticky top-0 z-10 -mx-1 grid grid-cols-3 gap-1 bg-background/95 px-1 py-1 backdrop-blur sm:flex sm:flex-wrap">
+        {visible.map((x) => <button key={x.id} onClick={() => setSection(x.id)} className={`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-md px-2 text-xs sm:px-3 sm:text-sm font-medium ${tab === x.id ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}><x.icon className="h-4 w-4" />{x.label}</button>)}
       </nav>
 
       {tab === "overview" && (
