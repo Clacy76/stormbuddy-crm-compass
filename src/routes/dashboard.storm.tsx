@@ -34,7 +34,9 @@ const KINDS: { kind: ReportKind; label: string; icon: typeof CloudHail }[] = [
 function Storm() {
   const { leads, setLeads } = useCrm();
   const [shownMarkers, setShownMarkers] = useState<Record<string, boolean>>(Object.fromEntries(MARKER_TYPES.map((m) => [m, true])));
-  const { simulated, simulate, clearSimulated } = useStormWatch();
+  const { simulated, simulate, clearSimulated, home, setHomeAddress } = useStormWatch();
+  const [homeInput, setHomeInput] = useState("");
+  const [savingHome, setSavingHome] = useState(false);
   const [day, setDay] = useState("today");
   const [show, setShow] = useState<Record<ReportKind, boolean>>({ hail: true, wind: true, tornado: true });
   const [showAlerts, setShowAlerts] = useState(true);
@@ -85,7 +87,7 @@ function Storm() {
       <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
         <ClientOnly fallback={<div className="h-[520px] rounded-lg border border-border bg-muted" />}>
           <Suspense fallback={<div className="h-[520px] rounded-lg border border-border bg-muted" />}>
-            <StormMap reports={reports} alerts={alerts} pins={pins} focus={focus} />
+            <StormMap reports={reports} alerts={alerts} pins={pins} focus={focus} home={home} />
           </Suspense>
         </ClientOnly>
         <div className="space-y-4">
@@ -97,6 +99,15 @@ function Storm() {
                 <button className="truncate text-left hover:underline" onClick={() => l.lat != null && l.lng != null && go(l.lat, l.lng, 12)}>{l.name}</button>
                 <select aria-label={`Marker for ${l.name}`} className="h-8 rounded-md border border-input bg-background px-1 text-xs" value={markerFor(l)} onChange={(e) => setLeads((p) => p.map((x) => x.id === l.id ? { ...x, marker: e.target.value as MarkerType } : x))}>{MARKER_TYPES.map((m) => <option key={m}>{m}</option>)}</select>
               </div>)}</div>
+            </CardContent></Card>
+          <Card><CardHeader><CardTitle className="flex items-center gap-2 text-base"><Home className="h-5 w-5 text-ink-primary" />Your company location</CardTitle></CardHeader>
+            <CardContent className="space-y-2 text-sm">
+              <p className="text-xs text-muted-foreground">The map always opens on <strong>{home.address}</strong> (★ pin).</p>
+              <form className="flex gap-2" onSubmit={async (e) => { e.preventDefault(); if (!homeInput.trim()) return; setSavingHome(true); if (await setHomeAddress(homeInput.trim())) setHomeInput(""); setSavingHome(false); }}>
+                <Input className="h-9" placeholder="City, state or full address" value={homeInput} onChange={(e) => setHomeInput(e.target.value)} />
+                <Button size="sm" type="submit" disabled={savingHome}>{savingHome ? "…" : "Set"}</Button>
+              </form>
+              <Button size="sm" variant="outline" className="w-full" onClick={() => go(home.lat, home.lng, 9)}>Back to my area</Button>
             </CardContent></Card>
           <Card><CardHeader><CardTitle className="flex items-center gap-2 text-base"><Home className="h-5 w-5 text-ink-primary" />Leads hit by hail</CardTitle></CardHeader>
             <CardContent className="space-y-2 text-sm">
