@@ -1,6 +1,6 @@
 import { milesBetween } from "@/lib/noaa";
 
-export interface HistoryEvent { date: string; kind: "hail" | "wind" | "tornado"; size: number | null; miles: number; place: string }
+export interface HistoryEvent { date: string; kind: "hail" | "wind" | "tornado"; size: number | null; miles: number; place: string; source?: "report" | "radar" }
 export interface StormHistory { events: HistoryEvent[]; from: string; to: string; radius: number; error: string | null }
 
 export const HISTORY_YEARS = 2;
@@ -50,17 +50,38 @@ export function historySummary(events: HistoryEvent[]) {
 }
 
 export const HISTORY_BANDS = [0.5, 1, 3, 10] as const;
-export interface HistoryRow { day: string; hail: (number | null)[]; wind: number | null; windDamage: boolean; tornado: boolean }
+export interface HistoryRow { day: string; hail: (number | null)[]; wind: number | null; windDamage: boolean; tornado: boolean; radar: boolean; reported: boolean }
+
+/** Minimum radar-estimated hail kept; smaller radar estimates rarely damage roofs and add noise. */
+export const RADAR_MIN_INCHES = 0.75;
+export const RADAR_MIN_PROB = 50;
+
+/** Parses NOAA SWDI NEXRAD hail signatures (nx3hail CSV) near a point. Times are UTC; the storm day is the Central-time date. */
+export function parseRadarHail(csv: string, lat: number, lng: number, radius = HISTORY_RADIUS_MILES): HistoryEvent[] {
+  const out: HistoryEvent[] = [];
+  for (const line of csv.split(/\r?\n/)) {
+    if (!/^\d{4}-/.test(line)) continue;
+    const [z, wsr, , prob, , size, la, lo] = line.split(",");
+    const p = Number(prob), s = Number(size), a = Number(la), o = Number(lo);
+    if (!(p >= RADAR_MIN_PROB) || !(s >= RADAR_MIN_INCHES) || !Number.isFinite(a) || !Number.isFinite(o)) continue;
+    const miles = milesBetween(lat, lng, a, o);
+    if (miles > radius) continue;
+    const t = new Date(new Date(z!).getTime() - 6 * 3600_000).toISOString();
+    out.push({ date: `${t.slice(0, 10)} ${t.slice(11, 16)}`, kind: "hail", size: s, miles, place: `Radar ${wsr}`, source: "radar" });
+  }
+  return out;
+}
 
 /** One row per storm day: largest hail at the home (≤0.5 mi), within 1, 3 and 10 mi, plus strongest wind and any tornado. */
 export function historyTable(events: HistoryEvent[]): HistoryRow[] {
   const days = new Map<string, HistoryRow>();
   for (const e of events) {
     const day = e.date.slice(0, 10);
-    const r = days.get(day) ?? { day, hail: HISTORY_BANDS.map(() => null), wind: null, windDamage: false, tornado: false };
+    const r = days.get(day) ?? { day, hail: HISTORY_BANDS.map(() => null), wind: null, windDamage: false, tornado: false, radar: false, reported: false };
     if (e.kind === "hail" && e.size != null) HISTORY_BANDS.forEach((b, i) => { if (e.miles <= b && (r.hail[i] == null || e.size! > r.hail[i]!)) r.hail[i] = e.size; });
     if (e.kind === "wind") { if (e.size != null) r.wind = Math.max(r.wind ?? 0, e.size); else r.windDamage = true; }
     if (e.kind === "tornado") r.tornado = true;
+    if (e.source === "radar") r.radar = true; else r.reported = true;
     days.set(day, r);
   }
   return [...days.values()].sort((a, b) => b.day.localeCompare(a.day));
