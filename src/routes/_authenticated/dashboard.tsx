@@ -1,6 +1,8 @@
 import { createFileRoute, Link, Outlet, useRouterState } from "@tanstack/react-router";
 import { CloudLightning, Headset, LayoutDashboard, Package, Settings, Store, Users, Hammer, CalendarDays, MapPinned, MessageSquare, ShieldCheck, Contact, Bot, LineChart, UserCog, Puzzle, Mail, FileSignature, FileText, Megaphone, Landmark, GraduationCap, ScanLine, Handshake, ChevronDown, ChevronRight, Wallet, Star, UsersRound } from "lucide-react";
-import { useDashRole } from "@/lib/dash-role";
+import { useDashRole, usePerms } from "@/lib/dash-role";
+import { canSeePage, type Perms } from "@/lib/permissions";
+import { Restricted } from "@/components/app/P2";
 import { CompanyProvider, useCompany } from "@/lib/company";
 import { AccountMenu } from "@/components/app/AccountMenu";
 import type { DashRole } from "@/lib/dashboard-layout";
@@ -34,7 +36,7 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
 
 const groups = [
   { label: "Dashboard", icon: LayoutDashboard, items: [{ to: "/dashboard", label: "Command Center", icon: LayoutDashboard }, { to: "/dashboard/storm", label: "Storm Center", icon: CloudLightning }, { to: "/dashboard/calendar", label: "Calendar", icon: CalendarDays }, { to: "/dashboard/analytics", label: "System Analytics", icon: LineChart }] },
-  { label: "Sales & Leads", icon: Users, items: [{ to: "/dashboard/leads", label: "Leads", icon: Users }, { to: "/dashboard/canvassing", label: "Canvassing", icon: MapPinned }, { to: "/dashboard/lead-generation", label: "Lead Generation", icon: Megaphone }, { to: "/dashboard/buddyscope", label: "Buddy Scope · Measurements", icon: ScanLine }, { to: "/dashboard/proposals", label: "Proposals", icon: FileText }, { to: "/dashboard/agreements", label: "Agreement", icon: FileSignature }, { to: "/dashboard/campaigns", label: "Storm Campaigns", icon: CloudLightning }] },
+  { label: "Sales & Leads", icon: Users, items: [{ to: "/dashboard/leads", label: "Leads", icon: Users }, { to: "/dashboard/canvassing", label: "Canvassing", icon: MapPinned }, { to: "/dashboard/lead-generation", label: "Lead Generation", icon: Megaphone }, { to: "/dashboard/health-reports", label: "Property Health Reports", icon: ClipboardCheck }, { to: "/dashboard/buddyscope", label: "Buddy Scope · Measurements", icon: ScanLine }, { to: "/dashboard/proposals", label: "Proposals", icon: FileText }, { to: "/dashboard/agreements", label: "Agreement", icon: FileSignature }, { to: "/dashboard/campaigns", label: "Storm Campaigns", icon: CloudLightning }] },
   { label: "Jobs & Operations", icon: Hammer, items: [{ to: "/dashboard/jobs", label: "Jobs", icon: Hammer }, { to: "/dashboard/production", label: "Production Schedule", icon: CalendarDays }, { to: "/dashboard/materials", label: "Material Order", icon: Package }, { to: "/dashboard/purchasing", label: "Purchasing", icon: Package }, { to: "/dashboard/vendors", label: "My Vendors", icon: Contact }, { to: "/dashboard/trade-connect", label: "Trade Connect", icon: Handshake }] },
   { label: "Communications", icon: MessageSquare, items: [{ to: "/dashboard/chat", label: "Chat", icon: MessageSquare }, { to: "/dashboard/email", label: "Email", icon: Mail }, { to: "/dashboard/customer-progress", label: "Customer Progress", icon: Users }, { to: "/dashboard/support", label: "Help Center", icon: Headset }] },
   { label: "Business Management", icon: Landmark, items: [{ to: "/dashboard/accounting", label: "Accounting", icon: Wallet }, { to: "/dashboard/job-profit", label: "Job Profitability", icon: LineChart }, { to: "/dashboard/lenders", label: "Lenders", icon: Landmark }, { to: "/dashboard/harborshield", label: "HarborShield 360", icon: ShieldCheck }, { to: "/dashboard/integrations", label: "Integrations", icon: Puzzle }, { to: "/dashboard/audit", label: "User audit log", icon: UserCog }, { to: "/dashboard/admin", label: "Settings", icon: Settings }] },
@@ -44,12 +46,12 @@ const teamItem = { to: "/dashboard/team", label: "My Team", icon: UsersRound } a
 const payGroup = { label: "My Pay", icon: Wallet, items: [{ to: "/dashboard/accounting", label: "My Pay", icon: Wallet }] } as const;
 type NavGroup = { label: string; icon: typeof Wallet; items: readonly { to: (typeof groups)[number]["items"][number]["to"] | typeof teamItem.to; label: string; icon: typeof Wallet }[] };
 /** Sales reps see "My Pay" instead of Business Management; owners and project managers get My Team. */
-function groupsFor(role: DashRole): NavGroup[] {
+function groupsFor(role: DashRole, perms: Perms): NavGroup[] {
   return groups.map((g): NavGroup => {
-    if (g.label === "Business Management" && role === "sales") return payGroup;
-    if (g.label === "Jobs & Operations" && (role === "pm" || role === "owner")) return { ...g, items: [...g.items, teamItem] };
+    if (g.label === "Business Management" && perms("accounting") === "none" && perms("payroll") === "none" && perms("commissions") !== "none") return payGroup;
+    if (g.label === "Jobs & Operations" && (role === "pm" || role === "owner" || role === "sales_manager")) return { ...g, items: [...g.items, teamItem] };
     return g;
-  });
+  }).map((g) => ({ ...g, items: g.items.filter((i) => canSeePage(i.to, perms)) })).filter((g) => g.items.length > 0);
 }
 const nav = [...groups.flatMap(g => [...g.items]), teamItem];
 
@@ -64,7 +66,9 @@ function Workspace() {
   const { pins, toggle } = usePins();
   const recent = useRecentPages(path);
   const role = useDashRole();
-  const shown = groupsFor(role);
+  const perms = usePerms();
+  const shown = groupsFor(role, perms);
+  const allowed = canSeePage(path, perms);
   return (
     <CrmProvider key={company.active.companyId}><StormWatchProvider><SupportProvider>
       <SidebarProvider>
