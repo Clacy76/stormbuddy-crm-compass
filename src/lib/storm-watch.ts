@@ -1,4 +1,4 @@
-import { nearestHail, type StormReport } from "@/lib/noaa";
+import { CLIENT_HAIL_RADIUS_MILES, nearestHail, type StormReport } from "@/lib/noaa";
 
 export interface WatchedLead { id: string; name: string; address: string; lat?: number | undefined; lng?: number | undefined }
 export interface LeadHit { lead: WatchedLead & { lat: number; lng: number }; report: StormReport; miles: number }
@@ -27,3 +27,29 @@ export function markerFor(lead: Pick<Lead, "status" | "marker">): MarkerType {
   return ({ Won: "In progress", Lost: "Done", Proposal: "Hot", Inspection: "Hot", Contacted: "Warm", New: "Cold" } as const)[lead.status];
 }
 export const markerClass = (m: MarkerType) => `map-pin-${m.toLowerCase().replace(" ", "-")}`;
+
+export interface AddressCheck {
+  address: string;
+  lat: number;
+  lng: number;
+  precision: "address" | "city";
+  /** Hail inside the watch radius, or null. */
+  hit: { report: StormReport; miles: number } | null;
+  /** The hit, or the closest hail report anywhere, so the contractor knows how far off the nearest one was. */
+  nearest: { report: StormReport; miles: number } | null;
+  hailReportsChecked: number;
+}
+
+/** "Was this address hit?" — checks one property against the hail reports currently on the map. */
+export function checkAddress(address: string, geo: { lat: number; lng: number; precision: "address" | "city" }, reports: StormReport[], radius = CLIENT_HAIL_RADIUS_MILES): AddressCheck {
+  const hit = nearestHail(geo.lat, geo.lng, reports, radius);
+  return {
+    address,
+    lat: geo.lat,
+    lng: geo.lng,
+    precision: geo.precision,
+    hit,
+    nearest: hit ?? nearestHail(geo.lat, geo.lng, reports, 100_000),
+    hailReportsChecked: reports.filter((r) => r.kind === "hail").length,
+  };
+}

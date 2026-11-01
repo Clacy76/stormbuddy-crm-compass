@@ -220,6 +220,7 @@
 .map-pin-home { background: var(--primary); color: var(--primary-foreground); }
 .map-pin-in-progress { background: var(--success); color: var(--background); }
 .map-pin-done { background: var(--muted); color: var(--muted-foreground); }
+.map-pin-checked { background: var(--secondary); color: var(--secondary-foreground); }
 .map-pin-hit { width: auto; min-width: 44px; padding: 0 6px; background: var(--destructive); color: var(--destructive-foreground); font-size: 12px; font-weight: 800; animation: pin-pulse 1.6s ease-in-out infinite; }
 @keyframes pin-pulse { 0%,100% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--destructive) 55%, transparent); } 50% { box-shadow: 0 0 0 8px color-mix(in oklab, var(--destructive) 0%, transparent); } }
 .map-pin-selected { outline: 3px solid var(--primary); outline-offset: 3px; }
