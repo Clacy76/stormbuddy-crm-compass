@@ -13,7 +13,7 @@ import { demoPageMeta } from "@/lib/page-meta";
 import {
   EXPENSE_CATEGORIES, csv, canApprove, canSeeAccounting, canSeePayroll, financialAlerts, findDuplicateExpense,
   invoices as invoiceSeed, jobFinances as jobSeed, jobNumbers, isOverBudget, money, payables as payableSeed,
-  people as peopleSeed, expenses as expenseSeed,
+  people as peopleSeed, expenses as expenseSeed, totals,
   type Expense, type ExpenseCategory, type Invoice, type JobFinance, type Payable, type Person, type Role,
 } from "@/lib/finance-data";
 

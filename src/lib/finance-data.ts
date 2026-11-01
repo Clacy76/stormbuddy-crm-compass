@@ -96,7 +96,7 @@ export const expenses: Expense[] = [
 export const invoices: Invoice[] = [
   { id: "INV-1041", client: "Grace Okafor", date: "2026-10-06", due: "2026-10-21", billed: 8200, paid: 0 },
   { id: "INV-1042", client: "Westfield Plaza", date: "2026-10-12", due: "2026-10-27", billed: 6400, paid: 0 },
-  { id: "INV-1043", client: "Luis Moreno", date: "2026-10-18", due: "2026-11-02", billed: 3996.03, paid: 0 },
+  { id: "INV-1043", client: "Luis Moreno", date: "2026-10-18", due: "2026-10-31", billed: 3996.03, paid: 0 },
 ];
 
 export const payables: Payable[] = [
@@ -167,14 +167,17 @@ export function canSeeAccounting(role: Role) {
   return role === "owner" || role === "office";
 }
 
+/** Only approved or paid costs count as booked money; pending ones are not spent yet. */
 export function totals(expenseList: Expense[], invoiceList: Invoice[]) {
   const revenue = invoiceList.reduce((s, i) => s + i.billed, 0);
   const collected = invoiceList.reduce((s, i) => s + i.paid, 0);
-  const spent = expenseList.reduce((s, e) => s + e.amount, 0);
+  const spent = expenseList.filter((e) => e.status !== "Pending approval").reduce((s, e) => s + e.amount, 0);
+  const pending = expenseList.filter((e) => e.status === "Pending approval").reduce((s, e) => s + e.amount, 0);
   const outstanding = revenue - collected;
   return {
     revenue,
     expenses: spent,
+    pending,
     profit: revenue - spent,
     outstanding,
     collectionRate: revenue > 0 ? (collected / revenue) * 100 : 0,
