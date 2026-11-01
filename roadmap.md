@@ -28,4 +28,4 @@ Approved plan: .lovable/plan/storm-buddy-platform-optimization-plan-2026-11-01.m
 - [ ] Guided Photo Inspection spec (categories, checklists, templates, inspection PDF) — awaiting owner go-ahead
 - [ ] Email domain: owner must add notify NS records at one.com (not found in DNS yet)
 - [x] Diagnostic v4 + checklist PDF for Dave
-- [ ] HarborShield 360 revamp + connection to StormBuddy (and Kore Klient): roadmap sync, 2-way docs, multiparty rooms — blocked: need location of the existing HarborShield 360 app
+- [ ] HarborShield 360 revamp + connection to StormBuddy (and Kore Klient): roadmap sync, 2-way docs, multiparty rooms — existing app is at app.harborshield360.com (outside Lovable, old programmers); awaiting owner choice on rebuild approach
