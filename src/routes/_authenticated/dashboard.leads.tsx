@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useCompany } from "@/lib/company";
@@ -42,7 +42,8 @@ function Leads() {
   const perms = usePerms();
   const { members } = useMembers();
   const canReassign = perms("leads", "edit") === "team" || perms("leads", "edit") === "company";
-  const [selected, setSelected] = useState<string | null>(null);
+  const [selected] = useState<string | null>(null);
+  const navigate = useNavigate();
   const [linked, setLinked] = useState<{ reports: string[]; proposals: string[] }>({ reports: [], proposals: [] });
   useEffect(() => {
     void Promise.all([
@@ -79,12 +80,12 @@ function Leads() {
           <TableHeader><TableRow><TableHead>ID</TableHead><H k="name">Name</H><TableHead>Address</TableHead><TableHead>Source</TableHead><H k="status">Status</H><H k="value">Est. value</H><TableHead>Rep</TableHead><H k="created">Created</H></TableRow></TableHeader>
           <TableBody>
             {view.map((r) => (
-              <TableRow key={r.id} className={`cursor-pointer ${selected === r.id ? "bg-muted" : ""}`} onClick={() => setSelected(r.id)}>
+              <TableRow key={r.id} className={`cursor-pointer ${selected === r.id ? "bg-muted" : ""}`} onClick={() => navigate({ to: "/dashboard/leads/$leadId", params: { leadId: r.id } })}>
                 <TableCell className="text-muted-foreground">{r.id}</TableCell>
-                <TableCell className="font-medium">{r.name}</TableCell>
+                <TableCell className="font-medium"><Link to="/dashboard/leads/$leadId" params={{ leadId: r.id }} className="text-primary hover:underline" onClick={(e) => e.stopPropagation()}>{r.name}</Link></TableCell>
                 <TableCell className="text-sm">{r.address}</TableCell>
                 <TableCell className="text-sm">{r.source}</TableCell>
-                <TableCell>
+                <TableCell onClick={(e) => e.stopPropagation()}>
                   <Select value={r.status} onValueChange={(v) => setRows((p) => p.map((x) => x.id === r.id ? { ...x, status: v as LeadStatus } : x))}>
                     <SelectTrigger className="h-7 w-32 border-0 p-0 shadow-none"><Badge variant={tone[r.status]}>{r.status}</Badge></SelectTrigger>
                     <SelectContent>{statuses.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
@@ -106,7 +107,7 @@ function Leads() {
           </TableBody>
         </Table>
       </Card>
-      {sel ? <SalesWorkflow lead={sel} hasReport={linked.reports.includes(sel.id)} hasProposal={linked.proposals.some((a) => a === sel.address)} /> : <p className="text-sm text-muted-foreground">Click a lead to see its sales steps.</p>}
+      {sel ? <SalesWorkflow lead={sel} hasReport={linked.reports.includes(sel.id)} hasProposal={linked.proposals.some((a) => a === sel.address)} /> : <p className="text-sm text-muted-foreground">Click a lead to open its workspace.</p>}
       <p className="text-xs text-muted-foreground">Leads are saved to your company. Sample leads are fictional. {perms("leads") === "own" ? "You see only leads assigned to you." : perms("leads") === "team" ? "You see your team's leads." : ""}</p>
 
       <MeasurePrompt address={measure} onClose={() => setMeasure(null)} />

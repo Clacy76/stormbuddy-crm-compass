@@ -90,6 +90,6 @@ export const PAGE_NEEDS: Partial<Record<string, Area>> = {
 /** Accounting page shows when the person has any money area (books, payroll, or their own pay). */
 export function canSeePage(path: string, p: Perms): boolean {
   if (path === "/dashboard/accounting") return p("accounting") !== "none" || p("payroll") !== "none" || p("commissions") !== "none";
-  const need = PAGE_NEEDS[path];
+  const need = PAGE_NEEDS[path] ?? PAGE_NEEDS[path.split("/").slice(0, 3).join("/")];
   return !need || p(need) !== "none";
 }
