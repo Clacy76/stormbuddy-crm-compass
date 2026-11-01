@@ -26,3 +26,4 @@ Approved plan: .lovable/plan/storm-buddy-platform-optimization-plan-2026-11-01.m
 - [ ] Hail history calibrated to hail-map sizes (smoothed radar) — reloading 2 years of maps
 - [ ] Lead photo editor: zoom, circles/arrows/shapes, freehand drawing, text, save as edited copy
 - [ ] Guided Photo Inspection spec (uploaded) — read, awaiting owner go-ahead
+- [ ] Diagnostic v4 + checklist PDF for Dave (everything added + how to verify it works)
