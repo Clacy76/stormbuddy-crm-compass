@@ -33,6 +33,7 @@ import { Route as DashboardLeadsRouteImport } from './routes/dashboard.leads'
 import { Route as DashboardLendersRouteImport } from './routes/dashboard.lenders'
 import { Route as DashboardMarketplaceRouteImport } from './routes/dashboard.marketplace'
 import { Route as DashboardMaterialsRouteImport } from './routes/dashboard.materials'
+import { Route as DashboardMeasurementsRouteImport } from './routes/dashboard.measurements'
 import { Route as DashboardProposalsRouteImport } from './routes/dashboard.proposals'
 import { Route as DashboardStormRouteImport } from './routes/dashboard.storm'
 import { Route as DashboardSupportRouteImport } from './routes/dashboard.support'
@@ -159,6 +160,11 @@ const DashboardMaterialsRoute = DashboardMaterialsRouteImport.update({
   path: '/materials',
   getParentRoute: () => DashboardRoute,
 } as any)
+const DashboardMeasurementsRoute = DashboardMeasurementsRouteImport.update({
+  id: '/measurements',
+  path: '/measurements',
+  getParentRoute: () => DashboardRoute,
+} as any)
 const DashboardProposalsRoute = DashboardProposalsRouteImport.update({
   id: '/proposals',
   path: '/proposals',
@@ -209,6 +215,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/lenders': typeof DashboardLendersRoute
   '/dashboard/marketplace': typeof DashboardMarketplaceRoute
   '/dashboard/materials': typeof DashboardMaterialsRoute
+  '/dashboard/measurements': typeof DashboardMeasurementsRoute
   '/dashboard/proposals': typeof DashboardProposalsRoute
   '/dashboard/storm': typeof DashboardStormRoute
   '/dashboard/support': typeof DashboardSupportRoute
@@ -239,6 +246,7 @@ export interface FileRoutesByTo {
   '/dashboard/lenders': typeof DashboardLendersRoute
   '/dashboard/marketplace': typeof DashboardMarketplaceRoute
   '/dashboard/materials': typeof DashboardMaterialsRoute
+  '/dashboard/measurements': typeof DashboardMeasurementsRoute
   '/dashboard/proposals': typeof DashboardProposalsRoute
   '/dashboard/storm': typeof DashboardStormRoute
   '/dashboard/support': typeof DashboardSupportRoute
@@ -271,6 +279,7 @@ export interface FileRoutesById {
   '/dashboard/lenders': typeof DashboardLendersRoute
   '/dashboard/marketplace': typeof DashboardMarketplaceRoute
   '/dashboard/materials': typeof DashboardMaterialsRoute
+  '/dashboard/measurements': typeof DashboardMeasurementsRoute
   '/dashboard/proposals': typeof DashboardProposalsRoute
   '/dashboard/storm': typeof DashboardStormRoute
   '/dashboard/support': typeof DashboardSupportRoute
@@ -304,6 +313,7 @@ export interface FileRouteTypes {
     | '/dashboard/lenders'
     | '/dashboard/marketplace'
     | '/dashboard/materials'
+    | '/dashboard/measurements'
     | '/dashboard/proposals'
     | '/dashboard/storm'
     | '/dashboard/support'
@@ -334,6 +344,7 @@ export interface FileRouteTypes {
     | '/dashboard/lenders'
     | '/dashboard/marketplace'
     | '/dashboard/materials'
+    | '/dashboard/measurements'
     | '/dashboard/proposals'
     | '/dashboard/storm'
     | '/dashboard/support'
@@ -365,6 +376,7 @@ export interface FileRouteTypes {
     | '/dashboard/lenders'
     | '/dashboard/marketplace'
     | '/dashboard/materials'
+    | '/dashboard/measurements'
     | '/dashboard/proposals'
     | '/dashboard/storm'
     | '/dashboard/support'
@@ -549,6 +561,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardMaterialsRouteImport
       parentRoute: typeof DashboardRoute
     }
+    '/dashboard/measurements': {
+      id: '/dashboard/measurements'
+      path: '/measurements'
+      fullPath: '/dashboard/measurements'
+      preLoaderRoute: typeof DashboardMeasurementsRouteImport
+      parentRoute: typeof DashboardRoute
+    }
     '/dashboard/proposals': {
       id: '/dashboard/proposals'
       path: '/proposals'
@@ -608,6 +627,7 @@ interface DashboardRouteChildren {
   DashboardLendersRoute: typeof DashboardLendersRoute
   DashboardMarketplaceRoute: typeof DashboardMarketplaceRoute
   DashboardMaterialsRoute: typeof DashboardMaterialsRoute
+  DashboardMeasurementsRoute: typeof DashboardMeasurementsRoute
   DashboardProposalsRoute: typeof DashboardProposalsRoute
   DashboardStormRoute: typeof DashboardStormRoute
   DashboardSupportRoute: typeof DashboardSupportRoute
@@ -637,6 +657,7 @@ const DashboardRouteChildren: DashboardRouteChildren = {
   DashboardLendersRoute: DashboardLendersRoute,
   DashboardMarketplaceRoute: DashboardMarketplaceRoute,
   DashboardMaterialsRoute: DashboardMaterialsRoute,
+  DashboardMeasurementsRoute: DashboardMeasurementsRoute,
   DashboardProposalsRoute: DashboardProposalsRoute,
   DashboardStormRoute: DashboardStormRoute,
   DashboardSupportRoute: DashboardSupportRoute,
