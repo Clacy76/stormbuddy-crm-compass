@@ -6,7 +6,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { SupportProvider } from "@/components/app/SupportContext";
 import { CrmProvider } from "@/components/app/CrmContext";
 import { SupportWidget } from "@/components/app/SupportWidget";
-import { Buddy } from "@/components/app/Buddy";
+import { Stormy } from "@/components/app/Stormy";
 import logoMark from "@/assets/stormbuddy-logo-cropped.png";
 import { ThemeToggle } from "@/components/site/ThemeToggle";
 import { StormWatchProvider, StormBell } from "@/components/app/StormWatch";
@@ -72,7 +72,7 @@ function DashboardLayout() {
           </div>
         </div>
         <SupportWidget />
-        <Buddy />
+        <Stormy />
       </SidebarProvider>
     </SupportProvider></StormWatchProvider></CrmProvider>
   );

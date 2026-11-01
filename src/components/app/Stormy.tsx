@@ -46,7 +46,7 @@ function photosIn(messages: UIMessage[]) {
   return names;
 }
 
-export function Buddy() {
+export function Stormy() {
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
   const crm = useCrm();
@@ -71,7 +71,7 @@ export function Buddy() {
 
       if (toolCall.toolName === "addLead") {
         const leadId = `L-${Date.now().toString().slice(-6)}`;
-        crmRef.current.setLeads((prev) => [{ id: leadId, name: text(input.name), address: text(input.address), source: text(input.source) || "Buddy", status: "New", value: 0, rep: "Unassigned", created: new Date().toISOString().slice(0, 10) }, ...prev]);
+        crmRef.current.setLeads((prev) => [{ id: leadId, name: text(input.name), address: text(input.address), source: text(input.source) || "Stormy", status: "New", value: 0, rep: "Unassigned", created: new Date().toISOString().slice(0, 10) }, ...prev]);
         toast.success(`${text(input.name)} added as a new lead`);
         done({ ok: true, id: leadId, name: text(input.name), address: text(input.address) });
         return;
@@ -140,7 +140,7 @@ export function Buddy() {
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        aria-label={open ? "Close Buddy" : "Open Buddy"}
+        aria-label={open ? "Close Stormy" : "Open Stormy"}
         className="fixed bottom-20 right-5 z-50 flex h-14 w-14 items-center justify-center rounded-full border border-border bg-card shadow-lg transition hover:scale-105"
       >
         <img src={buddyIcon} alt="" loading="lazy" width={816} height={816} className="h-9 w-9" />
@@ -150,11 +150,11 @@ export function Buddy() {
         <header className="flex items-center gap-2 border-b border-border bg-muted/40 px-3 py-2">
           <img src={buddyIcon} alt="" loading="lazy" width={816} height={816} className="h-7 w-7" />
           <div className="min-w-0">
-            <p className="font-display text-sm font-bold text-ink">Buddy</p>
+            <p className="font-display text-sm font-bold text-ink">Stormy</p>
             <p className="truncate text-[11px] text-muted-foreground">Storm checks, leads, jobs and proposals</p>
           </div>
           <button type="button" onClick={clearChat} aria-label="Clear the chat" className="ml-auto rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"><Trash2 className="h-4 w-4" /></button>
-          <button type="button" onClick={() => setOpen(false)} aria-label="Close Buddy" className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"><X className="h-4 w-4" /></button>
+          <button type="button" onClick={() => setOpen(false)} aria-label="Close Stormy" className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"><X className="h-4 w-4" /></button>
         </header>
 
         <Conversation className="min-h-0 flex-1">
@@ -206,7 +206,7 @@ export function Buddy() {
             {busy && !messages.some((m) => m.role === "assistant" && (m.parts as unknown as AnyPart[]).some((p) => p.type === "text" && p.text)) && (
               <Message from="assistant"><MessageContent><Shimmer className="text-sm">Thinking…</Shimmer></MessageContent></Message>
             )}
-            {error && <p className="rounded bg-destructive/10 px-2 py-1 text-xs text-destructive">Buddy could not answer: {error.message}</p>}
+            {error && <p className="rounded bg-destructive/10 px-2 py-1 text-xs text-destructive">Stormy could not answer: {error.message}</p>}
           </ConversationContent>
           <ConversationScrollButton />
         </Conversation>
@@ -235,7 +235,7 @@ function Composer({ busy, onSubmit, onStop }: { busy: boolean; onSubmit: (text: 
       }}
     >
       <AttachmentStrip />
-      <PromptInputTextarea placeholder="Ask Buddy to do something…" className="min-h-16 text-sm" />
+      <PromptInputTextarea placeholder="Ask Stormy to do something…" className="min-h-16 text-sm" />
       <PromptInputFooter className="justify-between">
         <PromptInputTools>
           <AttachButton />

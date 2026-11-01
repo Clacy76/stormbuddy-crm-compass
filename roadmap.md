@@ -8,3 +8,5 @@
 - [x] Merge Measurements into Buddy Scope (one page, one nav item)
 - [x] Accounting Management → Financial & Workforce Command Center: Overview / Workforce / Job Finances / Accounting, alerts + quick actions, pay structures (hourly, daily, per square, per job, commission), approvals, job-level costs and margins, receipts + AI categorization, AP/AR/collections, exports, role-restricted payroll, no auto-payments
 - [x] Watched the uploaded recording (Recording_2026-11-01_102230.mp4) — matched its tabs, KPIs and alert wording
+- [x] Screenshots of every screen, saved to Files for evaluation
+- [x] Rename the AI assistant Buddy → Stormy (Buddy Scope and the StormBuddy brand unchanged)

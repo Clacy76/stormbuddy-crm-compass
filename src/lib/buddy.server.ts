@@ -1,4 +1,4 @@
-// Server-only Buddy assistant: the model call, its tools, and chat persistence.
+// Server-only Stormy assistant: the model call, its tools, and chat persistence.
 import { createClient } from "@supabase/supabase-js";
 import { createOpenAI } from "@ai-sdk/openai";
 import { convertToModelMessages, stepCountIs, streamText, tool, type ToolSet, type UIMessage } from "ai";
@@ -223,7 +223,7 @@ const createProposal = tool({
 
 const tools = { checkHail, stormSummary, listLeads, addLead, addJob, openPage, createProposal } as unknown as ToolSet;
 
-const SYSTEM = `You are Buddy, the assistant inside StormBuddy, the CRM a roofing contractor runs their company from.
+const SYSTEM = `You are Stormy, the assistant inside StormBuddy, the CRM a roofing contractor runs their company from.
 You talk to owners, sales reps, project managers and office managers. Sound like a capable coworker on a job site: short, plain, practical. No marketing talk, no long preambles.
 
 Today is ${new Date().toDateString()}.
