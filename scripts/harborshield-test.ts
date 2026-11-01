@@ -66,13 +66,16 @@ async function main() {
   check("Other contractor sees nothing", ((await c.otherCo.from("shared_items").select("id").eq("company_id", A)).data ?? []).length === 0 && ((await c.otherCo.from("homeowner_links").select("id").eq("company_id", A)).data ?? []).length === 0);
   const up2 = await c.home2.storage.from("field-photos").upload(`${A}/homeowner/${lead}/evil.pdf`, new Blob(["x"]));
   check("Other homeowner cannot upload into this job", !!up2.error);
+  const p3 = `${A}/leads/L-TEST1/later.jpg`;
+  await c.owner.storage.from("field-photos").upload(p3, img);
+  await c.owner.from("shared_items").insert({ company_id: A, lead_rec_id: lead, path: p3, name: "Later", category: "Inspection" });
   await c.owner.from("homeowner_links").update({ revoked_at: new Date().toISOString() }).eq("company_id", A).eq("lead_rec_id", lead);
-  const r1 = ((await c.home.from("shared_items").select("id")).data ?? []).length; const r2 = await c.home.storage.from("field-photos").download(p1); check("Removed homeowner loses access", r1 === 0 && !!r2.error, `rows=${r1} dl=${r2.error ? "blocked" : "allowed"}`);
+  const r1 = ((await c.home.from("shared_items").select("id")).data ?? []).length; const r2 = await c.home.storage.from("field-photos").download(p3); check("Removed homeowner loses access", r1 === 0 && !!r2.error, `rows=${r1} dl=${r2.error ? "blocked" : "allowed"}`);
   const again = (await c.home.rpc("accept_homeowner_invite", { _token: tok })).data as { ok: boolean };
   check("Old invite cannot restore access", again?.ok === false);
 }
 main().catch((e) => check("script crashed", false, String(e))).finally(async () => {
-  if (A) { await admin.storage.from("field-photos").remove([`${A}/leads/L-TEST1/shared.jpg`, `${A}/leads/L-TEST1/private.jpg`, `${A}/homeowner/L-TEST1/insurance.pdf`]); }
+  if (A) { await admin.storage.from("field-photos").remove([`${A}/leads/L-TEST1/shared.jpg`, `${A}/leads/L-TEST1/private.jpg`, `${A}/leads/L-TEST1/later.jpg`, `${A}/homeowner/L-TEST1/insurance.pdf`]); }
   for (const id of [A, B].filter(Boolean)) {
     for (const t of ["access_audit", "shared_items", "project_roadmaps", "homeowner_links", "crm_records", "company_members"]) await admin.from(t).delete().eq("company_id", id);
     await admin.from("companies").delete().eq("id", id);
