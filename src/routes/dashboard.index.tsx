@@ -168,7 +168,7 @@ function Overview() {
     </div>
 
     <RoleStrip role={role} />
-    <DailyBriefing role={role} />
+    <DailyBriefing role={role} newLeads={leads.filter((l) => l.status === "New").length} activeJobs={jobs.filter((j) => j.stage < 5).length} stormHits={leadHits.length} />
 
     <section className="grid gap-3 lg:grid-cols-[1.4fr_1fr]">
       <div className="rounded-xl border-2 border-primary bg-card p-4 shadow-sm">

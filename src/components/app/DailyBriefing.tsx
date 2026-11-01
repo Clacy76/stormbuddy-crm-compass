@@ -9,14 +9,14 @@ import { useStored } from "@/components/app/P2";
 type Saved = { date: string; role: string; greeting: string; items: { id: string; text: string; link: string }[] };
 
 /** Morning summary built only from the records in the app — no invented numbers. */
-export function DailyBriefing({ role }: { role: string }) {
+export function DailyBriefing({ role, newLeads, activeJobs, stormHits }: { role: string; newLeads: number; activeJobs: number; stormHits: number }) {
   const s = earningsSummary(commissionSeed, CURRENT_REP, { leadsAssigned: REP_LEADS_ASSIGNED, goal: REP_GOAL });
   const today = buildBriefing(role, {
-    newLeads: 5, activeJobs: jobFinances.length,
+    newLeads, activeJobs,
     overdueInvoices: invoices.filter((i) => i.due < TODAY && i.paid < i.billed).length,
     overBudget: jobFinances.filter(isOverBudget).map((j) => j.id),
     deliveriesToday: poSeed.filter((p) => p.delivery === TODAY).length,
-    stormHits: 0, overdueFollowUps: repActivity.followUpsDue,
+    stormHits, overdueFollowUps: repActivity.followUpsDue,
     payrollPending: people.filter((p) => p.pendingChange).length,
     messagesWaiting: 2, docsAwaiting: 1,
     jobsToday: scheduleSeed.filter((e) => e.date === TODAY && e.crew).length,
