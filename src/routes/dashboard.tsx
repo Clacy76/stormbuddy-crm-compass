@@ -1,5 +1,7 @@
 import { createFileRoute, Link, Outlet, useRouterState } from "@tanstack/react-router";
-import { CloudLightning, Headset, LayoutDashboard, Package, Settings, Store, Users, Hammer, CalendarDays, MapPinned, MessageSquare, ShieldCheck, Contact, Bot, LineChart, UserCog, Puzzle, Mail, FileSignature, FileText, Megaphone, Landmark, GraduationCap, ScanLine, Handshake, ChevronDown, ChevronRight, Wallet, Star } from "lucide-react";
+import { CloudLightning, Headset, LayoutDashboard, Package, Settings, Store, Users, Hammer, CalendarDays, MapPinned, MessageSquare, ShieldCheck, Contact, Bot, LineChart, UserCog, Puzzle, Mail, FileSignature, FileText, Megaphone, Landmark, GraduationCap, ScanLine, Handshake, ChevronDown, ChevronRight, Wallet, Star, UsersRound } from "lucide-react";
+import { useDashRole } from "@/lib/dash-role";
+import type { DashRole } from "@/lib/dashboard-layout";
 import { Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarHeader, SidebarMenu, SidebarMenuAction, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarTrigger, SidebarFooter } from "@/components/ui/sidebar";
 import { Badge } from "@/components/ui/badge";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -36,13 +38,26 @@ const groups = [
   { label: "Business Management", icon: Landmark, items: [{ to: "/dashboard/accounting", label: "Accounting", icon: Wallet }, { to: "/dashboard/lenders", label: "Lenders", icon: Landmark }, { to: "/dashboard/harborshield", label: "HarborShield 360", icon: ShieldCheck }, { to: "/dashboard/integrations", label: "Integrations", icon: Puzzle }, { to: "/dashboard/audit", label: "User audit log", icon: UserCog }, { to: "/dashboard/admin", label: "Settings", icon: Settings }] },
   { label: "More Tools", icon: Store, items: [{ to: "/dashboard/marketplace", label: "Marketplace", icon: Store }, { to: "/dashboard/agents", label: "AI Agents", icon: Bot }, { to: "/dashboard/academy", label: "Academy", icon: GraduationCap }] },
 ] as const;
-const nav = groups.flatMap(g => [...g.items]);
+const teamItem = { to: "/dashboard/team", label: "My Team", icon: UsersRound } as const;
+const payGroup = { label: "My Pay", icon: Wallet, items: [{ to: "/dashboard/accounting", label: "My Pay", icon: Wallet }] } as const;
+type NavGroup = { label: string; icon: typeof Wallet; items: readonly { to: (typeof groups)[number]["items"][number]["to"] | typeof teamItem.to; label: string; icon: typeof Wallet }[] };
+/** Sales reps see "My Pay" instead of Business Management; owners and project managers get My Team. */
+function groupsFor(role: DashRole): NavGroup[] {
+  return groups.map((g): NavGroup => {
+    if (g.label === "Business Management" && role === "sales") return payGroup;
+    if (g.label === "Jobs & Operations" && (role === "pm" || role === "owner")) return { ...g, items: [...g.items, teamItem] };
+    return g;
+  });
+}
+const nav = [...groups.flatMap(g => [...g.items]), teamItem];
 
 function DashboardLayout() {
   const path = useRouterState({ select: (s) => s.location.pathname });
   const current = nav.find((n) => n.to === path) ?? nav[0];
   const { pins, toggle } = usePins();
   const recent = useRecentPages(path);
+  const role = useDashRole();
+  const shown = groupsFor(role);
   return (
     <CrmProvider><StormWatchProvider><SupportProvider>
       <SidebarProvider>
@@ -56,7 +71,7 @@ function DashboardLayout() {
             </SidebarHeader>
             <SidebarContent>
               <PinnedSection items={nav} pins={pins} path={path} />
-              {groups.map(group => { const active = group.items.some((n) => n.to === path); return <Collapsible key={group.label} defaultOpen={active || group.label === "Dashboard"} className="group/collapsible">
+              {shown.map(group => { const active = group.items.some((n) => n.to === path); return <Collapsible key={group.label} defaultOpen={active || group.label === "Dashboard"} className="group/collapsible">
                 <SidebarGroup className="py-1">
                   <SidebarGroupLabel asChild><CollapsibleTrigger className={`flex w-full items-center gap-2 text-sm font-semibold ${active ? "text-sidebar-primary" : "text-sidebar-foreground"}`}><group.icon className="h-4 w-4" /><span className="flex-1 text-left">{group.label}</span><ChevronDown className="h-4 w-4 transition-transform group-data-[state=open]/collapsible:rotate-180" /></CollapsibleTrigger></SidebarGroupLabel>
                   <CollapsibleContent><SidebarGroupContent><SidebarMenu>{group.items.map(n => <SidebarMenuItem key={n.to}><SidebarMenuButton asChild isActive={path === n.to} tooltip={n.label}><Link to={n.to}><n.icon /><span>{n.label}</span></Link></SidebarMenuButton><SidebarMenuAction aria-label={pins.includes(n.to) ? `Unpin ${n.label}` : `Pin ${n.label}`} onClick={() => toggle(n.to)}><Star className={pins.includes(n.to) ? "fill-sidebar-primary text-sidebar-primary" : ""} /></SidebarMenuAction></SidebarMenuItem>)}</SidebarMenu></SidebarGroupContent></CollapsibleContent>
