@@ -1,0 +1,3 @@
+GRANT INSERT ON public.field_uploads TO authenticated;
+CREATE POLICY "lead editors add uploads" ON public.field_uploads FOR INSERT TO authenticated WITH CHECK (public.has_perm(company_id,'leads','edit') AND source = 'manual');
+CREATE POLICY "lead editors upload field photos" ON storage.objects FOR INSERT TO authenticated WITH CHECK (bucket_id = 'field-photos' AND public.has_perm(((storage.foldername(name))[1])::uuid,'leads','edit'));
