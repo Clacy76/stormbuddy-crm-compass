@@ -12,6 +12,7 @@ import { getActiveAlerts, getStormReports } from "@/lib/noaa.functions";
 import { CLIENT_HAIL_RADIUS_MILES, formatMagnitude, formatReportTime, type ReportKind, type StormReport } from "@/lib/noaa";
 import { geocodeAddress } from "@/lib/geocode.functions";
 import type { StormMapFocus, MapPin } from "@/components/app/StormMap";
+import { ClientMonitoring } from "@/components/app/ClientMonitoring";
 import { MeasurePrompt } from "@/components/app/MeasurePrompt";
 import { useStormWatch } from "@/components/app/StormWatch";
 import { checkAddress, findLeadHits, markerFor, markerClass, MARKER_TYPES, repColorMap, repInitials, repRoster, type AddressCheck } from "@/lib/storm-watch";
@@ -21,9 +22,9 @@ const StormMap = lazy(() => import("@/components/app/StormMap").then((m) => ({ d
 
 export const Route = createFileRoute("/_authenticated/dashboard/storm")({
   head: () => ({ meta: [
-    { title: "Hail & Storm Tracker — StormBuddy" },
+    { title: "Storm Intelligence & Canvassing Center — StormBuddy" },
     { name: "description", content: "Track real NOAA hail, wind and tornado reports and active National Weather Service warnings across the U.S." },
-    { property: "og:title", content: "Hail & Storm Tracker — StormBuddy" },
+    { property: "og:title", content: "Storm Intelligence & Canvassing Center — StormBuddy" },
     { property: "og:description", content: "Real NOAA hail reports and NWS warnings on one map, with sample clients flagged near hail." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
@@ -118,8 +119,8 @@ function Storm() {
       <MeasurePrompt address={measure} onClose={() => setMeasure(null)} />
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="text-3xl font-extrabold">Hail & Storm Tracker</h2>
-          <p className="mt-2 max-w-2xl text-muted-foreground">Real, free NOAA data: preliminary Storm Prediction Center reports and live National Weather Service warnings across the U.S. Every lead address is watched — when hail lands within {CLIENT_HAIL_RADIUS_MILES} miles, its pin turns red and shows the hail size. Hover a pin for details.</p>
+          <h2 className="text-3xl font-extrabold">Storm Intelligence & Canvassing Center</h2>
+          <p className="mt-2 max-w-2xl text-muted-foreground">Real, free NOAA data: preliminary Storm Prediction Center reports and live National Weather Service warnings across the U.S. Every lead address is watched — when hail lands within {CLIENT_HAIL_RADIUS_MILES} miles, its pin turns red and shows the hail size. Hover a pin for details. Check any address, see where your reps are knocking, and manage monitored client homes below.</p>
         </div>
         <Button variant="outline" onClick={() => { void reportsQ.refetch(); void alertsQ.refetch(); }}><RefreshCw className={reportsQ.isFetching ? "animate-spin" : ""} />Refresh</Button>
       </div>
@@ -223,6 +224,8 @@ function Storm() {
             </CardContent></Card>
         </div>
       </div>
+
+      <ClientMonitoring />
 
       <p className="text-xs text-muted-foreground">Source: NOAA Storm Prediction Center preliminary local storm reports (convective day runs 7 a.m.–7 a.m. Central) and National Weather Service active alerts. Preliminary reports can be incomplete or revised; verify damage on site. Not for life-safety decisions — follow official NWS warnings.</p>
       <Button asChild variant="hero" size="lg"><a href="https://app.stormbuddy.co/login"><LogIn />Open StormBuddy's full hail map with your real clients</a></Button>
