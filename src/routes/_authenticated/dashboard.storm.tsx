@@ -2,7 +2,7 @@ import { createFileRoute, ClientOnly } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { getStormHistory } from "@/lib/noaa.functions";
 import { getMrmsHistory } from "@/lib/hail.functions";
-import { historySummary, historyTable } from "@/lib/storm-history";
+import { historyTable, splitImpactRows } from "@/lib/storm-history";
 import { useServerFn } from "@tanstack/react-start";
 import { lazy, Suspense, useMemo, useState } from "react";
 import { CloudHail, Wind, Tornado, AlertTriangle, RefreshCw, Home, LogIn, Zap, Search, UserPlus, X } from "lucide-react";
@@ -67,6 +67,7 @@ function Storm() {
     return { ...h, events, mapDays: loaded.size };
   } });
   const [measure, setMeasure] = useState<string | null>(null);
+  const [showNearby, setShowNearby] = useState(false);
 
   const reportsQ = useQuery({ queryKey: ["spc", day], queryFn: () => getStormReports({ data: { day } }), staleTime: 5 * 60_000 });
   const alertsQ = useQuery({ queryKey: ["nws-alerts"], queryFn: () => getActiveAlerts(), staleTime: 2 * 60_000 });
@@ -214,7 +215,8 @@ function Storm() {
                           </tbody>
                         </table>
                       </div>
-                      <p className="text-[10px] text-muted-foreground">NEXRAD radar hail estimates (0.5" and up) and NWS spotter reports, {historyQ.data.from} to {historyQ.data.to}. Radar sizes are estimates; confirm on the roof. Full radar hail maps loaded for {historyQ.data.mapDays} of 731 days.{historyQ.data.radarFailed ? ` ${historyQ.data.radarFailed} radar months did not load. Refresh to retry.` : ""}</p>
+                      {nearby.length > 0 && <button type="button" className="mt-1 text-[11px] font-medium text-primary hover:underline" onClick={() => setShowNearby((v) => !v)}>{showNearby ? "Hide" : "Show"} {nearby.length} more storm {nearby.length === 1 ? "day" : "days"} 3–10 mi away</button>}
+                      <p className="text-[10px] text-muted-foreground">NOAA radar hail maps and NWS spotter reports, sizes rounded down to standard hail sizes, {historyQ.data.from} to {historyQ.data.to}. Radar sizes are estimates; confirm on the roof. Full radar hail maps loaded for {historyQ.data.mapDays} of 731 days.{historyQ.data.radarFailed ? ` ${historyQ.data.radarFailed} radar months did not load. Refresh to retry.` : ""}</p>
                     </>;
                   })()}
                 </div>
