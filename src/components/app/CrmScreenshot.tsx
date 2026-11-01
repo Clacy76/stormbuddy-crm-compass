@@ -1,22 +1,25 @@
 import { useState } from "react";
 import { Camera, MousePointerClick } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import dash from "@/assets/crm/New_Dash.png.asset.json";
-import jobs from "@/assets/crm/New_Job.png.asset.json";
-import cal from "@/assets/crm/New_Cal.png.asset.json";
-import leads from "@/assets/crm/New_leads.png.asset.json";
-import vendors from "@/assets/crm/Add_Ven.png.asset.json";
-import order from "@/assets/crm/New_Order.png.asset.json";
-import canvass from "@/assets/crm/New_Canvassing.png.asset.json";
+import dashAsset from "@/assets/crm/New_Dash.png.asset.json";
+import jobsAsset from "@/assets/crm/New_Job.png.asset.json";
+import calAsset from "@/assets/crm/New_Cal.png.asset.json";
+import leadsAsset from "@/assets/crm/New_leads.png.asset.json";
+import vendorsAsset from "@/assets/crm/Add_Ven.png.asset.json";
+import orderAsset from "@/assets/crm/New_Order.png.asset.json";
+import canvassAsset from "@/assets/crm/New_Canvassing.png.asset.json";
+
+type AssetPointer = { url: string };
+const asUrl = (a: unknown) => (a as AssetPointer).url;
 
 const shots: Record<string, { src: string; label: string }> = {
-  "/dashboard": { src: dash.url, label: "Command center dashboard" },
-  "/dashboard/jobs": { src: jobs.url, label: "Jobs board" },
-  "/dashboard/calendar": { src: cal.url, label: "Calendar" },
-  "/dashboard/leads": { src: leads.url, label: "Leads" },
-  "/dashboard/vendors": { src: vendors.url, label: "My Vendors" },
-  "/dashboard/materials": { src: order.url, label: "Material order" },
-  "/dashboard/canvassing": { src: canvass.url, label: "Canvassing map" },
+  "/dashboard": { src: asUrl(dashAsset), label: "Command center dashboard" },
+  "/dashboard/jobs": { src: asUrl(jobsAsset), label: "Jobs board" },
+  "/dashboard/calendar": { src: asUrl(calAsset), label: "Calendar" },
+  "/dashboard/leads": { src: asUrl(leadsAsset), label: "Leads" },
+  "/dashboard/vendors": { src: asUrl(vendorsAsset), label: "My Vendors" },
+  "/dashboard/materials": { src: asUrl(orderAsset), label: "Material order" },
+  "/dashboard/canvassing": { src: asUrl(canvassAsset), label: "Canvassing map" },
 };
 
 export function CrmScreenshot({ path, children }: { path: string; children: React.ReactNode }) {
