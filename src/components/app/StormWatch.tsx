@@ -1,0 +1,96 @@
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { Link } from "@tanstack/react-router";
+import { Bell, CloudHail } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { useCrm } from "@/components/app/CrmContext";
+import { getStormReports } from "@/lib/noaa.functions";
+import { geocodeAddress } from "@/lib/geocode.functions";
+import { formatMagnitude, formatReportTime, type StormReport } from "@/lib/noaa";
+import { findLeadHits, simulatedHail, type LeadHit } from "@/lib/storm-watch";
+
+interface StormWatchState {
+  hits: LeadHit[];
+  simulated: StormReport[];
+  simulate: () => void;
+  clearSimulated: () => void;
+}
+const Ctx = createContext<StormWatchState | null>(null);
+
+/** Watches every lead address against today's and yesterday's NOAA hail reports and alerts the roofer on new hits. */
+export function StormWatchProvider({ children }: { children: ReactNode }) {
+  const { leads, setLeads } = useCrm();
+  const geocode = useServerFn(geocodeAddress);
+  const todayQ = useQuery({ queryKey: ["spc", "today"], queryFn: () => getStormReports({ data: { day: "today" } }), staleTime: 5 * 60_000, refetchInterval: 10 * 60_000 });
+  const yesterdayQ = useQuery({ queryKey: ["spc", "yesterday"], queryFn: () => getStormReports({ data: { day: "yesterday" } }), staleTime: 30 * 60_000 });
+  const [simulated, setSimulated] = useState<StormReport[]>([]);
+
+  // Put new leads on the map.
+  const pending = useRef(new Set<string>());
+  useEffect(() => {
+    for (const l of leads) {
+      if (l.lat != null || pending.current.has(l.id)) continue;
+      pending.current.add(l.id);
+      void geocode({ data: { address: l.address } }).then((g) => {
+        if (!g) { toast.error(`Couldn't find ${l.address} on the map, so it isn't being watched.`); return; }
+        setLeads((p) => p.map((x) => (x.id === l.id ? { ...x, lat: g.lat, lng: g.lng } : x)));
+      });
+    }
+  }, [leads, geocode, setLeads]);
+
+  const reports = useMemo(() => [...(todayQ.data?.reports ?? []), ...(yesterdayQ.data?.reports ?? []), ...simulated], [todayQ.data, yesterdayQ.data, simulated]);
+  const hits = useMemo(() => findLeadHits(leads, reports), [leads, reports]);
+
+  const notified = useRef(new Set<string>());
+  useEffect(() => {
+    for (const h of hits) {
+      const key = `${h.lead.id}:${h.report.lat}:${h.report.lng}:${h.report.time}`;
+      if (notified.current.has(key)) continue;
+      notified.current.add(key);
+      toast.warning(`${h.lead.name} was hit by ${formatMagnitude(h.report)}`, { description: `${h.lead.address} · ${h.miles.toFixed(1)} mi away`, duration: 8000 });
+    }
+  }, [hits]);
+
+  const simulate = () => {
+    const target = leads.find((l) => l.lat != null && !hits.some((h) => h.lead.id === l.id));
+    if (!target || target.lat == null || target.lng == null) { toast.info("Every mapped lead already shows a hit."); return; }
+    setSimulated((s) => [...s, simulatedHail(target.lat!, target.lng!, [1, 1.25, 1.75, 2.5][s.length % 4])]);
+  };
+
+  return <Ctx.Provider value={{ hits, simulated, simulate, clearSimulated: () => setSimulated([]) }}>{children}</Ctx.Provider>;
+}
+
+export function useStormWatch() {
+  const c = useContext(Ctx);
+  if (!c) throw new Error("useStormWatch requires StormWatchProvider");
+  return c;
+}
+
+export function StormBell() {
+  const { hits } = useStormWatch();
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button variant="ghost" size="icon" className="relative" aria-label={`Storm alerts: ${hits.length} leads hit`}>
+          <Bell />
+          {hits.length > 0 && <span className="absolute -right-0.5 -top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-destructive px-1 text-[10px] font-bold text-destructive-foreground">{hits.length}</span>}
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-80 p-0">
+        <div className="border-b border-border p-3"><p className="font-semibold">Storm alerts</p><p className="text-xs text-muted-foreground">Leads with hail within 10 miles, today or yesterday.</p></div>
+        <div className="max-h-80 overflow-y-auto">
+          {hits.length === 0 ? <p className="p-3 text-sm text-muted-foreground">No leads have been hit. You're all clear.</p> : hits.map((h) => (
+            <div key={h.lead.id} className="flex gap-2 border-b border-border p-3 text-sm last:border-0">
+              <CloudHail className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />
+              <div><p className="font-medium">{h.lead.name}</p><p className="text-xs text-muted-foreground">{formatMagnitude(h.report)} · {h.miles.toFixed(1)} mi away · {formatReportTime(h.report.time)}{h.report.location === "Simulated storm" ? " · simulated" : ""}</p></div>
+            </div>
+          ))}
+        </div>
+        <div className="p-2"><Button asChild size="sm" variant="outline" className="w-full"><Link to="/dashboard/storm">Open Storm Center map</Link></Button></div>
+      </PopoverContent>
+    </Popover>
+  );
+}
