@@ -31,12 +31,36 @@ function db() {
   });
 }
 
+/**
+ * A chat that was cut off can hold a tool call that never got its answer, and a
+ * half-finished reply. Both break the next request, so they are removed first.
+ */
+function repair(messages: UIMessage[]): UIMessage[] {
+  const out: UIMessage[] = [];
+  for (const m of messages) {
+    const parts = Array.isArray(m.parts) ? m.parts : [];
+    const kept = parts.filter((p) => {
+      const type = (p as { type?: string }).type ?? "";
+      const state = (p as { state?: string }).state ?? "";
+      return !type.startsWith("tool-") || state === "output-available" || state === "output-error";
+    });
+    const hasContent = kept.some((p) => {
+      const part = p as { type?: string; text?: string; state?: string };
+      if (part.type === "text") return !!part.text;
+      if (part.type === "file") return true;
+      return !!part.state;
+    });
+    if (m.role !== "assistant" || hasContent) out.push({ ...m, parts: kept });
+  }
+  return out;
+}
+
 /** The whole conversation, in the shape the chat UI uses. */
 export async function loadConversation(): Promise<UIMessage[]> {
   try {
     const { data } = await db().from("buddy_conversation").select("data").eq("id", BUDDY_CONVERSATION_ID).maybeSingle();
     const rows = (data?.data ?? []) as unknown as UIMessage[];
-    return Array.isArray(rows) ? rows : [];
+    return Array.isArray(rows) ? repair(rows) : [];
   } catch (error) {
     console.error("buddy: could not load the chat", error);
     return [];
@@ -48,7 +72,7 @@ async function saveConversation(messages: UIMessage[]) {
   try {
     const { error } = await db()
       .from("buddy_conversation")
-      .upsert({ id: BUDDY_CONVERSATION_ID, data: messages as unknown as Json, updated_at: new Date().toISOString() }, { onConflict: "id" });
+      .upsert({ id: BUDDY_CONVERSATION_ID, data: repair(messages) as unknown as Json, updated_at: new Date().toISOString() }, { onConflict: "id" });
     if (error) console.error("buddy: could not save the chat", error.message);
   } catch (error) {
     console.error("buddy: could not save the chat", error);
@@ -228,7 +252,7 @@ export async function handleChat(request: Request) {
     return Response.json({ error: "Could not read that message." }, { status: 400 });
   }
 
-  const messages = Array.isArray(body.messages) ? body.messages : [];
+  const messages = repair(Array.isArray(body.messages) ? body.messages : []);
   if (!messages.length) return Response.json({ error: "There is nothing to answer yet." }, { status: 400 });
 
   const apiKey = process.env["LOVABLE_API_KEY"];
