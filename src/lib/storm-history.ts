@@ -48,3 +48,20 @@ export function historySummary(events: HistoryEvent[]) {
     tornadoCount: events.filter((e) => e.kind === "tornado").length,
   };
 }
+
+export const HISTORY_BANDS = [0.5, 1, 3, 10] as const;
+export interface HistoryRow { day: string; hail: (number | null)[]; wind: number | null; windDamage: boolean; tornado: boolean }
+
+/** One row per storm day: largest hail at the home (≤0.5 mi), within 1, 3 and 10 mi, plus strongest wind and any tornado. */
+export function historyTable(events: HistoryEvent[]): HistoryRow[] {
+  const days = new Map<string, HistoryRow>();
+  for (const e of events) {
+    const day = e.date.slice(0, 10);
+    const r = days.get(day) ?? { day, hail: HISTORY_BANDS.map(() => null), wind: null, windDamage: false, tornado: false };
+    if (e.kind === "hail" && e.size != null) HISTORY_BANDS.forEach((b, i) => { if (e.miles <= b && (r.hail[i] == null || e.size! > r.hail[i]!)) r.hail[i] = e.size; });
+    if (e.kind === "wind") { if (e.size != null) r.wind = Math.max(r.wind ?? 0, e.size); else r.windDamage = true; }
+    if (e.kind === "tornado") r.tornado = true;
+    days.set(day, r);
+  }
+  return [...days.values()].sort((a, b) => b.day.localeCompare(a.day));
+}

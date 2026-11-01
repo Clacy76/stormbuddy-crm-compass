@@ -1,7 +1,7 @@
 import { createFileRoute, ClientOnly } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { getStormHistory } from "@/lib/noaa.functions";
-import { historySummary } from "@/lib/storm-history";
+import { historySummary, historyTable } from "@/lib/storm-history";
 import { useServerFn } from "@tanstack/react-start";
 import { lazy, Suspense, useMemo, useState } from "react";
 import { CloudHail, Wind, Tornado, AlertTriangle, RefreshCw, Home, LogIn, Zap, Search, UserPlus, X } from "lucide-react";
@@ -184,9 +184,22 @@ function Storm() {
                     const h = historySummary(historyQ.data.events);
                     return <>
                       <p className="text-xs">{h.hailCount} hail · {h.windCount} wind · {h.tornadoCount} tornado reports{h.biggestHail != null && ` · biggest hail ${h.biggestHail.toFixed(2)}"`}{h.lastHail && ` · last hail ${h.lastHail.slice(0, 10)}`}</p>
-                      <ul className="mt-1 max-h-40 space-y-0.5 overflow-y-auto text-[11px] text-muted-foreground">
-                        {historyQ.data.events.slice(0, 50).map((e, i) => <li key={i}>{e.date.slice(0, 10)} · {e.kind === "hail" ? `${e.size?.toFixed(2) ?? "?"}" hail` : e.kind === "wind" ? `wind${e.size ? ` ${e.size} mph` : " damage"}` : "tornado"} · {e.miles.toFixed(1)} mi · {e.place}</li>)}
-                      </ul>
+                      <div className="mt-2 max-h-72 overflow-auto rounded border border-border">
+                        <table className="w-full text-xs tabular-nums">
+                          <thead className="sticky top-0 bg-muted text-muted-foreground">
+                            <tr>{["Date", "At home", "1 mi", "3 mi", "10 mi", "Wind"].map((h, i) => <th key={h} className={`px-2 py-1.5 font-semibold ${i ? "text-right" : "text-left"}`}>{h}</th>)}</tr>
+                          </thead>
+                          <tbody>
+                            {historyTable(historyQ.data.events).map((r) => (
+                              <tr key={r.day} className="border-t border-border odd:bg-muted/30">
+                                <td className="whitespace-nowrap px-2 py-1.5">{new Date(r.day + "T12:00").toLocaleDateString()}</td>
+                                {r.hail.map((v, i) => <td key={i} className={`px-2 py-1.5 text-right ${v == null ? "text-muted-foreground" : v >= 1 ? "font-bold text-destructive" : "font-medium"}`}>{v == null ? "—" : `${v.toFixed(2)}"`}</td>)}
+                                <td className="whitespace-nowrap px-2 py-1.5 text-right text-muted-foreground">{r.tornado ? "Tornado" : r.wind ? `${r.wind} mph` : r.windDamage ? "Damage" : "—"}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
                       <p className="text-[10px] text-muted-foreground">NWS local storm reports {historyQ.data.from} to {historyQ.data.to}.</p>
                     </>;
                   })()}
