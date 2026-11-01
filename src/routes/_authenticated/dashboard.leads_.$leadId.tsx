@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useCompany } from "@/lib/company";
 import { usePerms } from "@/lib/dash-role";
 import { useCrm } from "@/components/app/CrmContext";
+import { LeadPhotos } from "@/components/app/LeadPhotos";
 import { SalesWorkflow } from "@/components/app/SalesWorkflow";
 import { findLeadByAddress, normalizeAddress } from "@/lib/field-intake";
 import { Badge } from "@/components/ui/badge";
@@ -46,7 +47,7 @@ function LeadWorkspace() {
   const [notes, setNotes] = useState("");
 
   useEffect(() => { setNotes(lead?.notes ?? ""); }, [lead?.id]);
-  const [uploading, setUploading] = useState(false);
+  const [myPhotos, setMyPhotos] = useState(0);
   const [tick, setTick] = useState(0);
   useEffect(() => {
     if (!lead) return;
@@ -79,24 +80,6 @@ function LeadWorkspace() {
     </div>
   );
 
-  const addPhotos = async (files: FileList | null) => {
-    if (!files?.length) return;
-    setUploading(true);
-    const folder = `${active.companyId}/lead-${lead.id}/${crypto.randomUUID()}`;
-    const paths: string[] = [];
-    for (const [i, file] of Array.from(files).entries()) {
-      if (!file.type.startsWith("image/")) continue;
-      const path = `${folder}/${i + 1}.${file.name.split(".").pop()?.toLowerCase() || "jpg"}`;
-      const { error } = await supabase.storage.from("field-photos").upload(path, file, { contentType: file.type });
-      if (!error) paths.push(path);
-    }
-    if (paths.length) {
-      const { error } = await supabase.from("field_uploads").insert({ company_id: active.companyId, source: "manual", address: lead.address, lead_rec_id: lead.id, photos: paths });
-      if (error) toast.error("Photos uploaded but couldn't be linked to the lead"); else toast.success(`${paths.length} photo${paths.length > 1 ? "s" : ""} added`);
-      setTick((t) => t + 1);
-    } else toast.error("No photos were uploaded");
-    setUploading(false);
-  };
   const update = (patch: Partial<Lead & Note>) => setLeads((p) => p.map((x) => (x.id === lead.id ? { ...x, ...patch } : x)));
   const job = jobs.find((j) => normalizeAddress(j.address) === normalizeAddress(lead.address));
   const appts = events.filter((e) => e.client === lead.name);
@@ -145,14 +128,9 @@ function LeadWorkspace() {
         </Card>
 
         <Card className="p-4 lg:col-span-2">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="flex items-center gap-2 font-display text-sm font-bold text-ink"><Camera className="h-4 w-4" /> Photos & measurements ({photoCount} photos)</h2>
-            {canEdit && <label className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground ${uploading ? "opacity-60" : ""}`}>
-              <Camera className="h-4 w-4" />{uploading ? "Uploading…" : "Add photos"}
-              <input type="file" accept="image/*" multiple className="sr-only" disabled={uploading} onChange={(e) => { void addPhotos(e.target.files); e.target.value = ""; }} />
-            </label>}
-          </div>
-          {uploads.length === 0 && reports.length === 0 ? <p className="mt-2 text-sm text-muted-foreground">No photos yet. Tap Add photos, or photos from the Buddy Scope app and health reports will show up here.</p> : (
+          <h2 className="flex items-center gap-2 font-display text-sm font-bold text-ink"><Camera className="h-4 w-4" /> Photos & measurements ({photoCount + myPhotos} photos)</h2>
+          <div className="mt-3"><LeadPhotos companyId={active.companyId} leadId={lead.id} canEdit={canEdit} onCount={setMyPhotos} /></div>
+          {uploads.length === 0 && reports.length === 0 ? null : (
             <div className="mt-3 space-y-3">
               {uploads.map((u) => (
                 <div key={u.id}>
