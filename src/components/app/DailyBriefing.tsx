@@ -21,7 +21,7 @@ export function DailyBriefing({ role, newLeads, activeJobs, stormHits }: { role:
     messagesWaiting: 2, docsAwaiting: 1,
     jobsToday: scheduleSeed.filter((e) => e.date === TODAY && e.crew).length,
     inspections: scheduleSeed.filter((e) => e.kind === "Inspection" && e.date >= TODAY).length,
-    repOwed: s.earned + s.approved, repPending: s.projected, goalPct: s.goalProgress, proposalsAwaiting: 1,
+    repOwed: 0, repPending: 0, goalPct: role === "sales" ? 0 : s.goalProgress, proposalsAwaiting: 1,
   });
   const [state, setState] = useStored<Record<string, "done" | "dismissed">>(`sb-brief-${role}-${TODAY}`, {});
   const [history, setHistory] = useStored<Saved[]>("sb-brief-history", []);

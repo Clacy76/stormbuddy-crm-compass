@@ -18,7 +18,8 @@ import { DemoNotice } from "@/components/app/CrmUi";
 import { jobStages, usd } from "@/lib/demo-data";
 import { layoutFor, nextActions, MAP_HEIGHT, ROLES, type DashBlock, type DashMode, type DashRole } from "@/lib/dashboard-layout";
 import { useEffect, type ReactNode } from "react";
-import { setDashRole } from "@/lib/dash-role";
+import { setDashRole, useDashRole, useActualRole } from "@/lib/dash-role";
+import { useCompany } from "@/lib/company";
 import { CURRENT_REP, people as staff, repDeals, repPay, totals as bookTotals, expenses as bookExpenses, invoices as bookInvoices, money } from "@/lib/finance-data";
 import { Zap, CheckSquare, ScanLine, ChevronRight } from "lucide-react";
 
@@ -46,7 +47,10 @@ function Overview() {
   const { clients, leads, jobs, events } = useCrm();
   const { hits: leadHits, home } = useStormWatch();
   const [alert, setAlert] = useState(true);
-  const [role, setRole] = useState<DashRole>("owner");
+  const effectiveRole = useDashRole();
+  const actualRole = useActualRole();
+  const companyName = useCompany().active.name;
+  const [role, setRole] = useState<DashRole>(effectiveRole);
   const [mode, setMode] = useState<DashMode>("simple");
   useEffect(() => { const m = localStorage.getItem("sb-dash-mode"); if (m === "simple" || m === "advanced") setMode(m); }, []);
   useEffect(() => { setRole(effectiveRole); }, [effectiveRole]);
@@ -159,11 +163,11 @@ function Overview() {
 
   return <div className="space-y-4">
     <div className="flex flex-wrap items-center justify-between gap-4">
-      <div><p className="text-[11px] font-bold uppercase tracking-widest text-ink-primary">Command center · {ROLES.find((r) => r.id === role)?.label}</p><h2 className="mt-1 text-2xl font-extrabold">Good morning, Demo Roofing Co.!</h2></div>
+      <div><p className="text-[11px] font-bold uppercase tracking-widest text-ink-primary">Command center · {ROLES.find((r) => r.id === role)?.label}</p><h2 className="mt-1 text-2xl font-extrabold">Good morning, {companyName}!</h2></div>
       <div className="flex flex-wrap items-center gap-2">
-        <label className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">Viewing as
+        {actualRole === "owner" && <label className="flex items-center gap-2 text-xs font-semibold text-muted-foreground" title="Preview only — access is set in Team & access">Preview as
           <select aria-label="Dashboard role" className="h-9 rounded-md border border-input bg-background px-2 text-sm text-foreground" value={role} onChange={(e) => pickRole(e.target.value as DashRole)}>{ROLES.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}</select>
-        </label>
+        </label>}
         <div role="group" aria-label="Display" className="flex rounded-md border border-input p-0.5">{(["simple", "advanced"] as const).map((m) => <button key={m} onClick={() => pickMode(m)} className={`rounded px-3 py-1.5 text-xs font-semibold capitalize ${mode === m ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}>{m}</button>)}</div>
       </div>
     </div>
@@ -197,9 +201,7 @@ function Overview() {
 
 function RoleStrip({ role }: { role: DashRole }) {
   if (role === "sales") {
-    const rep = staff.find((p) => p.name === CURRENT_REP)!;
-    const p = repPay(rep.name, rep.rate, repDeals);
-    return <Link to="/dashboard/accounting" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 shadow-sm hover:border-primary"><div><p className="text-[11px] font-bold uppercase tracking-widest text-ink-primary">My pay · {rep.name}</p><p className="text-sm text-muted-foreground">{p.deals.length} jobs · {rep.rate}% commission</p></div><div className="flex gap-6 text-sm"><span>Paid <b>{money(p.paid)}</b></span><span>Owed <b>{money(p.owed)}</b></span><span>Pending <b>{money(p.pending)}</b></span></div><ChevronRight className="h-5 w-5 text-ink-primary" /></Link>;
+    return <Link to="/dashboard/accounting" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 shadow-sm hover:border-primary"><div><p className="text-[11px] font-bold uppercase tracking-widest text-ink-primary">My pay</p><p className="text-sm text-muted-foreground">See what you've earned, what's approved and what's been paid.</p></div><ChevronRight className="h-5 w-5 text-ink-primary" /></Link>;
   }
   if (role === "pm") return <Link to="/dashboard/team" className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 shadow-sm hover:border-primary"><div><p className="text-[11px] font-bold uppercase tracking-widest text-ink-primary">My team</p><p className="text-sm text-muted-foreground">Add teammates under you and watch their jobs move.</p></div><ChevronRight className="h-5 w-5 text-ink-primary" /></Link>;
   if (role === "office") {
