@@ -10,19 +10,21 @@ export interface Lead {
   value: number;
   rep: string;
   created: string;
+  lat?: number;
+  lng?: number;
 }
 
 export const leads: Lead[] = [
-  { id: "L-1042", name: "Maria Delgado", address: "418 Cedar Ridge Dr, Plano TX", source: "Door knock", status: "Inspection", value: 18400, rep: "J. Ortiz", created: "2026-10-14" },
-  { id: "L-1041", name: "Ben Whitaker", address: "77 Larkspur Ln, Frisco TX", source: "Storm map", status: "Proposal", value: 24650, rep: "A. Chen", created: "2026-10-13" },
-  { id: "L-1040", name: "Kessler Family Dental", address: "1200 Commerce St, Allen TX", source: "Referral", status: "New", value: 61200, rep: "D. Price", created: "2026-10-13" },
-  { id: "L-1039", name: "Tomás Rivera", address: "9 Harbor View Ct, McKinney TX", source: "Website", status: "Contacted", value: 12900, rep: "J. Ortiz", created: "2026-10-12" },
-  { id: "L-1038", name: "Grace Okafor", address: "305 Pine Hollow Rd, Wylie TX", source: "Door knock", status: "Won", value: 21300, rep: "A. Chen", created: "2026-10-10" },
-  { id: "L-1037", name: "Lone Star Storage", address: "4410 Industrial Blvd, Garland TX", source: "Storm map", status: "Proposal", value: 88750, rep: "D. Price", created: "2026-10-09" },
-  { id: "L-1036", name: "Hannah Brooks", address: "62 Willow Bend, Plano TX", source: "Website", status: "Lost", value: 9800, rep: "S. Patel", created: "2026-10-08" },
-  { id: "L-1035", name: "Raj Malhotra", address: "811 Bluebonnet Way, Allen TX", source: "Referral", status: "Inspection", value: 16750, rep: "S. Patel", created: "2026-10-07" },
-  { id: "L-1034", name: "Summit Church", address: "2500 Main St, Frisco TX", source: "Referral", status: "Contacted", value: 47200, rep: "D. Price", created: "2026-10-06" },
-  { id: "L-1033", name: "Kyle Henderson", address: "14 Oak Trail, Prosper TX", source: "Door knock", status: "Won", value: 19950, rep: "J. Ortiz", created: "2026-10-04" },
+  { id: "L-1042", name: "Maria Delgado", address: "418 Cedar Ridge Dr, Plano TX", source: "Door knock", status: "Inspection", value: 18400, rep: "J. Ortiz", created: "2026-10-14", lat: 33.0405, lng: -96.7312 },
+  { id: "L-1041", name: "Ben Whitaker", address: "77 Larkspur Ln, Frisco TX", source: "Storm map", status: "Proposal", value: 24650, rep: "A. Chen", created: "2026-10-13", lat: 33.1507, lng: -96.8236 },
+  { id: "L-1040", name: "Kessler Family Dental", address: "1200 Commerce St, Allen TX", source: "Referral", status: "New", value: 61200, rep: "D. Price", created: "2026-10-13", lat: 33.1032, lng: -96.6706 },
+  { id: "L-1039", name: "Tomás Rivera", address: "9 Harbor View Ct, McKinney TX", source: "Website", status: "Contacted", value: 12900, rep: "J. Ortiz", created: "2026-10-12", lat: 33.1972, lng: -96.6398 },
+  { id: "L-1038", name: "Grace Okafor", address: "305 Pine Hollow Rd, Wylie TX", source: "Door knock", status: "Won", value: 21300, rep: "A. Chen", created: "2026-10-10", lat: 33.0151, lng: -96.5389 },
+  { id: "L-1037", name: "Lone Star Storage", address: "4410 Industrial Blvd, Garland TX", source: "Storm map", status: "Proposal", value: 88750, rep: "D. Price", created: "2026-10-09", lat: 32.9126, lng: -96.6389 },
+  { id: "L-1036", name: "Hannah Brooks", address: "62 Willow Bend, Plano TX", source: "Website", status: "Lost", value: 9800, rep: "S. Patel", created: "2026-10-08", lat: 33.0198, lng: -96.6989 },
+  { id: "L-1035", name: "Raj Malhotra", address: "811 Bluebonnet Way, Allen TX", source: "Referral", status: "Inspection", value: 16750, rep: "S. Patel", created: "2026-10-07", lat: 33.1176, lng: -96.645 },
+  { id: "L-1034", name: "Summit Church", address: "2500 Main St, Frisco TX", source: "Referral", status: "Contacted", value: 47200, rep: "D. Price", created: "2026-10-06", lat: 33.139, lng: -96.81 },
+  { id: "L-1033", name: "Kyle Henderson", address: "14 Oak Trail, Prosper TX", source: "Door knock", status: "Won", value: 19950, rep: "J. Ortiz", created: "2026-10-04", lat: 33.2362, lng: -96.8011 },
 ];
 
 export const jobStages = ["Sold", "Materials", "Scheduled", "In Progress", "Inspection", "Invoiced"] as const;

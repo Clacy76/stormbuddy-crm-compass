@@ -7,6 +7,7 @@ import { CrmProvider } from "@/components/app/CrmContext";
 import { SupportWidget } from "@/components/app/SupportWidget";
 import logoMark from "@/assets/stormbuddy-logo-cropped.png";
 import { ThemeToggle } from "@/components/site/ThemeToggle";
+import { StormWatchProvider, StormBell } from "@/components/app/StormWatch";
 import { CrmScreenshot } from "@/components/app/CrmScreenshot";
 
 export const Route = createFileRoute("/dashboard")({
@@ -38,7 +39,7 @@ function DashboardLayout() {
   const path = useRouterState({ select: (s) => s.location.pathname });
   const current = nav.find((n) => n.to === path) ?? nav[0];
   return (
-    <CrmProvider><SupportProvider>
+    <CrmProvider><StormWatchProvider><SupportProvider>
       <SidebarProvider>
         <div className="crm-workspace flex min-h-screen w-full bg-muted/40">
           <Sidebar collapsible="icon">
@@ -60,6 +61,7 @@ function DashboardLayout() {
               <SidebarTrigger />
               <h1 className="font-display text-lg font-bold text-ink">{current?.label ?? "Dashboard"}</h1>
               <Badge variant="demo" className="ml-auto">Demo · fictional data</Badge>
+              <StormBell />
               <ThemeToggle />
             </header>
             <main className="min-w-0 flex-1 p-4 md:p-5"><CrmScreenshot key={path} path={path}><Outlet /></CrmScreenshot></main>
@@ -67,6 +69,6 @@ function DashboardLayout() {
         </div>
         <SupportWidget />
       </SidebarProvider>
-    </SupportProvider></CrmProvider>
+    </SupportProvider></StormWatchProvider></CrmProvider>
   );
 }

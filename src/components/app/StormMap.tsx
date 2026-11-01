@@ -1,13 +1,13 @@
 import { useEffect, useRef } from "react";
 import type { Map as LeafletMap } from "leaflet";
 import "leaflet/dist/leaflet.css";
-import type { ClientProperty } from "@/lib/crm-demo";
 import { formatMagnitude, formatReportTime, type StormReport, type WeatherAlert } from "@/lib/noaa";
 
+export interface MapPin { id: string; name: string; address: string; lat: number; lng: number; hit?: { report: StormReport; miles: number } | undefined }
 export interface StormMapFocus { lat: number; lng: number; zoom: number; key: number }
 
 // Real NOAA reports and NWS alerts on OpenStreetMap; Leaflet loads only after hydration.
-export function StormMap({ reports, alerts, clients, hitIds, focus }: { reports: StormReport[]; alerts: WeatherAlert[]; clients: ClientProperty[]; hitIds: Set<string>; focus: StormMapFocus | null }) {
+export function StormMap({ reports, alerts, pins, focus }: { reports: StormReport[]; alerts: WeatherAlert[]; pins: MapPin[]; focus: StormMapFocus | null }) {
   const element = useRef<HTMLDivElement>(null);
   const mapRef = useRef<LeafletMap | null>(null);
   const viewRef = useRef<{ center: [number, number]; zoom: number }>({ center: [38.5, -96], zoom: 4 });
@@ -35,10 +35,21 @@ export function StormMap({ reports, alerts, clients, hitIds, focus }: { reports:
         tip.append(s, p);
         L.circleMarker([r.lat, r.lng], { radius, color: color[r.kind], fillColor: color[r.kind], fillOpacity: .6, weight: 1 }).bindTooltip(tip).addTo(map);
       }
-      for (const c of clients) {
-        const hit = hitIds.has(c.id);
-        const icon = L.divIcon({ className: "client-map-marker", html: `<span class="map-pin ${hit ? "map-pin-affected" : ""}">⌂</span>`, iconSize: [32, 38], iconAnchor: [16, 35] });
-        L.marker([c.lat, c.lng], { icon, title: `${c.name} (sample client)` }).bindTooltip(`${c.name} · sample client${hit ? " · near real hail" : ""}`).addTo(map);
+      for (const c of pins) {
+        const hit = c.hit;
+        const size = hit ? formatMagnitude(hit.report).replace(" hail", "") : "";
+        const pin = document.createElement("span");
+        pin.className = `map-pin ${hit ? "map-pin-hit" : ""}`;
+        pin.textContent = hit ? size : "⌂";
+        const icon = L.divIcon({ className: "client-map-marker", html: pin.outerHTML, iconSize: [hit ? 44 : 28, 38], iconAnchor: [hit ? 22 : 14, 35] });
+        const tip = document.createElement("div");
+        const n = document.createElement("strong"); n.textContent = c.name;
+        const ad = document.createElement("div"); ad.textContent = c.address;
+        const st = document.createElement("div");
+        st.textContent = hit ? `Hit by ${formatMagnitude(hit.report)} · ${hit.miles.toFixed(1)} mi away · ${formatReportTime(hit.report.time)}` : "Monitored · no hail nearby";
+        st.style.fontWeight = hit ? "700" : "400";
+        tip.append(n, ad, st);
+        L.marker([c.lat, c.lng], { icon, title: c.name, zIndexOffset: hit ? 1000 : 0 }).bindTooltip(tip).addTo(map);
       }
       const resize = new ResizeObserver(() => map.invalidateSize()); resize.observe(element.current);
       teardown = () => { const ctr = map.getCenter(); viewRef.current = { center: [ctr.lat, ctr.lng], zoom: map.getZoom() }; resize.disconnect(); map.remove(); mapRef.current = null; };
@@ -47,7 +58,7 @@ export function StormMap({ reports, alerts, clients, hitIds, focus }: { reports:
     const observer = new MutationObserver(() => { teardown?.(); teardown = undefined; void build(); });
     observer.observe(document.documentElement, { attributeFilter: ["data-theme"] });
     return () => { disposed = true; teardown?.(); observer.disconnect(); };
-  }, [reports, alerts, clients, hitIds]);
+  }, [reports, alerts, pins]);
 
   useEffect(() => {
     if (!focus) return;
