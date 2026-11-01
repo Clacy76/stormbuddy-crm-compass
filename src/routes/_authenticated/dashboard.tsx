@@ -1,6 +1,8 @@
 import { createFileRoute, Link, Outlet, useRouterState } from "@tanstack/react-router";
 import { CloudLightning, Headset, LayoutDashboard, Package, Settings, Store, Users, Hammer, CalendarDays, MapPinned, MessageSquare, ShieldCheck, Contact, Bot, LineChart, UserCog, Puzzle, Mail, FileSignature, FileText, Megaphone, Landmark, GraduationCap, ScanLine, Handshake, ChevronDown, ChevronRight, Wallet, Star, UsersRound } from "lucide-react";
 import { useDashRole } from "@/lib/dash-role";
+import { CompanyProvider, useCompany } from "@/lib/company";
+import { AccountMenu } from "@/components/app/AccountMenu";
 import type { DashRole } from "@/lib/dashboard-layout";
 import { Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarHeader, SidebarMenu, SidebarMenuAction, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarTrigger, SidebarFooter } from "@/components/ui/sidebar";
 import { Badge } from "@/components/ui/badge";
@@ -52,6 +54,11 @@ function groupsFor(role: DashRole): NavGroup[] {
 const nav = [...groups.flatMap(g => [...g.items]), teamItem];
 
 function DashboardLayout() {
+  return <CompanyProvider><Workspace /></CompanyProvider>;
+}
+
+function Workspace() {
+  const company = useCompany();
   const path = useRouterState({ select: (s) => s.location.pathname });
   const current = nav.find((n) => n.to === path) ?? nav[0];
   const { pins, toggle } = usePins();
@@ -59,7 +66,7 @@ function DashboardLayout() {
   const role = useDashRole();
   const shown = groupsFor(role);
   return (
-    <CrmProvider><StormWatchProvider><SupportProvider>
+    <CrmProvider key={company.active.companyId}><StormWatchProvider><SupportProvider>
       <SidebarProvider>
         <div className="crm-workspace flex min-h-screen w-full bg-muted/40">
           <Sidebar collapsible="icon">
@@ -90,7 +97,7 @@ function DashboardLayout() {
               <div className="ml-auto flex items-center gap-2">
                 <GlobalSearch items={nav} />
                 <CreateMenu />
-                <Badge variant="demo" className="hidden lg:inline-flex">Demo · fictional data</Badge>
+                <AccountMenu />
                 <StormBell />
                 <ThemeToggle />
               </div>
