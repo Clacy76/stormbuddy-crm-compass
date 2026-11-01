@@ -59,7 +59,7 @@ export function historySummary(events: HistoryEvent[]) {
 }
 
 export const HISTORY_BANDS = [0.5, 1, 3, 10] as const;
-export interface HistoryRow { day: string; hail: (number | null)[]; wind: number | null; windDamage: boolean; tornado: boolean; radar: boolean; reported: boolean }
+export interface HistoryRow { day: string; hail: (number | null)[]; wind: number | null; windDamage: boolean; tornado: boolean; radar: boolean; reported: boolean; spotterHail: { size: number; miles: number } | null }
 
 /** Minimum radar-estimated hail kept; smaller radar estimates rarely damage roofs and add noise. */
 export const RADAR_MIN_INCHES = 0.5;
@@ -81,12 +81,15 @@ export function parseRadarHail(csv: string, lat: number, lng: number, radius = H
 }
 
 /** One row per storm day: largest hail at the home (≤0.5 mi), within 1, 3 and 10 mi, plus strongest wind and any tornado. */
-export function historyTable(events: HistoryEvent[]): HistoryRow[] {
+export function historyTable(events: HistoryEvent[], radarDays?: Set<string>): HistoryRow[] {
   const days = new Map<string, HistoryRow>();
   for (const e of events) {
     const day = e.date.slice(0, 10);
-    const r = days.get(day) ?? { day, hail: HISTORY_BANDS.map(() => null), wind: null, windDamage: false, tornado: false, radar: false, reported: false };
-    if (e.kind === "hail" && e.size != null) HISTORY_BANDS.forEach((b, i) => { if (e.miles <= b && (r.hail[i] == null || e.size! > r.hail[i]!)) r.hail[i] = e.size; });
+    const r = days.get(day) ?? { day, hail: HISTORY_BANDS.map(() => null), wind: null, windDamage: false, tornado: false, radar: false, reported: false, spotterHail: null };
+    // On days covered by the full radar hail map, the map sets the sizes; the biggest spotter report is kept alongside.
+    const mapped = radarDays?.has(day) && e.source !== "radar";
+    if (mapped && e.kind === "hail" && e.size != null) { if (!r.spotterHail || e.size > r.spotterHail.size) r.spotterHail = { size: e.size, miles: e.miles }; }
+    else if (e.kind === "hail" && e.size != null) HISTORY_BANDS.forEach((b, i) => { if (e.miles <= b && (r.hail[i] == null || e.size! > r.hail[i]!)) r.hail[i] = e.size; });
     if (e.kind === "wind") { if (e.size != null) r.wind = Math.max(r.wind ?? 0, e.size); else r.windDamage = true; }
     if (e.kind === "tornado") r.tornado = true;
     if (e.source === "radar") r.radar = true; else r.reported = true;

@@ -64,7 +64,7 @@ function Storm() {
     const loaded = new Set(m.loadedDays);
     // Days covered by the full radar hail map replace the rougher storm-cell radar points.
     const events = [...h.events.filter((e) => !(e.source === "radar" && loaded.has(e.date.slice(0, 10)))), ...m.events].sort((a, b) => b.date.localeCompare(a.date));
-    return { ...h, events, mapDays: loaded.size };
+    return { ...h, events, mapDays: loaded.size, radarDays: loaded };
   } });
   const [measure, setMeasure] = useState<string | null>(null);
   const [showNearby, setShowNearby] = useState(false);
@@ -191,7 +191,7 @@ function Storm() {
                 <div className="rounded-md border border-border p-2">
                   <p className="text-xs font-semibold">Impact dates · past 2 years</p>
                   {historyQ.isLoading ? <p className="text-xs text-muted-foreground">Loading 2-year storm history…</p> : historyQ.data?.error ? <p className="text-xs text-muted-foreground">{historyQ.data.error}</p> : historyQ.data && (() => {
-                    const { impact, nearby } = splitImpactRows(historyTable(historyQ.data.events));
+                    const { impact, nearby } = splitImpactRows(historyTable(historyQ.data.events, historyQ.data.radarDays));
                     const rows = showNearby ? [...impact, ...nearby].sort((a, b) => b.day.localeCompare(a.day)) : impact;
                     const biggest = impact.reduce<number | null>((m, r) => r.hail[2] != null && (m == null || r.hail[2] > m) ? r.hail[2] : m, null);
                     return <>
@@ -206,7 +206,7 @@ function Storm() {
                             {rows.length === 0 && <tr><td colSpan={5} className="px-2 py-3 text-center text-muted-foreground">No hail within 3 miles in the loaded history.</td></tr>}
                             {rows.map((r) => {
                               const near = r.hail[2] == null;
-                              const extra = [r.radar && r.reported ? "Radar + spotter" : r.radar ? "Radar" : "Spotter", r.tornado ? "Tornado" : r.wind ? `${r.wind} mph wind` : r.windDamage ? "Wind damage" : null].filter(Boolean).join(" · ");
+                              const extra = [r.radar && r.reported ? "Radar + spotter" : r.radar ? "Radar" : "Spotter", r.spotterHail ? `Spotter ${r.spotterHail.size.toFixed(2)}" ${r.spotterHail.miles.toFixed(0)} mi` : null, r.tornado ? "Tornado" : r.wind ? `${r.wind} mph wind` : r.windDamage ? "Wind damage" : null].filter(Boolean).join(" · ");
                               return <tr key={r.day} className={`border-t border-border odd:bg-muted/30 ${near ? "opacity-60" : ""}`}>
                                 <td className="px-1 py-1.5 leading-tight"><span className="block">{new Date(r.day + "T12:00").toLocaleDateString(undefined, { month: "numeric", day: "numeric", year: "2-digit" })}</span><span className="block truncate text-[9px] text-muted-foreground" title={extra}>{extra}</span></td>
                                 {r.hail.map((v, i) => <td key={i} className={`px-1 py-1.5 text-right ${v == null ? "text-muted-foreground" : v >= 1 ? "font-bold text-destructive" : "font-medium"}`}>{v == null ? "—" : `${v.toFixed(2)}"`}</td>)}
@@ -216,7 +216,7 @@ function Storm() {
                         </table>
                       </div>
                       {nearby.length > 0 && <button type="button" className="mt-1 text-[11px] font-medium text-primary hover:underline" onClick={() => setShowNearby((v) => !v)}>{showNearby ? "Hide" : "Show"} {nearby.length} more storm {nearby.length === 1 ? "day" : "days"} 3–10 mi away</button>}
-                      <p className="text-[10px] text-muted-foreground">NOAA radar hail maps and NWS spotter reports, sizes rounded down to standard hail sizes, {historyQ.data.from} to {historyQ.data.to}. Radar sizes are estimates; confirm on the roof. Full radar hail maps loaded for {historyQ.data.mapDays} of 731 days.{historyQ.data.radarFailed ? ` ${historyQ.data.radarFailed} radar months did not load. Refresh to retry.` : ""}</p>
+                      <p className="text-[10px] text-muted-foreground">NOAA radar hail maps (smoothed and calibrated to hail-map sizes) plus NWS spotter reports, {historyQ.data.from} to {historyQ.data.to}. Radar sizes are estimates; confirm on the roof. Full radar hail maps loaded for {historyQ.data.mapDays} of 731 days.{historyQ.data.radarFailed ? ` ${historyQ.data.radarFailed} radar months did not load. Refresh to retry.` : ""}</p>
                     </>;
                   })()}
                 </div>
