@@ -37,3 +37,26 @@ export const geocodeAddress = createServerFn({ method: "POST" })
       return null;
     }
   });
+
+// Turns a clicked map point into a street address (OpenStreetMap reverse lookup).
+export const reverseGeocode = createServerFn({ method: "POST" })
+  .inputValidator((input: { lat: number; lng: number }) => {
+    const lat = Number(input?.lat), lng = Number(input?.lng);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) throw new Error("Bad point");
+    return { lat, lng };
+  })
+  .handler(async ({ data }): Promise<string | null> => {
+    try {
+      const res = await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${data.lat}&lon=${data.lng}&format=json&zoom=18&addressdetails=1`, { headers: { "User-Agent": UA } });
+      if (!res.ok) return null;
+      const j = (await res.json()) as { address?: Record<string, string>; display_name?: string };
+      const a = j.address ?? {};
+      const street = [a.house_number, a.road].filter(Boolean).join(" ");
+      const city = a.city ?? a.town ?? a.village ?? a.hamlet ?? a.county ?? "";
+      const parts = [street, city, [a.state, a.postcode].filter(Boolean).join(" ")].filter(Boolean);
+      return parts.length ? parts.join(", ") : (j.display_name ?? null);
+    } catch (e) {
+      console.error("reverse geocode failed", e);
+      return null;
+    }
+  });
