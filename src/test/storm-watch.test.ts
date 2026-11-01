@@ -16,3 +16,15 @@ describe("lead storm monitoring", () => {
     expect(findLeadHits([{ ...lead, lat: undefined, lng: undefined }], [simulatedHail(lead.lat, lead.lng)])).toHaveLength(0);
   });
 });
+
+import { markerFor } from "@/lib/storm-watch";
+describe("lead map markers", () => {
+  it("shows won leads as in progress and proposals as hot", () => {
+    expect(markerFor({ status: "Won" })).toBe("In progress");
+    expect(markerFor({ status: "Proposal" })).toBe("Hot");
+    expect(markerFor({ status: "New" })).toBe("Cold");
+  });
+  it("uses the marker the roofer picked over the status", () => {
+    expect(markerFor({ status: "New", marker: "Hot" })).toBe("Hot");
+  });
+});
