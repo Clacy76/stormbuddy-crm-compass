@@ -206,7 +206,7 @@ function Storm() {
                             {rows.length === 0 && <tr><td colSpan={5} className="px-2 py-3 text-center text-muted-foreground">No hail within 3 miles in the loaded history.</td></tr>}
                             {rows.map((r) => {
                               const near = r.hail[2] == null;
-                              const extra = [r.radar && r.reported ? "Radar + spotter" : r.radar ? "Radar" : "Spotter", r.spotterHail ? `Spotter ${r.spotterHail.size.toFixed(2)}" ${r.spotterHail.miles.toFixed(0)} mi` : null, r.tornado ? "Tornado" : r.wind ? `${r.wind} mph wind` : r.windDamage ? "Wind damage" : null].filter(Boolean).join(" · ");
+                              const extra = [r.radar && r.reported && !r.spotterHail ? "Radar + spotter" : r.radar ? "Radar" : "Spotter", r.spotterHail ? `Spotter ${r.spotterHail.size.toFixed(2)}" ${r.spotterHail.miles.toFixed(0)} mi` : null, r.tornado ? "Tornado" : r.wind ? `${r.wind} mph wind` : r.windDamage ? "Wind damage" : null].filter(Boolean).join(" · ");
                               return <tr key={r.day} className={`border-t border-border odd:bg-muted/30 ${near ? "opacity-60" : ""}`}>
                                 <td className="px-1 py-1.5 leading-tight"><span className="block">{new Date(r.day + "T12:00").toLocaleDateString(undefined, { month: "numeric", day: "numeric", year: "2-digit" })}</span><span className="block truncate text-[9px] text-muted-foreground" title={extra}>{extra}</span></td>
                                 {r.hail.map((v, i) => <td key={i} className={`px-1 py-1.5 text-right ${v == null ? "text-muted-foreground" : v >= 1 ? "font-bold text-destructive" : "font-medium"}`}>{v == null ? "—" : `${v.toFixed(2)}"`}</td>)}
