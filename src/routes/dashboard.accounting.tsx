@@ -19,7 +19,7 @@ import {
 import { suggestCategory } from "@/lib/finance-ai.functions";
 import { useDashRole } from "@/lib/dash-role";
 import { revenueSeries } from "@/lib/demo-data";
-import { downloadPayExcel, downloadPayPdf } from "@/lib/pay-export";
+import { EarningsCenter, CommissionReviews } from "@/components/app/EarningsCenter";
 
 export const Route = createFileRoute("/dashboard/accounting")({
   head: () => demoPageMeta("Accounting", "Company finances, workforce obligations and job profitability in one place."),
@@ -42,57 +42,11 @@ function download(name: string, text: string) {
 
 function AccountingPage() {
   const role: Role = useDashRole();
-  if (role === "sales") return <MyPay />;
-  return <Books role={role} />;
-}
-
-function MyPay() {
-  const rep = peopleSeed.find((p) => p.name === CURRENT_REP)!;
-  const pay = repPay(rep.name, rep.rate, repDeals);
-  const [contract, setContract] = useState("");
-  const calc = commissionFor(Number(contract) || 0, rep.rate);
+  if (role === "sales") return <EarningsCenter />;
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="font-display text-xl font-bold text-ink">My Pay</h2>
-          <p className="mt-1 text-sm text-muted-foreground">{rep.name} · {rep.rate}% commission on booked jobs. Only your own jobs and pay are shown.</p>
-        </div>
-        <div className="flex gap-2">
-          <Button size="sm" variant="outline" onClick={() => downloadPayExcel(rep.name, rep.rate, PERIOD, pay).catch(() => toast.error("Couldn't create the Excel file"))}><Download className="h-4 w-4" /> Excel</Button>
-          <Button size="sm" variant="outline" onClick={() => downloadPayPdf(rep.name, rep.rate, PERIOD, pay).catch(() => toast.error("Couldn't create the PDF"))}><Download className="h-4 w-4" /> PDF</Button>
-        </div>
-      </div>
-      <div className="grid gap-3 sm:grid-cols-3">
-        <Kpi label="Paid to you" value={money(pay.paid)} note="Commission already sent" />
-        <Kpi label="Owed to you" value={money(pay.owed)} note="Sold jobs, not paid yet" />
-        <Kpi label="Pending" value={money(pay.pending)} note="If these deals close" />
-      </div>
-      <section className="rounded-lg border border-border bg-card p-4">
-        <p className="font-display text-sm font-bold text-ink">My jobs</p>
-        <Table className="mt-3">
-          <TableHeader><TableRow><TableHead>Job</TableHead><TableHead>Customer</TableHead><TableHead>Contract</TableHead><TableHead>My commission</TableHead><TableHead>Status</TableHead></TableRow></TableHeader>
-          <TableBody>
-            {pay.deals.map((d) => (
-              <TableRow key={d.jobId}>
-                <TableCell className="font-medium">{d.jobId}<span className="block text-xs text-muted-foreground">{d.address}</span></TableCell>
-                <TableCell>{d.customer}</TableCell>
-                <TableCell>{money(d.contract)}</TableCell>
-                <TableCell>{money(commissionFor(d.contract, rep.rate))}</TableCell>
-                <TableCell>{d.status === "Paid" ? <Badge variant="outline">Paid {d.paidOn}</Badge> : d.status === "Owed" ? <Badge variant="destructive">Owed</Badge> : <Badge variant="demo">Not sold yet</Badge>}</TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </section>
-      <section className="rounded-lg border border-border bg-card p-4">
-        <p className="font-display text-sm font-bold text-ink">Pay calculator</p>
-        <p className="text-xs text-muted-foreground">Type a contract amount to see what you'd earn.</p>
-        <div className="mt-3 flex flex-wrap items-end gap-3">
-          <Field label="Contract amount"><Input type="number" aria-label="Contract amount" value={contract} placeholder="0.00" onChange={(e) => setContract(e.target.value)} /></Field>
-          <p className="pb-2 text-sm">At {rep.rate}% you earn <span className="font-display text-lg font-extrabold text-ink">{money(calc)}</span></p>
-        </div>
-      </section>
+      <Books role={role} />
+      <CommissionReviews role={role} />
     </div>
   );
 }
