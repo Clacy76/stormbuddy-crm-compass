@@ -28,6 +28,31 @@ export function markerFor(lead: Pick<Lead, "status" | "marker">): MarkerType {
 }
 export const markerClass = (m: MarkerType) => `map-pin-${m.toLowerCase().replace(" ", "-")}`;
 
+/** Reps keep the same color everywhere: the name is hashed to a palette slot, so every user sees the same map. */
+const REP_COLORS = ["var(--rep-1)", "var(--rep-2)", "var(--rep-3)", "var(--rep-4)", "var(--rep-5)", "var(--rep-6)"];
+const hash = (s: string) => [...s].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7);
+
+export function repColor(rep: string) {
+  const name = rep.trim();
+  if (!name || name === "Unassigned") return "var(--muted-foreground)";
+  return REP_COLORS[hash(name) % REP_COLORS.length]!;
+}
+
+/** "J. Ortiz" → "JO" — the chip shown on that rep's map pins. */
+export function repInitials(rep: string) {
+  const parts = rep.replace(/\./g, " ").trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return "?";
+  if (parts.length === 1) return parts[0]!.slice(0, 2).toUpperCase();
+  return (parts[0]![0]! + parts[parts.length - 1]![0]!).toUpperCase();
+}
+
+/** Every rep on the roster with how many homes they picked and their color. */
+export function repRoster<T extends { rep: string }>(leads: T[]) {
+  const counts = new Map<string, number>();
+  for (const l of leads) counts.set(l.rep, (counts.get(l.rep) ?? 0) + 1);
+  return [...counts.entries()].map(([rep, count]) => ({ rep, count, color: repColor(rep) })).sort((a, b) => a.rep.localeCompare(b.rep));
+}
+
 export interface AddressCheck {
   address: string;
   lat: number;
