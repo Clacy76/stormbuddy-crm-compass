@@ -13,3 +13,5 @@ Approved plan: .lovable/plan/storm-buddy-platform-optimization-plan-2026-11-01.m
 - [x] P0 foundation: logins, companies, roles, data isolation, Phase 2 records in database (38/38 security tests)
 - [x] Role-based workspaces: 7 roles, permission editor, teams, per-record access, health reports, sales steps, job assignments (80/80 security tests)
 - [x] Feature breakdown PDF with screenshots
+
+- [ ] Buddy Scope handoff: open straight in (no second sign-in), carry the address, auto-start measurement on "Yes" — needs changes inside the Buddy Scope app + shared sign-in
