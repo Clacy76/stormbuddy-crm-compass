@@ -137,7 +137,7 @@ export function LeadPhotos({ companyId, leadId, canEdit, onCount }: { companyId:
           </div>
         </div>
       )}
-      {editing && urls[editing.path] && <PhotoEditor src={urls[editing.path]!} name={editing.name || "photo"} onCancel={() => setEditing(null)} onSave={(b) => saveCopy(editing, b)} />}
+      {editing && urls[editing.path] && <PhotoEditor src={urls[editing.path]!} name={editing.name || "photo"} onCancel={() => setEditing(null)} onSave={canEdit ? (b) => saveCopy(editing, b) : undefined} />}
     </div>
   );
 }

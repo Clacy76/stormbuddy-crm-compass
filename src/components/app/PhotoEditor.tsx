@@ -36,7 +36,7 @@ function draw(ctx: CanvasRenderingContext2D, m: Mark) {
 }
 
 /** Full-screen photo markup: zoom/pan, freehand, circles, boxes, arrows, text. Saves a marked-up copy; the original is never changed. */
-export function PhotoEditor({ src, name, onCancel, onSave }: { src: string; name: string; onCancel: () => void; onSave: (blob: Blob) => Promise<void> }) {
+export function PhotoEditor({ src, name, onCancel, onSave }: { src: string; name: string; onCancel: () => void; onSave?: (blob: Blob) => Promise<void> }) {
   const wrap = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [img, setImg] = useState<HTMLImageElement | null>(null);
@@ -122,7 +122,7 @@ export function PhotoEditor({ src, name, onCancel, onSave }: { src: string; name
   };
 
   const save = async () => {
-    const c = canvas.current; if (!c) return;
+    const c = canvas.current; if (!c || !onSave) return;
     setSaving(true);
     try {
       const blob = await new Promise<Blob>((r, j) => c.toBlob((b) => (b ? r(b) : j(new Error("export"))), "image/jpeg", 0.92));
@@ -147,7 +147,7 @@ export function PhotoEditor({ src, name, onCancel, onSave }: { src: string; name
         <Button size="sm" variant="ghost" disabled={!marks.length} onClick={() => setMarks([])}>Clear</Button>
         <div className="ml-auto flex gap-1.5">
           <Button size="sm" variant="outline" onClick={onCancel}><X /> Cancel</Button>
-          <Button size="sm" disabled={!img || saving || !marks.length} onClick={save}>{saving ? "Saving…" : "Save marked-up copy"}</Button>
+          {onSave && <Button size="sm" disabled={!img || saving || !marks.length} onClick={save}>{saving ? "Saving…" : "Save marked-up copy"}</Button>}
         </div>
       </div>
       <div ref={wrap} className="relative flex-1 overflow-auto">
