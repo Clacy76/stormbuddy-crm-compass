@@ -7,7 +7,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { demoPageMeta } from "@/lib/page-meta";
 import { CREWS, detectConflicts, scheduleSeed, type SchedEvent } from "@/lib/phase2";
-import { PageHead, Panel, useStored } from "@/components/app/P2";
+import { useCompanyRecord, recordAccess } from "@/lib/company-records";
+import { useDashRole } from "@/lib/dash-role";
+import { Restricted } from "@/components/app/P2";
+import { PageHead, Panel } from "@/components/app/P2";
 
 export const Route = createFileRoute("/_authenticated/dashboard/production")({
   head: () => demoPageMeta("Production Schedule", "Installs, crews, deliveries and inspections with conflict detection."),
@@ -15,7 +18,7 @@ export const Route = createFileRoute("/_authenticated/dashboard/production")({
 });
 
 function Production() {
-  const [events, setEvents] = useStored<SchedEvent[]>("sb-schedule", scheduleSeed);
+  const [events, setEvents] = useCompanyRecord<SchedEvent[]>("schedule", scheduleSeed);
   const [rain, setRain] = useState("2026-11-04");
   const [moving, setMoving] = useState<Record<string, string>>({});
   const conflicts = detectConflicts(events, CREWS);

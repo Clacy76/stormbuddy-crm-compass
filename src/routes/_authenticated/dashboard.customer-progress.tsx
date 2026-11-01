@@ -5,7 +5,10 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { demoPageMeta } from "@/lib/page-meta";
 import { customerJobSeed, customerView, MILESTONES, type CustomerJob } from "@/lib/phase2";
-import { PageHead, Panel, useStored } from "@/components/app/P2";
+import { useCompanyRecord, recordAccess } from "@/lib/company-records";
+import { useDashRole } from "@/lib/dash-role";
+import { Restricted } from "@/components/app/P2";
+import { PageHead, Panel } from "@/components/app/P2";
 
 export const Route = createFileRoute("/_authenticated/dashboard/customer-progress")({
   head: () => demoPageMeta("Customer Progress", "Share project milestones with homeowners — without exposing costs or margins."),
@@ -13,7 +16,7 @@ export const Route = createFileRoute("/_authenticated/dashboard/customer-progres
 });
 
 function CustomerProgress() {
-  const [jobs, setJobs] = useStored<CustomerJob[]>("sb-customer-jobs", customerJobSeed);
+  const [jobs, setJobs] = useCompanyRecord<CustomerJob[]>("customer_jobs", customerJobSeed);
   const [preview, setPreview] = useState(jobs[0]?.jobId ?? "");
   const set = (id: string, f: (j: CustomerJob) => CustomerJob) => setJobs((l) => l.map((j) => (j.jobId === id ? f(j) : j)));
   const shown = jobs.find((j) => j.jobId === preview);

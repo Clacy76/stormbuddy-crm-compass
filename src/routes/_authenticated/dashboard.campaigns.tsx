@@ -7,7 +7,10 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { demoPageMeta } from "@/lib/page-meta";
 import { money } from "@/lib/finance-data";
 import { campaignSeed, campaignStats, type Campaign } from "@/lib/phase2";
-import { Kpi, PageHead, Panel, pct, useStored } from "@/components/app/P2";
+import { useCompanyRecord, recordAccess } from "@/lib/company-records";
+import { useDashRole } from "@/lib/dash-role";
+import { Restricted } from "@/components/app/P2";
+import { Kpi, PageHead, Panel, pct } from "@/components/app/P2";
 
 export const Route = createFileRoute("/_authenticated/dashboard/campaigns")({
   head: () => demoPageMeta("Storm Campaigns", "Track each storm from doors knocked to contracts signed and cash collected."),
@@ -15,7 +18,7 @@ export const Route = createFileRoute("/_authenticated/dashboard/campaigns")({
 });
 
 function Campaigns() {
-  const [list, setList] = useStored<Campaign[]>("sb-campaigns", campaignSeed);
+  const [list, setList] = useCompanyRecord<Campaign[]>("campaigns", campaignSeed);
   const [name, setName] = useState(""); const [date, setDate] = useState(""); const [area, setArea] = useState("");
   const add = () => {
     if (!name || !date || !area) { toast.error("Name, storm date and territory are required"); return; }

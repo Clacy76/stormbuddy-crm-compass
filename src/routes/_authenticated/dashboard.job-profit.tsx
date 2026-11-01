@@ -5,7 +5,10 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { demoPageMeta } from "@/lib/page-meta";
 import { money } from "@/lib/finance-data";
 import { budgetAlerts, DEFAULT_THRESHOLDS, jobCostSeed, jobProfit, profitTips, type Thresholds } from "@/lib/phase2";
-import { Kpi, PageHead, Panel, pct, useStored } from "@/components/app/P2";
+import { useCompanyRecord, recordAccess } from "@/lib/company-records";
+import { useDashRole } from "@/lib/dash-role";
+import { Restricted } from "@/components/app/P2";
+import { Kpi, PageHead, Panel, pct } from "@/components/app/P2";
 
 export const Route = createFileRoute("/_authenticated/dashboard/job-profit")({
   head: () => demoPageMeta("Job Profitability", "Contract value, costs, margin and budget alerts for every roofing job."),
@@ -13,7 +16,7 @@ export const Route = createFileRoute("/_authenticated/dashboard/job-profit")({
 });
 
 function JobProfit() {
-  const [t, setT] = useStored<Thresholds>("sb-thresholds", DEFAULT_THRESHOLDS);
+  const [t, setT] = useCompanyRecord<Thresholds>("thresholds", DEFAULT_THRESHOLDS);
   const rows = jobCostSeed.map((j) => ({ j, p: jobProfit(j), alerts: budgetAlerts(j, t), tips: profitTips(j) }));
   const total = rows.reduce((a, r) => ({ c: a.c + r.p.current, profit: a.profit + r.p.profit, out: a.out + r.p.outstanding }), { c: 0, profit: 0, out: 0 });
   const num = (k: keyof Thresholds) => (e: React.ChangeEvent<HTMLInputElement>) => setT({ ...t, [k]: Number(e.target.value) || 0 });
