@@ -115,6 +115,7 @@ function Storm() {
 
   return (
     <div className="space-y-5">
+      <MeasurePrompt address={measure} onClose={() => setMeasure(null)} />
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="text-3xl font-extrabold">Hail & Storm Tracker</h2>
