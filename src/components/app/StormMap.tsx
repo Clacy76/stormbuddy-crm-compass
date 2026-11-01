@@ -7,10 +7,10 @@ export interface MapPin { id: string; name: string; address: string; lat: number
 export interface StormMapFocus { lat: number; lng: number; zoom: number; key: number }
 
 // Real NOAA reports and NWS alerts on OpenStreetMap; Leaflet loads only after hydration.
-export function StormMap({ reports, alerts, pins, focus }: { reports: StormReport[]; alerts: WeatherAlert[]; pins: MapPin[]; focus: StormMapFocus | null }) {
+export function StormMap({ reports, alerts, pins, focus, home }: { reports: StormReport[]; alerts: WeatherAlert[]; pins: MapPin[]; focus: StormMapFocus | null; home?: { lat: number; lng: number; address: string } }) {
   const element = useRef<HTMLDivElement>(null);
   const mapRef = useRef<LeafletMap | null>(null);
-  const viewRef = useRef<{ center: [number, number]; zoom: number }>({ center: [38.5, -96], zoom: 4 });
+  const viewRef = useRef<{ center: [number, number]; zoom: number }>(home ? { center: [home.lat, home.lng], zoom: 9 } : { center: [38.5, -96], zoom: 4 });
 
   useEffect(() => {
     let disposed = false;
@@ -52,6 +52,10 @@ export function StormMap({ reports, alerts, pins, focus }: { reports: StormRepor
         tip.append(n, ad, mk, st);
         L.marker([c.lat, c.lng], { icon, title: c.name, zIndexOffset: hit ? 1000 : 0 }).bindTooltip(tip).addTo(map);
       }
+      if (home) {
+        const hq = L.divIcon({ className: "client-map-marker", html: '<span class="map-pin map-pin-home">★</span>', iconSize: [28, 38], iconAnchor: [14, 35] });
+        L.marker([home.lat, home.lng], { icon: hq, title: "Your company", zIndexOffset: 2000 }).bindTooltip(`Your company · ${home.address}`).addTo(map);
+      }
       const resize = new ResizeObserver(() => map.invalidateSize()); resize.observe(element.current);
       teardown = () => { const ctr = map.getCenter(); viewRef.current = { center: [ctr.lat, ctr.lng], zoom: map.getZoom() }; resize.disconnect(); map.remove(); mapRef.current = null; };
     });
@@ -59,7 +63,14 @@ export function StormMap({ reports, alerts, pins, focus }: { reports: StormRepor
     const observer = new MutationObserver(() => { teardown?.(); teardown = undefined; void build(); });
     observer.observe(document.documentElement, { attributeFilter: ["data-theme"] });
     return () => { disposed = true; teardown?.(); observer.disconnect(); };
-  }, [reports, alerts, pins]);
+  }, [reports, alerts, pins, home?.lat, home?.lng]);
+
+  // Re-center when the company location changes.
+  useEffect(() => {
+    if (!home) return;
+    viewRef.current = { center: [home.lat, home.lng], zoom: 9 };
+    mapRef.current?.setView([home.lat, home.lng], 9);
+  }, [home?.lat, home?.lng]);
 
   useEffect(() => {
     if (!focus) return;

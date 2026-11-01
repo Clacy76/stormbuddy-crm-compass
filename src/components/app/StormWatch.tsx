@@ -17,7 +17,12 @@ interface StormWatchState {
   simulated: StormReport[];
   simulate: () => void;
   clearSimulated: () => void;
+  home: HomeBase;
+  setHomeAddress: (address: string) => Promise<boolean>;
 }
+export interface HomeBase { address: string; lat: number; lng: number }
+const DEFAULT_HOME: HomeBase = { address: "Washington, DC", lat: 38.9072, lng: -77.0369 };
+const HOME_KEY = "stormbuddy-home-base";
 const Ctx = createContext<StormWatchState | null>(null);
 
 /** Watches every lead address against today's and yesterday's NOAA hail reports and alerts the roofer on new hits. */
@@ -27,6 +32,18 @@ export function StormWatchProvider({ children }: { children: ReactNode }) {
   const todayQ = useQuery({ queryKey: ["spc", "today"], queryFn: () => getStormReports({ data: { day: "today" } }), staleTime: 5 * 60_000, refetchInterval: 10 * 60_000 });
   const yesterdayQ = useQuery({ queryKey: ["spc", "yesterday"], queryFn: () => getStormReports({ data: { day: "yesterday" } }), staleTime: 30 * 60_000 });
   const [simulated, setSimulated] = useState<StormReport[]>([]);
+  const [home, setHome] = useState<HomeBase>(DEFAULT_HOME);
+  useEffect(() => {
+    try { const v = JSON.parse(localStorage.getItem(HOME_KEY) ?? "null"); if (v && typeof v.lat === "number") setHome(v); } catch { /* ignore */ }
+  }, []);
+  const setHomeAddress = async (address: string) => {
+    const g = await geocode({ data: { address } });
+    if (!g) { toast.error(`Couldn't find ${address} on the map.`); return false; }
+    const next = { address, lat: g.lat, lng: g.lng };
+    setHome(next); localStorage.setItem(HOME_KEY, JSON.stringify(next));
+    toast.success(`Map now starts at ${address}`);
+    return true;
+  };
 
   // Put new leads on the map.
   const pending = useRef(new Set<string>());
@@ -60,7 +77,7 @@ export function StormWatchProvider({ children }: { children: ReactNode }) {
     setSimulated((s) => [...s, simulatedHail(target.lat!, target.lng!, [1, 1.25, 1.75, 2.5][s.length % 4])]);
   };
 
-  return <Ctx.Provider value={{ hits, simulated, simulate, clearSimulated: () => setSimulated([]) }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ hits, simulated, simulate, clearSimulated: () => setSimulated([]), home, setHomeAddress }}>{children}</Ctx.Provider>;
 }
 
 export function useStormWatch() {
