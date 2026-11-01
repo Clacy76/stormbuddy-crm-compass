@@ -11,7 +11,7 @@ const ids: string[] = []; const emails: Record<string, string> = {};
 const c: Record<string, ReturnType<typeof mk>> = {};
 let A = "", B = "";
 async function main() {
-  for (const n of ["owner", "home", "home2", "otherCo"]) {
+  for (const n of ["owner", "home", "home2", "otherCo", "agent", "adjuster"]) {
     const email = `hs-test-${n.toLowerCase()}-${Date.now()}@example.com`; emails[n] = email;
     const { data, error } = await admin.auth.admin.createUser({ email, password: pw, email_confirm: true }); if (error) throw error;
     ids.push(data.user.id); c[n] = mk(); const s = await c[n].auth.signInWithPassword({ email, password: pw }); if (s.error) throw s.error;
@@ -60,6 +60,39 @@ async function main() {
   check("Upload appears on contractor job with date", seen.length === 1 && !!seen[0]!.created_at);
   check("Contractor can open homeowner upload", !(await c.owner.storage.from("field-photos").download(hp)).error);
 
+  // Test C: shared chat + rooms
+  const direct = (await c.owner.rpc("ensure_direct_room", { _company: A, _lead: lead })).data as string;
+  check("Direct customer chat created", !!direct);
+  await c.owner.from("room_messages").insert({ room_id: direct, company_id: A, author_id: ids[0], author_name: "Rep", author_side: "contractor", body: "Hi Maria" });
+  const hm = (await c.home.from("room_messages").select("body").eq("room_id", direct)).data ?? [];
+  check("Homeowner sees contractor message", hm.some((m) => m.body === "Hi Maria"));
+  const rep = await c.home.from("room_messages").insert({ room_id: direct, company_id: A, author_id: ids[1], author_name: "Maria", author_side: "homeowner", body: "Thanks!" });
+  check("Homeowner replies", !rep.error, rep.error?.message ?? "");
+  check("Reply appears on StormBuddy lead", ((await c.owner.from("room_messages").select("body").eq("room_id", direct)).data ?? []).some((m) => m.body === "Thanks!"));
+  check("Homeowner cannot post as contractor", !!(await c.home.from("room_messages").insert({ room_id: direct, company_id: A, author_id: ids[1], author_side: "contractor", body: "x" })).error);
+  const g = (await c.owner.from("project_rooms").insert({ company_id: A, lead_rec_id: lead, name: "Insurance coordination", kind: "group", created_by: ids[0] }).select("id").single()).data!.id;
+  const internal = (await c.owner.from("project_rooms").insert({ company_id: A, lead_rec_id: lead, name: "Private", kind: "internal", created_by: ids[0] }).select("id").single()).data!.id;
+  await c.owner.from("room_messages").insert({ room_id: internal, company_id: A, author_id: ids[0], author_side: "contractor", body: "margin is 40%" });
+  const tA = (await c.owner.rpc("invite_to_room", { _room: g, _email: emails.agent, _name: "Agent", _role: "insurance_agent" })).data as string;
+  const tJ = (await c.owner.rpc("invite_to_room", { _room: g, _email: emails.adjuster, _name: "Adjuster", _role: "adjuster" })).data as string;
+  check("Internal rooms refuse invites", !!(await c.owner.rpc("invite_to_room", { _room: internal, _email: emails.agent, _name: "x", _role: "guest" })).error);
+  check("Wrong person cannot use agent invite", ((await c.adjuster.rpc("accept_room_invite", { _token: tA })).data as { ok: boolean }).ok === false);
+  check("Agent joins by invite", ((await c.agent.rpc("accept_room_invite", { _token: tA })).data as { ok: boolean }).ok === true);
+  check("Adjuster joins by invite", ((await c.adjuster.rpc("accept_room_invite", { _token: tJ })).data as { ok: boolean }).ok === true);
+  check("Agent posts in room", !(await c.agent.from("room_messages").insert({ room_id: g, company_id: A, author_id: ids[4], author_name: "Agent", author_side: "guest", body: "Claim filed" })).error);
+  check("Adjuster sees agent message", ((await c.adjuster.from("room_messages").select("body").eq("room_id", g)).data ?? []).some((m) => m.body === "Claim filed"));
+  check("Contractor sees room message", ((await c.owner.from("room_messages").select("body").eq("room_id", g)).data ?? []).some((m) => m.body === "Claim filed"));
+  check("Adjuster cannot read customer chat or internal room", ((await c.adjuster.from("room_messages").select("id").in("room_id", [direct, internal])).data ?? []).length === 0);
+  check("Homeowner cannot read internal room", ((await c.home.from("room_messages").select("id").eq("room_id", internal)).data ?? []).length === 0);
+  check("Adjuster cannot see job files, roadmap or pay", ((await c.adjuster.from("shared_items").select("id")).data ?? []).length === 0 && ((await c.adjuster.from("project_roadmaps").select("lead_rec_id")).data ?? []).length === 0 && ((await c.adjuster.from("commissions").select("id")).data ?? []).length === 0 && ((await c.adjuster.from("crm_records").select("rec_id")).data ?? []).length === 0);
+  check("Agent cannot invite others", !!(await c.agent.rpc("invite_to_room", { _room: g, _email: "x@example.com", _name: "x", _role: "guest" })).error);
+  const adjRow = (await c.owner.from("room_members").select("id").eq("room_id", g).eq("email", emails.adjuster).single()).data!;
+  await c.owner.from("room_members").update({ revoked_at: new Date().toISOString() }).eq("id", adjRow.id);
+  check("Removed adjuster loses room", ((await c.adjuster.from("room_messages").select("id").eq("room_id", g)).data ?? []).length === 0);
+  check("Removed adjuster cannot rejoin with old invite", ((await c.adjuster.rpc("accept_room_invite", { _token: tJ })).data as { ok: boolean }).ok === false);
+  check("Removed adjuster cannot un-revoke self", ((await c.adjuster.from("room_members").update({ revoked_at: null }).eq("id", adjRow.id).select()).data ?? []).length === 0);
+  check("Other company cannot read rooms", ((await c.otherCo.from("room_messages").select("id")).data ?? []).length === 0);
+
   // Test D: privacy
   check("Other homeowner sees nothing", ((await c.home2.from("shared_items").select("id")).data ?? []).length === 0 && ((await c.home2.from("project_roadmaps").select("lead_rec_id")).data ?? []).length === 0);
   check("Other homeowner cannot download shared file", !!(await c.home2.storage.from("field-photos").download(p1)).error);
@@ -77,7 +110,7 @@ async function main() {
 main().catch((e) => check("script crashed", false, String(e))).finally(async () => {
   if (A) { await admin.storage.from("field-photos").remove([`${A}/leads/L-TEST1/shared.jpg`, `${A}/leads/L-TEST1/private.jpg`, `${A}/leads/L-TEST1/later.jpg`, `${A}/homeowner/L-TEST1/insurance.pdf`]); }
   for (const id of [A, B].filter(Boolean)) {
-    for (const t of ["access_audit", "shared_items", "project_roadmaps", "homeowner_links", "crm_records", "company_members"]) await admin.from(t).delete().eq("company_id", id);
+    for (const t of ["room_messages", "room_members", "project_rooms", "access_audit", "shared_items", "project_roadmaps", "homeowner_links", "crm_records", "company_members"]) await admin.from(t).delete().eq("company_id", id);
     await admin.from("companies").delete().eq("id", id);
   }
   for (const id of ids) await admin.auth.admin.deleteUser(id);
