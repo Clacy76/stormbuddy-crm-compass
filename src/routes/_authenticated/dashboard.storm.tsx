@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { useCrm } from "@/components/app/CrmContext";
 import { getActiveAlerts, getStormReports } from "@/lib/noaa.functions";
 import { CLIENT_HAIL_RADIUS_MILES, formatMagnitude, formatReportTime, type ReportKind, type StormReport } from "@/lib/noaa";
+import { AddressAutocomplete } from "@/components/app/AddressAutocomplete";
 import { geocodeAddress, reverseGeocode } from "@/lib/geocode.functions";
 import type { StormMapFocus, MapPin } from "@/components/app/StormMap";
 import { ClientMonitoring } from "@/components/app/ClientMonitoring";
@@ -164,7 +165,7 @@ function Storm() {
             <CardContent className="space-y-2 text-sm">
               <p className="text-xs text-muted-foreground">Type any address — a lead's home, a prospect's street, a job site — to see whether hail landed on it.</p>
               <form className="flex gap-2" onSubmit={(e) => void runCheck(e)}>
-                <Input className="h-9" placeholder="123 Main St, Denver CO" value={checkInput} onChange={(e) => setCheckInput(e.target.value)} />
+                <AddressAutocomplete className="h-9" placeholder="123 Main St, Denver CO" value={checkInput} onChange={setCheckInput} near={home} onPick={(sug) => { const result = checkAddress(sug.label, { lat: sug.lat, lng: sug.lng, precision: "address" }, checkPool); setCheck(result); go(result.lat, result.lng, 12); }} />
                 <Button size="sm" type="submit" disabled={checking}>{checking ? "…" : "Check"}</Button>
               </form>
               {check && <>

@@ -1,0 +1,51 @@
+import { useEffect, useRef, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { Input } from "@/components/ui/input";
+import { suggestAddresses, type AddressSuggestion } from "@/lib/geocode.functions";
+
+// Text box with an address dropdown; picking a suggestion hands back its coordinates.
+export function AddressAutocomplete({ value, onChange, onPick, near, placeholder, className }: { value: string; onChange: (v: string) => void; onPick: (s: AddressSuggestion) => void; near?: { lat: number; lng: number } | undefined; placeholder?: string; className?: string }) {
+  const suggest = useServerFn(suggestAddresses);
+  const [items, setItems] = useState<AddressSuggestion[]>([]);
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(-1);
+  const typed = useRef(false);
+  const seq = useRef(0);
+
+  useEffect(() => {
+    if (!typed.current || value.trim().length < 3) { setItems([]); return; }
+    const id = ++seq.current;
+    const t = setTimeout(async () => {
+      const r = await suggest({ data: near ? { q: value, lat: near.lat, lng: near.lng } : { q: value } }).catch(() => []);
+      if (id === seq.current) { setItems(r); setOpen(true); setActive(-1); }
+    }, 300);
+    return () => clearTimeout(t);
+  }, [value]);
+
+  const pick = (s: AddressSuggestion) => { typed.current = false; setOpen(false); setItems([]); onChange(s.label); onPick(s); };
+
+  return (
+    <div className="relative flex-1">
+      <Input className={className} placeholder={placeholder} value={value} autoComplete="off" role="combobox" aria-expanded={open && items.length > 0}
+        onChange={(e) => { typed.current = true; onChange(e.target.value); }}
+        onBlur={() => setTimeout(() => setOpen(false), 150)}
+        onFocus={() => items.length && setOpen(true)}
+        onKeyDown={(e) => {
+          if (!open || !items.length) return;
+          if (e.key === "ArrowDown") { e.preventDefault(); setActive((a) => Math.min(items.length - 1, a + 1)); }
+          else if (e.key === "ArrowUp") { e.preventDefault(); setActive((a) => Math.max(0, a - 1)); }
+          else if (e.key === "Enter" && active >= 0) { e.preventDefault(); pick(items[active]!); }
+          else if (e.key === "Escape") setOpen(false);
+        }} />
+      {open && items.length > 0 && (
+        <ul role="listbox" className="absolute z-[1000] mt-1 w-full overflow-hidden rounded-md border border-border bg-popover text-popover-foreground shadow-lg">
+          {items.map((s, i) => (
+            <li key={s.label} role="option" aria-selected={i === active}>
+              <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => pick(s)} className={`block w-full px-3 py-2 text-left text-sm hover:bg-muted ${i === active ? "bg-muted" : ""}`}>{s.label}</button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
