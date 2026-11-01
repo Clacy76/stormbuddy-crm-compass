@@ -14,7 +14,54 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      buddy_messages: {
+        Row: {
+          created_at: string
+          data: Json
+          id: number
+        }
+        Insert: {
+          created_at?: string
+          data: Json
+          id?: never
+        }
+        Update: {
+          created_at?: string
+          data?: Json
+          id?: never
+        }
+        Relationships: []
+      }
+      proposals: {
+        Row: {
+          address: string
+          body: string
+          created_at: string
+          customer: string
+          id: number
+          photos: Json
+          summary: string
+        }
+        Insert: {
+          address: string
+          body?: string
+          created_at?: string
+          customer?: string
+          id?: never
+          photos?: Json
+          summary?: string
+        }
+        Update: {
+          address?: string
+          body?: string
+          created_at?: string
+          customer?: string
+          id?: never
+          photos?: Json
+          summary?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
