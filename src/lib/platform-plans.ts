@@ -1,0 +1,4 @@
+// Owner-approved public offering. Real CRM activation is not connected to this website yet.
+export const platformPlans = [
+  { name: "Construction Intelligence Platform", monthlyPrice: 249, desc: "One person. One connected platform for your roofing business.", items: ["1 user · CRM, jobs, scheduling and canvassing", "Storm intelligence and client monitoring", "First on the Door · branded automated outreach", "HarborShield 360 included with First on the Door", "BuddyScope Measurements (unlimited) and StormBuddy University (SBU)", "Marketplace and supplier ordering, subject to integration and permissions", "AI agents $75/month each · supplements $150/order extra"], featured: true },
+] as const;
