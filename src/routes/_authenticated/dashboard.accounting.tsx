@@ -17,7 +17,7 @@ import {
   type Expense, type ExpenseCategory, type Invoice, type JobFinance, type Payable, type Person, type Role,
 } from "@/lib/finance-data";
 import { suggestCategory } from "@/lib/finance-ai.functions";
-import { useDashRole } from "@/lib/dash-role";
+import { useDashRole, usePerms } from "@/lib/dash-role";
 import { revenueSeries } from "@/lib/demo-data";
 import { EarningsCenter, CommissionReviews } from "@/components/app/EarningsCenter";
 import { Restricted } from "@/components/app/P2";
@@ -42,18 +42,22 @@ function download(name: string, text: string) {
 }
 
 function AccountingPage() {
-  const role: Role = useDashRole();
-  if (role === "sales") return <EarningsCenter />;
-  if (role === "pm") return <Restricted what="company books and payroll" />;
+  const shown = useDashRole();
+  const perms = usePerms();
+  const books = perms("accounting") !== "none";
+  const reviews = perms("commissions", "approve") !== "none" || perms("commissions") === "company";
+  if (!books && !reviews && perms("commissions") !== "none") return <EarningsCenter />;
+  if (!books && !reviews) return <Restricted what="company books and payroll" />;
+  const role: Role = shown === "owner" ? "owner" : "office";
   return (
     <div className="flex flex-col gap-4">
-      <Books role={role} />
-      <CommissionReviews role={role} />
+      {books && <Books role={role} payroll={perms("payroll") !== "none"} />}
+      {reviews && <CommissionReviews role={role} />}
     </div>
   );
 }
 
-function Books({ role }: { role: Role }) {
+function Books({ role, payroll }: { role: Role; payroll: boolean }) {
   const [people, setPeople] = useState<Person[]>(peopleSeed);
   const [expenses, setExpenses] = useState<Expense[]>(expenseSeed);
   const [invoices, setInvoices] = useState<Invoice[]>(invoiceSeed);
@@ -248,7 +252,7 @@ function Books({ role }: { role: Role }) {
       </TabsContent>
 
       <TabsContent value="workforce" className="flex flex-col gap-3">
-        {!canSeePayroll(role) && (
+        {!payroll && (
           <p className="rounded-lg border border-border bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
             Pay rates and what people are owed are limited to the owner. You can still see who is on the team and what needs approving.
           </p>
@@ -260,7 +264,7 @@ function Books({ role }: { role: Role }) {
                 <TableHead>Name</TableHead>
                 <TableHead>Type</TableHead>
                 <TableHead>Pay structure</TableHead>
-                {canSeePayroll(role) && <TableHead>Owed this period</TableHead>}
+                {payroll && <TableHead>Owed this period</TableHead>}
                 <TableHead>Status</TableHead>
                 <TableHead>Pending approval</TableHead>
               </TableRow>
@@ -270,8 +274,8 @@ function Books({ role }: { role: Role }) {
                 <TableRow key={p.id}>
                   <TableCell className="font-medium">{p.name}</TableCell>
                   <TableCell>{p.kind}</TableCell>
-                  <TableCell>{canSeePayroll(role) ? (p.comp === "commission" ? `${p.rate}% of booked` : p.comp === "per job" ? `$${p.rate.toLocaleString()} per job` : `$${p.rate}/${p.comp === "hourly" ? "hr" : p.comp === "daily" ? "day" : "square"}`) : "Restricted"}</TableCell>
-                  {canSeePayroll(role) && <TableCell>{money(p.owed)}</TableCell>}
+                  <TableCell>{payroll ? (p.comp === "commission" ? `${p.rate}% of booked` : p.comp === "per job" ? `$${p.rate.toLocaleString()} per job` : `$${p.rate}/${p.comp === "hourly" ? "hr" : p.comp === "daily" ? "day" : "square"}`) : "Restricted"}</TableCell>
+                  {payroll && <TableCell>{money(p.owed)}</TableCell>}
                   <TableCell>{p.status}</TableCell>
                   <TableCell>
                     {p.pendingChange ? (

@@ -106,7 +106,7 @@ function Workspace() {
                 <ThemeToggle />
               </div>
             </header>
-            <main className="min-w-0 flex-1 p-4 md:p-5">{allowed ? <CrmScreenshot key={path} path={path}><Outlet /></CrmScreenshot> : <Restricted what={current.label} />}</main>
+            <main className="min-w-0 flex-1 p-4 md:p-5">{allowed ? <CrmScreenshot key={path} path={path}><Outlet /></CrmScreenshot> : <Restricted what={current?.label ?? "this page"} />}</main>
           </div>
         </div>
         <SupportWidget />
