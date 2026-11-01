@@ -18,6 +18,7 @@ import { Route as DashboardAgentsRouteImport } from './routes/dashboard.agents'
 import { Route as DashboardAgreementsRouteImport } from './routes/dashboard.agreements'
 import { Route as DashboardAnalyticsRouteImport } from './routes/dashboard.analytics'
 import { Route as DashboardAuditRouteImport } from './routes/dashboard.audit'
+import { Route as DashboardBuddyscopeRouteImport } from './routes/dashboard.buddyscope'
 import { Route as DashboardCalendarRouteImport } from './routes/dashboard.calendar'
 import { Route as DashboardCanvassingRouteImport } from './routes/dashboard.canvassing'
 import { Route as DashboardChatRouteImport } from './routes/dashboard.chat'
@@ -33,6 +34,7 @@ import { Route as DashboardMaterialsRouteImport } from './routes/dashboard.mater
 import { Route as DashboardMeasurementsRouteImport } from './routes/dashboard.measurements'
 import { Route as DashboardStormRouteImport } from './routes/dashboard.storm'
 import { Route as DashboardSupportRouteImport } from './routes/dashboard.support'
+import { Route as DashboardTradeConnectRouteImport } from './routes/dashboard.trade-connect'
 import { Route as DashboardVendorsRouteImport } from './routes/dashboard.vendors'
 
 const IndexRoute = IndexRouteImport.update({
@@ -78,6 +80,11 @@ const DashboardAnalyticsRoute = DashboardAnalyticsRouteImport.update({
 const DashboardAuditRoute = DashboardAuditRouteImport.update({
   id: '/audit',
   path: '/audit',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardBuddyscopeRoute = DashboardBuddyscopeRouteImport.update({
+  id: '/buddyscope',
+  path: '/buddyscope',
   getParentRoute: () => DashboardRoute,
 } as any)
 const DashboardCalendarRoute = DashboardCalendarRouteImport.update({
@@ -155,6 +162,11 @@ const DashboardSupportRoute = DashboardSupportRouteImport.update({
   path: '/support',
   getParentRoute: () => DashboardRoute,
 } as any)
+const DashboardTradeConnectRoute = DashboardTradeConnectRouteImport.update({
+  id: '/trade-connect',
+  path: '/trade-connect',
+  getParentRoute: () => DashboardRoute,
+} as any)
 const DashboardVendorsRoute = DashboardVendorsRouteImport.update({
   id: '/vendors',
   path: '/vendors',
@@ -170,6 +182,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/agreements': typeof DashboardAgreementsRoute
   '/dashboard/analytics': typeof DashboardAnalyticsRoute
   '/dashboard/audit': typeof DashboardAuditRoute
+  '/dashboard/buddyscope': typeof DashboardBuddyscopeRoute
   '/dashboard/calendar': typeof DashboardCalendarRoute
   '/dashboard/canvassing': typeof DashboardCanvassingRoute
   '/dashboard/chat': typeof DashboardChatRoute
@@ -185,6 +198,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/measurements': typeof DashboardMeasurementsRoute
   '/dashboard/storm': typeof DashboardStormRoute
   '/dashboard/support': typeof DashboardSupportRoute
+  '/dashboard/trade-connect': typeof DashboardTradeConnectRoute
   '/dashboard/vendors': typeof DashboardVendorsRoute
   '/dashboard/': typeof DashboardIndexRoute
 }
@@ -196,6 +210,7 @@ export interface FileRoutesByTo {
   '/dashboard/agreements': typeof DashboardAgreementsRoute
   '/dashboard/analytics': typeof DashboardAnalyticsRoute
   '/dashboard/audit': typeof DashboardAuditRoute
+  '/dashboard/buddyscope': typeof DashboardBuddyscopeRoute
   '/dashboard/calendar': typeof DashboardCalendarRoute
   '/dashboard/canvassing': typeof DashboardCanvassingRoute
   '/dashboard/chat': typeof DashboardChatRoute
@@ -211,6 +226,7 @@ export interface FileRoutesByTo {
   '/dashboard/measurements': typeof DashboardMeasurementsRoute
   '/dashboard/storm': typeof DashboardStormRoute
   '/dashboard/support': typeof DashboardSupportRoute
+  '/dashboard/trade-connect': typeof DashboardTradeConnectRoute
   '/dashboard/vendors': typeof DashboardVendorsRoute
   '/dashboard': typeof DashboardIndexRoute
 }
@@ -224,6 +240,7 @@ export interface FileRoutesById {
   '/dashboard/agreements': typeof DashboardAgreementsRoute
   '/dashboard/analytics': typeof DashboardAnalyticsRoute
   '/dashboard/audit': typeof DashboardAuditRoute
+  '/dashboard/buddyscope': typeof DashboardBuddyscopeRoute
   '/dashboard/calendar': typeof DashboardCalendarRoute
   '/dashboard/canvassing': typeof DashboardCanvassingRoute
   '/dashboard/chat': typeof DashboardChatRoute
@@ -239,6 +256,7 @@ export interface FileRoutesById {
   '/dashboard/measurements': typeof DashboardMeasurementsRoute
   '/dashboard/storm': typeof DashboardStormRoute
   '/dashboard/support': typeof DashboardSupportRoute
+  '/dashboard/trade-connect': typeof DashboardTradeConnectRoute
   '/dashboard/vendors': typeof DashboardVendorsRoute
   '/dashboard/': typeof DashboardIndexRoute
 }
@@ -253,6 +271,7 @@ export interface FileRouteTypes {
     | '/dashboard/agreements'
     | '/dashboard/analytics'
     | '/dashboard/audit'
+    | '/dashboard/buddyscope'
     | '/dashboard/calendar'
     | '/dashboard/canvassing'
     | '/dashboard/chat'
@@ -268,6 +287,7 @@ export interface FileRouteTypes {
     | '/dashboard/measurements'
     | '/dashboard/storm'
     | '/dashboard/support'
+    | '/dashboard/trade-connect'
     | '/dashboard/vendors'
     | '/dashboard/'
   fileRoutesByTo: FileRoutesByTo
@@ -279,6 +299,7 @@ export interface FileRouteTypes {
     | '/dashboard/agreements'
     | '/dashboard/analytics'
     | '/dashboard/audit'
+    | '/dashboard/buddyscope'
     | '/dashboard/calendar'
     | '/dashboard/canvassing'
     | '/dashboard/chat'
@@ -294,6 +315,7 @@ export interface FileRouteTypes {
     | '/dashboard/measurements'
     | '/dashboard/storm'
     | '/dashboard/support'
+    | '/dashboard/trade-connect'
     | '/dashboard/vendors'
     | '/dashboard'
   id:
@@ -306,6 +328,7 @@ export interface FileRouteTypes {
     | '/dashboard/agreements'
     | '/dashboard/analytics'
     | '/dashboard/audit'
+    | '/dashboard/buddyscope'
     | '/dashboard/calendar'
     | '/dashboard/canvassing'
     | '/dashboard/chat'
@@ -321,6 +344,7 @@ export interface FileRouteTypes {
     | '/dashboard/measurements'
     | '/dashboard/storm'
     | '/dashboard/support'
+    | '/dashboard/trade-connect'
     | '/dashboard/vendors'
     | '/dashboard/'
   fileRoutesById: FileRoutesById
@@ -393,6 +417,13 @@ declare module '@tanstack/react-router' {
       path: '/audit'
       fullPath: '/dashboard/audit'
       preLoaderRoute: typeof DashboardAuditRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/buddyscope': {
+      id: '/dashboard/buddyscope'
+      path: '/buddyscope'
+      fullPath: '/dashboard/buddyscope'
+      preLoaderRoute: typeof DashboardBuddyscopeRouteImport
       parentRoute: typeof DashboardRoute
     }
     '/dashboard/calendar': {
@@ -500,6 +531,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardSupportRouteImport
       parentRoute: typeof DashboardRoute
     }
+    '/dashboard/trade-connect': {
+      id: '/dashboard/trade-connect'
+      path: '/trade-connect'
+      fullPath: '/dashboard/trade-connect'
+      preLoaderRoute: typeof DashboardTradeConnectRouteImport
+      parentRoute: typeof DashboardRoute
+    }
     '/dashboard/vendors': {
       id: '/dashboard/vendors'
       path: '/vendors'
@@ -517,6 +555,7 @@ interface DashboardRouteChildren {
   DashboardAgreementsRoute: typeof DashboardAgreementsRoute
   DashboardAnalyticsRoute: typeof DashboardAnalyticsRoute
   DashboardAuditRoute: typeof DashboardAuditRoute
+  DashboardBuddyscopeRoute: typeof DashboardBuddyscopeRoute
   DashboardCalendarRoute: typeof DashboardCalendarRoute
   DashboardCanvassingRoute: typeof DashboardCanvassingRoute
   DashboardChatRoute: typeof DashboardChatRoute
@@ -532,6 +571,7 @@ interface DashboardRouteChildren {
   DashboardMeasurementsRoute: typeof DashboardMeasurementsRoute
   DashboardStormRoute: typeof DashboardStormRoute
   DashboardSupportRoute: typeof DashboardSupportRoute
+  DashboardTradeConnectRoute: typeof DashboardTradeConnectRoute
   DashboardVendorsRoute: typeof DashboardVendorsRoute
   DashboardIndexRoute: typeof DashboardIndexRoute
 }
@@ -543,6 +583,7 @@ const DashboardRouteChildren: DashboardRouteChildren = {
   DashboardAgreementsRoute: DashboardAgreementsRoute,
   DashboardAnalyticsRoute: DashboardAnalyticsRoute,
   DashboardAuditRoute: DashboardAuditRoute,
+  DashboardBuddyscopeRoute: DashboardBuddyscopeRoute,
   DashboardCalendarRoute: DashboardCalendarRoute,
   DashboardCanvassingRoute: DashboardCanvassingRoute,
   DashboardChatRoute: DashboardChatRoute,
@@ -558,6 +599,7 @@ const DashboardRouteChildren: DashboardRouteChildren = {
   DashboardMeasurementsRoute: DashboardMeasurementsRoute,
   DashboardStormRoute: DashboardStormRoute,
   DashboardSupportRoute: DashboardSupportRoute,
+  DashboardTradeConnectRoute: DashboardTradeConnectRoute,
   DashboardVendorsRoute: DashboardVendorsRoute,
   DashboardIndexRoute: DashboardIndexRoute,
 }

@@ -1,4 +1,5 @@
 import { ExternalLink, type LucideIcon } from "lucide-react";
+import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { DemoNotice, MetricRow } from "@/components/app/CrmUi";
@@ -42,7 +43,7 @@ export function DemoSection({ title, intro, metrics, rows, action, external }: {
               <span className="rounded-full bg-muted px-3 py-1 text-xs font-semibold text-muted-foreground">{r.status}</span>
               {r.link && (
                 <Button asChild size="sm" variant="outline">
-                  <a href={r.link.href} target="_blank" rel="noopener noreferrer">{r.link.label}<ExternalLink /></a>
+                  <Link to={r.link.href}>{r.link.label}</Link>
                 </Button>
               )}
             </div>
