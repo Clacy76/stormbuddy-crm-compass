@@ -51,7 +51,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
         if (skipped(n.parentElement)) continue;
         const cur = n.nodeValue ?? "";
         const orig = original.current.get(n);
-        if (lang === "en") { if (orig !== undefined && cur === (cache.current[orig.trim()] ? cur : cur)) { if (orig !== cur) n.nodeValue = orig; } continue; }
+        if (lang === "en") { if (orig !== undefined && orig !== cur) n.nodeValue = orig; continue; }
         // If the app changed the text since we translated it, the new text is the new original.
         const source = orig !== undefined && cache.current[orig.trim()] === cur.trim() ? orig : cur;
         const key = source.trim();
