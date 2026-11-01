@@ -94,9 +94,9 @@ export const getStormHistory = createServerFn({ method: "POST" })
       const rev = await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${data.lat}&lon=${data.lng}&format=json&zoom=5&addressdetails=1`, { headers: { "User-Agent": UA } });
       const j = rev.ok ? ((await rev.json()) as { address?: { "ISO3166-2-lvl4"?: string } }) : {};
       const state = j.address?.["ISO3166-2-lvl4"]?.replace("US-", "");
-      if (!state || state.length !== 2) return { ...base, events: [], error: "Couldn't tell which state this is in." };
+      if (!state || state.length !== 2) return { ...base, radarFailed: 0, events: [], error: "Couldn't tell which state this is in." };
       const res = await fetch(`https://mesonet.agron.iastate.edu/cgi-bin/request/gis/lsr.py?sts=${iso(from)}&ets=${iso(to)}&state=${state}&fmt=csv`, { headers: { "User-Agent": UA } });
-      if (!res.ok) { console.error("LSR history failed", res.status); return { ...base, events: [], error: `Storm history unavailable (${res.status}).` }; }
+      if (!res.ok) { console.error("LSR history failed", res.status); return { ...base, radarFailed: 0, events: [], error: `Storm history unavailable (${res.status}).` }; }
       const reports = parseLsrHistory(await res.text(), data.lat, data.lng);
       // NEXRAD radar hail signatures, 31 days per request (NOAA's limit), a few at a time.
       const dLat = 0.16, dLng = 0.16 / Math.cos((data.lat * Math.PI) / 180);
@@ -119,6 +119,6 @@ export const getStormHistory = createServerFn({ method: "POST" })
       return { ...base, events, error: null, radarFailed };
     } catch (e) {
       console.error("LSR history error", e);
-      return { ...base, events: [], error: "Couldn't reach storm history." };
+      return { ...base, radarFailed: 0, events: [], error: "Couldn't reach storm history." };
     }
   });
