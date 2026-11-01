@@ -10,3 +10,4 @@
 <!-- LOVABLE:END -->
 
 - The app is a standalone, in-memory CRM demo under /dashboard (/ redirects there); demo state lives in React context, no backend — keep it self-contained.
+- CRM records (leads, jobs, clients, calendar, vendors, messages) persist as one JSON row in crm_state, loaded on open and debounced-saved; why: keeps screens unchanged while making data durable.
