@@ -1,0 +1,31 @@
+import { Link } from "@tanstack/react-router";
+import { Building2, ChevronDown, LogOut, UsersRound } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { signOut, useCompany } from "@/lib/company";
+import { ROLES } from "@/lib/dashboard-layout";
+
+export function AccountMenu() {
+  const { displayName, email, companies, active, setActive } = useCompany();
+  const roleLabel = ROLES.find((r) => r.id === active.role)?.label ?? active.role;
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="outline" size="sm" aria-label="Account menu" className="max-w-56 gap-1">
+          <Building2 className="h-4 w-4" /><span className="truncate">{active.name}</span><ChevronDown className="h-3.5 w-3.5" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-64">
+        <DropdownMenuLabel className="font-normal"><p className="font-semibold">{displayName}</p><p className="text-xs text-muted-foreground">{email} · {roleLabel}</p></DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        {companies.length > 1 && <>
+          <DropdownMenuLabel className="text-xs text-muted-foreground">Switch company</DropdownMenuLabel>
+          {companies.map((c) => <DropdownMenuItem key={c.companyId} onClick={() => setActive(c.companyId)} className={c.companyId === active.companyId ? "font-semibold" : ""}>{c.name}</DropdownMenuItem>)}
+          <DropdownMenuSeparator />
+        </>}
+        <DropdownMenuItem asChild><Link to="/dashboard/members"><UsersRound className="h-4 w-4" />Team & access</Link></DropdownMenuItem>
+        <DropdownMenuItem onClick={() => void signOut()}><LogOut className="h-4 w-4" />Sign out</DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}

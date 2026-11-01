@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState, type Dispatch, type SetStateAction, type ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { useCompany } from "@/lib/company";
 import { leads as leadSeed, jobs as jobSeed, type Lead, type Job } from "@/lib/demo-data";
 import { clientProperties, calendarSeed, vendorSeed, type ClientProperty, type CalendarEvent, type PrivateVendor, type ClientMessage } from "@/lib/crm-demo";
 
@@ -13,6 +14,7 @@ interface CrmState {
 }
 const Context = createContext<CrmState | null>(null);
 export function CrmProvider({ children }: { children: ReactNode }) {
+  const companyId = useCompany().active.companyId;
   const [leads, setLeads] = useState(leadSeed);
   const [jobs, setJobs] = useState(jobSeed);
   const [clients, setClients] = useState(clientProperties);
@@ -24,7 +26,7 @@ export function CrmProvider({ children }: { children: ReactNode }) {
   });
   const [loaded, setLoaded] = useState(false);
   useEffect(() => {
-    supabase.from("crm_state").select("data").eq("id", "main").maybeSingle().then(({ data }) => {
+    supabase.from("crm_state").select("data").eq("id", companyId).maybeSingle().then(({ data }) => {
       const d = data?.data as Partial<Record<string, unknown>> | undefined;
       if (d) {
         if (d["leads"]) setLeads(d["leads"] as Lead[]);
@@ -36,12 +38,12 @@ export function CrmProvider({ children }: { children: ReactNode }) {
       }
       setLoaded(true);
     });
-  }, []);
+  }, [companyId]);
   useEffect(() => {
     if (!loaded) return;
     const t = setTimeout(() => {
       const data = JSON.parse(JSON.stringify({ leads, jobs, clients, events, vendors, threads }));
-      supabase.from("crm_state").upsert({ id: "main", data, updated_at: new Date().toISOString() }).then(({ error }) => { if (error) console.error("CRM save failed", error); });
+      supabase.from("crm_state").upsert({ id: companyId, company_id: companyId, data, updated_at: new Date().toISOString() }).then(({ error }) => { if (error) console.error("CRM save failed", error); });
     }, 600);
     return () => clearTimeout(t);
   }, [loaded, leads, jobs, clients, events, vendors, threads]);
