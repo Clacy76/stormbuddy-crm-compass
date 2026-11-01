@@ -238,7 +238,7 @@ function Composer({ busy, onSubmit, onStop }: { busy: boolean; onSubmit: (text: 
         <PromptInputTools>
           <AttachButton />
         </PromptInputTools>
-        <PromptInputSubmit status={busy ? "streaming" : undefined} disabled={busy && false} onClick={busy ? (e) => { e.preventDefault(); onStop(); } : undefined} />
+        <PromptInputSubmit status={busy ? "streaming" : undefined} onStop={onStop} />
       </PromptInputFooter>
     </PromptInput>
   );
