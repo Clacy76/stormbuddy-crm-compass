@@ -3,6 +3,9 @@ import { createClient } from "@supabase/supabase-js";
 import { createOpenAI } from "@ai-sdk/openai";
 import { convertToModelMessages, stepCountIs, streamText, tool, type ToolSet, type UIMessage } from "ai";
 import { z } from "zod";
+import { findLeadByAddress } from "@/lib/field-intake";
+import { mrmsDayBands } from "@/lib/hail-history";
+import { proposalHailSummary } from "@/lib/proposal-facts";
 import type { Database, Json } from "@/integrations/supabase/types";
 import { CLIENT_HAIL_RADIUS_MILES, formatMagnitude, formatReportTime, nearestHail, parseSpcCsv, spcReportUrl, type StormReport } from "@/lib/noaa";
 import { createLovableAiGatewayRunIdFetch, getLovableAiGatewayRunId, withLovableAiGatewayRunIdHeader } from "@/lib/run-id";
@@ -226,16 +229,51 @@ const openPage = tool({
 
 const createProposal = tool({
   description:
-    "Build and save the proposal for a property. Only call this after the roofer has attached photos of the property in this chat. If no photos are attached yet, ask them to add pictures instead of calling this.",
+    "Build and save the proposal for a property. Call gatherProposalFacts first. Needs photos: either saved on the lead or attached in this chat.",
   inputSchema: z.object({
     address: z.string().describe("Street address with city and state"),
     customer: z.string().describe("Customer name").optional(),
     summary: z.string().describe("One or two sentences on what the job is").optional(),
+    leadId: z.string().describe("The lead id returned by gatherProposalFacts, if one matched").optional(),
     body: z.string().describe("The proposal the customer reads: scope of work, materials, warranty, price, and what happens next"),
   }),
 });
 
-const tools = { checkHail, stormSummary, listLeads, addLead, addJob, openPage, createProposal } as unknown as ToolSet;
+/** Server-side, as the signed-in user: everything StormBuddy knows about one property for a proposal. */
+function makeGatherProposalFacts(auth: ChatAuth) {
+  return tool({
+    description:
+      "Gather everything StormBuddy has saved about a property before writing its proposal: the matching lead (customer name, phone, email, rep, status, value), the lead's saved photos and folders, uploads from the Buddy Scope app (measurements), and the two-year radar hail history at the roof. Always call this first when asked for a proposal or estimate.",
+    inputSchema: z.object({ address: z.string().describe("Street address with city and state") }),
+    execute: async ({ address }) => {
+      const client = db(auth.token);
+      const { data: leadRows } = await client.from("crm_records").select("rec_id, data").eq("company_id", auth.companyId).eq("kind", "leads");
+      const leads = (leadRows ?? []).map((r) => ({ id: r.rec_id, ...(r.data as Record<string, unknown>), address: (r.data as { address?: string })?.address }));
+      const lead = findLeadByAddress(leads, address) as (Record<string, unknown> & { id: string; lat?: number; lng?: number }) | undefined;
+      let savedPhotos: { name: string; folder: string }[] = [];
+      let fieldUploads: unknown[] = [];
+      if (lead) {
+        const { data: ph } = await client.from("lead_photos").select("name, folder").eq("company_id", auth.companyId).eq("lead_rec_id", lead.id).limit(60);
+        savedPhotos = (ph ?? []).map((p) => ({ name: p.name || "Photo", folder: p.folder }));
+        const { data: up } = await client.from("field_uploads").select("*").eq("company_id", auth.companyId).eq("lead_rec_id", lead.id).limit(10);
+        fieldUploads = (up ?? []).map((u) => { const { photos: _p, ...rest } = u as Record<string, unknown>; return rest; });
+      }
+      let point = lead && Number.isFinite(lead.lat) && Number.isFinite(lead.lng) ? { lat: lead.lat!, lng: lead.lng! } : null;
+      if (!point) { const g = await geocode(address).catch(() => null); if (g) point = { lat: g.lat, lng: g.lng }; }
+      const hail = point ? proposalHailSummary(await mrmsDayBands(client, point.lat, point.lng)) : null;
+      return {
+        lead: lead ? { id: lead.id, name: lead.name, phone: lead.phone, email: lead.email, rep: lead.rep, status: lead.status, value: lead.value, source: lead.source, address: lead.address } : null,
+        savedPhotos,
+        fieldUploads,
+        hailHistory: hail ?? "Could not locate this address for hail history.",
+        note: lead ? undefined : "No lead matches this address; ask for the customer's name or attach photos in the chat.",
+      };
+    },
+  });
+}
+
+const makeTools = (auth: ChatAuth) =>
+  ({ checkHail, stormSummary, listLeads, addLead, addJob, openPage, createProposal, gatherProposalFacts: makeGatherProposalFacts(auth) }) as unknown as ToolSet;
 
 const SYSTEM = `You are Stormy, the assistant inside StormBuddy, the CRM a roofing contractor runs their company from.
 You talk to owners, sales reps, project managers and office managers. Sound like a capable coworker on a job site: short, plain, practical. No marketing talk, no long preambles.
@@ -248,7 +286,7 @@ What you can do, and when to do it:
 - Questions about leads, the pipeline, or a customer -> call listLeads first, then answer from what it returns.
 - A new customer with a name and address -> call addLead. A closed deal -> call addJob.
 - "Show me / open / take me to" something -> call openPage with the matching page.
-- A proposal or estimate -> the property needs photos first. If none are attached in this chat, ask the roofer to attach pictures of the roof and the damage. Once they are attached, call createProposal with a proposal the homeowner would actually read: what is wrong, what you will install, materials and warranty, price, and the next step. Leave the price as a clearly marked placeholder if the roofer never gave you one.
+- A proposal or estimate -> call gatherProposalFacts with the address first. Use the lead's customer name and contact info, its saved photos (and any chat photos), Buddy Scope measurements, and the hail history (impact dates, sizes at the roof) in the proposal. Only ask for photos if there are no saved photos AND none attached in the chat. Then call createProposal, passing leadId from gatherProposalFacts, with a proposal the homeowner would actually read: what is wrong, what you will install, materials and warranty, price, and the next step. Leave the price as a clearly marked placeholder if the roofer never gave you one.
 
 Rules:
 - Use your tools before answering anything factual about storms, leads or jobs. If a tool cannot find something, say so plainly and tell them what you need.
@@ -291,7 +329,7 @@ export async function handleChat(request: Request, auth: ChatAuth) {
     model: provider.responses(MODEL),
     instructions: SYSTEM,
     messages: modelMessages,
-    tools,
+    tools: makeTools(auth),
     stopWhen: stepCountIs(50),
     abortSignal: request.signal,
     providerOptions: {

@@ -3,7 +3,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { fromHex, tileCells, tilesAround, type HailCell } from "@/lib/mrms";
 import { milesBetween } from "@/lib/noaa";
 import { HAIL_BANDS_MILES } from "@/lib/hail-calibrate";
-import { mrmsDayBands } from "@/lib/hail-history.server";
+import { mrmsDayBands } from "@/lib/hail-history";
 
 /** Hail within this distance of a home counts as hitting that roof. */
 export const AT_HOME_MILES = 0.5;
