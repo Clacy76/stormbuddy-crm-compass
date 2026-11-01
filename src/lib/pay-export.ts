@@ -17,7 +17,7 @@ const statusText = (d: RepDeal) => (d.status === "Paid" ? `Paid ${d.paidOn ?? ""
 const fileBase = (name: string, period: string) => `pay-${name}-${period}`.toLowerCase().replace(/[^a-z0-9]+/g, "-");
 
 export async function downloadPayExcel(name: string, rate: number, period: string, pay: PayInfo) {
-  const { default: writeXlsxFile } = await import("write-excel-file");
+  const { default: writeXlsxFile } = await import("write-excel-file/browser");
   const b = (value: string) => ({ value, fontWeight: "bold" as const });
   const cur = (value: number) => ({ value, type: Number, format: "$#,##0.00" });
   const data = [
