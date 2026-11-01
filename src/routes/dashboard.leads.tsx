@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
+import { MeasurePrompt } from "@/components/app/MeasurePrompt";
 import { ArrowUpDown, Plus, Search, Users, Phone, Trophy, FileText, Download } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -81,13 +82,14 @@ function Leads() {
       </Card>
       <p className="text-xs text-muted-foreground">Fictional demo leads. Changes live only in this browser tab.</p>
 
+      <MeasurePrompt address={measure} onClose={() => setMeasure(null)} />
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
           <DialogHeader><DialogTitle>Add lead</DialogTitle></DialogHeader>
           <form id="lead" className="grid gap-3" onSubmit={(e) => {
             e.preventDefault(); const f = new FormData(e.currentTarget);
             const l: Lead = { id: `L-${Date.now()}`, name: String(f.get("name")), address: String(f.get("address")), source: String(f.get("source") || "Door knock"), status: "New", value: Number(f.get("value") || 0), rep: "You", created: new Date().toISOString().slice(0, 10) };
-            setRows((p) => [l, ...p]); setOpen(false); toast.success(`Lead ${l.id} added (demo)`);
+            setRows((p) => [l, ...p]); setOpen(false); toast.success(`Lead ${l.id} added (demo)`); if (l.address.trim()) setMeasure(l.address);
           }}>
             <div><Label htmlFor="n">Name</Label><Input id="n" name="name" required /></div>
             <div><Label htmlFor="a">Address</Label><Input id="a" name="address" required /></div>
