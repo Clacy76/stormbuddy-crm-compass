@@ -7,7 +7,7 @@ export function normalizeAddress(a: string): string {
 }
 
 /** Matches on the street part (before the first comma) so city/state/zip differences don't block a match. */
-export function findLeadByAddress<T extends { id: string; address?: string }>(leads: T[], address: string): T | undefined {
+export function findLeadByAddress<T extends { id: string; address?: string | undefined }>(leads: T[], address: string): T | undefined {
   const street = (s: string) => normalizeAddress(s.split(",")[0] ?? s);
   const target = street(address);
   if (!target) return undefined;

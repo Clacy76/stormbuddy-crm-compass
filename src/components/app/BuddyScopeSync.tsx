@@ -27,7 +27,7 @@ export function BuddyScopeSync() {
     const paths = list.flatMap((u) => u.photos.slice(0, 4));
     if (paths.length) {
       const { data: signed } = await supabase.storage.from("field-photos").createSignedUrls(paths, 3600);
-      setUrls(Object.fromEntries((signed ?? []).filter((s) => s.signedUrl).map((s) => [s.path ?? "", s.signedUrl])));
+      setUrls(Object.fromEntries((signed ?? []).flatMap((s) => (s.signedUrl && s.path ? [[s.path, s.signedUrl] as const] : []))));
     }
     if (canManage) {
       const { data: k } = await supabase.from("integration_keys").select("id,key_hint,created_at,last_used_at").eq("company_id", active.companyId).eq("kind", "buddyscope").is("revoked_at", null);
@@ -39,7 +39,7 @@ export function BuddyScopeSync() {
   const createKey = async () => {
     const raw = "sbk_" + Array.from(crypto.getRandomValues(new Uint8Array(24))).map((b) => b.toString(16).padStart(2, "0")).join("");
     const { error } = await supabase.from("integration_keys").insert({ company_id: active.companyId, kind: "buddyscope", key_hash: await hashKey(raw), key_hint: raw.slice(-4) });
-    if (error) return toast.error("Couldn't create the key");
+    if (error) { toast.error("Couldn't create the key"); return; }
     setNewKey(raw);
     void load();
   };
