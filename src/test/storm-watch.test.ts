@@ -29,7 +29,7 @@ describe("lead map markers", () => {
   });
 });
 
-import { checkAddress, repColor, repInitials, repRoster } from "@/lib/storm-watch";
+import { checkAddress, repColorMap, repInitials, repRoster } from "@/lib/storm-watch";
 
 describe("checking any address", () => {
   it("reports the hail size when a checked address sits inside the watch radius", () => {
@@ -51,11 +51,14 @@ describe("checking any address", () => {
 });
 
 describe("sales rep colors", () => {
-  it("gives the same rep the same color every time", () => {
-    expect(repColor("J. Ortiz")).toBe(repColor("J. Ortiz"));
+  it("gives the same rep the same color whoever opens the map", () => {
+    const a = repColorMap(repRoster([{ rep: "J. Ortiz" }, { rep: "A. Chen" }]));
+    const b = repColorMap(repRoster([{ rep: "A. Chen" }, { rep: "J. Ortiz" }]));
+    expect(a["J. Ortiz"]).toBe(b["J. Ortiz"]);
   });
   it("gives every rep on the demo team a different color", () => {
-    expect(new Set(["A. Chen", "D. Price", "J. Ortiz", "S. Patel"].map(repColor)).size).toBe(4);
+    const roster = repRoster(["A. Chen", "D. Price", "J. Ortiz", "S. Patel"].map((rep) => ({ rep })));
+    expect(new Set(roster.map((r) => r.color)).size).toBe(4);
   });
   it("puts the rep's initials on their pins", () => {
     expect(repInitials("J. Ortiz")).toBe("JO");
