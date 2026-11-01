@@ -1204,6 +1204,44 @@ export type Database = {
           },
         ]
       }
+      project_rooms: {
+        Row: {
+          company_id: string
+          created_at: string
+          created_by: string | null
+          id: string
+          kind: string
+          lead_rec_id: string
+          name: string
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          kind?: string
+          lead_rec_id: string
+          name: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          kind?: string
+          lead_rec_id?: string
+          name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_rooms_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       proposals: {
         Row: {
           address: string
@@ -1279,6 +1317,112 @@ export type Database = {
             columns: ["company_id"]
             isOneToOne: false
             referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      room_members: {
+        Row: {
+          company_id: string
+          created_at: string
+          display_name: string
+          email: string
+          expires_at: string | null
+          id: string
+          invited_by: string | null
+          joined_at: string | null
+          last_read_at: string
+          revoked_at: string | null
+          role: string
+          room_id: string
+          token_hash: string | null
+          user_id: string | null
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          display_name?: string
+          email?: string
+          expires_at?: string | null
+          id?: string
+          invited_by?: string | null
+          joined_at?: string | null
+          last_read_at?: string
+          revoked_at?: string | null
+          role?: string
+          room_id: string
+          token_hash?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          display_name?: string
+          email?: string
+          expires_at?: string | null
+          id?: string
+          invited_by?: string | null
+          joined_at?: string | null
+          last_read_at?: string
+          revoked_at?: string | null
+          role?: string
+          room_id?: string
+          token_hash?: string | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "room_members_room_id_fkey"
+            columns: ["room_id"]
+            isOneToOne: false
+            referencedRelation: "project_rooms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      room_messages: {
+        Row: {
+          attachment_name: string | null
+          attachment_path: string | null
+          author_id: string
+          author_name: string
+          author_side: string
+          body: string
+          company_id: string
+          created_at: string
+          id: string
+          room_id: string
+        }
+        Insert: {
+          attachment_name?: string | null
+          attachment_path?: string | null
+          author_id: string
+          author_name?: string
+          author_side?: string
+          body?: string
+          company_id: string
+          created_at?: string
+          id?: string
+          room_id: string
+        }
+        Update: {
+          attachment_name?: string | null
+          attachment_path?: string | null
+          author_id?: string
+          author_name?: string
+          author_side?: string
+          body?: string
+          company_id?: string
+          created_at?: string
+          id?: string
+          room_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "room_messages_room_id_fkey"
+            columns: ["room_id"]
+            isOneToOne: false
+            referencedRelation: "project_rooms"
             referencedColumns: ["id"]
           },
         ]
@@ -1437,6 +1581,7 @@ export type Database = {
     Functions: {
       accept_homeowner_invite: { Args: { _token: string }; Returns: Json }
       accept_invite: { Args: { _code: string }; Returns: string }
+      accept_room_invite: { Args: { _token: string }; Returns: Json }
       can_record: {
         Args: { _company: string; _kind: string; _write: boolean }
         Returns: boolean
@@ -1457,6 +1602,10 @@ export type Database = {
         Args: { _action: string; _area: string; _role: string }
         Returns: string
       }
+      ensure_direct_room: {
+        Args: { _company: string; _lead: string }
+        Returns: string
+      }
       flag_commission: {
         Args: { _id: string; _notes: string; _reason: string }
         Returns: undefined
@@ -1470,6 +1619,11 @@ export type Database = {
         Returns: boolean
       }
       import_crm_bundle: { Args: { _company: string }; Returns: undefined }
+      in_room: { Args: { _room: string }; Returns: boolean }
+      invite_to_room: {
+        Args: { _email: string; _name: string; _role: string; _room: string }
+        Returns: string
+      }
       is_homeowner: {
         Args: { _company: string; _lead: string }
         Returns: boolean
@@ -1482,6 +1636,8 @@ export type Database = {
         Returns: string
       }
       my_team_users: { Args: { _company: string }; Returns: string[] }
+      room_admin: { Args: { _room: string }; Returns: boolean }
+      room_staff: { Args: { _room: string }; Returns: boolean }
       row_allowed: {
         Args: {
           _action: string
