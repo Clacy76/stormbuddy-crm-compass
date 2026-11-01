@@ -34,7 +34,7 @@ export async function downloadPayExcel(name: string, rate: number, period: strin
       cur(d.contract), cur(commissionFor(d.contract, rate)), { value: statusText(d) },
     ]),
   ];
-  const blob = await writeXlsxFile(data as never, { columns: [{ width: 14 }, { width: 30 }, { width: 22 }, { width: 14 }, { width: 16 }, { width: 18 }] } as never) as unknown as Blob;
+  const blob = await writeXlsxFile(data as never, { columns: [{ width: 14 }, { width: 30 }, { width: 22 }, { width: 14 }, { width: 16 }, { width: 18 }] } as never).toBlob();
   save(blob, `${fileBase(name, period)}.xlsx`);
 }
 
