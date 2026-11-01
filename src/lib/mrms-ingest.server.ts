@@ -1,4 +1,8 @@
 import { archiveUrl, decodeMeshTiles, LIVE_URL, toHex } from "@/lib/mrms";
+import { HISTORY_MIN_INCHES } from "@/lib/hail-calibrate";
+
+/** Ingest status for days stored with the small-hail cells the calibrated history needs; older "done" days get re-read. */
+export const DAY_STATUS = "v2";
 
 const UA = "StormBuddy hail tracker (support@stormbuddy.co)";
 export const HISTORY_DAYS = 731;
@@ -25,14 +29,14 @@ export async function ingestLive(db: Admin) {
 /** Stores one convective day's 24-hour max hail. */
 export async function ingestDay(db: Admin, day: string) {
   let tiles: Map<string, number[]>, cells = 0;
-  try { ({ tiles, cells } = await decodeMeshTiles(await download(archiveUrl(day)))); }
+  try { ({ tiles, cells } = await decodeMeshTiles(await download(archiveUrl(day)), HISTORY_MIN_INCHES)); }
   catch (e) {
     await db.from("hail_ingest").upsert({ day, status: "missing", cells: 0, updated_at: new Date().toISOString() });
     return { day, error: String(e) };
   }
   const rows = [...tiles].map(([k, v]) => { const [a, o] = k.split(",").map(Number); return { day, tile_lat: a!, tile_lon: o!, cells: toHex(v) }; });
   for (let i = 0; i < rows.length; i += 100) { const { error } = await db.from("hail_tiles").upsert(rows.slice(i, i + 100)); if (error) throw error; }
-  await db.from("hail_ingest").upsert({ day, status: "done", cells, updated_at: new Date().toISOString() });
+  await db.from("hail_ingest").upsert({ day, status: DAY_STATUS, cells, updated_at: new Date().toISOString() });
   return { day, cells };
 }
 
@@ -40,7 +44,7 @@ export async function ingestDay(db: Admin, day: string) {
 export async function nextMissingDay(db: Admin): Promise<string | null> {
   const now = new Date();
   const latest = new Date(now.getTime() - 13 * 3600_000); latest.setUTCDate(latest.getUTCDate() - 1); // day whose 12Z+1 file is out
-  const { data } = await db.from("hail_ingest").select("day").gte("day", new Date(latest.getTime() - HISTORY_DAYS * 86400_000).toISOString().slice(0, 10));
+  const { data } = await db.from("hail_ingest").select("day").in("status", [DAY_STATUS, "missing"]).gte("day", new Date(latest.getTime() - HISTORY_DAYS * 86400_000).toISOString().slice(0, 10));
   const have = new Set((data ?? []).map((r) => r.day));
   for (let k = 0; k < HISTORY_DAYS; k++) {
     const d = new Date(latest.getTime() - k * 86400_000).toISOString().slice(0, 10);
