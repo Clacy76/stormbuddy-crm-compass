@@ -78,7 +78,7 @@ function Workspace() {
             <SidebarHeader>
               <Link to="/dashboard" className="flex items-center gap-3 px-1 py-2">
                 <img src={logoMark} alt="" aria-hidden="true" width={224} height={233} className="h-11 w-auto shrink-0" />
-                <span className="font-display text-lg font-extrabold text-sidebar-accent-foreground group-data-[collapsible=icon]:hidden">Storm<span className="text-sidebar-primary">Buddy</span></span>
+                <span translate="no" className="font-display text-lg font-extrabold text-sidebar-accent-foreground group-data-[collapsible=icon]:hidden">Storm<span className="text-sidebar-primary">Buddy</span></span>
               </Link>
             </SidebarHeader>
             <SidebarContent>
