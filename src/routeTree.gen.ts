@@ -32,6 +32,7 @@ import { Route as AuthenticatedDashboardCalendarRouteImport } from './routes/_au
 import { Route as AuthenticatedDashboardCampaignsRouteImport } from './routes/_authenticated/dashboard.campaigns'
 import { Route as AuthenticatedDashboardCanvassingRouteImport } from './routes/_authenticated/dashboard.canvassing'
 import { Route as AuthenticatedDashboardChatRouteImport } from './routes/_authenticated/dashboard.chat'
+import { Route as AuthenticatedDashboardCrewsRouteImport } from './routes/_authenticated/dashboard.crews'
 import { Route as AuthenticatedDashboardCustomerProgressRouteImport } from './routes/_authenticated/dashboard.customer-progress'
 import { Route as AuthenticatedDashboardEmailRouteImport } from './routes/_authenticated/dashboard.email'
 import { Route as AuthenticatedDashboardHarborshieldRouteImport } from './routes/_authenticated/dashboard.harborshield'
@@ -183,6 +184,12 @@ const AuthenticatedDashboardChatRoute =
   AuthenticatedDashboardChatRouteImport.update({
     id: '/chat',
     path: '/chat',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
+const AuthenticatedDashboardCrewsRoute =
+  AuthenticatedDashboardCrewsRouteImport.update({
+    id: '/crews',
+    path: '/crews',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
 const AuthenticatedDashboardCustomerProgressRoute =
@@ -358,6 +365,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/campaigns': typeof AuthenticatedDashboardCampaignsRoute
   '/dashboard/canvassing': typeof AuthenticatedDashboardCanvassingRoute
   '/dashboard/chat': typeof AuthenticatedDashboardChatRoute
+  '/dashboard/crews': typeof AuthenticatedDashboardCrewsRoute
   '/dashboard/customer-progress': typeof AuthenticatedDashboardCustomerProgressRoute
   '/dashboard/email': typeof AuthenticatedDashboardEmailRoute
   '/dashboard/harborshield': typeof AuthenticatedDashboardHarborshieldRoute
@@ -406,6 +414,7 @@ export interface FileRoutesByTo {
   '/dashboard/campaigns': typeof AuthenticatedDashboardCampaignsRoute
   '/dashboard/canvassing': typeof AuthenticatedDashboardCanvassingRoute
   '/dashboard/chat': typeof AuthenticatedDashboardChatRoute
+  '/dashboard/crews': typeof AuthenticatedDashboardCrewsRoute
   '/dashboard/customer-progress': typeof AuthenticatedDashboardCustomerProgressRoute
   '/dashboard/email': typeof AuthenticatedDashboardEmailRoute
   '/dashboard/harborshield': typeof AuthenticatedDashboardHarborshieldRoute
@@ -457,6 +466,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/campaigns': typeof AuthenticatedDashboardCampaignsRoute
   '/_authenticated/dashboard/canvassing': typeof AuthenticatedDashboardCanvassingRoute
   '/_authenticated/dashboard/chat': typeof AuthenticatedDashboardChatRoute
+  '/_authenticated/dashboard/crews': typeof AuthenticatedDashboardCrewsRoute
   '/_authenticated/dashboard/customer-progress': typeof AuthenticatedDashboardCustomerProgressRoute
   '/_authenticated/dashboard/email': typeof AuthenticatedDashboardEmailRoute
   '/_authenticated/dashboard/harborshield': typeof AuthenticatedDashboardHarborshieldRoute
@@ -508,6 +518,7 @@ export interface FileRouteTypes {
     | '/dashboard/campaigns'
     | '/dashboard/canvassing'
     | '/dashboard/chat'
+    | '/dashboard/crews'
     | '/dashboard/customer-progress'
     | '/dashboard/email'
     | '/dashboard/harborshield'
@@ -556,6 +567,7 @@ export interface FileRouteTypes {
     | '/dashboard/campaigns'
     | '/dashboard/canvassing'
     | '/dashboard/chat'
+    | '/dashboard/crews'
     | '/dashboard/customer-progress'
     | '/dashboard/email'
     | '/dashboard/harborshield'
@@ -606,6 +618,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard/campaigns'
     | '/_authenticated/dashboard/canvassing'
     | '/_authenticated/dashboard/chat'
+    | '/_authenticated/dashboard/crews'
     | '/_authenticated/dashboard/customer-progress'
     | '/_authenticated/dashboard/email'
     | '/_authenticated/dashboard/harborshield'
@@ -811,6 +824,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardChatRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
     }
+    '/_authenticated/dashboard/crews': {
+      id: '/_authenticated/dashboard/crews'
+      path: '/crews'
+      fullPath: '/dashboard/crews'
+      preLoaderRoute: typeof AuthenticatedDashboardCrewsRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
     '/_authenticated/dashboard/customer-progress': {
       id: '/_authenticated/dashboard/customer-progress'
       path: '/customer-progress'
@@ -1002,6 +1022,7 @@ interface AuthenticatedDashboardRouteChildren {
   AuthenticatedDashboardCampaignsRoute: typeof AuthenticatedDashboardCampaignsRoute
   AuthenticatedDashboardCanvassingRoute: typeof AuthenticatedDashboardCanvassingRoute
   AuthenticatedDashboardChatRoute: typeof AuthenticatedDashboardChatRoute
+  AuthenticatedDashboardCrewsRoute: typeof AuthenticatedDashboardCrewsRoute
   AuthenticatedDashboardCustomerProgressRoute: typeof AuthenticatedDashboardCustomerProgressRoute
   AuthenticatedDashboardEmailRoute: typeof AuthenticatedDashboardEmailRoute
   AuthenticatedDashboardHarborshieldRoute: typeof AuthenticatedDashboardHarborshieldRoute
@@ -1046,6 +1067,7 @@ const AuthenticatedDashboardRouteChildren: AuthenticatedDashboardRouteChildren =
     AuthenticatedDashboardCanvassingRoute:
       AuthenticatedDashboardCanvassingRoute,
     AuthenticatedDashboardChatRoute: AuthenticatedDashboardChatRoute,
+    AuthenticatedDashboardCrewsRoute: AuthenticatedDashboardCrewsRoute,
     AuthenticatedDashboardCustomerProgressRoute:
       AuthenticatedDashboardCustomerProgressRoute,
     AuthenticatedDashboardEmailRoute: AuthenticatedDashboardEmailRoute,
