@@ -20,3 +20,17 @@ describe("storm history", () => {
     expect(s.lastHail).toBe("2025-06-01 12:00");
   });
 });
+
+describe("history table", () => {
+  it("puts each day's largest hail in the 0.5/1/3/10 mile bands", async () => {
+    const { historyTable } = await import("./storm-history");
+    const rows = historyTable([
+      { date: "2025-06-01 12:00", kind: "hail", size: 1, miles: 0.2, place: "" },
+      { date: "2025-06-01 13:00", kind: "hail", size: 2, miles: 2.5, place: "" },
+      { date: "2025-06-01 14:00", kind: "wind", size: 60, miles: 4, place: "" },
+    ]);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.hail).toEqual([1, 1, 2, 2]);
+    expect(rows[0]!.wind).toBe(60);
+  });
+});
