@@ -1,0 +1,20 @@
+import { nearestHail, type StormReport } from "@/lib/noaa";
+
+export interface WatchedLead { id: string; name: string; address: string; lat?: number; lng?: number }
+export interface LeadHit { lead: WatchedLead & { lat: number; lng: number }; report: StormReport; miles: number }
+
+/** Every lead with coordinates is checked against hail reports; the closest hail within the radius counts as a hit. */
+export function findLeadHits(leads: WatchedLead[], reports: StormReport[]): LeadHit[] {
+  const hits: LeadHit[] = [];
+  for (const lead of leads) {
+    if (lead.lat == null || lead.lng == null) continue;
+    const hit = nearestHail(lead.lat, lead.lng, reports);
+    if (hit) hits.push({ lead: { ...lead, lat: lead.lat, lng: lead.lng }, report: hit.report, miles: hit.miles });
+  }
+  return hits.sort((a, b) => Number(b.report.magnitude) - Number(a.report.magnitude));
+}
+
+/** A fake hail report placed right next to a lead, for trying out alerts when no real storm is around. */
+export function simulatedHail(lat: number, lng: number, inches = 1.75): StormReport {
+  return { kind: "hail", time: new Date().toISOString().slice(11, 16).replace(":", ""), magnitude: String(Math.round(inches * 100)), location: "Simulated storm", county: "Test", state: "TX", lat: lat + 0.01, lng: lng + 0.01, comments: "SIMULATED — not a real NOAA report" };
+}
