@@ -49,7 +49,7 @@ export const reverseGeocode = createServerFn({ method: "POST" })
     try {
       const res = await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${data.lat}&lon=${data.lng}&format=json&zoom=18&addressdetails=1`, { headers: { "User-Agent": UA } });
       if (!res.ok) return null;
-      const j = (await res.json()) as { address?: Record<string, string>; display_name?: string };
+      const j = (await res.json()) as { address?: { house_number?: string; road?: string; city?: string; town?: string; village?: string; hamlet?: string; county?: string; state?: string; postcode?: string }; display_name?: string };
       const a = j.address ?? {};
       const street = [a.house_number, a.road].filter(Boolean).join(" ");
       const city = a.city ?? a.town ?? a.village ?? a.hamlet ?? a.county ?? "";
