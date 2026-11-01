@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Check, Sun, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -28,7 +28,10 @@ export function DailyBriefing({ role, newLeads, activeJobs, stormHits }: { role:
   const [showHistory, setShowHistory] = useState(false);
   const [hidden, setHidden] = useStored<boolean>("sb-brief-hidden", false);
 
-  if (!history.some((h) => h.date === TODAY && h.role === role)) setTimeout(() => setHistory((h) => (h.some((x) => x.date === TODAY && x.role === role) ? h : [{ date: TODAY, role, ...today }, ...h].slice(0, 30))));
+  useEffect(() => {
+    const t = setTimeout(() => setHistory((h) => (h.some((x) => x.date === TODAY && x.role === role) ? h : [{ date: TODAY, role, greeting: today.greeting, items: today.items }, ...h].slice(0, 30))), 300);
+    return () => clearTimeout(t);
+  }, [role, today.greeting]); // eslint-disable-line react-hooks/exhaustive-deps
   if (hidden) return <button className="self-start text-xs font-semibold text-ink-primary underline" onClick={() => setHidden(false)}>Show today's briefing</button>;
 
   const open = today.items.filter((i) => !state[i.id]);
