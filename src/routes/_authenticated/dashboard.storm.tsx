@@ -157,6 +157,7 @@ function Storm() {
             {[0, 1, 1.75, 2.5].map((v) => <option key={v} value={v}>{v ? `${v}"+` : "Any"}</option>)}
           </select>
         </label>
+        <span className="text-xs text-muted-foreground">Live radar hail: {liveHailAt ? `${liveHail.length} hail spots in the last 24h near you · updated ${new Date(liveHailAt).toLocaleTimeString()}` : "waiting for first NOAA update"}</span>
       </CardContent></Card>
 
       {(reportsQ.data?.error || alertsQ.data?.error) && <p className="rounded-md border border-border bg-muted p-3 text-sm">{reportsQ.data?.error} {alertsQ.data?.error}</p>}
