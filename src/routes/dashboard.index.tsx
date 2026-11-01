@@ -10,6 +10,8 @@ const StormMap = lazy(() => import("@/components/app/StormMap").then((m) => ({ d
 const OFFICE = { lat: 33.1626, lng: -96.9375, label: "Sample office · Little Elm, TX" };
 const skyIcon = (t: string) => /thunder/i.test(t) ? CloudLightning : /rain|shower/i.test(t) ? CloudRain : /cloud/i.test(t) ? Cloud : Sun;
 import { useCrm } from "@/components/app/CrmContext";
+import { useStormWatch } from "@/components/app/StormWatch";
+import type { MapPin } from "@/components/app/StormMap";
 import { DemoNotice } from "@/components/app/CrmUi";
 import { jobStages, usd } from "@/lib/demo-data";
 
@@ -35,13 +37,17 @@ function Bars({ tone }: { tone: string }) {
 
 function Overview() {
   const { clients, leads, jobs, events } = useCrm();
+  const { hits: leadHits } = useStormWatch();
   const [alert, setAlert] = useState(true);
   const forecastQ = useQuery({ queryKey: ["nws-forecast", OFFICE.lat, OFFICE.lng], queryFn: () => getForecast({ data: { lat: OFFICE.lat, lng: OFFICE.lng } }), staleTime: 15 * 60_000 });
   const hailQ = useQuery({ queryKey: ["spc", "yesterday"], queryFn: () => getStormReports({ data: { day: "yesterday" } }), staleTime: 5 * 60_000 });
   const todayQ = useQuery({ queryKey: ["spc", "today"], queryFn: () => getStormReports({ data: { day: "today" } }), staleTime: 5 * 60_000 });
   const reports = useMemo(() => [...(todayQ.data?.reports ?? []), ...(hailQ.data?.reports ?? [])], [todayQ.data, hailQ.data]);
   const hail = reports.filter((r) => r.kind === "hail").sort((a, b) => Number(b.magnitude) - Number(a.magnitude));
-  const hitIds = useMemo(() => new Set(clients.filter((c) => nearestHail(c.lat, c.lng, reports)).map((c) => c.id)), [clients, reports]);
+  const pins = useMemo<MapPin[]>(() => leads.filter((l) => l.lat != null && l.lng != null).map((l) => {
+    const h = leadHits.find((x) => x.lead.id === l.id);
+    return { id: l.id, name: l.name, address: l.address, lat: l.lat!, lng: l.lng!, hit: h ? { report: h.report, miles: h.miles } : undefined };
+  }), [leads, leadHits]);
   const days = (forecastQ.data?.periods ?? []).filter((p) => p.isDaytime).slice(0, 5);
   const now = forecastQ.data?.periods[0];
   const NowIcon = skyIcon(now?.short ?? "");
@@ -74,7 +80,7 @@ function Overview() {
     <div className="grid gap-4 xl:grid-cols-[1.9fr_1fr]">
       <section className="relative min-w-0 overflow-hidden rounded-xl">
         <ClientOnly fallback={<div className="h-[520px] rounded-lg border border-border bg-muted" />}><Suspense fallback={<div className="h-[520px] rounded-lg border border-border bg-muted" />}>
-          <StormMap reports={reports} alerts={[]} clients={clients} hitIds={hitIds} focus={null} />
+          <StormMap reports={reports} alerts={[]} pins={pins} focus={null} />
         </Suspense></ClientOnly>
         <div className="absolute left-14 top-3 z-[500] w-56 rounded-lg border border-border bg-card p-3 text-xs shadow-md">
           <p className="font-bold">Hail data · last 48 hrs</p>

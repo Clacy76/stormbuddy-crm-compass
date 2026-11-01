@@ -1,14 +1,16 @@
 import { createFileRoute, ClientOnly } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { lazy, Suspense, useMemo, useState } from "react";
-import { CloudHail, Wind, Tornado, AlertTriangle, RefreshCw, Home, LogIn } from "lucide-react";
+import { CloudHail, Wind, Tornado, AlertTriangle, RefreshCw, Home, LogIn, Zap } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useCrm } from "@/components/app/CrmContext";
 import { getActiveAlerts, getStormReports } from "@/lib/noaa.functions";
-import { CLIENT_HAIL_RADIUS_MILES, formatMagnitude, formatReportTime, nearestHail, type ReportKind } from "@/lib/noaa";
-import type { StormMapFocus } from "@/components/app/StormMap";
+import { CLIENT_HAIL_RADIUS_MILES, formatMagnitude, formatReportTime, type ReportKind } from "@/lib/noaa";
+import type { StormMapFocus, MapPin } from "@/components/app/StormMap";
+import { useStormWatch } from "@/components/app/StormWatch";
+import { findLeadHits } from "@/lib/storm-watch";
 
 const StormMap = lazy(() => import("@/components/app/StormMap").then((m) => ({ default: m.StormMap })));
 
@@ -29,7 +31,8 @@ const KINDS: { kind: ReportKind; label: string; icon: typeof CloudHail }[] = [
 ];
 
 function Storm() {
-  const { clients } = useCrm();
+  const { leads } = useCrm();
+  const { simulated, simulate, clearSimulated } = useStormWatch();
   const [day, setDay] = useState("today");
   const [show, setShow] = useState<Record<ReportKind, boolean>>({ hail: true, wind: true, tornado: true });
   const [showAlerts, setShowAlerts] = useState(true);
@@ -39,11 +42,15 @@ function Storm() {
   const reportsQ = useQuery({ queryKey: ["spc", day], queryFn: () => getStormReports({ data: { day } }), staleTime: 5 * 60_000 });
   const alertsQ = useQuery({ queryKey: ["nws-alerts"], queryFn: () => getActiveAlerts(), staleTime: 2 * 60_000 });
 
-  const all = reportsQ.data?.reports ?? [];
+  const all = useMemo(() => [...(reportsQ.data?.reports ?? []), ...simulated], [reportsQ.data, simulated]);
   const reports = useMemo(() => all.filter((r) => show[r.kind] && (r.kind !== "hail" || (Number(r.magnitude) || 0) / 100 >= minHail)), [all, show, minHail]);
   const alerts = showAlerts ? alertsQ.data?.alerts ?? [] : [];
-  const hits = useMemo(() => clients.map((c) => ({ client: c, hit: nearestHail(c.lat, c.lng, all) })).filter((x) => x.hit), [clients, all]);
-  const hitIds = useMemo(() => new Set(hits.map((h) => h.client.id)), [hits]);
+  const hits = useMemo(() => findLeadHits(leads, all), [leads, all]);
+  const pins = useMemo<MapPin[]>(() => leads.filter((l) => l.lat != null && l.lng != null).map((l) => {
+    const h = hits.find((x) => x.lead.id === l.id);
+    return { id: l.id, name: l.name, address: l.address, lat: l.lat!, lng: l.lng!, hit: h ? { report: h.report, miles: h.miles } : undefined };
+  }), [leads, hits]);
+  const unmapped = leads.length - pins.length;
   const counts = { hail: all.filter((r) => r.kind === "hail").length, wind: all.filter((r) => r.kind === "wind").length, tornado: all.filter((r) => r.kind === "tornado").length };
   const largest = all.filter((r) => r.kind === "hail").sort((a, b) => Number(b.magnitude) - Number(a.magnitude)).slice(0, 8);
   const go = (lat: number, lng: number, zoom = 9) => setFocus({ lat, lng, zoom, key: Date.now() });
@@ -53,7 +60,7 @@ function Storm() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="text-3xl font-extrabold">Hail & Storm Tracker</h2>
-          <p className="mt-2 max-w-2xl text-muted-foreground">Real, free NOAA data: preliminary Storm Prediction Center reports and live National Weather Service warnings across the U.S. Client homes on the map are sample data.</p>
+          <p className="mt-2 max-w-2xl text-muted-foreground">Real, free NOAA data: preliminary Storm Prediction Center reports and live National Weather Service warnings across the U.S. Every lead address is watched — when hail lands within {CLIENT_HAIL_RADIUS_MILES} miles, its pin turns red and shows the hail size. Hover a pin for details.</p>
         </div>
         <Button variant="outline" onClick={() => { void reportsQ.refetch(); void alertsQ.refetch(); }}><RefreshCw className={reportsQ.isFetching ? "animate-spin" : ""} />Refresh</Button>
       </div>
@@ -76,20 +83,24 @@ function Storm() {
       <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
         <ClientOnly fallback={<div className="h-[520px] rounded-lg border border-border bg-muted" />}>
           <Suspense fallback={<div className="h-[520px] rounded-lg border border-border bg-muted" />}>
-            <StormMap reports={reports} alerts={alerts} clients={clients} hitIds={hitIds} focus={focus} />
+            <StormMap reports={reports} alerts={alerts} pins={pins} focus={focus} />
           </Suspense>
         </ClientOnly>
         <div className="space-y-4">
-          <Card><CardHeader><CardTitle className="flex items-center gap-2 text-base"><Home className="h-5 w-5 text-ink-primary" />Sample clients near hail</CardTitle></CardHeader>
+          <Card><CardHeader><CardTitle className="flex items-center gap-2 text-base"><Home className="h-5 w-5 text-ink-primary" />Leads hit by hail</CardTitle></CardHeader>
             <CardContent className="space-y-2 text-sm">
-              <p className="text-xs text-muted-foreground">Real hail reports within {CLIENT_HAIL_RADIUS_MILES} miles of the sample DFW client homes.</p>
-              {hits.length === 0 ? <p className="text-muted-foreground">No sample clients near hail for this day.</p> : hits.map(({ client, hit }) => (
-                <button key={client.id} className="block w-full rounded-md border border-border p-2 text-left hover:bg-muted" onClick={() => go(client.lat, client.lng, 11)}>
-                  <strong>{client.name}</strong> <span className="text-xs text-muted-foreground">(sample)</span>
-                  <div className="text-xs text-muted-foreground">{formatMagnitude(hit!.report)} · {hit!.miles.toFixed(1)} mi away</div>
+              <p className="text-xs text-muted-foreground">Watching {pins.length} lead {pins.length === 1 ? "address" : "addresses"}{unmapped > 0 ? ` · ${unmapped} still being located` : ""}. Hail within {CLIENT_HAIL_RADIUS_MILES} miles counts as a hit.</p>
+              {hits.length === 0 ? <p className="text-muted-foreground">No leads hit for this day.</p> : hits.map(({ lead, report, miles }) => (
+                <button key={lead.id} className="block w-full rounded-md border border-destructive/40 bg-destructive/5 p-2 text-left hover:bg-destructive/10" onClick={() => go(lead.lat, lead.lng, 11)}>
+                  <strong>{lead.name}</strong>
+                  <div className="text-xs text-muted-foreground">{formatMagnitude(report)} · {miles.toFixed(1)} mi away{report.location === "Simulated storm" ? " · simulated" : ""}</div>
                 </button>
               ))}
-              <Button size="sm" variant="outline" className="w-full" onClick={() => go(33.05, -96.75, 10)}>Zoom to sample clients</Button>
+              <Button size="sm" variant="outline" className="w-full" onClick={() => go(33.08, -96.72, 10)}>Zoom to my leads</Button>
+              <div className="flex gap-2">
+                <Button size="sm" variant="secondary" className="flex-1" onClick={simulate}><Zap />Simulate a hail hit</Button>
+                {simulated.length > 0 && <Button size="sm" variant="ghost" onClick={clearSimulated}>Clear</Button>}
+              </div>
             </CardContent></Card>
           <Card><CardHeader><CardTitle className="flex items-center gap-2 text-base"><CloudHail className="h-5 w-5 text-ink-primary" />Largest hail</CardTitle></CardHeader>
             <CardContent className="space-y-1 text-sm">
