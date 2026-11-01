@@ -15,8 +15,8 @@ function AnalyticsPage() {
     { label: "Leads this month", value: "48", icon: Users },
     { label: "Response time", value: "1.4 h", icon: Clock },
   ]} rows={[
-    { title: "Lead \u2192 inspection", detail: "38 of 48 leads booked", status: "On track" },
-    { title: "Inspection \u2192 proposal", detail: "22 of 38 inspections", status: "Watch" },
-    { title: "Proposal \u2192 signed", detail: "7 of 22 proposals", status: "On track" },
+    { title: "Lead → inspection", detail: "38 of 48 leads booked", status: "On track" },
+    { title: "Inspection → proposal", detail: "22 of 38 inspections", status: "Watch" },
+    { title: "Proposal → signed", detail: "7 of 22 proposals", status: "On track" },
   ]} />;
 }

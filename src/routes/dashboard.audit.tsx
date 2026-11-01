@@ -15,8 +15,8 @@ function AuditPage() {
     { label: "Logins", value: "9", icon: LogIn },
     { label: "Exports", value: "1", icon: Download },
   ]} rows={[
-    { title: "Arturo updated job J-104", detail: "Changed stage to In progress \u00b7 8:42 AM", status: "Edit" },
-    { title: "Maria added a lead", detail: "1232 Lake Pine Dr \u00b7 8:15 AM", status: "Create" },
-    { title: "Ben signed in", detail: "Little Elm office \u00b7 7:58 AM", status: "Login" },
+    { title: "Arturo updated job J-104", detail: "Changed stage to In progress · 8:42 AM", status: "Edit" },
+    { title: "Maria added a lead", detail: "1232 Lake Pine Dr · 8:15 AM", status: "Create" },
+    { title: "Ben signed in", detail: "Little Elm office · 7:58 AM", status: "Login" },
   ]} />;
 }

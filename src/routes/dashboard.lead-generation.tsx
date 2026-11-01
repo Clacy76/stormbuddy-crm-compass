@@ -15,7 +15,7 @@ function LeadGenerationPage() {
     { label: "Cost per lead", value: "$42", icon: DollarSign },
     { label: "Booked", value: "14", icon: CalendarCheck },
   ]} rows={[
-    { title: "Little Elm hail zone", detail: "Oct 25 storm \u00b7 1.25\" hail", status: "Running" },
+    { title: "Little Elm hail zone", detail: "Oct 25 storm · 1.25\" hail", status: "Running" },
     { title: "Plano wind damage", detail: "Oct 21 storm", status: "Running" },
     { title: "Frisco spring promo", detail: "Paused campaign", status: "Paused" },
   ]} />;

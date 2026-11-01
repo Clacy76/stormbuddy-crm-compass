@@ -15,7 +15,7 @@ function LendersPage() {
     { label: "Approved", value: "5", icon: CheckCircle },
     { label: "Avg. APR", value: "8.9%", icon: Percent },
   ]} rows={[
-    { title: "GreenSky", detail: "Up to $65,000 \u00b7 12\u2013120 months", status: "Partner" },
+    { title: "GreenSky", detail: "Up to $65,000 · 12–120 months", status: "Partner" },
     { title: "Hearth", detail: "Soft credit check prequal", status: "Partner" },
     { title: "Service Finance", detail: "Same-as-cash 18 months", status: "Partner" },
   ]} />;

@@ -4,19 +4,19 @@ import { DemoSection } from "@/components/app/DemoSection";
 import { demoPageMeta } from "@/lib/page-meta";
 
 export const Route = createFileRoute("/dashboard/measurements")({
-  head: () => demoPageMeta("Measurements", "Order roof measurements through BuddyScope \u2014 free and unlimited with your account."),
+  head: () => demoPageMeta("Measurements", "Order roof measurements through BuddyScope — free and unlimited with your account."),
   component: MeasurementsPage,
 });
 
 function MeasurementsPage() {
-  return <DemoSection title="Measurements" intro="Order roof measurements through BuddyScope \u2014 free and unlimited with your account." action="Order measurement" metrics={[
+  return <DemoSection title="Measurements" intro="Order roof measurements through BuddyScope — free and unlimited with your account." action="Order measurement" metrics={[
     { label: "Ordered", value: "11", icon: Ruler },
     { label: "Delivered", value: "9", icon: CheckCircle },
     { label: "Avg. turnaround", value: "3 h", icon: Clock },
     { label: "Cost", value: "Free", icon: DollarSign },
   ]} rows={[
-    { title: "1232 Lake Pine Dr, Little Elm", detail: "32.4 squares \u00b7 6/12 pitch", status: "Delivered" },
-    { title: "2132 Lake Pine Dr, Little Elm", detail: "28.1 squares \u00b7 8/12 pitch", status: "Delivered" },
+    { title: "1232 Lake Pine Dr, Little Elm", detail: "32.4 squares · 6/12 pitch", status: "Delivered" },
+    { title: "2132 Lake Pine Dr, Little Elm", detail: "28.1 squares · 8/12 pitch", status: "Delivered" },
     { title: "1916 Moore Dr, Plano", detail: "In progress", status: "Processing" },
   ]} />;
 }

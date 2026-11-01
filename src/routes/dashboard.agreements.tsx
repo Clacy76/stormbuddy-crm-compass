@@ -15,8 +15,8 @@ function AgreementsPage() {
     { label: "Expired", value: "1", icon: FileX },
     { label: "Templates", value: "4", icon: FileText },
   ]} rows={[
-    { title: "PO20260402 \u00b7 Maria Delgado", detail: "Roof replacement agreement", status: "Awaiting signature" },
-    { title: "PO20260398 \u00b7 Grace Okafor", detail: "Gutter + roof bundle", status: "Signed" },
-    { title: "PO20260391 \u00b7 Ben Whitaker", detail: "Repair authorization", status: "Expired" },
+    { title: "PO20260402 · Maria Delgado", detail: "Roof replacement agreement", status: "Awaiting signature" },
+    { title: "PO20260398 · Grace Okafor", detail: "Gutter + roof bundle", status: "Signed" },
+    { title: "PO20260391 · Ben Whitaker", detail: "Repair authorization", status: "Expired" },
   ]} />;
 }
