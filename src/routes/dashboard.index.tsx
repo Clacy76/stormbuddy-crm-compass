@@ -1,3 +1,4 @@
+import { DailyBriefing } from "@/components/app/DailyBriefing";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { UserPlus, UserCheck, Briefcase, FileText, DollarSign, Plus, Hammer, CalendarDays, ShieldCheck, ArrowRight, Sun, CloudRain, Cloud, CloudLightning, X, MapPin, Package, Send, Megaphone } from "lucide-react";
 import { lazy, Suspense, useMemo, useState } from "react";
@@ -167,6 +168,7 @@ function Overview() {
     </div>
 
     <RoleStrip role={role} />
+    <DailyBriefing role={role} />
 
     <section className="grid gap-3 lg:grid-cols-[1.4fr_1fr]">
       <div className="rounded-xl border-2 border-primary bg-card p-4 shadow-sm">
