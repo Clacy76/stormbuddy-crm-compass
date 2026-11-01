@@ -462,12 +462,6 @@ function AccountingPage() {
   );
 }
 
-function totalsOf(expenseList: Expense[], invoiceList: Invoice[]) {
-  const revenue = invoiceList.reduce((s, i) => s + i.billed, 0);
-  const collected = invoiceList.reduce((s, i) => s + i.paid, 0);
-  const spent = expenseList.reduce((s, e) => s + e.amount, 0);
-  return { revenue, expenses: spent, profit: revenue - spent, outstanding: revenue - collected, collectionRate: revenue > 0 ? (collected / revenue) * 100 : 0 };
-}
 
 function Kpi({ label, value, note }: { label: string; value: string; note: string }) {
   return (
