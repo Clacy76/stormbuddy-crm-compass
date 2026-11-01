@@ -336,6 +336,118 @@ export type Database = {
           },
         ]
       }
+      document_events: {
+        Row: {
+          actor: string
+          company_id: string
+          created_at: string
+          detail: string
+          document_id: string
+          event: string
+          id: string
+        }
+        Insert: {
+          actor?: string
+          company_id: string
+          created_at?: string
+          detail?: string
+          document_id: string
+          event: string
+          id?: string
+        }
+        Update: {
+          actor?: string
+          company_id?: string
+          created_at?: string
+          detail?: string
+          document_id?: string
+          event?: string
+          id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "document_events_document_id_fkey"
+            columns: ["document_id"]
+            isOneToOne: false
+            referencedRelation: "documents"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      documents: {
+        Row: {
+          body: string
+          company_id: string
+          created_at: string
+          created_by: string
+          doc_type: string
+          expires_at: string | null
+          id: string
+          sent_at: string | null
+          sign_token: string | null
+          signature_data: string | null
+          signature_kind: string | null
+          signed_at: string | null
+          signer_email: string
+          signer_ip: string | null
+          signer_name: string
+          status: string
+          title: string
+          updated_at: string
+          viewed_at: string | null
+        }
+        Insert: {
+          body?: string
+          company_id: string
+          created_at?: string
+          created_by?: string
+          doc_type?: string
+          expires_at?: string | null
+          id?: string
+          sent_at?: string | null
+          sign_token?: string | null
+          signature_data?: string | null
+          signature_kind?: string | null
+          signed_at?: string | null
+          signer_email?: string
+          signer_ip?: string | null
+          signer_name?: string
+          status?: string
+          title: string
+          updated_at?: string
+          viewed_at?: string | null
+        }
+        Update: {
+          body?: string
+          company_id?: string
+          created_at?: string
+          created_by?: string
+          doc_type?: string
+          expires_at?: string | null
+          id?: string
+          sent_at?: string | null
+          sign_token?: string | null
+          signature_data?: string | null
+          signature_kind?: string | null
+          signed_at?: string | null
+          signer_email?: string
+          signer_ip?: string | null
+          signer_name?: string
+          status?: string
+          title?: string
+          updated_at?: string
+          viewed_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "documents_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           created_at: string

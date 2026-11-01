@@ -21,13 +21,13 @@ export default defineConfig({
   },
   vite: {
     resolve: {
-      alias: {
-        // React Email's htmlparser2 needs entities v4.5.0; nested v7 copies
-        // removed ./lib/decode.js, so pin every import to the hoisted copy.
-        "entities/lib/decode.js": path.resolve(__dirname, "node_modules/entities/lib/decode.js"),
-        "entities/lib/encode.js": path.resolve(__dirname, "node_modules/entities/lib/encode.js"),
-        entities: path.resolve(__dirname, "node_modules/entities"),
-      },
+      // Pin React Email's entities v4 imports to the hoisted copy, but leave
+      // htmlparser2's "entities/decode" (v7 subpath) to resolve normally.
+      alias: [
+        { find: /^entities\/lib\/decode\.js$/, replacement: path.resolve(__dirname, "node_modules/entities/lib/decode.js") },
+        { find: /^entities\/lib\/encode\.js$/, replacement: path.resolve(__dirname, "node_modules/entities/lib/encode.js") },
+        { find: /^entities$/, replacement: path.resolve(__dirname, "node_modules/entities") },
+      ],
     },
   },
 });

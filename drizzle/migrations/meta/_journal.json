@@ -50,6 +50,13 @@
       "when": 1793556297039,
       "tag": "0006_role_workspaces_permissions",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1793559368215,
+      "tag": "0007_document_center",
+      "breakpoints": true
     }
   ]
 }
