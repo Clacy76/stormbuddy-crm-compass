@@ -22,7 +22,7 @@ export function CrmProvider({ children }: { children: ReactNode }) {
     "L-1042": [{ id: "M-1", sender: "client", text: "Hi, could we schedule a roof inspection this week?" }, { id: "M-2", sender: "roofer", text: "Absolutely. We have a Tuesday morning opening." }],
     "L-1041": [{ id: "M-3", sender: "client", text: "Thanks for checking on our home after the storm." }],
   });
-  const loaded = useRef(false);
+  const [loaded, setLoaded] = useState(false);
   useEffect(() => {
     supabase.from("crm_state").select("data").eq("id", "main").maybeSingle().then(({ data }) => {
       const d = data?.data as Partial<Record<string, unknown>> | undefined;
@@ -34,17 +34,17 @@ export function CrmProvider({ children }: { children: ReactNode }) {
         if (d["vendors"]) setVendors(d["vendors"] as PrivateVendor[]);
         if (d["threads"]) setThreads(d["threads"] as Record<string, ClientMessage[]>);
       }
-      loaded.current = true;
+      setLoaded(true);
     });
   }, []);
   useEffect(() => {
-    if (!loaded.current) return;
+    if (!loaded) return;
     const t = setTimeout(() => {
       const data = JSON.parse(JSON.stringify({ leads, jobs, clients, events, vendors, threads }));
       supabase.from("crm_state").upsert({ id: "main", data, updated_at: new Date().toISOString() }).then(({ error }) => { if (error) console.error("CRM save failed", error); });
     }, 600);
     return () => clearTimeout(t);
-  }, [leads, jobs, clients, events, vendors, threads]);
+  }, [loaded, leads, jobs, clients, events, vendors, threads]);
   return <Context.Provider value={{ leads, setLeads, jobs, setJobs, clients, setClients, events, setEvents, vendors, setVendors, threads, setThreads }}>{children}</Context.Provider>;
 }
 export function useCrm() {
