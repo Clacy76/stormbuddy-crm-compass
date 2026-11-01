@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { Camera, FolderPlus, RotateCw, Trash2 } from "lucide-react";
+import { Camera, FolderPlus, PenLine, RotateCw, Trash2, ZoomIn } from "lucide-react";
+import { PhotoEditor } from "@/components/app/PhotoEditor";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -23,6 +24,7 @@ export function LeadPhotos({ companyId, leadId, canEdit, onCount }: { companyId:
   const [extra, setExtra] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState<Photo | null>(null);
+  const [editing, setEditing] = useState<Photo | null>(null);
 
   const load = async () => {
     const { data } = await supabase.from("lead_photos").select("id,path,name,folder,created_at").eq("company_id", companyId).eq("lead_rec_id", leadId).not("folder", "in", "(Contracts,Insurance,Permits,Invoices,Warranty,Other)").order("created_at", { ascending: false });
@@ -75,6 +77,16 @@ export function LeadPhotos({ companyId, leadId, canEdit, onCount }: { companyId:
     } catch { toast.error("Couldn't rotate this photo"); }
     setBusy(false);
   };
+  /** Saves a marked-up copy next to the original; the original photo is never overwritten. */
+  const saveCopy = async (p: Photo, blob: Blob) => {
+    const path = `${companyId}/lead-${leadId}/${crypto.randomUUID()}.jpg`;
+    const { error } = await supabase.storage.from("field-photos").upload(path, blob, { contentType: "image/jpeg" });
+    if (error) { toast.error("Couldn't save the marked-up photo"); return; }
+    const { error: e2 } = await supabase.from("lead_photos").insert({ company_id: companyId, lead_rec_id: leadId, path, folder: p.folder, name: `${p.name || "Photo"} (marked up)` });
+    if (e2) { await supabase.storage.from("field-photos").remove([path]); toast.error("Couldn't save the marked-up photo"); return; }
+    toast.success("Marked-up copy saved; the original is unchanged");
+    setEditing(null); setOpen(null); await load();
+  };
   const remove = async (p: Photo) => {
     if (!confirm(`Delete "${p.name || "this photo"}"?`)) return;
     await supabase.from("lead_photos").delete().eq("id", p.id);
@@ -109,7 +121,7 @@ export function LeadPhotos({ companyId, leadId, canEdit, onCount }: { companyId:
       {open && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/60 p-4" onClick={() => setOpen(null)}>
           <div className="w-full max-w-2xl rounded-lg bg-card p-4" onClick={(e) => e.stopPropagation()}>
-            {urls[open.path] && <img src={urls[open.path]} alt={open.name} className="max-h-[60vh] w-full rounded object-contain" />}
+            {urls[open.path] && <button className="block w-full" title="Open to zoom and mark up" onClick={() => setEditing(open)}><img src={urls[open.path]} alt={open.name} className="max-h-[60vh] w-full cursor-zoom-in rounded object-contain" /></button>}
             <div className="mt-3 grid gap-2 sm:grid-cols-2">
               <label className="text-xs">Name<Input disabled={!canEdit} defaultValue={open.name} key={open.id + open.name} onBlur={(e) => e.target.value !== open.name && patch(open, { name: e.target.value })} /></label>
               <label className="text-xs">Folder
@@ -119,12 +131,13 @@ export function LeadPhotos({ companyId, leadId, canEdit, onCount }: { companyId:
               </label>
             </div>
             <div className="mt-3 flex flex-wrap justify-between gap-2">
-              {canEdit ? <div className="flex gap-2"><Button size="sm" variant="outline" disabled={busy} onClick={() => turn(open)}><RotateCw /> Rotate</Button><Button size="sm" variant="outline" onClick={() => remove(open)}><Trash2 /> Delete</Button></div> : <span />}
-              <Button size="sm" onClick={() => setOpen(null)}>Done</Button>
+              {canEdit ? <div className="flex flex-wrap gap-2"><Button size="sm" disabled={!urls[open.path]} onClick={() => setEditing(open)}><PenLine /> Edit & mark up</Button><Button size="sm" variant="outline" disabled={busy} onClick={() => turn(open)}><RotateCw /> Rotate</Button><Button size="sm" variant="outline" onClick={() => remove(open)}><Trash2 /> Delete</Button></div> : <span />}
+              <div className="flex gap-2">{!canEdit && urls[open.path] && <Button size="sm" variant="outline" onClick={() => setEditing(open)}><ZoomIn /> Zoom</Button>}<Button size="sm" onClick={() => setOpen(null)}>Done</Button></div>
             </div>
           </div>
         </div>
       )}
+      {editing && urls[editing.path] && <PhotoEditor src={urls[editing.path]!} name={editing.name || "photo"} onCancel={() => setEditing(null)} onSave={canEdit ? (b) => saveCopy(editing, b) : undefined} />}
     </div>
   );
 }

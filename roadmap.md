@@ -23,3 +23,8 @@ Approved plan: .lovable/plan/storm-buddy-platform-optimization-plan-2026-11-01.m
 - [x] External Crew Portal: crews, secure invites, job package, material orders, requests, messaging, progress
 - [ ] Master Production Readiness directive (14 phases) — Phase 4 crew portal done; awaiting owner pick of next phase
 - [x] Trade Connect + My Vendors (StormBuddy side) — [ ] Trade Connect app must add the 'Add to My Vendors' button (prompt given to owner)
+- [x] Hail history calibrated to hail-map sizes (smoothed radar), 731/731 days reloaded
+- [x] Lead photo editor: zoom, circles/arrows/shapes, freehand drawing, text, save as edited copy
+- [ ] Guided Photo Inspection spec (categories, checklists, templates, inspection PDF) — awaiting owner go-ahead
+- [ ] Email domain: owner must add notify NS records at one.com (not found in DNS yet)
+- [x] Diagnostic v4 + checklist PDF for Dave
