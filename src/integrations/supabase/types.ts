@@ -266,6 +266,312 @@ export type Database = {
           },
         ]
       }
+      crew_access: {
+        Row: {
+          accepted_at: string | null
+          company_id: string
+          created_at: string
+          created_by: string | null
+          crew_id: string
+          email: string
+          expires_at: string
+          id: string
+          last_used_at: string | null
+          revoked_at: string | null
+          token_hash: string
+        }
+        Insert: {
+          accepted_at?: string | null
+          company_id: string
+          created_at?: string
+          created_by?: string | null
+          crew_id: string
+          email: string
+          expires_at: string
+          id?: string
+          last_used_at?: string | null
+          revoked_at?: string | null
+          token_hash: string
+        }
+        Update: {
+          accepted_at?: string | null
+          company_id?: string
+          created_at?: string
+          created_by?: string | null
+          crew_id?: string
+          email?: string
+          expires_at?: string
+          id?: string
+          last_used_at?: string | null
+          revoked_at?: string | null
+          token_hash?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crew_access_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crew_access_crew_id_fkey"
+            columns: ["crew_id"]
+            isOneToOne: false
+            referencedRelation: "crews"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      crew_assignments: {
+        Row: {
+          address: string
+          company_id: string
+          contact: string
+          created_at: string
+          created_by: string | null
+          crew_id: string
+          end_date: string | null
+          id: string
+          instructions: string
+          job_label: string
+          job_rec_id: string
+          progress: number
+          scope: string
+          share: Json
+          start_date: string | null
+          status: string
+        }
+        Insert: {
+          address?: string
+          company_id: string
+          contact?: string
+          created_at?: string
+          created_by?: string | null
+          crew_id: string
+          end_date?: string | null
+          id?: string
+          instructions?: string
+          job_label?: string
+          job_rec_id: string
+          progress?: number
+          scope?: string
+          share?: Json
+          start_date?: string | null
+          status?: string
+        }
+        Update: {
+          address?: string
+          company_id?: string
+          contact?: string
+          created_at?: string
+          created_by?: string | null
+          crew_id?: string
+          end_date?: string | null
+          id?: string
+          instructions?: string
+          job_label?: string
+          job_rec_id?: string
+          progress?: number
+          scope?: string
+          share?: Json
+          start_date?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crew_assignments_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crew_assignments_crew_id_fkey"
+            columns: ["crew_id"]
+            isOneToOne: false
+            referencedRelation: "crews"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      crew_material_requests: {
+        Row: {
+          assignment_id: string
+          company_id: string
+          created_at: string
+          id: string
+          item: string
+          order_id: string | null
+          photo_path: string | null
+          qty: number
+          reason: string
+          review_note: string
+          reviewed_by: string | null
+          status: string
+          unit: string
+          updated_at: string
+        }
+        Insert: {
+          assignment_id: string
+          company_id: string
+          created_at?: string
+          id?: string
+          item: string
+          order_id?: string | null
+          photo_path?: string | null
+          qty: number
+          reason?: string
+          review_note?: string
+          reviewed_by?: string | null
+          status?: string
+          unit?: string
+          updated_at?: string
+        }
+        Update: {
+          assignment_id?: string
+          company_id?: string
+          created_at?: string
+          id?: string
+          item?: string
+          order_id?: string | null
+          photo_path?: string | null
+          qty?: number
+          reason?: string
+          review_note?: string
+          reviewed_by?: string | null
+          status?: string
+          unit?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crew_material_requests_assignment_id_fkey"
+            columns: ["assignment_id"]
+            isOneToOne: false
+            referencedRelation: "crew_assignments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crew_material_requests_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crew_material_requests_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "material_orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      crew_messages: {
+        Row: {
+          assignment_id: string
+          author: string
+          body: string
+          company_id: string
+          created_at: string
+          created_by: string | null
+          id: string
+          kind: string
+          photo_path: string | null
+          sender: string
+        }
+        Insert: {
+          assignment_id: string
+          author?: string
+          body?: string
+          company_id: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          kind?: string
+          photo_path?: string | null
+          sender: string
+        }
+        Update: {
+          assignment_id?: string
+          author?: string
+          body?: string
+          company_id?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          kind?: string
+          photo_path?: string | null
+          sender?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crew_messages_assignment_id_fkey"
+            columns: ["assignment_id"]
+            isOneToOne: false
+            referencedRelation: "crew_assignments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crew_messages_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      crews: {
+        Row: {
+          company_id: string
+          created_at: string
+          created_by: string | null
+          crew_size: number
+          email: string
+          id: string
+          leader: string
+          name: string
+          phone: string
+          service_area: string
+          trade: string
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          created_by?: string | null
+          crew_size?: number
+          email: string
+          id?: string
+          leader?: string
+          name: string
+          phone?: string
+          service_area?: string
+          trade?: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          created_by?: string | null
+          crew_size?: number
+          email?: string
+          id?: string
+          leader?: string
+          name?: string
+          phone?: string
+          service_area?: string
+          trade?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crews_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       crm_records: {
         Row: {
           assignees: string[]
@@ -582,6 +888,71 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "lead_photos_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      material_orders: {
+        Row: {
+          address: string
+          company_id: string
+          created_at: string
+          created_by: string | null
+          crew_received_at: string | null
+          delivery_date: string | null
+          delivery_time: string
+          id: string
+          items: Json
+          job_rec_id: string
+          method: string
+          notes: string
+          po: string
+          status: string
+          supplier: string
+          updated_at: string
+        }
+        Insert: {
+          address?: string
+          company_id: string
+          created_at?: string
+          created_by?: string | null
+          crew_received_at?: string | null
+          delivery_date?: string | null
+          delivery_time?: string
+          id?: string
+          items?: Json
+          job_rec_id: string
+          method?: string
+          notes?: string
+          po?: string
+          status?: string
+          supplier?: string
+          updated_at?: string
+        }
+        Update: {
+          address?: string
+          company_id?: string
+          created_at?: string
+          created_by?: string | null
+          crew_received_at?: string | null
+          delivery_date?: string | null
+          delivery_time?: string
+          id?: string
+          items?: Json
+          job_rec_id?: string
+          method?: string
+          notes?: string
+          po?: string
+          status?: string
+          supplier?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "material_orders_company_id_fkey"
             columns: ["company_id"]
             isOneToOne: false
             referencedRelation: "companies"
