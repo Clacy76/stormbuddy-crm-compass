@@ -1,9 +1,9 @@
-import { type LucideIcon } from "lucide-react";
+import { ExternalLink, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { DemoNotice, MetricRow } from "@/components/app/CrmUi";
 
-export type DemoRow = { title: string; detail: string; status: string };
+export type DemoRow = { title: string; detail: string; status: string; link?: { label: string; href: string } };
 
 export function DemoSection({ title, intro, metrics, rows, action }: {
   title: string;
@@ -30,7 +30,14 @@ export function DemoSection({ title, intro, metrics, rows, action }: {
               <p className="font-medium text-foreground">{r.title}</p>
               <p className="text-sm text-muted-foreground">{r.detail}</p>
             </div>
-            <span className="rounded-full bg-muted px-3 py-1 text-xs font-semibold text-muted-foreground">{r.status}</span>
+            <div className="flex items-center gap-2">
+              <span className="rounded-full bg-muted px-3 py-1 text-xs font-semibold text-muted-foreground">{r.status}</span>
+              {r.link && (
+                <Button asChild size="sm" variant="outline">
+                  <a href={r.link.href} target="_blank" rel="noopener noreferrer">{r.link.label}<ExternalLink /></a>
+                </Button>
+              )}
+            </div>
           </div>
         ))}
       </div>
