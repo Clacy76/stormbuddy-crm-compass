@@ -188,25 +188,29 @@ function Storm() {
                 {check.precision === "city" && <p className="text-xs text-warning-ink">Located at the centre of the city — a full street address gives a truer answer.</p>}
                 <p className="text-[11px] text-muted-foreground">Checked against {windowLabel} · {check.hailReportsChecked} hail {check.hailReportsChecked === 1 ? "report" : "reports"}.</p>
                 <div className="rounded-md border border-border p-2">
-                  <p className="text-xs font-semibold">Past 2 years within 10 miles</p>
+                  <p className="text-xs font-semibold">Impact dates · past 2 years</p>
                   {historyQ.isLoading ? <p className="text-xs text-muted-foreground">Loading 2-year storm history…</p> : historyQ.data?.error ? <p className="text-xs text-muted-foreground">{historyQ.data.error}</p> : historyQ.data && (() => {
-                    const h = historySummary(historyQ.data.events);
+                    const { impact, nearby } = splitImpactRows(historyTable(historyQ.data.events));
+                    const rows = showNearby ? [...impact, ...nearby].sort((a, b) => b.day.localeCompare(a.day)) : impact;
+                    const biggest = impact.reduce<number | null>((m, r) => r.hail[2] != null && (m == null || r.hail[2] > m) ? r.hail[2] : m, null);
                     return <>
-                      <p className="text-xs">{h.hailDays} hail days · {h.windCount} wind · {h.tornadoCount} tornado reports{h.biggestHail != null && ` · biggest hail ${h.biggestHail.toFixed(2)}"`}{h.lastHail && ` · last hail ${h.lastHail.slice(0, 10)}`}</p>
-                      <div className="mt-2 max-h-72 overflow-auto rounded border border-border">
-                        <table className="w-full text-xs tabular-nums">
+                      <p className="text-xs">{impact.length} hail {impact.length === 1 ? "day" : "days"} within 3 mi{biggest != null && ` · biggest ${biggest.toFixed(2)}"`}{impact[0] && ` · last ${new Date(impact[0].day + "T12:00").toLocaleDateString()}`}</p>
+                      <div className="mt-2 max-h-80 overflow-y-auto rounded border border-border">
+                        <table className="w-full table-fixed text-[11px] tabular-nums">
+                          <colgroup><col className="w-[30%]" /><col /><col /><col /><col /></colgroup>
                           <thead className="sticky top-0 bg-muted text-muted-foreground">
-                            <tr>{["Date", "At home", "1 mi", "3 mi", "10 mi", "Wind", "Source"].map((h, i) => <th key={h} className={`px-2 py-1.5 font-semibold ${i ? "text-right" : "text-left"}`}>{h}</th>)}</tr>
+                            <tr>{["Date", "At home", "1 mi", "3 mi", "10 mi"].map((h, i) => <th key={h} className={`px-1 py-1.5 font-semibold ${i ? "text-right" : "text-left"}`}>{h}</th>)}</tr>
                           </thead>
                           <tbody>
-                            {historyTable(historyQ.data.events).map((r) => (
-                              <tr key={r.day} className="border-t border-border odd:bg-muted/30">
-                                <td className="whitespace-nowrap px-2 py-1.5">{new Date(r.day + "T12:00").toLocaleDateString()}</td>
-                                {r.hail.map((v, i) => <td key={i} className={`px-2 py-1.5 text-right ${v == null ? "text-muted-foreground" : v >= 1 ? "font-bold text-destructive" : "font-medium"}`}>{v == null ? "—" : `${v.toFixed(2)}"`}</td>)}
-                                <td className="whitespace-nowrap px-2 py-1.5 text-right text-muted-foreground">{r.tornado ? "Tornado" : r.wind ? `${r.wind} mph` : r.windDamage ? "Damage" : "—"}</td>
-                                <td className="whitespace-nowrap px-2 py-1.5 text-right text-[10px] text-muted-foreground">{r.radar && r.reported ? "Radar + spotter" : r.radar ? "Radar" : "Spotter"}</td>
-                              </tr>
-                            ))}
+                            {rows.length === 0 && <tr><td colSpan={5} className="px-2 py-3 text-center text-muted-foreground">No hail within 3 miles in the loaded history.</td></tr>}
+                            {rows.map((r) => {
+                              const near = r.hail[2] == null;
+                              const extra = [r.radar && r.reported ? "Radar + spotter" : r.radar ? "Radar" : "Spotter", r.tornado ? "Tornado" : r.wind ? `${r.wind} mph wind` : r.windDamage ? "Wind damage" : null].filter(Boolean).join(" · ");
+                              return <tr key={r.day} className={`border-t border-border odd:bg-muted/30 ${near ? "opacity-60" : ""}`}>
+                                <td className="px-1 py-1.5 leading-tight"><span className="block">{new Date(r.day + "T12:00").toLocaleDateString(undefined, { month: "numeric", day: "numeric", year: "2-digit" })}</span><span className="block truncate text-[9px] text-muted-foreground" title={extra}>{extra}</span></td>
+                                {r.hail.map((v, i) => <td key={i} className={`px-1 py-1.5 text-right ${v == null ? "text-muted-foreground" : v >= 1 ? "font-bold text-destructive" : "font-medium"}`}>{v == null ? "—" : `${v.toFixed(2)}"`}</td>)}
+                              </tr>;
+                            })}
                           </tbody>
                         </table>
                       </div>
