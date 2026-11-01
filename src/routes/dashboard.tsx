@@ -1,7 +1,8 @@
 import { createFileRoute, Link, Outlet, useRouterState } from "@tanstack/react-router";
-import { CloudLightning, Headset, LayoutDashboard, Package, Settings, Store, Users, Hammer, CalendarDays, MapPinned, MessageSquare, ShieldCheck, Contact, Bot, LineChart, UserCog, Puzzle, Mail, FileSignature, Ruler, Megaphone, Landmark, GraduationCap, ScanLine, Handshake } from "lucide-react";
+import { CloudLightning, Headset, LayoutDashboard, Package, Settings, Store, Users, Hammer, CalendarDays, MapPinned, MessageSquare, ShieldCheck, Contact, Bot, LineChart, UserCog, Puzzle, Mail, FileSignature, Ruler, Megaphone, Landmark, GraduationCap, ScanLine, Handshake, ChevronDown } from "lucide-react";
 import { Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarTrigger, SidebarFooter } from "@/components/ui/sidebar";
 import { Badge } from "@/components/ui/badge";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { SupportProvider } from "@/components/app/SupportContext";
 import { CrmProvider } from "@/components/app/CrmContext";
 import { SupportWidget } from "@/components/app/SupportWidget";
@@ -26,12 +27,12 @@ export const Route = createFileRoute("/dashboard")({
 });
 
 const groups = [
-  { label: "Overview", items: [{ to: "/dashboard", label: "Dashboard", icon: LayoutDashboard }, { to: "/dashboard/analytics", label: "System Analytics", icon: LineChart }, { to: "/dashboard/audit", label: "User audit log", icon: UserCog }, { to: "/dashboard/calendar", label: "Calendar", icon: CalendarDays }] },
-  { label: "Work", items: [{ to: "/dashboard/leads", label: "Leads", icon: Users }, { to: "/dashboard/vendors", label: "My Vendors", icon: Contact }, { to: "/dashboard/integrations", label: "Integrations", icon: Puzzle }, { to: "/dashboard/jobs", label: "Jobs", icon: Hammer }, { to: "/dashboard/canvassing", label: "Canvassing", icon: MapPinned }, { to: "/dashboard/storm", label: "Storm Center", icon: CloudLightning }, { to: "/dashboard/materials", label: "Material Order", icon: Package }] },
-  { label: "Communication", items: [{ to: "/dashboard/chat", label: "Chat", icon: MessageSquare }, { to: "/dashboard/email", label: "Email", icon: Mail }, { to: "/dashboard/agreements", label: "Agreement", icon: FileSignature }, { to: "/dashboard/support", label: "Help Center", icon: Headset }] },
-  { label: "Platforms", items: [{ to: "/dashboard/harborshield", label: "HarborShield 360", icon: ShieldCheck }, { to: "/dashboard/agents", label: "AI Agents", icon: Bot }] },
-  { label: "Marketplace", items: [{ to: "/dashboard/marketplace", label: "Marketplace", icon: Store }, { to: "/dashboard/measurements", label: "Measurements", icon: Ruler }, { to: "/dashboard/buddyscope", label: "Buddy Scope", icon: ScanLine }, { to: "/dashboard/trade-connect", label: "Trade Connect", icon: Handshake }, { to: "/dashboard/lead-generation", label: "Lead Generation", icon: Megaphone }, { to: "/dashboard/lenders", label: "Lenders", icon: Landmark }, { to: "/dashboard/academy", label: "Academy", icon: GraduationCap }] },
-  { label: "Settings", items: [{ to: "/dashboard/admin", label: "Settings", icon: Settings }] },
+  { label: "Dashboard", icon: LayoutDashboard, items: [{ to: "/dashboard", label: "Command Center", icon: LayoutDashboard }, { to: "/dashboard/storm", label: "Storm Center", icon: CloudLightning }, { to: "/dashboard/calendar", label: "Calendar", icon: CalendarDays }, { to: "/dashboard/analytics", label: "System Analytics", icon: LineChart }] },
+  { label: "Sales & Leads", icon: Users, items: [{ to: "/dashboard/leads", label: "Leads", icon: Users }, { to: "/dashboard/canvassing", label: "Canvassing", icon: MapPinned }, { to: "/dashboard/lead-generation", label: "Lead Generation", icon: Megaphone }, { to: "/dashboard/measurements", label: "Measurements", icon: Ruler }, { to: "/dashboard/buddyscope", label: "Buddy Scope · Estimates", icon: ScanLine }, { to: "/dashboard/agreements", label: "Agreement", icon: FileSignature }] },
+  { label: "Jobs & Operations", icon: Hammer, items: [{ to: "/dashboard/jobs", label: "Jobs", icon: Hammer }, { to: "/dashboard/materials", label: "Material Order", icon: Package }, { to: "/dashboard/vendors", label: "My Vendors", icon: Contact }, { to: "/dashboard/trade-connect", label: "Trade Connect", icon: Handshake }] },
+  { label: "Communications", icon: MessageSquare, items: [{ to: "/dashboard/chat", label: "Chat", icon: MessageSquare }, { to: "/dashboard/email", label: "Email", icon: Mail }, { to: "/dashboard/support", label: "Help Center", icon: Headset }] },
+  { label: "Business Management", icon: Landmark, items: [{ to: "/dashboard/lenders", label: "Lenders", icon: Landmark }, { to: "/dashboard/harborshield", label: "HarborShield 360", icon: ShieldCheck }, { to: "/dashboard/integrations", label: "Integrations", icon: Puzzle }, { to: "/dashboard/audit", label: "User audit log", icon: UserCog }, { to: "/dashboard/admin", label: "Settings", icon: Settings }] },
+  { label: "More Tools", icon: Store, items: [{ to: "/dashboard/marketplace", label: "Marketplace", icon: Store }, { to: "/dashboard/agents", label: "AI Agents", icon: Bot }, { to: "/dashboard/academy", label: "Academy", icon: GraduationCap }] },
 ] as const;
 const nav = groups.flatMap(g => [...g.items]);
 
@@ -50,16 +51,18 @@ function DashboardLayout() {
               </Link>
             </SidebarHeader>
             <SidebarContent>
-              {groups.map(group => <SidebarGroup key={group.label}>
-                <SidebarGroupLabel className={group.label === "Communication" ? "text-success" : ""}>{group.label}</SidebarGroupLabel>
-                <SidebarGroupContent><SidebarMenu>{group.items.map(n => <SidebarMenuItem key={n.to}><SidebarMenuButton asChild isActive={path === n.to} tooltip={n.label}><Link to={n.to}><n.icon /><span>{n.label}</span></Link></SidebarMenuButton></SidebarMenuItem>)}</SidebarMenu></SidebarGroupContent>
-              </SidebarGroup>)}
+              {groups.map(group => { const active = group.items.some((n) => n.to === path); return <Collapsible key={group.label} defaultOpen={active || group.label === "Dashboard"} className="group/collapsible">
+                <SidebarGroup className="py-1">
+                  <SidebarGroupLabel asChild><CollapsibleTrigger className={`flex w-full items-center gap-2 text-sm font-semibold ${active ? "text-sidebar-primary" : "text-sidebar-foreground"}`}><group.icon className="h-4 w-4" /><span className="flex-1 text-left">{group.label}</span><ChevronDown className="h-4 w-4 transition-transform group-data-[state=open]/collapsible:rotate-180" /></CollapsibleTrigger></SidebarGroupLabel>
+                  <CollapsibleContent><SidebarGroupContent><SidebarMenu>{group.items.map(n => <SidebarMenuItem key={n.to}><SidebarMenuButton asChild isActive={path === n.to} tooltip={n.label}><Link to={n.to}><n.icon /><span>{n.label}</span></Link></SidebarMenuButton></SidebarMenuItem>)}</SidebarMenu></SidebarGroupContent></CollapsibleContent>
+                </SidebarGroup>
+              </Collapsible>; })}
             </SidebarContent>
                       </Sidebar>
           <div className="flex min-w-0 flex-1 flex-col">
             <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-border bg-background/90 px-4 backdrop-blur">
               <SidebarTrigger />
-              <h1 className="font-display text-lg font-bold text-ink">{current?.label ?? "Dashboard"}</h1>
+              <h1 className="font-display text-lg font-bold text-ink">{path === "/dashboard" ? "Dashboard" : current?.label ?? "Dashboard"}</h1>
               <Badge variant="demo" className="ml-auto">Demo · fictional data</Badge>
               <StormBell />
               <ThemeToggle />
