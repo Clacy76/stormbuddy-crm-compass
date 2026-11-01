@@ -14,6 +14,24 @@ export type Database = {
   }
   public: {
     Tables: {
+      buddy_conversation: {
+        Row: {
+          data: Json
+          id: string
+          updated_at: string
+        }
+        Insert: {
+          data: Json
+          id: string
+          updated_at?: string
+        }
+        Update: {
+          data?: Json
+          id?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       buddy_messages: {
         Row: {
           created_at: string
