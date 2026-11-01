@@ -44,7 +44,7 @@ describe("phase 2 rules", () => {
     expect(c.some((t) => t.includes("J-2206 materials arrive 2026-11-05"))).toBe(true);
   });
   it("only reports ROI when costs are known", () => {
-    expect(campaignStats({ ...({} as never), leads: 0, inspections: 0, contracts: 0, contractValue: 0, expenses: null, grossProfit: null } as never).roi).toBeNull();
+    expect(campaignStats({ leads: 0, inspections: 0, contracts: 0, contractValue: 0, expenses: null, grossProfit: null } as never).roi).toBeNull();
   });
   it("customer view never includes costs", () => {
     expect(Object.keys(customerView(customerJobSeed[0]!))).not.toContain("contract");

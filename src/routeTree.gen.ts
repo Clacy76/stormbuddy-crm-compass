@@ -22,11 +22,14 @@ import { Route as DashboardAnalyticsRouteImport } from './routes/dashboard.analy
 import { Route as DashboardAuditRouteImport } from './routes/dashboard.audit'
 import { Route as DashboardBuddyscopeRouteImport } from './routes/dashboard.buddyscope'
 import { Route as DashboardCalendarRouteImport } from './routes/dashboard.calendar'
+import { Route as DashboardCampaignsRouteImport } from './routes/dashboard.campaigns'
 import { Route as DashboardCanvassingRouteImport } from './routes/dashboard.canvassing'
 import { Route as DashboardChatRouteImport } from './routes/dashboard.chat'
+import { Route as DashboardCustomerProgressRouteImport } from './routes/dashboard.customer-progress'
 import { Route as DashboardEmailRouteImport } from './routes/dashboard.email'
 import { Route as DashboardHarborshieldRouteImport } from './routes/dashboard.harborshield'
 import { Route as DashboardIntegrationsRouteImport } from './routes/dashboard.integrations'
+import { Route as DashboardJobProfitRouteImport } from './routes/dashboard.job-profit'
 import { Route as DashboardJobsRouteImport } from './routes/dashboard.jobs'
 import { Route as DashboardLeadGenerationRouteImport } from './routes/dashboard.lead-generation'
 import { Route as DashboardLeadsRouteImport } from './routes/dashboard.leads'
@@ -34,7 +37,9 @@ import { Route as DashboardLendersRouteImport } from './routes/dashboard.lenders
 import { Route as DashboardMarketplaceRouteImport } from './routes/dashboard.marketplace'
 import { Route as DashboardMaterialsRouteImport } from './routes/dashboard.materials'
 import { Route as DashboardMeasurementsRouteImport } from './routes/dashboard.measurements'
+import { Route as DashboardProductionRouteImport } from './routes/dashboard.production'
 import { Route as DashboardProposalsRouteImport } from './routes/dashboard.proposals'
+import { Route as DashboardPurchasingRouteImport } from './routes/dashboard.purchasing'
 import { Route as DashboardStormRouteImport } from './routes/dashboard.storm'
 import { Route as DashboardSupportRouteImport } from './routes/dashboard.support'
 import { Route as DashboardTeamRouteImport } from './routes/dashboard.team'
@@ -106,6 +111,11 @@ const DashboardCalendarRoute = DashboardCalendarRouteImport.update({
   path: '/calendar',
   getParentRoute: () => DashboardRoute,
 } as any)
+const DashboardCampaignsRoute = DashboardCampaignsRouteImport.update({
+  id: '/campaigns',
+  path: '/campaigns',
+  getParentRoute: () => DashboardRoute,
+} as any)
 const DashboardCanvassingRoute = DashboardCanvassingRouteImport.update({
   id: '/canvassing',
   path: '/canvassing',
@@ -116,6 +126,12 @@ const DashboardChatRoute = DashboardChatRouteImport.update({
   path: '/chat',
   getParentRoute: () => DashboardRoute,
 } as any)
+const DashboardCustomerProgressRoute =
+  DashboardCustomerProgressRouteImport.update({
+    id: '/customer-progress',
+    path: '/customer-progress',
+    getParentRoute: () => DashboardRoute,
+  } as any)
 const DashboardEmailRoute = DashboardEmailRouteImport.update({
   id: '/email',
   path: '/email',
@@ -129,6 +145,11 @@ const DashboardHarborshieldRoute = DashboardHarborshieldRouteImport.update({
 const DashboardIntegrationsRoute = DashboardIntegrationsRouteImport.update({
   id: '/integrations',
   path: '/integrations',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardJobProfitRoute = DashboardJobProfitRouteImport.update({
+  id: '/job-profit',
+  path: '/job-profit',
   getParentRoute: () => DashboardRoute,
 } as any)
 const DashboardJobsRoute = DashboardJobsRouteImport.update({
@@ -166,9 +187,19 @@ const DashboardMeasurementsRoute = DashboardMeasurementsRouteImport.update({
   path: '/measurements',
   getParentRoute: () => DashboardRoute,
 } as any)
+const DashboardProductionRoute = DashboardProductionRouteImport.update({
+  id: '/production',
+  path: '/production',
+  getParentRoute: () => DashboardRoute,
+} as any)
 const DashboardProposalsRoute = DashboardProposalsRouteImport.update({
   id: '/proposals',
   path: '/proposals',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardPurchasingRoute = DashboardPurchasingRouteImport.update({
+  id: '/purchasing',
+  path: '/purchasing',
   getParentRoute: () => DashboardRoute,
 } as any)
 const DashboardStormRoute = DashboardStormRouteImport.update({
@@ -210,11 +241,14 @@ export interface FileRoutesByFullPath {
   '/dashboard/audit': typeof DashboardAuditRoute
   '/dashboard/buddyscope': typeof DashboardBuddyscopeRoute
   '/dashboard/calendar': typeof DashboardCalendarRoute
+  '/dashboard/campaigns': typeof DashboardCampaignsRoute
   '/dashboard/canvassing': typeof DashboardCanvassingRoute
   '/dashboard/chat': typeof DashboardChatRoute
+  '/dashboard/customer-progress': typeof DashboardCustomerProgressRoute
   '/dashboard/email': typeof DashboardEmailRoute
   '/dashboard/harborshield': typeof DashboardHarborshieldRoute
   '/dashboard/integrations': typeof DashboardIntegrationsRoute
+  '/dashboard/job-profit': typeof DashboardJobProfitRoute
   '/dashboard/jobs': typeof DashboardJobsRoute
   '/dashboard/lead-generation': typeof DashboardLeadGenerationRoute
   '/dashboard/leads': typeof DashboardLeadsRoute
@@ -222,7 +256,9 @@ export interface FileRoutesByFullPath {
   '/dashboard/marketplace': typeof DashboardMarketplaceRoute
   '/dashboard/materials': typeof DashboardMaterialsRoute
   '/dashboard/measurements': typeof DashboardMeasurementsRoute
+  '/dashboard/production': typeof DashboardProductionRoute
   '/dashboard/proposals': typeof DashboardProposalsRoute
+  '/dashboard/purchasing': typeof DashboardPurchasingRoute
   '/dashboard/storm': typeof DashboardStormRoute
   '/dashboard/support': typeof DashboardSupportRoute
   '/dashboard/team': typeof DashboardTeamRoute
@@ -242,11 +278,14 @@ export interface FileRoutesByTo {
   '/dashboard/audit': typeof DashboardAuditRoute
   '/dashboard/buddyscope': typeof DashboardBuddyscopeRoute
   '/dashboard/calendar': typeof DashboardCalendarRoute
+  '/dashboard/campaigns': typeof DashboardCampaignsRoute
   '/dashboard/canvassing': typeof DashboardCanvassingRoute
   '/dashboard/chat': typeof DashboardChatRoute
+  '/dashboard/customer-progress': typeof DashboardCustomerProgressRoute
   '/dashboard/email': typeof DashboardEmailRoute
   '/dashboard/harborshield': typeof DashboardHarborshieldRoute
   '/dashboard/integrations': typeof DashboardIntegrationsRoute
+  '/dashboard/job-profit': typeof DashboardJobProfitRoute
   '/dashboard/jobs': typeof DashboardJobsRoute
   '/dashboard/lead-generation': typeof DashboardLeadGenerationRoute
   '/dashboard/leads': typeof DashboardLeadsRoute
@@ -254,7 +293,9 @@ export interface FileRoutesByTo {
   '/dashboard/marketplace': typeof DashboardMarketplaceRoute
   '/dashboard/materials': typeof DashboardMaterialsRoute
   '/dashboard/measurements': typeof DashboardMeasurementsRoute
+  '/dashboard/production': typeof DashboardProductionRoute
   '/dashboard/proposals': typeof DashboardProposalsRoute
+  '/dashboard/purchasing': typeof DashboardPurchasingRoute
   '/dashboard/storm': typeof DashboardStormRoute
   '/dashboard/support': typeof DashboardSupportRoute
   '/dashboard/team': typeof DashboardTeamRoute
@@ -276,11 +317,14 @@ export interface FileRoutesById {
   '/dashboard/audit': typeof DashboardAuditRoute
   '/dashboard/buddyscope': typeof DashboardBuddyscopeRoute
   '/dashboard/calendar': typeof DashboardCalendarRoute
+  '/dashboard/campaigns': typeof DashboardCampaignsRoute
   '/dashboard/canvassing': typeof DashboardCanvassingRoute
   '/dashboard/chat': typeof DashboardChatRoute
+  '/dashboard/customer-progress': typeof DashboardCustomerProgressRoute
   '/dashboard/email': typeof DashboardEmailRoute
   '/dashboard/harborshield': typeof DashboardHarborshieldRoute
   '/dashboard/integrations': typeof DashboardIntegrationsRoute
+  '/dashboard/job-profit': typeof DashboardJobProfitRoute
   '/dashboard/jobs': typeof DashboardJobsRoute
   '/dashboard/lead-generation': typeof DashboardLeadGenerationRoute
   '/dashboard/leads': typeof DashboardLeadsRoute
@@ -288,7 +332,9 @@ export interface FileRoutesById {
   '/dashboard/marketplace': typeof DashboardMarketplaceRoute
   '/dashboard/materials': typeof DashboardMaterialsRoute
   '/dashboard/measurements': typeof DashboardMeasurementsRoute
+  '/dashboard/production': typeof DashboardProductionRoute
   '/dashboard/proposals': typeof DashboardProposalsRoute
+  '/dashboard/purchasing': typeof DashboardPurchasingRoute
   '/dashboard/storm': typeof DashboardStormRoute
   '/dashboard/support': typeof DashboardSupportRoute
   '/dashboard/team': typeof DashboardTeamRoute
@@ -311,11 +357,14 @@ export interface FileRouteTypes {
     | '/dashboard/audit'
     | '/dashboard/buddyscope'
     | '/dashboard/calendar'
+    | '/dashboard/campaigns'
     | '/dashboard/canvassing'
     | '/dashboard/chat'
+    | '/dashboard/customer-progress'
     | '/dashboard/email'
     | '/dashboard/harborshield'
     | '/dashboard/integrations'
+    | '/dashboard/job-profit'
     | '/dashboard/jobs'
     | '/dashboard/lead-generation'
     | '/dashboard/leads'
@@ -323,7 +372,9 @@ export interface FileRouteTypes {
     | '/dashboard/marketplace'
     | '/dashboard/materials'
     | '/dashboard/measurements'
+    | '/dashboard/production'
     | '/dashboard/proposals'
+    | '/dashboard/purchasing'
     | '/dashboard/storm'
     | '/dashboard/support'
     | '/dashboard/team'
@@ -343,11 +394,14 @@ export interface FileRouteTypes {
     | '/dashboard/audit'
     | '/dashboard/buddyscope'
     | '/dashboard/calendar'
+    | '/dashboard/campaigns'
     | '/dashboard/canvassing'
     | '/dashboard/chat'
+    | '/dashboard/customer-progress'
     | '/dashboard/email'
     | '/dashboard/harborshield'
     | '/dashboard/integrations'
+    | '/dashboard/job-profit'
     | '/dashboard/jobs'
     | '/dashboard/lead-generation'
     | '/dashboard/leads'
@@ -355,7 +409,9 @@ export interface FileRouteTypes {
     | '/dashboard/marketplace'
     | '/dashboard/materials'
     | '/dashboard/measurements'
+    | '/dashboard/production'
     | '/dashboard/proposals'
+    | '/dashboard/purchasing'
     | '/dashboard/storm'
     | '/dashboard/support'
     | '/dashboard/team'
@@ -376,11 +432,14 @@ export interface FileRouteTypes {
     | '/dashboard/audit'
     | '/dashboard/buddyscope'
     | '/dashboard/calendar'
+    | '/dashboard/campaigns'
     | '/dashboard/canvassing'
     | '/dashboard/chat'
+    | '/dashboard/customer-progress'
     | '/dashboard/email'
     | '/dashboard/harborshield'
     | '/dashboard/integrations'
+    | '/dashboard/job-profit'
     | '/dashboard/jobs'
     | '/dashboard/lead-generation'
     | '/dashboard/leads'
@@ -388,7 +447,9 @@ export interface FileRouteTypes {
     | '/dashboard/marketplace'
     | '/dashboard/materials'
     | '/dashboard/measurements'
+    | '/dashboard/production'
     | '/dashboard/proposals'
+    | '/dashboard/purchasing'
     | '/dashboard/storm'
     | '/dashboard/support'
     | '/dashboard/team'
@@ -496,6 +557,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardCalendarRouteImport
       parentRoute: typeof DashboardRoute
     }
+    '/dashboard/campaigns': {
+      id: '/dashboard/campaigns'
+      path: '/campaigns'
+      fullPath: '/dashboard/campaigns'
+      preLoaderRoute: typeof DashboardCampaignsRouteImport
+      parentRoute: typeof DashboardRoute
+    }
     '/dashboard/canvassing': {
       id: '/dashboard/canvassing'
       path: '/canvassing'
@@ -508,6 +576,13 @@ declare module '@tanstack/react-router' {
       path: '/chat'
       fullPath: '/dashboard/chat'
       preLoaderRoute: typeof DashboardChatRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/customer-progress': {
+      id: '/dashboard/customer-progress'
+      path: '/customer-progress'
+      fullPath: '/dashboard/customer-progress'
+      preLoaderRoute: typeof DashboardCustomerProgressRouteImport
       parentRoute: typeof DashboardRoute
     }
     '/dashboard/email': {
@@ -529,6 +604,13 @@ declare module '@tanstack/react-router' {
       path: '/integrations'
       fullPath: '/dashboard/integrations'
       preLoaderRoute: typeof DashboardIntegrationsRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/job-profit': {
+      id: '/dashboard/job-profit'
+      path: '/job-profit'
+      fullPath: '/dashboard/job-profit'
+      preLoaderRoute: typeof DashboardJobProfitRouteImport
       parentRoute: typeof DashboardRoute
     }
     '/dashboard/jobs': {
@@ -580,11 +662,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardMeasurementsRouteImport
       parentRoute: typeof DashboardRoute
     }
+    '/dashboard/production': {
+      id: '/dashboard/production'
+      path: '/production'
+      fullPath: '/dashboard/production'
+      preLoaderRoute: typeof DashboardProductionRouteImport
+      parentRoute: typeof DashboardRoute
+    }
     '/dashboard/proposals': {
       id: '/dashboard/proposals'
       path: '/proposals'
       fullPath: '/dashboard/proposals'
       preLoaderRoute: typeof DashboardProposalsRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/purchasing': {
+      id: '/dashboard/purchasing'
+      path: '/purchasing'
+      fullPath: '/dashboard/purchasing'
+      preLoaderRoute: typeof DashboardPurchasingRouteImport
       parentRoute: typeof DashboardRoute
     }
     '/dashboard/storm': {
@@ -635,11 +731,14 @@ interface DashboardRouteChildren {
   DashboardAuditRoute: typeof DashboardAuditRoute
   DashboardBuddyscopeRoute: typeof DashboardBuddyscopeRoute
   DashboardCalendarRoute: typeof DashboardCalendarRoute
+  DashboardCampaignsRoute: typeof DashboardCampaignsRoute
   DashboardCanvassingRoute: typeof DashboardCanvassingRoute
   DashboardChatRoute: typeof DashboardChatRoute
+  DashboardCustomerProgressRoute: typeof DashboardCustomerProgressRoute
   DashboardEmailRoute: typeof DashboardEmailRoute
   DashboardHarborshieldRoute: typeof DashboardHarborshieldRoute
   DashboardIntegrationsRoute: typeof DashboardIntegrationsRoute
+  DashboardJobProfitRoute: typeof DashboardJobProfitRoute
   DashboardJobsRoute: typeof DashboardJobsRoute
   DashboardLeadGenerationRoute: typeof DashboardLeadGenerationRoute
   DashboardLeadsRoute: typeof DashboardLeadsRoute
@@ -647,7 +746,9 @@ interface DashboardRouteChildren {
   DashboardMarketplaceRoute: typeof DashboardMarketplaceRoute
   DashboardMaterialsRoute: typeof DashboardMaterialsRoute
   DashboardMeasurementsRoute: typeof DashboardMeasurementsRoute
+  DashboardProductionRoute: typeof DashboardProductionRoute
   DashboardProposalsRoute: typeof DashboardProposalsRoute
+  DashboardPurchasingRoute: typeof DashboardPurchasingRoute
   DashboardStormRoute: typeof DashboardStormRoute
   DashboardSupportRoute: typeof DashboardSupportRoute
   DashboardTeamRoute: typeof DashboardTeamRoute
@@ -666,11 +767,14 @@ const DashboardRouteChildren: DashboardRouteChildren = {
   DashboardAuditRoute: DashboardAuditRoute,
   DashboardBuddyscopeRoute: DashboardBuddyscopeRoute,
   DashboardCalendarRoute: DashboardCalendarRoute,
+  DashboardCampaignsRoute: DashboardCampaignsRoute,
   DashboardCanvassingRoute: DashboardCanvassingRoute,
   DashboardChatRoute: DashboardChatRoute,
+  DashboardCustomerProgressRoute: DashboardCustomerProgressRoute,
   DashboardEmailRoute: DashboardEmailRoute,
   DashboardHarborshieldRoute: DashboardHarborshieldRoute,
   DashboardIntegrationsRoute: DashboardIntegrationsRoute,
+  DashboardJobProfitRoute: DashboardJobProfitRoute,
   DashboardJobsRoute: DashboardJobsRoute,
   DashboardLeadGenerationRoute: DashboardLeadGenerationRoute,
   DashboardLeadsRoute: DashboardLeadsRoute,
@@ -678,7 +782,9 @@ const DashboardRouteChildren: DashboardRouteChildren = {
   DashboardMarketplaceRoute: DashboardMarketplaceRoute,
   DashboardMaterialsRoute: DashboardMaterialsRoute,
   DashboardMeasurementsRoute: DashboardMeasurementsRoute,
+  DashboardProductionRoute: DashboardProductionRoute,
   DashboardProposalsRoute: DashboardProposalsRoute,
+  DashboardPurchasingRoute: DashboardPurchasingRoute,
   DashboardStormRoute: DashboardStormRoute,
   DashboardSupportRoute: DashboardSupportRoute,
   DashboardTeamRoute: DashboardTeamRoute,

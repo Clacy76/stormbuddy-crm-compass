@@ -41,7 +41,7 @@ export function EarningsCenter() {
   const fail = (what: string) => () => toast.error(`Couldn't create the ${what}`);
 
   const submitDispute = () => {
-    if (!flagging || !reason.trim()) return toast.error("Add a reason first");
+    if (!flagging || !reason.trim()) { toast.error("Add a reason first"); return; }
     setList((l) => l.map((c) => (c.id === flagging ? { ...c, dispute: { reason: reason.trim(), notes: notes.trim(), submitted: TODAY, status: "Open" } } : c)));
     setFlagging(null); setReason(""); setNotes("");
     toast.success("Sent to your manager for review");
