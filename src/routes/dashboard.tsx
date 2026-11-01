@@ -1,12 +1,13 @@
 import { createFileRoute, Link, Outlet, useRouterState } from "@tanstack/react-router";
-import { CloudLightning, Headset, LayoutDashboard, Package, Settings, Store, Users, Hammer, CalendarDays, MapPinned, MessageSquare, ShieldCheck, Contact, Bot, LineChart, UserCog, Puzzle, Mail, FileSignature, FileText, Megaphone, Landmark, GraduationCap, ScanLine, Handshake, ChevronDown, Wallet } from "lucide-react";
-import { Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarTrigger, SidebarFooter } from "@/components/ui/sidebar";
+import { CloudLightning, Headset, LayoutDashboard, Package, Settings, Store, Users, Hammer, CalendarDays, MapPinned, MessageSquare, ShieldCheck, Contact, Bot, LineChart, UserCog, Puzzle, Mail, FileSignature, FileText, Megaphone, Landmark, GraduationCap, ScanLine, Handshake, ChevronDown, ChevronRight, Wallet, Star } from "lucide-react";
+import { Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarHeader, SidebarMenu, SidebarMenuAction, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarTrigger, SidebarFooter } from "@/components/ui/sidebar";
 import { Badge } from "@/components/ui/badge";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { SupportProvider } from "@/components/app/SupportContext";
 import { CrmProvider } from "@/components/app/CrmContext";
 import { SupportWidget } from "@/components/app/SupportWidget";
 import { Stormy } from "@/components/app/Stormy";
+import { CreateMenu, GlobalSearch, PinnedSection, RecentSection, usePins, useRecentPages } from "@/components/app/GlobalNav";
 import logoMark from "@/assets/stormbuddy-logo-cropped.png";
 import { ThemeToggle } from "@/components/site/ThemeToggle";
 import { StormWatchProvider, StormBell } from "@/components/app/StormWatch";
