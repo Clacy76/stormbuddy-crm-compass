@@ -55,6 +55,16 @@ async function saveConversation(messages: UIMessage[]) {
   }
 }
 
+/** Wipe the saved conversation (the chat's "clear" action). */
+export async function clearConversation() {
+  try {
+    const { error } = await db().from("buddy_conversation").delete().eq("id", BUDDY_CONVERSATION_ID);
+    if (error) console.error("buddy: could not clear the chat", error.message);
+  } catch (error) {
+    console.error("buddy: could not clear the chat", error);
+  }
+}
+
 // ---------------------------------------------------------------- map + weather
 
 type Geo = { lat: number; lng: number; precision: "address" | "city" };
@@ -98,7 +108,7 @@ async function hailReports(): Promise<StormReport[]> {
 
 const APP_PAGES = [
   "/dashboard", "/dashboard/storm", "/dashboard/leads", "/dashboard/canvassing", "/dashboard/lead-generation",
-  "/dashboard/measurements", "/dashboard/buddyscope", "/dashboard/agreements", "/dashboard/proposals",
+  "/dashboard/buddyscope", "/dashboard/agreements", "/dashboard/proposals",
   "/dashboard/jobs", "/dashboard/calendar", "/dashboard/materials", "/dashboard/vendors", "/dashboard/trade-connect",
   "/dashboard/email", "/dashboard/analytics", "/dashboard/lenders", "/dashboard/academy", "/dashboard/marketplace",
   "/dashboard/integrations",

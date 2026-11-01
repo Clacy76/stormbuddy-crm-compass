@@ -32,7 +32,6 @@ import { Route as DashboardLeadsRouteImport } from './routes/dashboard.leads'
 import { Route as DashboardLendersRouteImport } from './routes/dashboard.lenders'
 import { Route as DashboardMarketplaceRouteImport } from './routes/dashboard.marketplace'
 import { Route as DashboardMaterialsRouteImport } from './routes/dashboard.materials'
-import { Route as DashboardMeasurementsRouteImport } from './routes/dashboard.measurements'
 import { Route as DashboardStormRouteImport } from './routes/dashboard.storm'
 import { Route as DashboardSupportRouteImport } from './routes/dashboard.support'
 import { Route as DashboardTradeConnectRouteImport } from './routes/dashboard.trade-connect'
@@ -153,11 +152,6 @@ const DashboardMaterialsRoute = DashboardMaterialsRouteImport.update({
   path: '/materials',
   getParentRoute: () => DashboardRoute,
 } as any)
-const DashboardMeasurementsRoute = DashboardMeasurementsRouteImport.update({
-  id: '/measurements',
-  path: '/measurements',
-  getParentRoute: () => DashboardRoute,
-} as any)
 const DashboardStormRoute = DashboardStormRouteImport.update({
   id: '/storm',
   path: '/storm',
@@ -202,7 +196,6 @@ export interface FileRoutesByFullPath {
   '/dashboard/lenders': typeof DashboardLendersRoute
   '/dashboard/marketplace': typeof DashboardMarketplaceRoute
   '/dashboard/materials': typeof DashboardMaterialsRoute
-  '/dashboard/measurements': typeof DashboardMeasurementsRoute
   '/dashboard/storm': typeof DashboardStormRoute
   '/dashboard/support': typeof DashboardSupportRoute
   '/dashboard/trade-connect': typeof DashboardTradeConnectRoute
@@ -231,7 +224,6 @@ export interface FileRoutesByTo {
   '/dashboard/lenders': typeof DashboardLendersRoute
   '/dashboard/marketplace': typeof DashboardMarketplaceRoute
   '/dashboard/materials': typeof DashboardMaterialsRoute
-  '/dashboard/measurements': typeof DashboardMeasurementsRoute
   '/dashboard/storm': typeof DashboardStormRoute
   '/dashboard/support': typeof DashboardSupportRoute
   '/dashboard/trade-connect': typeof DashboardTradeConnectRoute
@@ -262,7 +254,6 @@ export interface FileRoutesById {
   '/dashboard/lenders': typeof DashboardLendersRoute
   '/dashboard/marketplace': typeof DashboardMarketplaceRoute
   '/dashboard/materials': typeof DashboardMaterialsRoute
-  '/dashboard/measurements': typeof DashboardMeasurementsRoute
   '/dashboard/storm': typeof DashboardStormRoute
   '/dashboard/support': typeof DashboardSupportRoute
   '/dashboard/trade-connect': typeof DashboardTradeConnectRoute
@@ -294,7 +285,6 @@ export interface FileRouteTypes {
     | '/dashboard/lenders'
     | '/dashboard/marketplace'
     | '/dashboard/materials'
-    | '/dashboard/measurements'
     | '/dashboard/storm'
     | '/dashboard/support'
     | '/dashboard/trade-connect'
@@ -323,7 +313,6 @@ export interface FileRouteTypes {
     | '/dashboard/lenders'
     | '/dashboard/marketplace'
     | '/dashboard/materials'
-    | '/dashboard/measurements'
     | '/dashboard/storm'
     | '/dashboard/support'
     | '/dashboard/trade-connect'
@@ -353,7 +342,6 @@ export interface FileRouteTypes {
     | '/dashboard/lenders'
     | '/dashboard/marketplace'
     | '/dashboard/materials'
-    | '/dashboard/measurements'
     | '/dashboard/storm'
     | '/dashboard/support'
     | '/dashboard/trade-connect'
@@ -530,13 +518,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardMaterialsRouteImport
       parentRoute: typeof DashboardRoute
     }
-    '/dashboard/measurements': {
-      id: '/dashboard/measurements'
-      path: '/measurements'
-      fullPath: '/dashboard/measurements'
-      preLoaderRoute: typeof DashboardMeasurementsRouteImport
-      parentRoute: typeof DashboardRoute
-    }
     '/dashboard/storm': {
       id: '/dashboard/storm'
       path: '/storm'
@@ -588,7 +569,6 @@ interface DashboardRouteChildren {
   DashboardLendersRoute: typeof DashboardLendersRoute
   DashboardMarketplaceRoute: typeof DashboardMarketplaceRoute
   DashboardMaterialsRoute: typeof DashboardMaterialsRoute
-  DashboardMeasurementsRoute: typeof DashboardMeasurementsRoute
   DashboardStormRoute: typeof DashboardStormRoute
   DashboardSupportRoute: typeof DashboardSupportRoute
   DashboardTradeConnectRoute: typeof DashboardTradeConnectRoute
@@ -616,7 +596,6 @@ const DashboardRouteChildren: DashboardRouteChildren = {
   DashboardLendersRoute: DashboardLendersRoute,
   DashboardMarketplaceRoute: DashboardMarketplaceRoute,
   DashboardMaterialsRoute: DashboardMaterialsRoute,
-  DashboardMeasurementsRoute: DashboardMeasurementsRoute,
   DashboardStormRoute: DashboardStormRoute,
   DashboardSupportRoute: DashboardSupportRoute,
   DashboardTradeConnectRoute: DashboardTradeConnectRoute,
