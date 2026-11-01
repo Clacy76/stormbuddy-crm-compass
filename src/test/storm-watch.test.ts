@@ -28,3 +28,40 @@ describe("lead map markers", () => {
     expect(markerFor({ status: "New", marker: "Hot" })).toBe("Hot");
   });
 });
+
+import { checkAddress, repColor, repInitials, repRoster } from "@/lib/storm-watch";
+
+describe("checking any address", () => {
+  it("reports the hail size when a checked address sits inside the watch radius", () => {
+    const r = checkAddress("1 Main St, Plano TX", { lat: 33.02, lng: -96.7, precision: "address" }, [simulatedHail(33.02, -96.7, 1.75)]);
+    expect(r.hit?.report.magnitude).toBe("175");
+    expect(r.nearest).toBe(r.hit);
+  });
+  it("says no hit but names the closest report when hail fell farther away", () => {
+    const r = checkAddress("1 Main St, Plano TX", { lat: 33.02, lng: -96.7, precision: "address" }, [simulatedHail(34.02, -96.7)]);
+    expect(r.hit).toBeNull();
+    expect(r.nearest!.miles).toBeGreaterThan(10);
+  });
+  it("says so when no hail was reported at all", () => {
+    const r = checkAddress("1 Main St, Plano TX", { lat: 33.02, lng: -96.7, precision: "city" }, []);
+    expect(r.hit).toBeNull();
+    expect(r.nearest).toBeNull();
+    expect(r.hailReportsChecked).toBe(0);
+  });
+});
+
+describe("sales rep colors", () => {
+  it("gives the same rep the same color every time", () => {
+    expect(repColor("J. Ortiz")).toBe(repColor("J. Ortiz"));
+  });
+  it("gives every rep on the demo team a different color", () => {
+    expect(new Set(["A. Chen", "D. Price", "J. Ortiz", "S. Patel"].map(repColor)).size).toBe(4);
+  });
+  it("puts the rep's initials on their pins", () => {
+    expect(repInitials("J. Ortiz")).toBe("JO");
+  });
+  it("counts how many homes each rep picked", () => {
+    const roster = repRoster([{ rep: "J. Ortiz" }, { rep: "J. Ortiz" }, { rep: "A. Chen" }]);
+    expect(roster.find((r) => r.rep === "J. Ortiz")!.count).toBe(2);
+  });
+});
