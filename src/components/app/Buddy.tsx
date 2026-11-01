@@ -9,7 +9,7 @@ import { useCrm } from "@/components/app/CrmContext";
 import { markerFor } from "@/lib/storm-watch";
 import { Conversation, ConversationContent, ConversationEmptyState, ConversationScrollButton } from "@/components/ai-elements/conversation";
 import { Message, MessageContent, MessageResponse } from "@/components/ai-elements/message";
-import { PromptInput, PromptInputTextarea, PromptInputFooter, PromptInputSubmit, PromptInputButton, PromptInputHeader, usePromptInputAttachments } from "@/components/ai-elements/prompt-input";
+import { PromptInput, PromptInputTextarea, PromptInputFooter, PromptInputSubmit, PromptInputButton, PromptInputHeader, PromptInputTools, usePromptInputAttachments } from "@/components/ai-elements/prompt-input";
 import { Shimmer } from "@/components/ai-elements/shimmer";
 import { Tool, ToolContent, ToolHeader, ToolInput, ToolOutput } from "@/components/ai-elements/tool";
 import buddyIcon from "@/assets/buddy-storm.png";
@@ -59,7 +59,8 @@ export function Buddy() {
     sendAutomaticallyWhen: lastAssistantMessageIsCompleteWithToolCalls,
     async onToolCall({ toolCall }) {
       if (toolCall.dynamic) return;
-      const input = (toolCall.input ?? {}) as Record<string, string>;
+      const input = (toolCall.input ?? {}) as { name?: string; address?: string; customer?: string; page?: string; body?: string; summary?: string; source?: string; stage?: string };
+      const text = (v?: string) => (typeof v === "string" ? v.trim() : "");
       const id = toolCall.toolCallId;
       const done = (output: unknown) => addToolOutput({ tool: toolCall.toolName, toolCallId: id, output });
 
@@ -70,23 +71,23 @@ export function Buddy() {
 
       if (toolCall.toolName === "addLead") {
         const leadId = `L-${Date.now().toString().slice(-6)}`;
-        crmRef.current.setLeads((prev) => [{ id: leadId, name: input.name, address: input.address, source: input.source || "Buddy", status: "New", value: 0, rep: "Unassigned", created: new Date().toISOString().slice(0, 10) }, ...prev]);
-        toast.success(`${input.name} added as a new lead`);
-        done({ ok: true, id: leadId, name: input.name, address: input.address });
+        crmRef.current.setLeads((prev) => [{ id: leadId, name: text(input.name), address: text(input.address), source: text(input.source) || "Buddy", status: "New", value: 0, rep: "Unassigned", created: new Date().toISOString().slice(0, 10) }, ...prev]);
+        toast.success(`${text(input.name)} added as a new lead`);
+        done({ ok: true, id: leadId, name: text(input.name), address: text(input.address) });
         return;
       }
 
       if (toolCall.toolName === "addJob") {
         const jobId = `J-${Date.now().toString().slice(-4)}`;
-        crmRef.current.setJobs((prev) => [{ id: jobId, customer: input.customer || "New customer", address: input.address, type: input.stage || "Full re-roof", stage: 0, crew: "Unassigned", value: 0, start: "TBD" }, ...prev]);
+        crmRef.current.setJobs((prev) => [{ id: jobId, customer: text(input.customer) || "New customer", address: text(input.address), type: text(input.stage) || "Full re-roof", stage: 0, crew: "Unassigned", value: 0, start: "TBD" }, ...prev]);
         toast.success(`Job ${jobId} created`);
-        done({ ok: true, id: jobId, address: input.address });
+        done({ ok: true, id: jobId, address: text(input.address) });
         return;
       }
 
       if (toolCall.toolName === "openPage") {
-        navigate({ to: input.page as "/dashboard" });
-        done({ ok: true, opened: input.page });
+        navigate({ to: text(input.page) as "/dashboard" });
+        done({ ok: true, opened: text(input.page) });
         return;
       }
 
@@ -98,7 +99,7 @@ export function Buddy() {
         }
         const { data, error: saveError } = await supabase
           .from("proposals")
-          .insert({ address: input.address, customer: input.customer ?? "", summary: input.summary ?? "", body: input.body ?? "", photos })
+          .insert({ address: text(input.address), customer: text(input.customer), summary: text(input.summary), body: text(input.body), photos })
           .select("id")
           .single();
         if (saveError) {
@@ -106,7 +107,7 @@ export function Buddy() {
           return;
         }
         toast.success("Proposal saved to Proposals");
-        done({ ok: true, id: data.id, address: input.address, photosAttached: photos.length });
+        done({ ok: true, id: data.id, address: text(input.address), photosAttached: photos.length });
       }
     },
   });
@@ -238,7 +239,7 @@ function Composer({ busy, onSubmit, onStop }: { busy: boolean; onSubmit: (text: 
         <PromptInputTools>
           <AttachButton />
         </PromptInputTools>
-        <PromptInputSubmit status={busy ? "streaming" : undefined} onStop={onStop} />
+        <PromptInputSubmit {...(busy ? { status: "streaming" as const } : {})} onStop={onStop} />
       </PromptInputFooter>
     </PromptInput>
   );

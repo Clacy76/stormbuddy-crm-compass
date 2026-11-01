@@ -13,14 +13,16 @@ export const Route = createFileRoute("/dashboard/proposals")({
 });
 
 type Proposal = {
-  id: string;
+  id: number;
   address: string;
   customer: string;
   summary: string;
   body: string;
-  photos: string[] | null;
+  photos: unknown;
   created_at: string;
 };
+
+const photoNames = (p: Proposal) => (Array.isArray(p.photos) ? (p.photos as unknown[]).map(String) : []);
 
 function ProposalsPage() {
   const queryClient = useQueryClient();
@@ -30,12 +32,12 @@ function ProposalsPage() {
     queryFn: async () => {
       const { data, error } = await supabase.from("proposals").select("*").order("created_at", { ascending: false });
       if (error) throw new Error(error.message);
-      return (data ?? []) as Proposal[];
+      return (data ?? []) as unknown as Proposal[];
     },
   });
 
   const remove = useMutation({
-    mutationFn: async (id: string) => {
+    mutationFn: async (id: number) => {
       const { error } = await supabase.from("proposals").delete().eq("id", id);
       if (error) throw new Error(error.message);
     },
@@ -87,9 +89,9 @@ function ProposalsPage() {
             {p.summary && <p className="mt-2 text-sm font-medium text-ink-primary">{p.summary}</p>}
             <p className="mt-2 whitespace-pre-wrap text-sm text-foreground/90">{p.body}</p>
 
-            {!!p.photos?.length && (
+            {photoNames(p).length > 0 && (
               <p className="mt-3 text-xs text-muted-foreground">
-                Built from {p.photos.length} photo{p.photos.length === 1 ? "" : "s"}: {p.photos.join(", ")}
+                Built from {photoNames(p).length} photo{photoNames(p).length === 1 ? "" : "s"}: {photoNames(p).join(", ")}
               </p>
             )}
           </li>
