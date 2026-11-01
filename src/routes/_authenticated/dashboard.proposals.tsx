@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FileText, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { useCompany } from "@/lib/company";
 import { demoPageMeta } from "@/lib/page-meta";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -26,11 +27,12 @@ const photoNames = (p: Proposal) => (Array.isArray(p.photos) ? (p.photos as unkn
 
 function ProposalsPage() {
   const queryClient = useQueryClient();
+  const companyId = useCompany().active.companyId;
 
   const { data, isLoading, error } = useQuery({
-    queryKey: ["proposals"],
+    queryKey: ["proposals", companyId],
     queryFn: async () => {
-      const { data, error } = await supabase.from("proposals").select("*").order("created_at", { ascending: false });
+      const { data, error } = await supabase.from("proposals").select("*").eq("company_id", companyId).order("created_at", { ascending: false });
       if (error) throw new Error(error.message);
       return (data ?? []) as unknown as Proposal[];
     },

@@ -11,25 +11,39 @@ const MODEL = "openai/gpt-6-astra";
 const GATEWAY = "https://ai.gateway.lovable.dev/v1";
 const UA = "StormBuddy assistant (support@stormbuddy.co)";
 
-/** This demo has one running conversation, not threads. */
-export const BUDDY_CONVERSATION_ID = "main";
+export interface ChatAuth { companyId: string; userId: string; token: string }
 
-function db() {
+/** A client that acts as the signed-in user, so database rules apply to every read and write. */
+function db(token: string) {
   const url = process.env["SUPABASE_URL"]!;
   const key = process.env["SUPABASE_PUBLISHABLE_KEY"]!;
   return createClient<Database>(url, key, {
     auth: { persistSession: false, autoRefreshToken: false, storage: undefined },
-    // Opaque sb_ keys are not JWTs: send only apikey, never the default bearer.
     global: {
       fetch: (input, init) => {
         const h = new Headers(init?.headers);
-        if (key.startsWith("sb_") && h.get("Authorization") === `Bearer ${key}`) h.delete("Authorization");
         h.set("apikey", key);
+        h.set("Authorization", `Bearer ${token}`);
         return fetch(input, { ...init, headers: h });
       },
     },
   });
 }
+
+/** Verifies the bearer token and that the user belongs to the company they asked about. */
+export async function authorizeChat(request: Request): Promise<ChatAuth | Response> {
+  const token = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? "";
+  const companyId = request.headers.get("x-company-id") ?? "";
+  if (!token || !/^[0-9a-f-]{36}$/i.test(companyId)) return Response.json({ error: "Please sign in." }, { status: 401 });
+  const client = db(token);
+  const { data: u, error } = await client.auth.getUser(token);
+  if (error || !u.user) return Response.json({ error: "Please sign in." }, { status: 401 });
+  const { data: member } = await client.rpc("is_member", { _company: companyId });
+  if (!member) return Response.json({ error: "You don't have access to that company." }, { status: 403 });
+  return { companyId, userId: u.user.id, token };
+}
+
+const convId = (a: ChatAuth) => `${a.companyId}:${a.userId}`;
 
 /**
  * A chat that was cut off can hold a tool call that never got its answer, and a
@@ -55,10 +69,10 @@ function repair(messages: UIMessage[]): UIMessage[] {
   return out;
 }
 
-/** The whole conversation, in the shape the chat UI uses. */
-export async function loadConversation(): Promise<UIMessage[]> {
+/** The user's own conversation in this company. */
+export async function loadConversation(a: ChatAuth): Promise<UIMessage[]> {
   try {
-    const { data } = await db().from("buddy_conversation").select("data").eq("id", BUDDY_CONVERSATION_ID).maybeSingle();
+    const { data } = await db(a.token).from("buddy_conversation").select("data").eq("id", convId(a)).maybeSingle();
     const rows = (data?.data ?? []) as unknown as UIMessage[];
     return Array.isArray(rows) ? repair(rows) : [];
   } catch (error) {
@@ -67,22 +81,22 @@ export async function loadConversation(): Promise<UIMessage[]> {
   }
 }
 
-async function saveConversation(messages: UIMessage[]) {
+async function saveConversation(a: ChatAuth, messages: UIMessage[]) {
   if (!messages.length) return;
   try {
-    const { error } = await db()
+    const { error } = await db(a.token)
       .from("buddy_conversation")
-      .upsert({ id: BUDDY_CONVERSATION_ID, data: repair(messages) as unknown as Json, updated_at: new Date().toISOString() }, { onConflict: "id" });
+      .upsert({ id: convId(a), company_id: a.companyId, user_id: a.userId, data: repair(messages) as unknown as Json, updated_at: new Date().toISOString() }, { onConflict: "id" });
     if (error) console.error("buddy: could not save the chat", error.message);
   } catch (error) {
     console.error("buddy: could not save the chat", error);
   }
 }
 
-/** Wipe the saved conversation (the chat's "clear" action). */
-export async function clearConversation() {
+/** Wipe the user's saved conversation (the chat's "clear" action). */
+export async function clearConversation(a: ChatAuth) {
   try {
-    const { error } = await db().from("buddy_conversation").delete().eq("id", BUDDY_CONVERSATION_ID);
+    const { error } = await db(a.token).from("buddy_conversation").delete().eq("id", convId(a));
     if (error) console.error("buddy: could not clear the chat", error.message);
   } catch (error) {
     console.error("buddy: could not clear the chat", error);
@@ -244,7 +258,7 @@ Rules:
 
 // ---------------------------------------------------------------- request handler
 
-export async function handleChat(request: Request) {
+export async function handleChat(request: Request, auth: ChatAuth) {
   let body: { messages?: UIMessage[] };
   try {
     body = (await request.json()) as { messages?: UIMessage[] };
@@ -296,7 +310,7 @@ export async function handleChat(request: Request) {
       sendReasoning: true,
       originalMessages: messages,
       onEnd: ({ messages: all }) => {
-        void saveConversation(all);
+        void saveConversation(auth, all);
       },
     }),
     runIdFetch,

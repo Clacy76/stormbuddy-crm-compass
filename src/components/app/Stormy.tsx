@@ -5,6 +5,12 @@ import { useNavigate } from "@tanstack/react-router";
 import { Paperclip, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { useCompany } from "@/lib/company";
+
+async function authHeaders(companyId: string): Promise<Record<string, string>> {
+  const { data } = await supabase.auth.getSession();
+  return { Authorization: `Bearer ${data.session?.access_token ?? ""}`, "X-Company-Id": companyId };
+}
 import { useCrm } from "@/components/app/CrmContext";
 import { markerFor } from "@/lib/storm-watch";
 import { Conversation, ConversationContent, ConversationEmptyState, ConversationScrollButton } from "@/components/ai-elements/conversation";
@@ -50,12 +56,13 @@ export function Stormy() {
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
   const crm = useCrm();
+  const companyId = useCompany().active.companyId;
   const crmRef = useRef(crm);
   crmRef.current = crm;
 
   const { messages, sendMessage, status, error, stop, setMessages, addToolOutput } = useChat({
     id: "buddy",
-    transport: new DefaultChatTransport({ api: "/api/chat", body: { conversationId: "main" } }),
+    transport: new DefaultChatTransport({ api: "/api/chat", headers: () => authHeaders(companyId) }),
     sendAutomaticallyWhen: lastAssistantMessageIsCompleteWithToolCalls,
     async onToolCall({ toolCall }) {
       if (toolCall.dynamic) return;
@@ -99,7 +106,7 @@ export function Stormy() {
         }
         const { data, error: saveError } = await supabase
           .from("proposals")
-          .insert({ address: text(input.address), customer: text(input.customer), summary: text(input.summary), body: text(input.body), photos })
+          .insert({ company_id: companyId, address: text(input.address), customer: text(input.customer), summary: text(input.summary), body: text(input.body), photos })
           .select("id")
           .single();
         if (saveError) {
@@ -119,7 +126,8 @@ export function Stormy() {
   // Bring the saved conversation back when the app opens.
   useEffect(() => {
     let alive = true;
-    fetch("/api/chat")
+    authHeaders(companyId)
+      .then((headers) => fetch("/api/chat", { headers }))
       .then((r) => (r.ok ? r.json() : { messages: [] }))
       .then((j: { messages?: UIMessage[] }) => {
         if (alive && Array.isArray(j.messages) && j.messages.length) setMessages(j.messages);
@@ -128,11 +136,11 @@ export function Stormy() {
     return () => {
       alive = false;
     };
-  }, [setMessages]);
+  }, [setMessages, companyId]);
 
   const clearChat = async () => {
     setMessages([]);
-    await fetch("/api/chat", { method: "DELETE" }).catch(() => {});
+    await fetch("/api/chat", { method: "DELETE", headers: await authHeaders(companyId) }).catch(() => {});
   };
 
   return (
