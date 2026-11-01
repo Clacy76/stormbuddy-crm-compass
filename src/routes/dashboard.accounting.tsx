@@ -236,7 +236,7 @@ function AccountingPage() {
                 <TableRow key={p.id}>
                   <TableCell className="font-medium">{p.name}</TableCell>
                   <TableCell>{p.kind}</TableCell>
-                  <TableCell>{canSeePayroll(role) ? `${p.rate}${p.comp === "commission" ? "% of booked" : p.comp === "hourly" ? "/hr" : p.comp === "daily" ? "/day" : p.comp === "per square" ? "/square" : " per job"}` : "Restricted"}</TableCell>
+                  <TableCell>{canSeePayroll(role) ? (p.comp === "commission" ? `${p.rate}% of booked` : p.comp === "per job" ? `$${p.rate.toLocaleString()} per job` : `$${p.rate}/${p.comp === "hourly" ? "hr" : p.comp === "daily" ? "day" : "square"}`) : "Restricted"}</TableCell>
                   {canSeePayroll(role) && <TableCell>{money(p.owed)}</TableCell>}
                   <TableCell>{p.status}</TableCell>
                   <TableCell>
