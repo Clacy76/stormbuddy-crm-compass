@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { clearConversation, handleChat, loadConversation } from "@/lib/buddy.server";
 
-// Buddy's assistant endpoint: POST streams the reply, GET loads the saved chat,
+// Stormy's assistant endpoint: POST streams the reply, GET loads the saved chat,
 // DELETE wipes it.
 export const Route = createFileRoute("/api/chat")({
   server: {

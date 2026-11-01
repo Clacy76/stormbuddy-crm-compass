@@ -54,7 +54,7 @@ function ProposalsPage() {
         <div>
           <h2 className="font-display text-xl font-bold text-ink">Proposals</h2>
           <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-            Everything Buddy wrote for you. Ask Buddy in the chat to build one — it needs photos of the roof and
+            Everything Stormy wrote for you. Ask Stormy in the chat to build one — it needs photos of the roof and
             the damage first.
           </p>
         </div>
@@ -67,7 +67,7 @@ function ProposalsPage() {
       {!isLoading && !data?.length && (
         <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-border bg-card px-6 py-12 text-center">
           <FileText className="h-8 w-8 text-muted-foreground" />
-          <p className="text-sm text-muted-foreground">No proposals yet. Open Buddy and ask for one.</p>
+          <p className="text-sm text-muted-foreground">No proposals yet. Open Stormy and ask for one.</p>
         </div>
       )}
 
