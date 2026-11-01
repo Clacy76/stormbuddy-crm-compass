@@ -252,7 +252,7 @@ function Books({ role }: { role: Role }) {
             <p className="text-xs text-muted-foreground">Last 6 months and the next 3, following the recent trend (thousands of dollars)</p>
             <div className="mt-4 flex h-40 items-end gap-2">
               {(() => { const hist = revenueSeries.slice(-6).map((r) => r.revenue); const next = projectRevenue(hist, 3); const all = [...hist.map((v, i) => ({ v, label: revenueSeries.slice(-6)[i]!.m, f: false })), ...next.map((v, i) => ({ v, label: `+${i + 1} mo`, f: true }))]; const max = Math.max(...all.map((a) => a.v), 1); return all.map((a, i) => (
-                <div key={i} className="flex flex-1 flex-col items-center gap-1">
+                <div key={i} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
                   <span className="text-[10px] text-muted-foreground">${a.v}k</span>
                   <div className={`w-full rounded-t ${a.f ? "border-2 border-dashed border-primary bg-primary/20" : "bg-primary/70"}`} style={{ height: `${(a.v / max) * 100}%` }} />
                   <span className="text-[10px] text-muted-foreground">{a.label}</span>
@@ -269,7 +269,7 @@ function Books({ role }: { role: Role }) {
           <p className="text-xs text-muted-foreground">Billed revenue by month</p>
           <div className="mt-4 flex h-40 items-end gap-2">
             {[62, 48, 74, 90, 66, 100].map((h, i) => (
-              <div key={i} className="flex flex-1 flex-col items-center gap-1">
+              <div key={i} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
                 <div className="w-full rounded-t bg-primary/70" style={{ height: `${h}%` }} />
                 <span className="text-[10px] text-muted-foreground">{["Jun", "Jul", "Aug", "Sep", "Oct", "Nov"][i]}</span>
               </div>

@@ -31,7 +31,8 @@ function readList(key: string): string[] {
 
 /** Pinned favorite tools, persisted in the browser. */
 export function usePins() {
-  const [pins, setPins] = useState<string[]>(() => readList(PINS_KEY));
+  const [pins, setPins] = useState<string[]>([]);
+  useEffect(() => { setPins(readList(PINS_KEY)); }, []);
   const toggle = (to: string) => setPins((prev) => {
     const next = prev.includes(to) ? prev.filter((p) => p !== to) : [...prev, to];
     localStorage.setItem(PINS_KEY, JSON.stringify(next));
@@ -42,9 +43,9 @@ export function usePins() {
 
 /** Records each visited page and returns the most recent ones, persisted in the browser. */
 export function useRecentPages(path: string) {
-  const [recent, setRecent] = useState<string[]>(() => readList(RECENT_KEY));
+  const [recent, setRecent] = useState<string[]>([]);
   useEffect(() => {
-    setRecent((prev) => {
+    setRecent(() => { const prev = readList(RECENT_KEY);
       const next = [path, ...prev.filter((p) => p !== path)].slice(0, 5);
       localStorage.setItem(RECENT_KEY, JSON.stringify(next));
       return next;
