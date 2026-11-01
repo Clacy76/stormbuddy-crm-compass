@@ -40,6 +40,7 @@ import { Route as AuthenticatedDashboardLendersRouteImport } from './routes/_aut
 import { Route as AuthenticatedDashboardMarketplaceRouteImport } from './routes/_authenticated/dashboard.marketplace'
 import { Route as AuthenticatedDashboardMaterialsRouteImport } from './routes/_authenticated/dashboard.materials'
 import { Route as AuthenticatedDashboardMeasurementsRouteImport } from './routes/_authenticated/dashboard.measurements'
+import { Route as AuthenticatedDashboardMembersRouteImport } from './routes/_authenticated/dashboard.members'
 import { Route as AuthenticatedDashboardProductionRouteImport } from './routes/_authenticated/dashboard.production'
 import { Route as AuthenticatedDashboardProposalsRouteImport } from './routes/_authenticated/dashboard.proposals'
 import { Route as AuthenticatedDashboardPurchasingRouteImport } from './routes/_authenticated/dashboard.purchasing'
@@ -228,6 +229,12 @@ const AuthenticatedDashboardMeasurementsRoute =
     path: '/measurements',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
+const AuthenticatedDashboardMembersRoute =
+  AuthenticatedDashboardMembersRouteImport.update({
+    id: '/members',
+    path: '/members',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
 const AuthenticatedDashboardProductionRoute =
   AuthenticatedDashboardProductionRouteImport.update({
     id: '/production',
@@ -307,6 +314,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/marketplace': typeof AuthenticatedDashboardMarketplaceRoute
   '/dashboard/materials': typeof AuthenticatedDashboardMaterialsRoute
   '/dashboard/measurements': typeof AuthenticatedDashboardMeasurementsRoute
+  '/dashboard/members': typeof AuthenticatedDashboardMembersRoute
   '/dashboard/production': typeof AuthenticatedDashboardProductionRoute
   '/dashboard/proposals': typeof AuthenticatedDashboardProposalsRoute
   '/dashboard/purchasing': typeof AuthenticatedDashboardPurchasingRoute
@@ -346,6 +354,7 @@ export interface FileRoutesByTo {
   '/dashboard/marketplace': typeof AuthenticatedDashboardMarketplaceRoute
   '/dashboard/materials': typeof AuthenticatedDashboardMaterialsRoute
   '/dashboard/measurements': typeof AuthenticatedDashboardMeasurementsRoute
+  '/dashboard/members': typeof AuthenticatedDashboardMembersRoute
   '/dashboard/production': typeof AuthenticatedDashboardProductionRoute
   '/dashboard/proposals': typeof AuthenticatedDashboardProposalsRoute
   '/dashboard/purchasing': typeof AuthenticatedDashboardPurchasingRoute
@@ -388,6 +397,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/marketplace': typeof AuthenticatedDashboardMarketplaceRoute
   '/_authenticated/dashboard/materials': typeof AuthenticatedDashboardMaterialsRoute
   '/_authenticated/dashboard/measurements': typeof AuthenticatedDashboardMeasurementsRoute
+  '/_authenticated/dashboard/members': typeof AuthenticatedDashboardMembersRoute
   '/_authenticated/dashboard/production': typeof AuthenticatedDashboardProductionRoute
   '/_authenticated/dashboard/proposals': typeof AuthenticatedDashboardProposalsRoute
   '/_authenticated/dashboard/purchasing': typeof AuthenticatedDashboardPurchasingRoute
@@ -430,6 +440,7 @@ export interface FileRouteTypes {
     | '/dashboard/marketplace'
     | '/dashboard/materials'
     | '/dashboard/measurements'
+    | '/dashboard/members'
     | '/dashboard/production'
     | '/dashboard/proposals'
     | '/dashboard/purchasing'
@@ -469,6 +480,7 @@ export interface FileRouteTypes {
     | '/dashboard/marketplace'
     | '/dashboard/materials'
     | '/dashboard/measurements'
+    | '/dashboard/members'
     | '/dashboard/production'
     | '/dashboard/proposals'
     | '/dashboard/purchasing'
@@ -510,6 +522,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard/marketplace'
     | '/_authenticated/dashboard/materials'
     | '/_authenticated/dashboard/measurements'
+    | '/_authenticated/dashboard/members'
     | '/_authenticated/dashboard/production'
     | '/_authenticated/dashboard/proposals'
     | '/_authenticated/dashboard/purchasing'
@@ -748,6 +761,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardMeasurementsRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
     }
+    '/_authenticated/dashboard/members': {
+      id: '/_authenticated/dashboard/members'
+      path: '/members'
+      fullPath: '/dashboard/members'
+      preLoaderRoute: typeof AuthenticatedDashboardMembersRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
     '/_authenticated/dashboard/production': {
       id: '/_authenticated/dashboard/production'
       path: '/production'
@@ -832,6 +852,7 @@ interface AuthenticatedDashboardRouteChildren {
   AuthenticatedDashboardMarketplaceRoute: typeof AuthenticatedDashboardMarketplaceRoute
   AuthenticatedDashboardMaterialsRoute: typeof AuthenticatedDashboardMaterialsRoute
   AuthenticatedDashboardMeasurementsRoute: typeof AuthenticatedDashboardMeasurementsRoute
+  AuthenticatedDashboardMembersRoute: typeof AuthenticatedDashboardMembersRoute
   AuthenticatedDashboardProductionRoute: typeof AuthenticatedDashboardProductionRoute
   AuthenticatedDashboardProposalsRoute: typeof AuthenticatedDashboardProposalsRoute
   AuthenticatedDashboardPurchasingRoute: typeof AuthenticatedDashboardPurchasingRoute
@@ -879,6 +900,7 @@ const AuthenticatedDashboardRouteChildren: AuthenticatedDashboardRouteChildren =
     AuthenticatedDashboardMaterialsRoute: AuthenticatedDashboardMaterialsRoute,
     AuthenticatedDashboardMeasurementsRoute:
       AuthenticatedDashboardMeasurementsRoute,
+    AuthenticatedDashboardMembersRoute: AuthenticatedDashboardMembersRoute,
     AuthenticatedDashboardProductionRoute:
       AuthenticatedDashboardProductionRoute,
     AuthenticatedDashboardProposalsRoute: AuthenticatedDashboardProposalsRoute,
