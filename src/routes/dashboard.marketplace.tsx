@@ -1,6 +1,6 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { ExternalLink, Star, GraduationCap, Landmark, Radar, Ruler } from "lucide-react";
+import { Star, GraduationCap, Landmark, Radar, Ruler } from "lucide-react";
 import { toast } from "sonner";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -32,7 +32,7 @@ function Market() {
   const [borrower, setBorrower] = useState("Homeowner");
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-3"><div><h2 className="text-2xl font-bold">Your business, connected.</h2><p className="mt-2 text-muted-foreground">Vendors, lenders, leads and measurements. All in StormBuddy.</p></div><Button asChild variant="outline"><a href="https://storm-roof-trade-connect.lovable.app" target="_blank" rel="noopener noreferrer">Find fence & gutter pros in Trade Connect<ExternalLink /></a></Button></div>
+      <div className="flex flex-wrap items-end justify-between gap-3"><div><h2 className="text-2xl font-bold">Your business, connected.</h2><p className="mt-2 text-muted-foreground">Vendors, lenders, leads and measurements. All in StormBuddy.</p></div><Button asChild variant="outline"><Link to="/dashboard/trade-connect">Find fence & gutter pros in Trade Connect</Link></Button></div>
       <Badge variant="demo">Demo marketplace · no applications, leads or measurements are sent</Badge>
       <Tabs defaultValue="vendors">
         <TabsList className="flex h-auto w-fit max-w-full flex-wrap"><TabsTrigger value="vendors">Vendors</TabsTrigger><TabsTrigger value="lenders">Lenders & financing</TabsTrigger><TabsTrigger value="leads">Lead generation</TabsTrigger><TabsTrigger value="measurements">BuddyScope</TabsTrigger><TabsTrigger value="academy">Storm Buddy University — SBU</TabsTrigger></TabsList>

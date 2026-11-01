@@ -1,5 +1,5 @@
 import { createFileRoute, Link, Outlet, useRouterState } from "@tanstack/react-router";
-import { CloudLightning, Headset, LayoutDashboard, Package, Settings, Store, Users, Hammer, CalendarDays, MapPinned, MessageSquare, ShieldCheck, Contact, Bot, LineChart, UserCog, Puzzle, Mail, FileSignature, Ruler, Megaphone, Landmark, GraduationCap } from "lucide-react";
+import { CloudLightning, Headset, LayoutDashboard, Package, Settings, Store, Users, Hammer, CalendarDays, MapPinned, MessageSquare, ShieldCheck, Contact, Bot, LineChart, UserCog, Puzzle, Mail, FileSignature, Ruler, Megaphone, Landmark, GraduationCap, ScanLine, Handshake } from "lucide-react";
 import { Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarTrigger, SidebarFooter } from "@/components/ui/sidebar";
 import { Badge } from "@/components/ui/badge";
 import { SupportProvider } from "@/components/app/SupportContext";
@@ -29,7 +29,7 @@ const groups = [
   { label: "Work", items: [{ to: "/dashboard/leads", label: "Leads", icon: Users }, { to: "/dashboard/vendors", label: "My Vendors", icon: Contact }, { to: "/dashboard/integrations", label: "Integrations", icon: Puzzle }, { to: "/dashboard/jobs", label: "Jobs", icon: Hammer }, { to: "/dashboard/canvassing", label: "Canvassing", icon: MapPinned }, { to: "/dashboard/storm", label: "Storm Center", icon: CloudLightning }, { to: "/dashboard/materials", label: "Material Order", icon: Package }] },
   { label: "Communication", items: [{ to: "/dashboard/chat", label: "Chat", icon: MessageSquare }, { to: "/dashboard/email", label: "Email", icon: Mail }, { to: "/dashboard/agreements", label: "Agreement", icon: FileSignature }, { to: "/dashboard/support", label: "Help Center", icon: Headset }] },
   { label: "Platforms", items: [{ to: "/dashboard/harborshield", label: "HarborShield 360", icon: ShieldCheck }, { to: "/dashboard/agents", label: "AI Agents", icon: Bot }] },
-  { label: "Marketplace", items: [{ to: "/dashboard/marketplace", label: "Marketplace", icon: Store }, { to: "/dashboard/measurements", label: "Measurements", icon: Ruler }, { to: "/dashboard/lead-generation", label: "Lead Generation", icon: Megaphone }, { to: "/dashboard/lenders", label: "Lenders", icon: Landmark }, { to: "/dashboard/academy", label: "Academy", icon: GraduationCap }] },
+  { label: "Marketplace", items: [{ to: "/dashboard/marketplace", label: "Marketplace", icon: Store }, { to: "/dashboard/measurements", label: "Measurements", icon: Ruler }, { to: "/dashboard/buddyscope", label: "Buddy Scope", icon: ScanLine }, { to: "/dashboard/trade-connect", label: "Trade Connect", icon: Handshake }, { to: "/dashboard/lead-generation", label: "Lead Generation", icon: Megaphone }, { to: "/dashboard/lenders", label: "Lenders", icon: Landmark }, { to: "/dashboard/academy", label: "Academy", icon: GraduationCap }] },
   { label: "Settings", items: [{ to: "/dashboard/admin", label: "Settings", icon: Settings }] },
 ] as const;
 const nav = groups.flatMap(g => [...g.items]);

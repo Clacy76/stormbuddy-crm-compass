@@ -2,9 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { CheckCircle, Clock, DollarSign, Ruler } from "lucide-react";
 import { DemoSection } from "@/components/app/DemoSection";
 import { demoPageMeta } from "@/lib/page-meta";
-import { platformPerks } from "@/lib/platform-perks";
 
-const buddyScope = { label: "Open in Buddy Scope", href: platformPerks.buddyScope.paidMeasurementUrl };
+const buddyScope = { label: "Open in Buddy Scope", href: "/dashboard/buddyscope" };
 
 export const Route = createFileRoute("/dashboard/measurements")({
   head: () => demoPageMeta("Measurements", "Order roof measurements through BuddyScope — free and unlimited with your account."),
