@@ -17,6 +17,7 @@ import { Route as AuthenticatedDashboardRouteImport } from './routes/_authentica
 import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as ApiTranscribeRouteImport } from './routes/api/transcribe'
 import { Route as ApiTranslateRouteImport } from './routes/api/translate'
+import { Route as CrewTokenRouteImport } from './routes/crew.$token'
 import { Route as SignTokenRouteImport } from './routes/sign.$token'
 import { Route as AuthenticatedDashboardIndexRouteImport } from './routes/_authenticated/dashboard.index'
 import { Route as AuthenticatedDashboardAcademyRouteImport } from './routes/_authenticated/dashboard.academy'
@@ -31,6 +32,7 @@ import { Route as AuthenticatedDashboardCalendarRouteImport } from './routes/_au
 import { Route as AuthenticatedDashboardCampaignsRouteImport } from './routes/_authenticated/dashboard.campaigns'
 import { Route as AuthenticatedDashboardCanvassingRouteImport } from './routes/_authenticated/dashboard.canvassing'
 import { Route as AuthenticatedDashboardChatRouteImport } from './routes/_authenticated/dashboard.chat'
+import { Route as AuthenticatedDashboardCrewsRouteImport } from './routes/_authenticated/dashboard.crews'
 import { Route as AuthenticatedDashboardCustomerProgressRouteImport } from './routes/_authenticated/dashboard.customer-progress'
 import { Route as AuthenticatedDashboardEmailRouteImport } from './routes/_authenticated/dashboard.email'
 import { Route as AuthenticatedDashboardHarborshieldRouteImport } from './routes/_authenticated/dashboard.harborshield'
@@ -94,6 +96,11 @@ const ApiTranscribeRoute = ApiTranscribeRouteImport.update({
 const ApiTranslateRoute = ApiTranslateRouteImport.update({
   id: '/api/translate',
   path: '/api/translate',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CrewTokenRoute = CrewTokenRouteImport.update({
+  id: '/crew/$token',
+  path: '/crew/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SignTokenRoute = SignTokenRouteImport.update({
@@ -177,6 +184,12 @@ const AuthenticatedDashboardChatRoute =
   AuthenticatedDashboardChatRouteImport.update({
     id: '/chat',
     path: '/chat',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
+const AuthenticatedDashboardCrewsRoute =
+  AuthenticatedDashboardCrewsRouteImport.update({
+    id: '/crews',
+    path: '/crews',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
 const AuthenticatedDashboardCustomerProgressRoute =
@@ -338,6 +351,7 @@ export interface FileRoutesByFullPath {
   '/api/chat': typeof ApiChatRoute
   '/api/transcribe': typeof ApiTranscribeRoute
   '/api/translate': typeof ApiTranslateRoute
+  '/crew/$token': typeof CrewTokenRoute
   '/sign/$token': typeof SignTokenRoute
   '/dashboard/academy': typeof AuthenticatedDashboardAcademyRoute
   '/dashboard/accounting': typeof AuthenticatedDashboardAccountingRoute
@@ -351,6 +365,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/campaigns': typeof AuthenticatedDashboardCampaignsRoute
   '/dashboard/canvassing': typeof AuthenticatedDashboardCanvassingRoute
   '/dashboard/chat': typeof AuthenticatedDashboardChatRoute
+  '/dashboard/crews': typeof AuthenticatedDashboardCrewsRoute
   '/dashboard/customer-progress': typeof AuthenticatedDashboardCustomerProgressRoute
   '/dashboard/email': typeof AuthenticatedDashboardEmailRoute
   '/dashboard/harborshield': typeof AuthenticatedDashboardHarborshieldRoute
@@ -385,6 +400,7 @@ export interface FileRoutesByTo {
   '/api/chat': typeof ApiChatRoute
   '/api/transcribe': typeof ApiTranscribeRoute
   '/api/translate': typeof ApiTranslateRoute
+  '/crew/$token': typeof CrewTokenRoute
   '/sign/$token': typeof SignTokenRoute
   '/dashboard/academy': typeof AuthenticatedDashboardAcademyRoute
   '/dashboard/accounting': typeof AuthenticatedDashboardAccountingRoute
@@ -398,6 +414,7 @@ export interface FileRoutesByTo {
   '/dashboard/campaigns': typeof AuthenticatedDashboardCampaignsRoute
   '/dashboard/canvassing': typeof AuthenticatedDashboardCanvassingRoute
   '/dashboard/chat': typeof AuthenticatedDashboardChatRoute
+  '/dashboard/crews': typeof AuthenticatedDashboardCrewsRoute
   '/dashboard/customer-progress': typeof AuthenticatedDashboardCustomerProgressRoute
   '/dashboard/email': typeof AuthenticatedDashboardEmailRoute
   '/dashboard/harborshield': typeof AuthenticatedDashboardHarborshieldRoute
@@ -435,6 +452,7 @@ export interface FileRoutesById {
   '/api/chat': typeof ApiChatRoute
   '/api/transcribe': typeof ApiTranscribeRoute
   '/api/translate': typeof ApiTranslateRoute
+  '/crew/$token': typeof CrewTokenRoute
   '/sign/$token': typeof SignTokenRoute
   '/_authenticated/dashboard/academy': typeof AuthenticatedDashboardAcademyRoute
   '/_authenticated/dashboard/accounting': typeof AuthenticatedDashboardAccountingRoute
@@ -448,6 +466,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/campaigns': typeof AuthenticatedDashboardCampaignsRoute
   '/_authenticated/dashboard/canvassing': typeof AuthenticatedDashboardCanvassingRoute
   '/_authenticated/dashboard/chat': typeof AuthenticatedDashboardChatRoute
+  '/_authenticated/dashboard/crews': typeof AuthenticatedDashboardCrewsRoute
   '/_authenticated/dashboard/customer-progress': typeof AuthenticatedDashboardCustomerProgressRoute
   '/_authenticated/dashboard/email': typeof AuthenticatedDashboardEmailRoute
   '/_authenticated/dashboard/harborshield': typeof AuthenticatedDashboardHarborshieldRoute
@@ -485,6 +504,7 @@ export interface FileRouteTypes {
     | '/api/chat'
     | '/api/transcribe'
     | '/api/translate'
+    | '/crew/$token'
     | '/sign/$token'
     | '/dashboard/academy'
     | '/dashboard/accounting'
@@ -498,6 +518,7 @@ export interface FileRouteTypes {
     | '/dashboard/campaigns'
     | '/dashboard/canvassing'
     | '/dashboard/chat'
+    | '/dashboard/crews'
     | '/dashboard/customer-progress'
     | '/dashboard/email'
     | '/dashboard/harborshield'
@@ -532,6 +553,7 @@ export interface FileRouteTypes {
     | '/api/chat'
     | '/api/transcribe'
     | '/api/translate'
+    | '/crew/$token'
     | '/sign/$token'
     | '/dashboard/academy'
     | '/dashboard/accounting'
@@ -545,6 +567,7 @@ export interface FileRouteTypes {
     | '/dashboard/campaigns'
     | '/dashboard/canvassing'
     | '/dashboard/chat'
+    | '/dashboard/crews'
     | '/dashboard/customer-progress'
     | '/dashboard/email'
     | '/dashboard/harborshield'
@@ -581,6 +604,7 @@ export interface FileRouteTypes {
     | '/api/chat'
     | '/api/transcribe'
     | '/api/translate'
+    | '/crew/$token'
     | '/sign/$token'
     | '/_authenticated/dashboard/academy'
     | '/_authenticated/dashboard/accounting'
@@ -594,6 +618,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard/campaigns'
     | '/_authenticated/dashboard/canvassing'
     | '/_authenticated/dashboard/chat'
+    | '/_authenticated/dashboard/crews'
     | '/_authenticated/dashboard/customer-progress'
     | '/_authenticated/dashboard/email'
     | '/_authenticated/dashboard/harborshield'
@@ -630,6 +655,7 @@ export interface RootRouteChildren {
   ApiChatRoute: typeof ApiChatRoute
   ApiTranscribeRoute: typeof ApiTranscribeRoute
   ApiTranslateRoute: typeof ApiTranslateRoute
+  CrewTokenRoute: typeof CrewTokenRoute
   SignTokenRoute: typeof SignTokenRoute
   ApiPublicBuddyscopeIntakeRoute: typeof ApiPublicBuddyscopeIntakeRoute
   LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
@@ -691,6 +717,13 @@ declare module '@tanstack/react-router' {
       path: '/api/translate'
       fullPath: '/api/translate'
       preLoaderRoute: typeof ApiTranslateRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/crew/$token': {
+      id: '/crew/$token'
+      path: '/crew/$token'
+      fullPath: '/crew/$token'
+      preLoaderRoute: typeof CrewTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sign/$token': {
@@ -789,6 +822,13 @@ declare module '@tanstack/react-router' {
       path: '/chat'
       fullPath: '/dashboard/chat'
       preLoaderRoute: typeof AuthenticatedDashboardChatRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
+    '/_authenticated/dashboard/crews': {
+      id: '/_authenticated/dashboard/crews'
+      path: '/crews'
+      fullPath: '/dashboard/crews'
+      preLoaderRoute: typeof AuthenticatedDashboardCrewsRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
     }
     '/_authenticated/dashboard/customer-progress': {
@@ -982,6 +1022,7 @@ interface AuthenticatedDashboardRouteChildren {
   AuthenticatedDashboardCampaignsRoute: typeof AuthenticatedDashboardCampaignsRoute
   AuthenticatedDashboardCanvassingRoute: typeof AuthenticatedDashboardCanvassingRoute
   AuthenticatedDashboardChatRoute: typeof AuthenticatedDashboardChatRoute
+  AuthenticatedDashboardCrewsRoute: typeof AuthenticatedDashboardCrewsRoute
   AuthenticatedDashboardCustomerProgressRoute: typeof AuthenticatedDashboardCustomerProgressRoute
   AuthenticatedDashboardEmailRoute: typeof AuthenticatedDashboardEmailRoute
   AuthenticatedDashboardHarborshieldRoute: typeof AuthenticatedDashboardHarborshieldRoute
@@ -1026,6 +1067,7 @@ const AuthenticatedDashboardRouteChildren: AuthenticatedDashboardRouteChildren =
     AuthenticatedDashboardCanvassingRoute:
       AuthenticatedDashboardCanvassingRoute,
     AuthenticatedDashboardChatRoute: AuthenticatedDashboardChatRoute,
+    AuthenticatedDashboardCrewsRoute: AuthenticatedDashboardCrewsRoute,
     AuthenticatedDashboardCustomerProgressRoute:
       AuthenticatedDashboardCustomerProgressRoute,
     AuthenticatedDashboardEmailRoute: AuthenticatedDashboardEmailRoute,
@@ -1087,6 +1129,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiChatRoute: ApiChatRoute,
   ApiTranscribeRoute: ApiTranscribeRoute,
   ApiTranslateRoute: ApiTranslateRoute,
+  CrewTokenRoute: CrewTokenRoute,
   SignTokenRoute: SignTokenRoute,
   ApiPublicBuddyscopeIntakeRoute: ApiPublicBuddyscopeIntakeRoute,
   LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,

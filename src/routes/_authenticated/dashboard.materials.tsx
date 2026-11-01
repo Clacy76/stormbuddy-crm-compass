@@ -9,6 +9,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useCrm } from "@/components/app/CrmContext";
+import { supabase } from "@/integrations/supabase/client";
+import { useCompany } from "@/lib/company";
 import { products, usd, type Supplier } from "@/lib/demo-data";
 
 export const Route = createFileRoute("/_authenticated/dashboard/materials")({
@@ -26,6 +28,12 @@ const suppliers: Supplier[] = ["SRS Distribution", "ABC Supply", "QXO"];
 
 function Materials() {
   const { jobs } = useCrm();
+  const { active, userId } = useCompany();
+  const saveDraft = async () => {
+    const { error } = await supabase.from("material_orders").insert({ company_id: active.companyId, job_rec_id: job, po: order.po, supplier, delivery_date: order.date || null, delivery_time: order.time, method: order.method, address: order.address, notes: order.notes, items: lines.map(({ p, q }) => ({ sku: p.sku, name: p.name, brand: p.brand, spec: p.category, qty: q, unit: p.unit, price: p.price })), created_by: userId });
+    if (error) { toast.error("Your role can't save material orders"); return; }
+    toast.success("Order draft saved to the job", { description: `Not sent to ${supplier}. Assigned crews can now see this list in their portal (no prices).` }); setSaved(true);
+  };
   const [step, setStep] = useState(1);
   const [order, setOrder] = useState({ po: "PO-DEMO-1026", reference: "", pitch: "4/12", date: "2026-10-29", time: "AM", method: "Delivery", address: "", notes: "" });
   const [saved, setSaved] = useState(false);
@@ -80,12 +88,12 @@ function Materials() {
               </div>
             ))}
             <div className="flex justify-between border-t border-border pt-2 font-semibold"><span>Est. subtotal</span><span>{usd(total)}</span></div>
-            <Button variant="hero" className="w-full" disabled={!lines.length} onClick={() => { toast.success("Order draft saved (demo)", { description: `Not sent to ${supplier}. Live ordering requires an active supplier integration and permissions.` }); setSaved(true); }}>Save order draft</Button>
+            <Button variant="hero" className="w-full" disabled={!lines.length} onClick={saveDraft}>Save order draft</Button>
             <p className="text-xs text-muted-foreground">Prices are fictional. Supplier capabilities depend on actual integrations, accounts and permissions.</p>
           </CardContent>
         </Card>
       </div>
-      {saved && <p role="status" className="rounded-lg border border-success/30 bg-success/10 p-4 text-sm text-success">Demo draft {order.po} saved for {jobs.find(j=>j.id===job)?.customer}. {order.method} · {order.date} · {order.time}. Nothing was sent to {supplier}.</p>}
+      {saved && <p role="status" className="rounded-lg border border-success/30 bg-success/10 p-4 text-sm text-success">Draft {order.po} saved for {jobs.find(j=>j.id===job)?.customer}. {order.method} · {order.date} · {order.time}. Nothing was sent to {supplier}.</p>}
       </>}
     </div>
   );
