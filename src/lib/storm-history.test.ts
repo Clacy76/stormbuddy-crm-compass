@@ -34,3 +34,26 @@ describe("history table", () => {
     expect(rows[0]!.wind).toBe(60);
   });
 });
+
+describe("impact dates", () => {
+  it("snaps radar sizes down to standard hail sizes", async () => {
+    const { snapHail } = await import("./storm-history");
+    expect(snapHail(0.55)).toBe(0.5);
+    expect(snapHail(0.8)).toBe(0.75);
+    expect(snapHail(1.1)).toBe(1);
+    expect(snapHail(2.2)).toBe(2);
+    expect(snapHail(1.75)).toBe(1.75);
+    expect(snapHail(0.4)).toBeNull();
+  });
+  it("lists a day as an impact date only when hail fell within 3 miles", async () => {
+    const { historyTable, splitImpactRows } = await import("./storm-history");
+    const { impact, nearby } = splitImpactRows(historyTable([
+      { date: "2025-03-25 12:00", kind: "hail", size: 1.2, miles: 2.8, place: "" },
+      { date: "2025-08-03 12:00", kind: "hail", size: 0.9, miles: 7, place: "" },
+      { date: "2025-07-01 12:00", kind: "wind", size: 60, miles: 4, place: "" },
+    ]));
+    expect(impact.map((r) => r.day)).toEqual(["2025-03-25"]);
+    expect(impact[0]!.hail[2]).toBe(1);
+    expect(nearby.map((r) => r.day)).toEqual(["2025-08-03", "2025-07-01"]);
+  });
+});
