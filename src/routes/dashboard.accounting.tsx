@@ -19,6 +19,7 @@ import {
 import { suggestCategory } from "@/lib/finance-ai.functions";
 import { useDashRole } from "@/lib/dash-role";
 import { revenueSeries } from "@/lib/demo-data";
+import { downloadPayExcel, downloadPayPdf } from "@/lib/pay-export";
 
 export const Route = createFileRoute("/dashboard/accounting")({
   head: () => demoPageMeta("Accounting", "Company finances, workforce obligations and job profitability in one place."),
@@ -52,9 +53,15 @@ function MyPay() {
   const calc = commissionFor(Number(contract) || 0, rep.rate);
   return (
     <div className="flex flex-col gap-4">
-      <div>
-        <h2 className="font-display text-xl font-bold text-ink">My Pay</h2>
-        <p className="mt-1 text-sm text-muted-foreground">{rep.name} · {rep.rate}% commission on booked jobs. Only your own jobs and pay are shown.</p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="font-display text-xl font-bold text-ink">My Pay</h2>
+          <p className="mt-1 text-sm text-muted-foreground">{rep.name} · {rep.rate}% commission on booked jobs. Only your own jobs and pay are shown.</p>
+        </div>
+        <div className="flex gap-2">
+          <Button size="sm" variant="outline" onClick={() => downloadPayExcel(rep.name, rep.rate, PERIOD, pay).catch(() => toast.error("Couldn't create the Excel file"))}><Download className="h-4 w-4" /> Excel</Button>
+          <Button size="sm" variant="outline" onClick={() => downloadPayPdf(rep.name, rep.rate, PERIOD, pay).catch(() => toast.error("Couldn't create the PDF"))}><Download className="h-4 w-4" /> PDF</Button>
+        </div>
       </div>
       <div className="grid gap-3 sm:grid-cols-3">
         <Kpi label="Paid to you" value={money(pay.paid)} note="Commission already sent" />
