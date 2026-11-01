@@ -18,4 +18,4 @@ Approved plan: .lovable/plan/storm-buddy-platform-optimization-plan-2026-11-01.m
 - Buddy Scope photo/measurement intake: StormBuddy side done; Buddy Scope app must send to /api/public/buddyscope/intake with a company connection key (blocked: needs Buddy Scope change)
 - [done] Lead photos: add, name, folder, rotate, delete
 - [done] Job Workspace upgrade on lead page (version history + customer sharing still open)
-- Storm Center vs Canvassing: explain difference, offer to combine (awaiting owner approval)
+- Merge Storm Center + Canvassing into Storm Intelligence & Canvassing Center (approved)
