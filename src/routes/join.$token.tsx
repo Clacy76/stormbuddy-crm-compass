@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/join/$token")({
+  validateSearch: (s: Record<string, unknown>): { room?: string } => (s["room"] ? { room: "1" } : {}),
   head: () => ({ meta: [
     { title: "Join your project · HarborShield 360" },
     { name: "description", content: "Accept your contractor's invite to follow your project in HarborShield 360." },
@@ -17,6 +18,7 @@ export const Route = createFileRoute("/join/$token")({
 
 function Join() {
   const { token } = Route.useParams();
+  const { room } = Route.useSearch();
   const navigate = useNavigate();
   const [state, setState] = useState<"checking" | "signin" | "error">("checking");
   const [reason, setReason] = useState("");
@@ -25,12 +27,12 @@ function Join() {
     (async () => {
       const { data } = await supabase.auth.getUser();
       if (!data.user) { setState("signin"); return; }
-      const { data: r, error } = await supabase.rpc("accept_homeowner_invite", { _token: token });
+      const { data: r, error } = await (room ? supabase.rpc("accept_room_invite", { _token: token }) : supabase.rpc("accept_homeowner_invite", { _token: token }));
       const res = r as { ok?: boolean; reason?: string } | null;
       if (error || !res?.ok) { setReason(res?.reason ?? error?.message ?? "This invite couldn't be used."); setState("error"); return; }
       navigate({ to: "/home", replace: true });
     })();
-  }, [token, navigate]);
+  }, [token, room, navigate]);
 
   return (
     <main className="theme-harbor flex min-h-screen items-center justify-center bg-background p-6 text-foreground">
@@ -39,8 +41,8 @@ function Join() {
         <h1 className="text-2xl font-extrabold">HarborShield 360</h1>
         {state === "checking" && <p className="flex items-center justify-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Connecting your project…</p>}
         {state === "signin" && <>
-          <p className="text-sm text-muted-foreground">Your contractor invited you to follow your project. Sign in or create an account with the email the invite was sent to.</p>
-          <Button asChild className="w-full"><Link to="/auth" search={{ redirect: `/join/${token}` }}>Sign in or create account</Link></Button>
+          <p className="text-sm text-muted-foreground">You were invited to a HarborShield 360 project. Sign in or create an account with the email the invite was sent to.</p>
+          <Button asChild className="w-full"><Link to="/auth" search={{ redirect: `/join/${token}${room ? "?room=1" : ""}` }}>Sign in or create account</Link></Button>
         </>}
         {state === "error" && <p className="text-sm text-destructive">{reason}</p>}
       </div>

@@ -5,6 +5,7 @@ import { toast, Toaster } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { RoomChat } from "@/components/app/RoomChat";
 import { customerProgress, customerStages, normalizeRoadmap, type RoadmapStage, type RoadmapUpdate } from "@/lib/roadmap";
 
 export const Route = createFileRoute("/_authenticated/home")({
@@ -37,6 +38,26 @@ function HomeDashboard() {
     })();
   }, []);
 
+  const [rooms, setRooms] = useState<{ id: string; company_id: string; name: string; kind: string; role: string; unread: boolean; me: string }[]>([]);
+  const [openRoom, setOpenRoom] = useState<string | null>(null);
+  useEffect(() => {
+    (async () => {
+      const { data: u } = await supabase.auth.getUser();
+      if (!u.user) return;
+      // Make sure each connected project has its customer chat.
+      const { data: links } = await supabase.from("homeowner_links").select("company_id,lead_rec_id").eq("homeowner_id", u.user.id).is("revoked_at", null).not("accepted_at", "is", null);
+      for (const l of links ?? []) await supabase.rpc("ensure_direct_room", { _company: l.company_id, _lead: l.lead_rec_id });
+      const { data: mem } = await supabase.from("room_members").select("room_id,role,last_read_at,display_name,project_rooms(id,company_id,name,kind)").eq("user_id", u.user.id).is("revoked_at", null).not("joined_at", "is", null);
+      const out = [];
+      for (const m of mem ?? []) {
+        const r = m.project_rooms as { id: string; company_id: string; name: string; kind: string } | null;
+        if (!r) continue;
+        const { count } = await supabase.from("room_messages").select("id", { count: "exact", head: true }).eq("room_id", r.id).gt("created_at", m.last_read_at).neq("author_id", u.user.id);
+        out.push({ ...r, role: m.role, unread: !!count, me: m.display_name || u.user.email || "Me" });
+      }
+      setRooms(out);
+    })();
+  }, []);
   const signOut = async () => { await supabase.auth.signOut(); navigate({ to: "/auth", replace: true }); };
   const p = projects?.[sel];
 
@@ -48,6 +69,13 @@ function HomeDashboard() {
         <Button variant="ghost" size="sm" onClick={signOut}><LogOut />Sign out</Button>
       </header>
       <main className="mx-auto max-w-5xl space-y-5 p-4">
+        {rooms.length > 0 && (
+          <section className="rounded-xl border border-border bg-card p-5">
+            <h2 className="text-lg font-bold">My messages</h2>
+            <div className="mt-2 flex flex-wrap gap-2">{rooms.map((r) => <Button key={r.id} size="sm" variant={openRoom === r.id ? "default" : "outline"} onClick={() => setOpenRoom(r.id)}>{r.kind === "direct" ? "Chat with your contractor" : r.name}{r.unread && <Badge className="ml-1">New</Badge>}</Button>)}</div>
+            {(() => { const r = rooms.find((x) => x.id === openRoom); return r ? <div className="mt-3"><RoomChat key={r.id} roomId={r.id} companyId={r.company_id} side={r.role === "homeowner" ? "homeowner" : "guest"} myName={r.me} /></div> : null; })()}
+          </section>
+        )}
         {projects === null ? <p className="text-sm text-muted-foreground">Loading…</p> : projects.length === 0 ? (
           <section className="rounded-xl border border-border bg-card p-6 text-center">
             <h1 className="text-2xl font-extrabold">Welcome to HarborShield 360</h1>
@@ -90,7 +118,7 @@ function ProjectView({ project }: { project: Project }) {
     setUpdates(Array.isArray(r.data?.updates) ? (r.data!.updates as unknown as RoadmapUpdate[]) : []);
     const list = (s.data ?? []) as Item[];
     if (list.length) {
-      const { data } = await supabase.storage.from("field-photos").createSignedUrls(list.map((x) => x.path), 3600);
+      const { data } = await supabase.storage.from("field-photos").createSignedUrls(list.map((x) => x.path), 600);
       const m = new Map((data ?? []).map((d) => [d.path, d.signedUrl]));
       list.forEach((x) => { const u = m.get(x.path); if (u) x.url = u; });
     }
