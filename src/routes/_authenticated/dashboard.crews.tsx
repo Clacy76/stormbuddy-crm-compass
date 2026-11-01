@@ -52,7 +52,7 @@ function CrewsPage() {
     const paths = [...(m.data ?? []).map((v) => v.photo_path), ...(r.data ?? []).map((v) => v.photo_path)].filter((p): p is string => !!p);
     if (paths.length) {
       const { data: s } = await supabase.storage.from("field-photos").createSignedUrls(paths, 3600);
-      setPhotos(Object.fromEntries((s ?? []).filter((v) => v.path && v.signedUrl).map((v) => [v.path!, v.signedUrl])));
+      setPhotos(Object.fromEntries((s ?? []).filter((v) => v.path && v.signedUrl).map((v) => [v.path!, v.signedUrl as string])));
     }
   }, [cid]);
   useEffect(() => { load(); }, [load]);
@@ -61,7 +61,7 @@ function CrewsPage() {
   const addCrew = async (e: React.FormEvent) => {
     e.preventDefault();
     const { data, error } = await supabase.from("crews").insert({ ...form, email: form.email.trim().toLowerCase(), company_id: cid, created_by: userId }).select().single();
-    if (error) return toast.error(error.code === "23505" ? "A crew with that email already exists" : "Your role can't add crews");
+    if (error) { toast.error(error.code === "23505" ? "A crew with that email already exists" : "Your role can't add crews"); return; }
     toast.success("Crew added"); setForm(blankCrew); setShowAdd(false); await load(); setSel(data.id);
   };
   const pending = reqs.filter((r) => r.status === "submitted" || r.status === "under_review").length;
@@ -108,12 +108,12 @@ function CrewDetail({ crew, cid, userId, jobs, asg, access, msgs, reqs, orders, 
   const revoke = async () => {
     if (!live) return;
     const { error } = await supabase.from("crew_access").update({ revoked_at: new Date().toISOString() }).eq("id", live.id);
-    if (error) return toast.error("Your role can't revoke access"); setLink(""); toast.success("Portal access turned off"); reload();
+    if (error) { toast.error("Your role can't revoke access"); return; } setLink(""); toast.success("Portal access turned off"); reload();
   };
   const assign = async () => {
     const j = jobs.find((x) => x.id === jobId); if (!j) return;
     const { error } = await supabase.from("crew_assignments").insert({ company_id: cid, crew_id: crew.id, job_rec_id: j.id, job_label: `${j.customer} · ${j.type}`, address: j.address, scope: j.type, created_by: userId });
-    if (error) return toast.error("Your role can't assign crews"); toast.success(`${crew.name} assigned to ${j.id}`); reload();
+    if (error) { toast.error("Your role can't assign crews"); return; } toast.success(`${crew.name} assigned to ${j.id}`); reload();
   };
   return (
     <div className="space-y-4">
@@ -136,26 +136,26 @@ function Assignment({ a, open, toggle, userId, msgs, reqs, orders, photos, reloa
   const [reply, setReply] = useState("");
   const savePkg = async (patch: Partial<Asg>) => {
     const { error } = await supabase.from("crew_assignments").update(patch).eq("id", a.id);
-    if (error) return toast.error("Your role can't edit this job package"); toast.success("Job package saved"); reload();
+    if (error) { toast.error("Your role can't edit this job package"); return; } toast.success("Job package saved"); reload();
   };
   const send = async () => {
     if (!reply.trim()) return;
     const { error } = await supabase.from("crew_messages").insert({ company_id: a.company_id, assignment_id: a.id, sender: "contractor", author: "Office", body: reply, created_by: userId });
-    if (error) return toast.error("Your role can't message crews"); setReply(""); reload();
+    if (error) { toast.error("Your role can't message crews"); return; } setReply(""); reload();
   };
   const setStatus = async (r: Req, status: string, note?: string) => {
     const { error } = await supabase.from("crew_material_requests").update({ status, review_note: note ?? r.review_note, reviewed_by: userId, updated_at: new Date().toISOString() }).eq("id", r.id);
-    if (error) return toast.error("Only approvers can change material requests"); reload();
+    if (error) { toast.error("Only approvers can change material requests"); return; } reload();
   };
   const toOrder = async (r: Req) => {
     const { data, error } = await supabase.from("material_orders").insert({ company_id: a.company_id, job_rec_id: a.job_rec_id, po: `ADD-${r.id.slice(0, 6).toUpperCase()}`, address: a.address, notes: `Extra materials requested by crew: ${r.reason}`, items: [{ name: r.item, qty: Number(r.qty), unit: r.unit }], created_by: userId }).select().single();
-    if (error) return toast.error("Your role can't create orders");
+    if (error) { toast.error("Your role can't create orders"); return; }
     await supabase.from("crew_material_requests").update({ order_id: data.id, reviewed_by: userId, updated_at: new Date().toISOString() }).eq("id", r.id);
     toast.success("Draft order created and linked"); reload();
   };
   const markSubmitted = async (o: Order) => {
     const { error } = await supabase.from("material_orders").update({ status: "submitted", updated_at: new Date().toISOString() }).eq("id", o.id);
-    if (error) return toast.error("Your role can't change orders");
+    if (error) { toast.error("Your role can't change orders"); return; }
     const linked = reqs.filter((r) => r.order_id === o.id && r.status === "approved");
     for (const r of linked) await supabase.from("crew_material_requests").update({ status: "ordered" }).eq("id", r.id);
     reload();

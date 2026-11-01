@@ -130,7 +130,9 @@ export const crewPost = createServerFn({ method: "POST" })
     const author = crew?.leader || crew?.name || "Crew";
     let photo_path: string | null = null;
     if (data.photo) {
-      const [, mime, b64] = data.photo.match(/^data:(image\/[a-z]+);base64,(.*)$/) ?? [];
+      const m = data.photo.match(/^data:(image\/[a-z]+);base64,(.*)$/);
+      if (!m || !m[1] || !m[2]) throw new Error("Bad photo");
+      const mime = m[1]; const b64 = m[2];
       const bin = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
       const path = `${a.company_id}/crew/${a.id}/${crypto.randomUUID()}.${mime.split("/")[1].replace("jpeg", "jpg")}`;
       const { error } = await admin.storage.from("field-photos").upload(path, bin, { contentType: mime });

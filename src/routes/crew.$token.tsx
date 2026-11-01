@@ -63,12 +63,13 @@ function CrewPortal() {
       <Button className="w-full" disabled={busy}>{busy && <Loader2 className="animate-spin" />}Open my jobs</Button>
     </form>);
 
-  const job = data.jobs.find((j) => j.id === jobId);
+  const jobsList = data.jobs ?? [];
+  const job = jobsList.find((j) => j.id === jobId);
   return shell(
     <div className="space-y-4">
       <div><h1 className="font-display text-2xl font-bold">Hi {data.leader || data.crew}</h1><p className="text-sm text-muted-foreground">You can only see jobs {data.company} assigned to your crew.</p></div>
-      {!data.jobs.length ? <p className="rounded-xl border border-border bg-card p-6 text-sm text-muted-foreground">No jobs assigned yet. Come back to this link when you get a new assignment.</p> : <>
-        <div className="flex flex-wrap gap-2">{data.jobs.map((j) => <Button key={j.id} variant={j.id === jobId ? "default" : "outline"} onClick={() => setJobId(j.id)}>{j.job} · {j.address || j.label}</Button>)}</div>
+      {!jobsList.length ? <p className="rounded-xl border border-border bg-card p-6 text-sm text-muted-foreground">No jobs assigned yet. Come back to this link when you get a new assignment.</p> : <>
+        <div className="flex flex-wrap gap-2">{jobsList.map((j) => <Button key={j.id} variant={j.id === jobId ? "default" : "outline"} onClick={() => setJobId(j.id)}>{j.job} · {j.address || j.label}</Button>)}</div>
         {job && <JobView job={job} token={token} email={email} reload={() => load(email)} />}
       </>}
     </div>);
