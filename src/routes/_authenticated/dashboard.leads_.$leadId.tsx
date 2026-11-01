@@ -41,11 +41,13 @@ function LeadWorkspace() {
   const [reports, setReports] = useState<{ id: string; date: string; condition: string; photos: string[] }[]>([]);
   const [proposals, setProposals] = useState<{ id: number; summary: string; created_at: string }[]>([]);
   const [docs, setDocs] = useState<{ id: string; title: string; status: string; created_at: string }[]>([]);
-  const [uploads, setUploads] = useState<{ id: string; photos: string[]; measurements: Record<string, unknown>; created_at: string }[]>([]);
+  const [uploads, setUploads] = useState<{ id: string; source: string; photos: string[]; measurements: Record<string, unknown>; created_at: string }[]>([]);
   const [urls, setUrls] = useState<Record<string, string>>({});
   const [notes, setNotes] = useState("");
 
   useEffect(() => { setNotes(lead?.notes ?? ""); }, [lead?.id]);
+  const [uploading, setUploading] = useState(false);
+  const [tick, setTick] = useState(0);
   useEffect(() => {
     if (!lead) return;
     const c = active.companyId;
@@ -54,7 +56,7 @@ function LeadWorkspace() {
         supabase.from("crm_records").select("data").eq("company_id", c).eq("kind", "health_reports"),
         supabase.from("proposals").select("id,summary,created_at,address").eq("company_id", c),
         supabase.from("documents").select("id,title,status,created_at,signer_name").eq("company_id", c).eq("signer_name", lead.name),
-        supabase.from("field_uploads").select("id,photos,measurements,created_at,lead_rec_id,address").eq("company_id", c).order("created_at", { ascending: false }),
+        supabase.from("field_uploads").select("id,source,photos,measurements,created_at,lead_rec_id,address").eq("company_id", c).order("created_at", { ascending: false }),
       ]);
       setReports((r.data ?? []).map((x) => x.data as { id: string; leadId: string; date: string; condition: string; photos: string[] }).filter((x) => x.leadId === lead.id));
       const same = (a: string) => !!findLeadByAddress([{ id: "x", address: lead.address }], a);
@@ -68,7 +70,7 @@ function LeadWorkspace() {
         setUrls(Object.fromEntries((s ?? []).flatMap((x) => (x.signedUrl && x.path ? [[x.path, x.signedUrl] as const] : []))));
       }
     })();
-  }, [lead?.id, lead?.address, lead?.name, active.companyId]);
+  }, [lead?.id, lead?.address, lead?.name, active.companyId, tick]);
 
   if (!lead) return (
     <div className="space-y-3">
@@ -77,6 +79,24 @@ function LeadWorkspace() {
     </div>
   );
 
+  const addPhotos = async (files: FileList | null) => {
+    if (!files?.length) return;
+    setUploading(true);
+    const folder = `${active.companyId}/lead-${lead.id}/${crypto.randomUUID()}`;
+    const paths: string[] = [];
+    for (const [i, file] of Array.from(files).entries()) {
+      if (!file.type.startsWith("image/")) continue;
+      const path = `${folder}/${i + 1}.${file.name.split(".").pop()?.toLowerCase() || "jpg"}`;
+      const { error } = await supabase.storage.from("field-photos").upload(path, file, { contentType: file.type });
+      if (!error) paths.push(path);
+    }
+    if (paths.length) {
+      const { error } = await supabase.from("field_uploads").insert({ company_id: active.companyId, source: "manual", address: lead.address, lead_rec_id: lead.id, photos: paths });
+      if (error) toast.error("Photos uploaded but couldn't be linked to the lead"); else toast.success(`${paths.length} photo${paths.length > 1 ? "s" : ""} added`);
+      setTick((t) => t + 1);
+    } else toast.error("No photos were uploaded");
+    setUploading(false);
+  };
   const update = (patch: Partial<Lead & Note>) => setLeads((p) => p.map((x) => (x.id === lead.id ? { ...x, ...patch } : x)));
   const job = jobs.find((j) => normalizeAddress(j.address) === normalizeAddress(lead.address));
   const appts = events.filter((e) => e.client === lead.name);
@@ -125,12 +145,18 @@ function LeadWorkspace() {
         </Card>
 
         <Card className="p-4 lg:col-span-2">
-          <h2 className="flex items-center gap-2 font-display text-sm font-bold text-ink"><Camera className="h-4 w-4" /> Photos & measurements ({photoCount} photos)</h2>
-          {uploads.length === 0 && reports.length === 0 ? <p className="mt-2 text-sm text-muted-foreground">No photos yet. Photos from the Buddy Scope app and health reports show up here.</p> : (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="flex items-center gap-2 font-display text-sm font-bold text-ink"><Camera className="h-4 w-4" /> Photos & measurements ({photoCount} photos)</h2>
+            {canEdit && <label className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground ${uploading ? "opacity-60" : ""}`}>
+              <Camera className="h-4 w-4" />{uploading ? "Uploading…" : "Add photos"}
+              <input type="file" accept="image/*" multiple className="sr-only" disabled={uploading} onChange={(e) => { void addPhotos(e.target.files); e.target.value = ""; }} />
+            </label>}
+          </div>
+          {uploads.length === 0 && reports.length === 0 ? <p className="mt-2 text-sm text-muted-foreground">No photos yet. Tap Add photos, or photos from the Buddy Scope app and health reports will show up here.</p> : (
             <div className="mt-3 space-y-3">
               {uploads.map((u) => (
                 <div key={u.id}>
-                  <p className="text-xs text-muted-foreground">Buddy Scope · {new Date(u.created_at).toLocaleString()}{Object.entries(u.measurements).slice(0, 4).map(([k, v]) => ` · ${k}: ${String(v)}`).join("")}</p>
+                  <p className="text-xs text-muted-foreground">{u.source === "manual" ? "Added here" : "Buddy Scope"} · {new Date(u.created_at).toLocaleString()}{Object.entries(u.measurements).slice(0, 4).map(([k, v]) => ` · ${k}: ${String(v)}`).join("")}</p>
                   <div className="mt-1 flex flex-wrap gap-1.5">{u.photos.map((p) => urls[p] && <a key={p} href={urls[p]} target="_blank" rel="noreferrer"><img src={urls[p]} alt={`Roof photo at ${lead.address}`} className="h-20 w-20 rounded object-cover" /></a>)}</div>
                 </div>
               ))}
