@@ -16,6 +16,7 @@ import {
   people as peopleSeed, expenses as expenseSeed, totals,
   type Expense, type ExpenseCategory, type Invoice, type JobFinance, type Payable, type Person, type Role,
 } from "@/lib/finance-data";
+import { suggestCategory } from "@/lib/finance-ai.functions";
 
 export const Route = createFileRoute("/dashboard/accounting")({
   head: () => demoPageMeta("Accounting", "Company finances, workforce obligations and job profitability in one place."),
@@ -47,6 +48,7 @@ function AccountingPage() {
     { at: "2026-09-06 09:12", who: "Priya Nair", action: "Recorded payroll expense $11,700.00" },
     { at: "2026-09-06 11:40", who: "Owner", action: "Approved and paid payroll expense $11,700.00" },
   ]);
+  const [aiBusy, setAiBusy] = useState(false);
   const [receipts, setReceipts] = useState<Record<string, string>>({});
   const [form, setForm] = useState({ date: TODAY, category: "Materials" as ExpenseCategory, projectId: "none", description: "", amount: "" });
 
@@ -298,10 +300,25 @@ function AccountingPage() {
               <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-6">
                 <Field label="Date"><Input type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} /></Field>
                 <Field label="Category">
-                  <Select value={form.category} onValueChange={(v) => setForm({ ...form, category: v as ExpenseCategory })}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
-                    <SelectContent>{EXPENSE_CATEGORIES.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
-                  </Select>
+                  <div className="flex gap-1">
+                    <Select value={form.category} onValueChange={(v) => setForm({ ...form, category: v as ExpenseCategory })}>
+                      <SelectTrigger className="flex-1"><SelectValue /></SelectTrigger>
+                      <SelectContent>{EXPENSE_CATEGORIES.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
+                    </Select>
+                    <Button size="sm" variant="outline" disabled={aiBusy} onClick={async () => {
+                      if (!form.description.trim()) { toast.error("Describe the cost first, then ask for a category."); return; }
+                      setAiBusy(true);
+                      try {
+                        const { category } = await suggestCategory({ data: { description: form.description } });
+                        setForm((f) => ({ ...f, category }));
+                        toast.success(`Suggested category: ${category}`);
+                      } catch {
+                        toast.error("The category suggestion did not come through. Pick one yourself.");
+                      } finally {
+                        setAiBusy(false);
+                      }
+                    }}>{aiBusy ? "Thinking…" : "Suggest"}</Button>
+                  </div>
                 </Field>
                 <Field label="Project">
                   <Select value={form.projectId} onValueChange={(v) => setForm({ ...form, projectId: v })}>
