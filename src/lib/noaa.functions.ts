@@ -86,7 +86,7 @@ export const getStormHistory = createServerFn({ method: "POST" })
     return { lat, lng };
   })
   .handler(async ({ data }) => {
-    const { parseLsrHistory, HISTORY_YEARS, HISTORY_RADIUS_MILES } = await import("@/lib/storm-history");
+    const { parseLsrHistory, parseRadarHail, HISTORY_YEARS, HISTORY_RADIUS_MILES } = await import("@/lib/storm-history");
     const to = new Date(); const from = new Date(to); from.setUTCFullYear(to.getUTCFullYear() - HISTORY_YEARS);
     const iso = (d: Date) => d.toISOString().slice(0, 16) + "Z";
     const base = { from: iso(from).slice(0, 10), to: iso(to).slice(0, 10), radius: HISTORY_RADIUS_MILES };
@@ -94,12 +94,31 @@ export const getStormHistory = createServerFn({ method: "POST" })
       const rev = await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${data.lat}&lon=${data.lng}&format=json&zoom=5&addressdetails=1`, { headers: { "User-Agent": UA } });
       const j = rev.ok ? ((await rev.json()) as { address?: { "ISO3166-2-lvl4"?: string } }) : {};
       const state = j.address?.["ISO3166-2-lvl4"]?.replace("US-", "");
-      if (!state || state.length !== 2) return { ...base, events: [], error: "Couldn't tell which state this is in." };
+      if (!state || state.length !== 2) return { ...base, radarFailed: 0, events: [], error: "Couldn't tell which state this is in." };
       const res = await fetch(`https://mesonet.agron.iastate.edu/cgi-bin/request/gis/lsr.py?sts=${iso(from)}&ets=${iso(to)}&state=${state}&fmt=csv`, { headers: { "User-Agent": UA } });
-      if (!res.ok) { console.error("LSR history failed", res.status); return { ...base, events: [], error: `Storm history unavailable (${res.status}).` }; }
-      return { ...base, events: parseLsrHistory(await res.text(), data.lat, data.lng).slice(0, 200), error: null };
+      if (!res.ok) { console.error("LSR history failed", res.status); return { ...base, radarFailed: 0, events: [], error: `Storm history unavailable (${res.status}).` }; }
+      const reports = parseLsrHistory(await res.text(), data.lat, data.lng);
+      // NEXRAD radar hail signatures, 31 days per request (NOAA's limit), a few at a time.
+      const dLat = 0.16, dLng = 0.16 / Math.cos((data.lat * Math.PI) / 180);
+      const bbox = [data.lng - dLng, data.lat - dLat, data.lng + dLng, data.lat + dLat].map((n) => n.toFixed(3)).join(",");
+      const ymd = (d: Date) => d.toISOString().slice(0, 10).replace(/-/g, "");
+      const windows: string[] = [];
+      for (let t = from.getTime(); t < to.getTime(); t += 31 * 86400_000) windows.push(`${ymd(new Date(t))}:${ymd(new Date(Math.min(t + 31 * 86400_000, to.getTime())))}`);
+      const radar: ReturnType<typeof parseRadarHail> = [];
+      let radarFailed = 0;
+      for (let i = 0; i < windows.length; i += 6) {
+        await Promise.all(windows.slice(i, i + 6).map(async (w) => {
+          try {
+            const r = await fetch(`https://www.ncei.noaa.gov/swdiws/csv/nx3hail/${w}?bbox=${bbox}`, { headers: { "User-Agent": UA } });
+            if (!r.ok) { radarFailed++; return; }
+            radar.push(...parseRadarHail(await r.text(), data.lat, data.lng));
+          } catch { radarFailed++; }
+        }));
+      }
+      const events = [...reports.map((e) => ({ ...e, source: "report" as const })), ...radar].sort((a, b) => b.date.localeCompare(a.date));
+      return { ...base, events, error: null, radarFailed };
     } catch (e) {
       console.error("LSR history error", e);
-      return { ...base, events: [], error: "Couldn't reach storm history." };
+      return { ...base, radarFailed: 0, events: [], error: "Couldn't reach storm history." };
     }
   });
