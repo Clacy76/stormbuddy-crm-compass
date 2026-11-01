@@ -1,10 +1,8 @@
-import { useContext, useEffect, useState, type ReactNode } from "react";
+import { useContext, useState, type ReactNode } from "react";
 import { SiteContentContext } from "./site-content-context";
 import { platformPlans } from "@/lib/platform-plans";
 import { receptionistAgent } from "@/lib/ai-agents";
 import { defaultTexts, type SiteTextKey } from "@/lib/site-texts";
-import { supabase } from "@/integrations/supabase/client";
-import type { Json } from "@/integrations/supabase/types";
 
 export type EditablePlan = { name: string; monthlyPrice: number; desc: string; items: string[]; featured: boolean };
 export type SiteContent = {
@@ -46,23 +44,9 @@ export function mergeContent(saved: unknown): SiteContent {
 export function SiteContentProvider({ children }: { children: ReactNode }) {
   const [content, setContent] = useState(defaultSiteContent);
 
-  const reload = async () => {
-    const { data } = await supabase.from("site_content").select("content").eq("id", CONTENT_ID).maybeSingle();
-    if (data) setContent(mergeContent(data.content));
-  };
-
-  useEffect(() => { void reload(); }, []);
-
-  const save = async () => {
-    const { data: u } = await supabase.auth.getUser();
-    const { error } = await supabase.from("site_content").upsert({
-      id: CONTENT_ID,
-      content: content as unknown as Json,
-      updated_at: new Date().toISOString(),
-      updated_by: u.user?.id ?? null,
-    });
-    if (error) throw error;
-  };
+  // Standalone demo: content lives in memory only.
+  const reload = async () => {};
+  const save = async () => {};
 
   return <SiteContentContext.Provider value={{ content, setContent, save, reload }}>{children}</SiteContentContext.Provider>;
 }

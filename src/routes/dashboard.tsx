@@ -1,5 +1,5 @@
 import { createFileRoute, Link, Outlet, useRouterState } from "@tanstack/react-router";
-import { CloudLightning, Headset, LayoutDashboard, Package, Settings, Store, Users, Hammer, ExternalLink, CalendarDays, MapPinned, MessageSquare, ShieldCheck, Contact, Bot, PenSquare } from "lucide-react";
+import { CloudLightning, Headset, LayoutDashboard, Package, Settings, Store, Users, Hammer, CalendarDays, MapPinned, MessageSquare, ShieldCheck, Contact, Bot } from "lucide-react";
 import { Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarTrigger, SidebarFooter } from "@/components/ui/sidebar";
 import { Badge } from "@/components/ui/badge";
 import { SupportProvider } from "@/components/app/SupportContext";
@@ -29,7 +29,7 @@ const groups = [
   { label: "Work", items: [{ to: "/dashboard/leads", label: "Leads", icon: Users }, { to: "/dashboard/vendors", label: "My Vendors", icon: Contact }, { to: "/dashboard/jobs", label: "Jobs", icon: Hammer }, { to: "/dashboard/canvassing", label: "Canvassing", icon: MapPinned }, { to: "/dashboard/storm", label: "Storm Center", icon: CloudLightning }, { to: "/dashboard/materials", label: "Material Order", icon: Package }] },
   { label: "Communication", items: [{ to: "/dashboard/chat", label: "Client Chat", icon: MessageSquare }, { to: "/dashboard/support", label: "Help Center", icon: Headset }] },
   { label: "Platforms", items: [{ to: "/dashboard/harborshield", label: "HarborShield 360", icon: ShieldCheck }, { to: "/dashboard/agents", label: "AI Agents", icon: Bot }] },
-  { label: "Marketplace & Settings", items: [{ to: "/dashboard/marketplace", label: "Marketplace", icon: Store }, { to: "/dashboard/admin", label: "Settings", icon: Settings }, { to: "/admin", label: "Site Admin", icon: PenSquare }] },
+  { label: "Marketplace & Settings", items: [{ to: "/dashboard/marketplace", label: "Marketplace", icon: Store }, { to: "/dashboard/admin", label: "Settings", icon: Settings }] },
 ] as const;
 const nav = groups.flatMap(g => [...g.items]);
 
@@ -42,7 +42,7 @@ function DashboardLayout() {
         <div className="crm-workspace flex min-h-screen w-full bg-muted/40">
           <Sidebar collapsible="icon">
             <SidebarHeader>
-              <Link to="/" className="flex items-center gap-3 px-1 py-2">
+              <Link to="/dashboard" className="flex items-center gap-3 px-1 py-2">
                 <img src={logoMark} alt="" aria-hidden="true" width={224} height={233} className="h-11 w-auto shrink-0" />
                 <span className="font-display text-lg font-extrabold text-sidebar-accent-foreground group-data-[collapsible=icon]:hidden">Storm<span className="text-sidebar-primary">Buddy</span></span>
               </Link>
@@ -53,10 +53,7 @@ function DashboardLayout() {
                 <SidebarGroupContent><SidebarMenu>{group.items.map(n => <SidebarMenuItem key={n.to}><SidebarMenuButton asChild isActive={path === n.to} tooltip={n.label}><Link to={n.to}><n.icon /><span>{n.label}</span></Link></SidebarMenuButton></SidebarMenuItem>)}</SidebarMenu></SidebarGroupContent>
               </SidebarGroup>)}
             </SidebarContent>
-            <SidebarFooter>
-              <SidebarMenu><SidebarMenuItem><SidebarMenuButton asChild tooltip="Back to site"><Link to="/"><ExternalLink /><span>Back to site</span></Link></SidebarMenuButton></SidebarMenuItem></SidebarMenu>
-            </SidebarFooter>
-          </Sidebar>
+                      </Sidebar>
           <div className="flex min-w-0 flex-1 flex-col">
             <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-border bg-background/90 px-4 backdrop-blur">
               <SidebarTrigger />
