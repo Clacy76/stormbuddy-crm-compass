@@ -16,7 +16,7 @@ export function AddressAutocomplete({ value, onChange, onPick, near, placeholder
     if (!typed.current || value.trim().length < 3) { setItems([]); return; }
     const id = ++seq.current;
     const t = setTimeout(async () => {
-      const r = await suggest({ data: { q: value, lat: near?.lat, lng: near?.lng } }).catch(() => []);
+      const r = await suggest({ data: near ? { q: value, lat: near.lat, lng: near.lng } : { q: value } }).catch(() => []);
       if (id === seq.current) { setItems(r); setOpen(true); setActive(-1); }
     }, 300);
     return () => clearTimeout(t);
