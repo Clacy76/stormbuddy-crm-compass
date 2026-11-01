@@ -85,7 +85,7 @@ function Overview() {
     kpis: <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
       {kpis.map((k, i) => <Link key={k.label} to={k.to} className="flex items-center gap-3 rounded-xl border border-border bg-card p-4 shadow-sm transition hover:border-primary"><span className={`grid h-10 w-10 shrink-0 place-items-center rounded-lg ${soft[i]}`}><k.icon className="h-5 w-5" /></span><div className="min-w-0 flex-1"><p className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">{k.label}</p><p className="text-xl font-extrabold">{k.value}</p>{k.sub && <p className="truncate text-[10px] text-muted-foreground">{k.sub}</p>}</div>{mode === "advanced" && i < 4 && <Bars tone={tones[i]!} />}</Link>)}
     </div>,
-    map: <div className={layout.mapSize === "lg" ? "" : "grid gap-4 xl:grid-cols-[1.9fr_1fr]"}>
+    map: <div>
       <section className="relative min-w-0 overflow-hidden rounded-xl">
         <ClientOnly fallback={<div className="h-[300px] rounded-lg border border-border bg-muted" />}><Suspense fallback={<div className="h-[300px] rounded-lg border border-border bg-muted" />}>
           <StormMap reports={reports} alerts={[]} pins={pins} focus={null} home={home} height={MAP_HEIGHT[layout.mapSize]} />
@@ -104,7 +104,6 @@ function Overview() {
         </div>}
         <span className="absolute right-3 top-3 z-[500] rounded-full bg-card px-2 py-1 text-[10px] font-bold text-destructive shadow">● Live NOAA storm reports</span>
       </section>
-      {layout.mapSize !== "lg" && <div className="grid content-start gap-4"><section className="rounded-xl border border-border bg-card p-4"><div className="flex items-center justify-between"><h3 className="text-sm font-bold">Upcoming appointments</h3><Link to="/dashboard/calendar" className="text-xs font-semibold text-ink-primary">See all</Link></div>{events.slice(0, 3).map((e) => <div key={e.id} className="mt-3 flex gap-2 text-sm"><CalendarDays className="mt-0.5 h-4 w-4 text-ink-primary" /><div><p className="font-semibold">{e.title}</p><p className="text-xs text-muted-foreground">{e.client} · {e.date} · {e.time}</p></div></div>)}</section></div>}
     </div>,
     schedule: <div className="grid gap-4 md:grid-cols-3">
       <section className="rounded-xl border border-border bg-card p-4"><div className="flex items-center justify-between"><h3 className="text-sm font-bold">Upcoming appointments</h3><Link to="/dashboard/calendar" className="text-xs font-semibold text-ink-primary">See all</Link></div>{events.slice(0, 3).map((e) => <div key={e.id} className="mt-3 flex gap-2 text-sm"><CalendarDays className="mt-0.5 h-4 w-4 text-ink-primary" /><div><p className="font-semibold">{e.title}</p><p className="text-xs text-muted-foreground">{e.client} · {e.date} · {e.time}</p></div></div>)}</section>
