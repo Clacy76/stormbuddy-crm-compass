@@ -37,6 +37,10 @@ export function CompanyProvider({ children }: { children: ReactNode }) {
     const { data, error } = await supabase.from("company_members").select("company_id, role, companies(name)").eq("user_id", u.user.id);
     if (error) { toast.error("Couldn't load your companies"); return; }
     const list = (data ?? []).map((m) => ({ companyId: m.company_id, role: m.role as DashRole, name: (m.companies as { name: string } | null)?.name ?? "Company" }));
+    if (!list.length) {
+      const { count } = await supabase.from("homeowner_links").select("id", { count: "exact", head: true }).eq("homeowner_id", u.user.id).is("revoked_at", null);
+      if (count) { window.location.replace("/home"); return; }
+    }
     setCompanies(list);
     setActiveId((cur) => {
       const saved = cur ?? localStorage.getItem(KEY);

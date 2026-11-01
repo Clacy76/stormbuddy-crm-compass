@@ -10,6 +10,7 @@ import { useCompany } from "@/lib/company";
 import { usePerms } from "@/lib/dash-role";
 import { useCrm } from "@/components/app/CrmContext";
 import { LeadPhotos } from "@/components/app/LeadPhotos";
+import { CustomerPortal } from "@/components/app/CustomerPortal";
 import { SalesWorkflow } from "@/components/app/SalesWorkflow";
 import { findLeadByAddress, normalizeAddress } from "@/lib/field-intake";
 import { Badge } from "@/components/ui/badge";
@@ -279,6 +280,8 @@ function LeadWorkspace() {
           <div className="mt-3 flex gap-3 text-sm"><Link className="text-primary underline" to="/dashboard/job-profit">Job profit</Link><Link className="text-primary underline" to="/dashboard/accounting">Accounting</Link></div>
         </Card>
       )}
+
+      {tab === "overview" && <CustomerPortal companyId={active.companyId} leadId={lead.id} label={lead.name} address={lead.address} {...(lead.email ? { email: lead.email } : {})} canEdit={canEdit} />}
 
       {tab === "documents" && (
         <Card className="p-4">
