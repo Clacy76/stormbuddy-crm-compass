@@ -15,6 +15,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
+import { Route as ApiTranscribeRouteImport } from './routes/api/transcribe'
 import { Route as SignTokenRouteImport } from './routes/sign.$token'
 import { Route as AuthenticatedDashboardIndexRouteImport } from './routes/_authenticated/dashboard.index'
 import { Route as AuthenticatedDashboardAcademyRouteImport } from './routes/_authenticated/dashboard.academy'
@@ -80,6 +81,11 @@ const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
 const ApiChatRoute = ApiChatRouteImport.update({
   id: '/api/chat',
   path: '/api/chat',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiTranscribeRoute = ApiTranscribeRouteImport.update({
+  id: '/api/transcribe',
+  path: '/api/transcribe',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SignTokenRoute = SignTokenRouteImport.update({
@@ -310,6 +316,7 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/dashboard': typeof AuthenticatedDashboardRouteWithChildren
   '/api/chat': typeof ApiChatRoute
+  '/api/transcribe': typeof ApiTranscribeRoute
   '/sign/$token': typeof SignTokenRoute
   '/dashboard/academy': typeof AuthenticatedDashboardAcademyRoute
   '/dashboard/accounting': typeof AuthenticatedDashboardAccountingRoute
@@ -353,6 +360,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
   '/api/chat': typeof ApiChatRoute
+  '/api/transcribe': typeof ApiTranscribeRoute
   '/sign/$token': typeof SignTokenRoute
   '/dashboard/academy': typeof AuthenticatedDashboardAcademyRoute
   '/dashboard/accounting': typeof AuthenticatedDashboardAccountingRoute
@@ -399,6 +407,7 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRouteWithChildren
   '/api/chat': typeof ApiChatRoute
+  '/api/transcribe': typeof ApiTranscribeRoute
   '/sign/$token': typeof SignTokenRoute
   '/_authenticated/dashboard/academy': typeof AuthenticatedDashboardAcademyRoute
   '/_authenticated/dashboard/accounting': typeof AuthenticatedDashboardAccountingRoute
@@ -445,6 +454,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/dashboard'
     | '/api/chat'
+    | '/api/transcribe'
     | '/sign/$token'
     | '/dashboard/academy'
     | '/dashboard/accounting'
@@ -488,6 +498,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/reset-password'
     | '/api/chat'
+    | '/api/transcribe'
     | '/sign/$token'
     | '/dashboard/academy'
     | '/dashboard/accounting'
@@ -533,6 +544,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/_authenticated/dashboard'
     | '/api/chat'
+    | '/api/transcribe'
     | '/sign/$token'
     | '/_authenticated/dashboard/academy'
     | '/_authenticated/dashboard/accounting'
@@ -578,6 +590,7 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   ApiChatRoute: typeof ApiChatRoute
+  ApiTranscribeRoute: typeof ApiTranscribeRoute
   SignTokenRoute: typeof SignTokenRoute
   LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
 }
@@ -624,6 +637,13 @@ declare module '@tanstack/react-router' {
       path: '/api/chat'
       fullPath: '/api/chat'
       preLoaderRoute: typeof ApiChatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/transcribe': {
+      id: '/api/transcribe'
+      path: '/api/transcribe'
+      fullPath: '/api/transcribe'
+      preLoaderRoute: typeof ApiTranscribeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sign/$token': {
@@ -1001,6 +1021,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   ApiChatRoute: ApiChatRoute,
+  ApiTranscribeRoute: ApiTranscribeRoute,
   SignTokenRoute: SignTokenRoute,
   LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,
 }
