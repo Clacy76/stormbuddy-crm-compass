@@ -1,11 +1,12 @@
 import { createFileRoute, Link, Outlet, useRouterState } from "@tanstack/react-router";
-import { CloudLightning, Headset, LayoutDashboard, Package, Settings, Store, Users, Hammer, CalendarDays, MapPinned, MessageSquare, ShieldCheck, Contact, Bot, LineChart, UserCog, Puzzle, Mail, FileSignature, Ruler, Megaphone, Landmark, GraduationCap, ScanLine, Handshake, ChevronDown } from "lucide-react";
+import { CloudLightning, Headset, LayoutDashboard, Package, Settings, Store, Users, Hammer, CalendarDays, MapPinned, MessageSquare, ShieldCheck, Contact, Bot, LineChart, UserCog, Puzzle, Mail, FileSignature, FileText, Megaphone, Landmark, GraduationCap, ScanLine, Handshake, ChevronDown, Wallet } from "lucide-react";
 import { Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarTrigger, SidebarFooter } from "@/components/ui/sidebar";
 import { Badge } from "@/components/ui/badge";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { SupportProvider } from "@/components/app/SupportContext";
 import { CrmProvider } from "@/components/app/CrmContext";
 import { SupportWidget } from "@/components/app/SupportWidget";
+import { Buddy } from "@/components/app/Buddy";
 import logoMark from "@/assets/stormbuddy-logo-cropped.png";
 import { ThemeToggle } from "@/components/site/ThemeToggle";
 import { StormWatchProvider, StormBell } from "@/components/app/StormWatch";
@@ -28,10 +29,10 @@ export const Route = createFileRoute("/dashboard")({
 
 const groups = [
   { label: "Dashboard", icon: LayoutDashboard, items: [{ to: "/dashboard", label: "Command Center", icon: LayoutDashboard }, { to: "/dashboard/storm", label: "Storm Center", icon: CloudLightning }, { to: "/dashboard/calendar", label: "Calendar", icon: CalendarDays }, { to: "/dashboard/analytics", label: "System Analytics", icon: LineChart }] },
-  { label: "Sales & Leads", icon: Users, items: [{ to: "/dashboard/leads", label: "Leads", icon: Users }, { to: "/dashboard/canvassing", label: "Canvassing", icon: MapPinned }, { to: "/dashboard/lead-generation", label: "Lead Generation", icon: Megaphone }, { to: "/dashboard/measurements", label: "Measurements", icon: Ruler }, { to: "/dashboard/buddyscope", label: "Buddy Scope · Estimates", icon: ScanLine }, { to: "/dashboard/agreements", label: "Agreement", icon: FileSignature }] },
+  { label: "Sales & Leads", icon: Users, items: [{ to: "/dashboard/leads", label: "Leads", icon: Users }, { to: "/dashboard/canvassing", label: "Canvassing", icon: MapPinned }, { to: "/dashboard/lead-generation", label: "Lead Generation", icon: Megaphone }, { to: "/dashboard/buddyscope", label: "Buddy Scope · Measurements", icon: ScanLine }, { to: "/dashboard/proposals", label: "Proposals", icon: FileText }, { to: "/dashboard/agreements", label: "Agreement", icon: FileSignature }] },
   { label: "Jobs & Operations", icon: Hammer, items: [{ to: "/dashboard/jobs", label: "Jobs", icon: Hammer }, { to: "/dashboard/materials", label: "Material Order", icon: Package }, { to: "/dashboard/vendors", label: "My Vendors", icon: Contact }, { to: "/dashboard/trade-connect", label: "Trade Connect", icon: Handshake }] },
   { label: "Communications", icon: MessageSquare, items: [{ to: "/dashboard/chat", label: "Chat", icon: MessageSquare }, { to: "/dashboard/email", label: "Email", icon: Mail }, { to: "/dashboard/support", label: "Help Center", icon: Headset }] },
-  { label: "Business Management", icon: Landmark, items: [{ to: "/dashboard/lenders", label: "Lenders", icon: Landmark }, { to: "/dashboard/harborshield", label: "HarborShield 360", icon: ShieldCheck }, { to: "/dashboard/integrations", label: "Integrations", icon: Puzzle }, { to: "/dashboard/audit", label: "User audit log", icon: UserCog }, { to: "/dashboard/admin", label: "Settings", icon: Settings }] },
+  { label: "Business Management", icon: Landmark, items: [{ to: "/dashboard/accounting", label: "Accounting", icon: Wallet }, { to: "/dashboard/lenders", label: "Lenders", icon: Landmark }, { to: "/dashboard/harborshield", label: "HarborShield 360", icon: ShieldCheck }, { to: "/dashboard/integrations", label: "Integrations", icon: Puzzle }, { to: "/dashboard/audit", label: "User audit log", icon: UserCog }, { to: "/dashboard/admin", label: "Settings", icon: Settings }] },
   { label: "More Tools", icon: Store, items: [{ to: "/dashboard/marketplace", label: "Marketplace", icon: Store }, { to: "/dashboard/agents", label: "AI Agents", icon: Bot }, { to: "/dashboard/academy", label: "Academy", icon: GraduationCap }] },
 ] as const;
 const nav = groups.flatMap(g => [...g.items]);
@@ -71,6 +72,7 @@ function DashboardLayout() {
           </div>
         </div>
         <SupportWidget />
+        <Buddy />
       </SidebarProvider>
     </SupportProvider></StormWatchProvider></CrmProvider>
   );

@@ -11,8 +11,10 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as DashboardRouteImport } from './routes/dashboard'
+import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as DashboardIndexRouteImport } from './routes/dashboard.index'
 import { Route as DashboardAcademyRouteImport } from './routes/dashboard.academy'
+import { Route as DashboardAccountingRouteImport } from './routes/dashboard.accounting'
 import { Route as DashboardAdminRouteImport } from './routes/dashboard.admin'
 import { Route as DashboardAgentsRouteImport } from './routes/dashboard.agents'
 import { Route as DashboardAgreementsRouteImport } from './routes/dashboard.agreements'
@@ -31,7 +33,7 @@ import { Route as DashboardLeadsRouteImport } from './routes/dashboard.leads'
 import { Route as DashboardLendersRouteImport } from './routes/dashboard.lenders'
 import { Route as DashboardMarketplaceRouteImport } from './routes/dashboard.marketplace'
 import { Route as DashboardMaterialsRouteImport } from './routes/dashboard.materials'
-import { Route as DashboardMeasurementsRouteImport } from './routes/dashboard.measurements'
+import { Route as DashboardProposalsRouteImport } from './routes/dashboard.proposals'
 import { Route as DashboardStormRouteImport } from './routes/dashboard.storm'
 import { Route as DashboardSupportRouteImport } from './routes/dashboard.support'
 import { Route as DashboardTradeConnectRouteImport } from './routes/dashboard.trade-connect'
@@ -47,6 +49,11 @@ const DashboardRoute = DashboardRouteImport.update({
   path: '/dashboard',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiChatRoute = ApiChatRouteImport.update({
+  id: '/api/chat',
+  path: '/api/chat',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DashboardIndexRoute = DashboardIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -55,6 +62,11 @@ const DashboardIndexRoute = DashboardIndexRouteImport.update({
 const DashboardAcademyRoute = DashboardAcademyRouteImport.update({
   id: '/academy',
   path: '/academy',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardAccountingRoute = DashboardAccountingRouteImport.update({
+  id: '/accounting',
+  path: '/accounting',
   getParentRoute: () => DashboardRoute,
 } as any)
 const DashboardAdminRoute = DashboardAdminRouteImport.update({
@@ -147,9 +159,9 @@ const DashboardMaterialsRoute = DashboardMaterialsRouteImport.update({
   path: '/materials',
   getParentRoute: () => DashboardRoute,
 } as any)
-const DashboardMeasurementsRoute = DashboardMeasurementsRouteImport.update({
-  id: '/measurements',
-  path: '/measurements',
+const DashboardProposalsRoute = DashboardProposalsRouteImport.update({
+  id: '/proposals',
+  path: '/proposals',
   getParentRoute: () => DashboardRoute,
 } as any)
 const DashboardStormRoute = DashboardStormRouteImport.update({
@@ -176,7 +188,9 @@ const DashboardVendorsRoute = DashboardVendorsRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/dashboard': typeof DashboardRouteWithChildren
+  '/api/chat': typeof ApiChatRoute
   '/dashboard/academy': typeof DashboardAcademyRoute
+  '/dashboard/accounting': typeof DashboardAccountingRoute
   '/dashboard/admin': typeof DashboardAdminRoute
   '/dashboard/agents': typeof DashboardAgentsRoute
   '/dashboard/agreements': typeof DashboardAgreementsRoute
@@ -195,7 +209,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/lenders': typeof DashboardLendersRoute
   '/dashboard/marketplace': typeof DashboardMarketplaceRoute
   '/dashboard/materials': typeof DashboardMaterialsRoute
-  '/dashboard/measurements': typeof DashboardMeasurementsRoute
+  '/dashboard/proposals': typeof DashboardProposalsRoute
   '/dashboard/storm': typeof DashboardStormRoute
   '/dashboard/support': typeof DashboardSupportRoute
   '/dashboard/trade-connect': typeof DashboardTradeConnectRoute
@@ -204,7 +218,9 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/api/chat': typeof ApiChatRoute
   '/dashboard/academy': typeof DashboardAcademyRoute
+  '/dashboard/accounting': typeof DashboardAccountingRoute
   '/dashboard/admin': typeof DashboardAdminRoute
   '/dashboard/agents': typeof DashboardAgentsRoute
   '/dashboard/agreements': typeof DashboardAgreementsRoute
@@ -223,7 +239,7 @@ export interface FileRoutesByTo {
   '/dashboard/lenders': typeof DashboardLendersRoute
   '/dashboard/marketplace': typeof DashboardMarketplaceRoute
   '/dashboard/materials': typeof DashboardMaterialsRoute
-  '/dashboard/measurements': typeof DashboardMeasurementsRoute
+  '/dashboard/proposals': typeof DashboardProposalsRoute
   '/dashboard/storm': typeof DashboardStormRoute
   '/dashboard/support': typeof DashboardSupportRoute
   '/dashboard/trade-connect': typeof DashboardTradeConnectRoute
@@ -234,7 +250,9 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/dashboard': typeof DashboardRouteWithChildren
+  '/api/chat': typeof ApiChatRoute
   '/dashboard/academy': typeof DashboardAcademyRoute
+  '/dashboard/accounting': typeof DashboardAccountingRoute
   '/dashboard/admin': typeof DashboardAdminRoute
   '/dashboard/agents': typeof DashboardAgentsRoute
   '/dashboard/agreements': typeof DashboardAgreementsRoute
@@ -253,7 +271,7 @@ export interface FileRoutesById {
   '/dashboard/lenders': typeof DashboardLendersRoute
   '/dashboard/marketplace': typeof DashboardMarketplaceRoute
   '/dashboard/materials': typeof DashboardMaterialsRoute
-  '/dashboard/measurements': typeof DashboardMeasurementsRoute
+  '/dashboard/proposals': typeof DashboardProposalsRoute
   '/dashboard/storm': typeof DashboardStormRoute
   '/dashboard/support': typeof DashboardSupportRoute
   '/dashboard/trade-connect': typeof DashboardTradeConnectRoute
@@ -265,7 +283,9 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/dashboard'
+    | '/api/chat'
     | '/dashboard/academy'
+    | '/dashboard/accounting'
     | '/dashboard/admin'
     | '/dashboard/agents'
     | '/dashboard/agreements'
@@ -284,7 +304,7 @@ export interface FileRouteTypes {
     | '/dashboard/lenders'
     | '/dashboard/marketplace'
     | '/dashboard/materials'
-    | '/dashboard/measurements'
+    | '/dashboard/proposals'
     | '/dashboard/storm'
     | '/dashboard/support'
     | '/dashboard/trade-connect'
@@ -293,7 +313,9 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/api/chat'
     | '/dashboard/academy'
+    | '/dashboard/accounting'
     | '/dashboard/admin'
     | '/dashboard/agents'
     | '/dashboard/agreements'
@@ -312,7 +334,7 @@ export interface FileRouteTypes {
     | '/dashboard/lenders'
     | '/dashboard/marketplace'
     | '/dashboard/materials'
-    | '/dashboard/measurements'
+    | '/dashboard/proposals'
     | '/dashboard/storm'
     | '/dashboard/support'
     | '/dashboard/trade-connect'
@@ -322,7 +344,9 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/dashboard'
+    | '/api/chat'
     | '/dashboard/academy'
+    | '/dashboard/accounting'
     | '/dashboard/admin'
     | '/dashboard/agents'
     | '/dashboard/agreements'
@@ -341,7 +365,7 @@ export interface FileRouteTypes {
     | '/dashboard/lenders'
     | '/dashboard/marketplace'
     | '/dashboard/materials'
-    | '/dashboard/measurements'
+    | '/dashboard/proposals'
     | '/dashboard/storm'
     | '/dashboard/support'
     | '/dashboard/trade-connect'
@@ -352,6 +376,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   DashboardRoute: typeof DashboardRouteWithChildren
+  ApiChatRoute: typeof ApiChatRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -370,6 +395,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/chat': {
+      id: '/api/chat'
+      path: '/api/chat'
+      fullPath: '/api/chat'
+      preLoaderRoute: typeof ApiChatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/dashboard/': {
       id: '/dashboard/'
       path: '/'
@@ -382,6 +414,13 @@ declare module '@tanstack/react-router' {
       path: '/academy'
       fullPath: '/dashboard/academy'
       preLoaderRoute: typeof DashboardAcademyRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/accounting': {
+      id: '/dashboard/accounting'
+      path: '/accounting'
+      fullPath: '/dashboard/accounting'
+      preLoaderRoute: typeof DashboardAccountingRouteImport
       parentRoute: typeof DashboardRoute
     }
     '/dashboard/admin': {
@@ -510,11 +549,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardMaterialsRouteImport
       parentRoute: typeof DashboardRoute
     }
-    '/dashboard/measurements': {
-      id: '/dashboard/measurements'
-      path: '/measurements'
-      fullPath: '/dashboard/measurements'
-      preLoaderRoute: typeof DashboardMeasurementsRouteImport
+    '/dashboard/proposals': {
+      id: '/dashboard/proposals'
+      path: '/proposals'
+      fullPath: '/dashboard/proposals'
+      preLoaderRoute: typeof DashboardProposalsRouteImport
       parentRoute: typeof DashboardRoute
     }
     '/dashboard/storm': {
@@ -550,6 +589,7 @@ declare module '@tanstack/react-router' {
 
 interface DashboardRouteChildren {
   DashboardAcademyRoute: typeof DashboardAcademyRoute
+  DashboardAccountingRoute: typeof DashboardAccountingRoute
   DashboardAdminRoute: typeof DashboardAdminRoute
   DashboardAgentsRoute: typeof DashboardAgentsRoute
   DashboardAgreementsRoute: typeof DashboardAgreementsRoute
@@ -568,7 +608,7 @@ interface DashboardRouteChildren {
   DashboardLendersRoute: typeof DashboardLendersRoute
   DashboardMarketplaceRoute: typeof DashboardMarketplaceRoute
   DashboardMaterialsRoute: typeof DashboardMaterialsRoute
-  DashboardMeasurementsRoute: typeof DashboardMeasurementsRoute
+  DashboardProposalsRoute: typeof DashboardProposalsRoute
   DashboardStormRoute: typeof DashboardStormRoute
   DashboardSupportRoute: typeof DashboardSupportRoute
   DashboardTradeConnectRoute: typeof DashboardTradeConnectRoute
@@ -578,6 +618,7 @@ interface DashboardRouteChildren {
 
 const DashboardRouteChildren: DashboardRouteChildren = {
   DashboardAcademyRoute: DashboardAcademyRoute,
+  DashboardAccountingRoute: DashboardAccountingRoute,
   DashboardAdminRoute: DashboardAdminRoute,
   DashboardAgentsRoute: DashboardAgentsRoute,
   DashboardAgreementsRoute: DashboardAgreementsRoute,
@@ -596,7 +637,7 @@ const DashboardRouteChildren: DashboardRouteChildren = {
   DashboardLendersRoute: DashboardLendersRoute,
   DashboardMarketplaceRoute: DashboardMarketplaceRoute,
   DashboardMaterialsRoute: DashboardMaterialsRoute,
-  DashboardMeasurementsRoute: DashboardMeasurementsRoute,
+  DashboardProposalsRoute: DashboardProposalsRoute,
   DashboardStormRoute: DashboardStormRoute,
   DashboardSupportRoute: DashboardSupportRoute,
   DashboardTradeConnectRoute: DashboardTradeConnectRoute,
@@ -611,6 +652,7 @@ const DashboardRouteWithChildren = DashboardRoute._addFileChildren(
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   DashboardRoute: DashboardRouteWithChildren,
+  ApiChatRoute: ApiChatRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

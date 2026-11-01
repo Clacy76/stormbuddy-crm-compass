@@ -1,0 +1,304 @@
+// Server-only Buddy assistant: the model call, its tools, and chat persistence.
+import { createClient } from "@supabase/supabase-js";
+import { createOpenAI } from "@ai-sdk/openai";
+import { convertToModelMessages, stepCountIs, streamText, tool, type ToolSet, type UIMessage } from "ai";
+import { z } from "zod";
+import type { Database, Json } from "@/integrations/supabase/types";
+import { CLIENT_HAIL_RADIUS_MILES, formatMagnitude, formatReportTime, nearestHail, parseSpcCsv, spcReportUrl, type StormReport } from "@/lib/noaa";
+import { createLovableAiGatewayRunIdFetch, getLovableAiGatewayRunId, withLovableAiGatewayRunIdHeader } from "@/lib/run-id";
+
+const MODEL = "openai/gpt-6-astra";
+const GATEWAY = "https://ai.gateway.lovable.dev/v1";
+const UA = "StormBuddy assistant (support@stormbuddy.co)";
+
+/** This demo has one running conversation, not threads. */
+export const BUDDY_CONVERSATION_ID = "main";
+
+function db() {
+  const url = process.env["SUPABASE_URL"]!;
+  const key = process.env["SUPABASE_PUBLISHABLE_KEY"]!;
+  return createClient<Database>(url, key, {
+    auth: { persistSession: false, autoRefreshToken: false, storage: undefined },
+    // Opaque sb_ keys are not JWTs: send only apikey, never the default bearer.
+    global: {
+      fetch: (input, init) => {
+        const h = new Headers(init?.headers);
+        if (key.startsWith("sb_") && h.get("Authorization") === `Bearer ${key}`) h.delete("Authorization");
+        h.set("apikey", key);
+        return fetch(input, { ...init, headers: h });
+      },
+    },
+  });
+}
+
+/**
+ * A chat that was cut off can hold a tool call that never got its answer, and a
+ * half-finished reply. Both break the next request, so they are removed first.
+ */
+function repair(messages: UIMessage[]): UIMessage[] {
+  const out: UIMessage[] = [];
+  for (const m of messages) {
+    const parts = Array.isArray(m.parts) ? m.parts : [];
+    const kept = parts.filter((p) => {
+      const type = (p as { type?: string }).type ?? "";
+      const state = (p as { state?: string }).state ?? "";
+      return !type.startsWith("tool-") || state === "output-available" || state === "output-error";
+    });
+    const hasContent = kept.some((p) => {
+      const part = p as { type?: string; text?: string; state?: string };
+      if (part.type === "text") return !!part.text;
+      if (part.type === "file") return true;
+      return !!part.state;
+    });
+    if (m.role !== "assistant" || hasContent) out.push({ ...m, parts: kept });
+  }
+  return out;
+}
+
+/** The whole conversation, in the shape the chat UI uses. */
+export async function loadConversation(): Promise<UIMessage[]> {
+  try {
+    const { data } = await db().from("buddy_conversation").select("data").eq("id", BUDDY_CONVERSATION_ID).maybeSingle();
+    const rows = (data?.data ?? []) as unknown as UIMessage[];
+    return Array.isArray(rows) ? repair(rows) : [];
+  } catch (error) {
+    console.error("buddy: could not load the chat", error);
+    return [];
+  }
+}
+
+async function saveConversation(messages: UIMessage[]) {
+  if (!messages.length) return;
+  try {
+    const { error } = await db()
+      .from("buddy_conversation")
+      .upsert({ id: BUDDY_CONVERSATION_ID, data: repair(messages) as unknown as Json, updated_at: new Date().toISOString() }, { onConflict: "id" });
+    if (error) console.error("buddy: could not save the chat", error.message);
+  } catch (error) {
+    console.error("buddy: could not save the chat", error);
+  }
+}
+
+/** Wipe the saved conversation (the chat's "clear" action). */
+export async function clearConversation() {
+  try {
+    const { error } = await db().from("buddy_conversation").delete().eq("id", BUDDY_CONVERSATION_ID);
+    if (error) console.error("buddy: could not clear the chat", error.message);
+  } catch (error) {
+    console.error("buddy: could not clear the chat", error);
+  }
+}
+
+// ---------------------------------------------------------------- map + weather
+
+type Geo = { lat: number; lng: number; precision: "address" | "city" };
+
+async function census(address: string): Promise<Geo | null> {
+  const url = `https://geocoding.geo.census.gov/geocoder/locations/onelineaddress?address=${encodeURIComponent(address)}&benchmark=Public_AR_Current&format=json`;
+  const res = await fetch(url, { headers: { "User-Agent": UA } });
+  if (!res.ok) return null;
+  const json = (await res.json()) as { result?: { addressMatches?: { coordinates: { x: number; y: number } }[] } };
+  const m = json.result?.addressMatches?.[0];
+  return m ? { lat: m.coordinates.y, lng: m.coordinates.x, precision: "address" } : null;
+}
+
+async function nominatim(q: string, precision: "address" | "city"): Promise<Geo | null> {
+  const url = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q)}&format=json&limit=1&countrycodes=us`;
+  const res = await fetch(url, { headers: { "User-Agent": UA } });
+  if (!res.ok) return null;
+  const rows = (await res.json()) as { lat: string; lon: string }[];
+  return rows[0] ? { lat: Number(rows[0].lat), lng: Number(rows[0].lon), precision } : null;
+}
+
+async function geocode(address: string): Promise<Geo | null> {
+  const city = address.split(",").slice(1).join(",").trim();
+  return (await census(address)) ?? (await nominatim(address, "address")) ?? (city ? await nominatim(city, "city") : null);
+}
+
+/** Hail reports StormBuddy is watching: the convective day plus the one before it. */
+async function hailReports(): Promise<StormReport[]> {
+  const days = await Promise.all(["today", "yesterday"].map(async (day) => {
+    try {
+      const res = await fetch(spcReportUrl(day), { headers: { "User-Agent": UA } });
+      return res.ok ? parseSpcCsv(await res.text()) : [];
+    } catch {
+      return [];
+    }
+  }));
+  return days.flat().filter((r) => r.kind === "hail");
+}
+
+// ---------------------------------------------------------------- tools
+
+const APP_PAGES = [
+  "/dashboard", "/dashboard/storm", "/dashboard/leads", "/dashboard/canvassing", "/dashboard/lead-generation",
+  "/dashboard/buddyscope", "/dashboard/agreements", "/dashboard/proposals",
+  "/dashboard/jobs", "/dashboard/calendar", "/dashboard/materials", "/dashboard/vendors", "/dashboard/trade-connect",
+  "/dashboard/email", "/dashboard/analytics", "/dashboard/lenders", "/dashboard/academy", "/dashboard/marketplace",
+  "/dashboard/integrations",
+] as const;
+
+/** Runs on the server: real geocoding + the storm reports on the map. */
+const checkHail = tool({
+  description:
+    "Check whether one property was hit by hail in the storm reports StormBuddy is watching (today and yesterday). Use this whenever the roofer asks if a house, address, lead or job site was hit by a storm.",
+  inputSchema: z.object({
+    address: z.string().describe("Street address with city and state, e.g. '124 Parkhurst Lane, Plano TX'"),
+  }),
+  execute: async ({ address }) => {
+    const geo = await geocode(address);
+    if (!geo) return { ok: false, message: `Could not put "${address}" on a map. Ask for the city and state.` };
+    const reports = await hailReports();
+    const hit = nearestHail(geo.lat, geo.lng, reports, CLIENT_HAIL_RADIUS_MILES);
+    const closest = hit ?? nearestHail(geo.lat, geo.lng, reports, 100_000);
+    return {
+      ok: true,
+      matchedTo: geo.precision,
+      hailReportsChecked: reports.length,
+      hit: hit
+        ? { hailSize: formatMagnitude(hit.report), milesAway: Number(hit.miles.toFixed(1)), when: formatReportTime(hit.report.time), reportedAt: `${hit.report.location}, ${hit.report.state}` }
+        : null,
+      closestHail: closest
+        ? { hailSize: formatMagnitude(closest.report), milesAway: Math.round(closest.miles), reportedAt: `${closest.report.location}, ${closest.report.state}` }
+        : null,
+    };
+  },
+});
+
+/** Runs on the server: what the weather tool sees right now. */
+const stormSummary = tool({
+  description:
+    "Summarize the hail reports StormBuddy is watching right now (today and yesterday): how many there are and the biggest ones, with where and when.",
+  inputSchema: z.object({}),
+  execute: async () => {
+    const reports = await hailReports();
+    const biggest = [...reports]
+      .sort((a, b) => Number(b.magnitude) - Number(a.magnitude))
+      .slice(0, 6)
+      .map((r) => ({ hailSize: formatMagnitude(r), where: `${r.location}, ${r.state}`, when: formatReportTime(r.time) }));
+    return { hailReportsChecked: reports.length, biggest };
+  },
+});
+
+// These run in the browser, where the demo's leads, jobs and photos live.
+const listLeads = tool({
+  description: "List the leads currently in the CRM with their status, assigned rep, value and address. Use this before answering anything about the pipeline or a specific customer.",
+  inputSchema: z.object({}),
+});
+
+const addLead = tool({
+  description: "Add a new lead to the CRM when the roofer gives you a name and an address for a potential customer.",
+  inputSchema: z.object({
+    name: z.string().describe("Customer name"),
+    address: z.string().describe("Street address with city and state"),
+    phone: z.string().optional(),
+    source: z.string().describe("Where the lead came from, e.g. canvassing, referral, storm check").optional(),
+  }),
+});
+
+const addJob = tool({
+  description: "Create a job in the CRM from an address or a lead that just closed.",
+  inputSchema: z.object({
+    address: z.string().describe("Street address with city and state"),
+    customer: z.string().optional(),
+    stage: z.string().describe("Where the job starts, e.g. Sold, Inspection, In Progress").optional(),
+  }),
+});
+
+const openPage = tool({
+  description: "Open one of the app's pages for the roofer when they ask to see something.",
+  inputSchema: z.object({ page: z.enum(APP_PAGES) }),
+});
+
+const createProposal = tool({
+  description:
+    "Build and save the proposal for a property. Only call this after the roofer has attached photos of the property in this chat. If no photos are attached yet, ask them to add pictures instead of calling this.",
+  inputSchema: z.object({
+    address: z.string().describe("Street address with city and state"),
+    customer: z.string().describe("Customer name").optional(),
+    summary: z.string().describe("One or two sentences on what the job is").optional(),
+    body: z.string().describe("The proposal the customer reads: scope of work, materials, warranty, price, and what happens next"),
+  }),
+});
+
+const tools = { checkHail, stormSummary, listLeads, addLead, addJob, openPage, createProposal } as unknown as ToolSet;
+
+const SYSTEM = `You are Buddy, the assistant inside StormBuddy, the CRM a roofing contractor runs their company from.
+You talk to owners, sales reps, project managers and office managers. Sound like a capable coworker on a job site: short, plain, practical. No marketing talk, no long preambles.
+
+Today is ${new Date().toDateString()}.
+
+What you can do, and when to do it:
+- "Has this house been hit?" / "check this address for hail" -> call checkHail with the full address, then answer with the hail size, how far away it was, and when. Never guess a storm result, and never say a house was hit without checkHail saying so.
+- "What's the weather doing?" / "any storms lately?" -> call stormSummary.
+- Questions about leads, the pipeline, or a customer -> call listLeads first, then answer from what it returns.
+- A new customer with a name and address -> call addLead. A closed deal -> call addJob.
+- "Show me / open / take me to" something -> call openPage with the matching page.
+- A proposal or estimate -> the property needs photos first. If none are attached in this chat, ask the roofer to attach pictures of the roof and the damage. Once they are attached, call createProposal with a proposal the homeowner would actually read: what is wrong, what you will install, materials and warranty, price, and the next step. Leave the price as a clearly marked placeholder if the roofer never gave you one.
+
+Rules:
+- Use your tools before answering anything factual about storms, leads or jobs. If a tool cannot find something, say so plainly and tell them what you need.
+- Keep replies to a few sentences unless asked for more. Use short lists for steps.
+- You are working with demo data in a prototype: never invent customer details, prices, or storm results.
+- If something is not in your tools, say you cannot do it yet and point at the page or button that can.`;
+
+// ---------------------------------------------------------------- request handler
+
+export async function handleChat(request: Request) {
+  let body: { messages?: UIMessage[] };
+  try {
+    body = (await request.json()) as { messages?: UIMessage[] };
+  } catch {
+    return Response.json({ error: "Could not read that message." }, { status: 400 });
+  }
+
+  const messages = repair(Array.isArray(body.messages) ? body.messages : []);
+  if (!messages.length) return Response.json({ error: "There is nothing to answer yet." }, { status: 400 });
+
+  const apiKey = process.env["LOVABLE_API_KEY"];
+  if (!apiKey) return Response.json({ error: "AI is not set up for this app yet." }, { status: 500 });
+
+  let modelMessages;
+  try {
+    modelMessages = await convertToModelMessages(messages);
+  } catch {
+    return Response.json({ error: "The chat history could not be read." }, { status: 400 });
+  }
+
+  const runIdFetch = createLovableAiGatewayRunIdFetch(getLovableAiGatewayRunId(request));
+  const provider = createOpenAI({
+    baseURL: GATEWAY,
+    apiKey,
+    headers: { "Lovable-API-Key": apiKey, "X-Lovable-AIG-SDK": "vercel-ai-sdk" },
+    fetch: runIdFetch.fetch,
+  });
+
+  const result = streamText({
+    model: provider.responses(MODEL),
+    instructions: SYSTEM,
+    messages: modelMessages,
+    tools,
+    stopWhen: stepCountIs(50),
+    abortSignal: request.signal,
+    providerOptions: {
+      openai: {
+        store: false,
+        forceReasoning: true,
+        reasoningEffort: "medium",
+        reasoningSummary: "auto",
+        include: ["reasoning.encrypted_content"],
+      },
+    },
+  });
+
+  return withLovableAiGatewayRunIdHeader(
+    result.toUIMessageStreamResponse({
+      sendReasoning: true,
+      originalMessages: messages,
+      onEnd: ({ messages: all }) => {
+        void saveConversation(all);
+      },
+    }),
+    runIdFetch,
+  );
+}
