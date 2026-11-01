@@ -69,7 +69,7 @@ function CrewsPage() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div><h2 className="flex items-center gap-2 font-display text-xl font-bold"><HardHat className="h-5 w-5 text-primary" />Crew Portal & Dispatch</h2><p className="text-sm text-muted-foreground">Outside crews get a secure portal for only their jobs — no StormBuddy seat, no dashboard access.</p></div>
+        <div><h2 className="flex items-center gap-2 font-display text-xl font-bold"><HardHat className="h-5 w-5 text-primary" />Crew & Vendor Portal</h2><p className="text-sm text-muted-foreground">Outside crews get a secure portal for only their jobs — no StormBuddy seat, no dashboard access.</p></div>
         <div className="flex gap-2">{pending > 0 && <Badge variant="destructive">{pending} material request{pending > 1 ? "s" : ""} to review</Badge>}<Button onClick={() => setShowAdd(!showAdd)}><UserPlus />Add crew</Button></div>
       </div>
       {showAdd && <Card><CardContent className="pt-4"><form onSubmit={addCrew} className="grid gap-3 sm:grid-cols-3">
@@ -78,9 +78,9 @@ function CrewsPage() {
         <div className="flex items-end sm:col-span-2"><Button>Save crew</Button></div>
       </form></CardContent></Card>}
       <div className="grid gap-4 lg:grid-cols-[280px_1fr]">
-        <Card className="h-fit"><CardHeader><CardTitle className="text-base">External crews</CardTitle></CardHeader><CardContent className="space-y-1">
+        <Card className="h-fit"><CardHeader><CardTitle className="text-base">Crews & vendors <a href="/dashboard/vendors" className="ml-1 text-xs font-normal text-primary underline">manage</a></CardTitle></CardHeader><CardContent className="space-y-1">
           {!crews.length && <p className="text-sm text-muted-foreground">No crews yet. Add your first outside crew.</p>}
-          {crews.map((c) => { const inv = access.find((a) => a.crew_id === c.id && !a.revoked_at); const n = asg.filter((a) => a.crew_id === c.id).length;
+          {crews.filter((c) => c.active).map((c) => { const inv = access.find((a) => a.crew_id === c.id && !a.revoked_at); const n = asg.filter((a) => a.crew_id === c.id).length;
             return <button key={c.id} onClick={() => setSel(c.id)} className={`w-full rounded-md p-2 text-left text-sm ${sel === c.id ? "bg-primary/10" : "hover:bg-muted"}`}><p className="font-semibold">{c.name}</p><p className="text-xs text-muted-foreground">{c.leader || c.email} · {n} job{n === 1 ? "" : "s"} · {inv ? (inv.accepted_at ? "Portal active" : new Date(inv.expires_at) < new Date() ? "Invite expired" : "Invited") : "Not invited"}</p></button>; })}
         </CardContent></Card>
         {crew ? <CrewDetail key={crew.id} crew={crew} cid={cid} userId={userId} jobs={jobs} asg={asg.filter((a) => a.crew_id === crew.id)} access={access.filter((a) => a.crew_id === crew.id)} msgs={msgs} reqs={reqs} orders={orders} photos={photos} reload={load} />

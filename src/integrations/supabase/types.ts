@@ -524,43 +524,76 @@ export type Database = {
       }
       crews: {
         Row: {
+          active: boolean
+          categories: string[]
           company_id: string
           created_at: string
           created_by: string | null
+          credentials_verified: boolean
           crew_size: number
           email: string
           id: string
+          insurance_info: string
           leader: string
+          license_info: string
+          marketplace: Json
           name: string
+          notes: string
           phone: string
+          preferred: boolean
           service_area: string
+          source: string
+          source_id: string | null
           trade: string
+          website: string
         }
         Insert: {
+          active?: boolean
+          categories?: string[]
           company_id: string
           created_at?: string
           created_by?: string | null
-          crew_size?: number
-          email: string
-          id?: string
-          leader?: string
-          name: string
-          phone?: string
-          service_area?: string
-          trade?: string
-        }
-        Update: {
-          company_id?: string
-          created_at?: string
-          created_by?: string | null
+          credentials_verified?: boolean
           crew_size?: number
           email?: string
           id?: string
+          insurance_info?: string
           leader?: string
-          name?: string
+          license_info?: string
+          marketplace?: Json
+          name: string
+          notes?: string
           phone?: string
+          preferred?: boolean
           service_area?: string
+          source?: string
+          source_id?: string | null
           trade?: string
+          website?: string
+        }
+        Update: {
+          active?: boolean
+          categories?: string[]
+          company_id?: string
+          created_at?: string
+          created_by?: string | null
+          credentials_verified?: boolean
+          crew_size?: number
+          email?: string
+          id?: string
+          insurance_info?: string
+          leader?: string
+          license_info?: string
+          marketplace?: Json
+          name?: string
+          notes?: string
+          phone?: string
+          preferred?: boolean
+          service_area?: string
+          source?: string
+          source_id?: string | null
+          trade?: string
+          website?: string
         }
         Relationships: [
           {
