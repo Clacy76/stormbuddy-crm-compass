@@ -7,6 +7,7 @@ import { demoPageMeta } from "@/lib/page-meta";
 // measurements are ordered and delivered, and where the estimate gets built.
 export const Route = createFileRoute("/dashboard/buddyscope")({
   head: () => demoPageMeta("Buddy Scope", "Order roof measurements, then build the estimate and branded proposal from the same report."),
+  validateSearch: (s: Record<string, unknown>): { address?: string } => (typeof s["address"] === "string" && s["address"] ? { address: s["address"] } : {}),
   component: BuddyscopePage,
 });
 
@@ -17,6 +18,8 @@ const orders = [
 ];
 
 function BuddyscopePage() {
+  const { address } = Route.useSearch();
+  const list = address && !orders.some((o) => o.address === address) ? [{ address, detail: "Requested just now", status: "Requested" }, ...orders] : orders;
   return (
     <div className="flex flex-col gap-3">
       <section className="rounded-lg border border-border bg-card p-4">
@@ -33,8 +36,8 @@ function BuddyscopePage() {
           </span>
         </div>
         <ul className="mt-3 grid gap-2 sm:grid-cols-3">
-          {orders.map((o) => (
-            <li key={o.address} className="rounded-md border border-border px-3 py-2">
+          {list.map((o) => (
+            <li key={o.address} className={`rounded-md border px-3 py-2 ${o.address === address ? "border-primary" : "border-border"}`}>
               <p className="text-sm font-semibold text-ink">{o.address}</p>
               <p className="mt-0.5 text-xs text-muted-foreground">{o.detail}</p>
               <p className="mt-1.5 inline-flex items-center gap-1 text-xs font-medium text-ink-primary">
@@ -45,6 +48,7 @@ function BuddyscopePage() {
           ))}
         </ul>
       </section>
+      {address && <p className="rounded-md border border-primary bg-primary/5 px-3 py-2 text-sm">Measurements requested for <b>{address}</b>. Finish the order in Buddy Scope below — the address isn't sent over automatically yet.</p>}
       <EmbeddedApp title="Buddy Scope" src="https://buddyscope.co" />
     </div>
   );

@@ -12,6 +12,7 @@ import { getActiveAlerts, getStormReports } from "@/lib/noaa.functions";
 import { CLIENT_HAIL_RADIUS_MILES, formatMagnitude, formatReportTime, type ReportKind, type StormReport } from "@/lib/noaa";
 import { geocodeAddress } from "@/lib/geocode.functions";
 import type { StormMapFocus, MapPin } from "@/components/app/StormMap";
+import { MeasurePrompt } from "@/components/app/MeasurePrompt";
 import { useStormWatch } from "@/components/app/StormWatch";
 import { checkAddress, findLeadHits, markerFor, markerClass, MARKER_TYPES, repColorMap, repInitials, repRoster, type AddressCheck } from "@/lib/storm-watch";
 import type { MarkerType } from "@/lib/demo-data";
@@ -52,6 +53,7 @@ function Storm() {
   const [checkInput, setCheckInput] = useState("");
   const [checking, setChecking] = useState(false);
   const [check, setCheck] = useState<AddressCheck | null>(null);
+  const [measure, setMeasure] = useState<string | null>(null);
 
   const reportsQ = useQuery({ queryKey: ["spc", day], queryFn: () => getStormReports({ data: { day } }), staleTime: 5 * 60_000 });
   const alertsQ = useQuery({ queryKey: ["nws-alerts"], queryFn: () => getActiveAlerts(), staleTime: 2 * 60_000 });
@@ -108,10 +110,12 @@ function Storm() {
     const id = `L-${Date.now().toString().slice(-6)}`;
     setLeads((p) => [{ id, name: check.address, address: check.address, source: "Storm check", status: "New", value: 0, rep: "Unassigned", created: new Date().toISOString().slice(0, 10), lat: check.lat, lng: check.lng }, ...p]);
     toast.success(`${check.address} added as a new lead`, { description: "It's now watched for hail like every other lead." });
+    setMeasure(check.address);
   };
 
   return (
     <div className="space-y-5">
+      <MeasurePrompt address={measure} onClose={() => setMeasure(null)} />
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="text-3xl font-extrabold">Hail & Storm Tracker</h2>
