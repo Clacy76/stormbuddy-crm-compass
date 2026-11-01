@@ -22,3 +22,4 @@ Approved plan: .lovable/plan/storm-buddy-platform-optimization-plan-2026-11-01.m
 - [ ] English/Spanish switch on every screen
 - [x] External Crew Portal: crews, secure invites, job package, material orders, requests, messaging, progress
 - [ ] Master Production Readiness directive (14 phases) — Phase 4 crew portal done; awaiting owner pick of next phase
+- [x] Trade Connect + My Vendors (StormBuddy side) — [ ] Trade Connect app must add the 'Add to My Vendors' button (prompt given to owner)
