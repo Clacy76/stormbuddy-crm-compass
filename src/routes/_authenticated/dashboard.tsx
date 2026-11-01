@@ -4,6 +4,7 @@ import { useDashRole, usePerms } from "@/lib/dash-role";
 import { canSeePage, type Perms } from "@/lib/permissions";
 import { Restricted } from "@/components/app/P2";
 import { CompanyProvider, useCompany } from "@/lib/company";
+import { LanguageProvider, LanguageToggle } from "@/components/app/Language";
 import { AccountMenu } from "@/components/app/AccountMenu";
 import type { DashRole } from "@/lib/dashboard-layout";
 import { Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarHeader, SidebarMenu, SidebarMenuAction, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarTrigger, SidebarFooter } from "@/components/ui/sidebar";
@@ -70,7 +71,7 @@ function Workspace() {
   const shown = groupsFor(role, perms);
   const allowed = canSeePage(path, perms);
   return (
-    <CrmProvider key={company.active.companyId}><StormWatchProvider><SupportProvider>
+    <CrmProvider key={company.active.companyId}><LanguageProvider><StormWatchProvider><SupportProvider>
       <SidebarProvider>
         <div className="crm-workspace flex min-h-screen w-full bg-muted/40">
           <Sidebar collapsible="icon">
@@ -103,6 +104,7 @@ function Workspace() {
                 <CreateMenu />
                 <AccountMenu />
                 <StormBell />
+                <LanguageToggle />
                 <ThemeToggle />
               </div>
             </header>
@@ -112,6 +114,6 @@ function Workspace() {
         <SupportWidget />
         <Stormy />
       </SidebarProvider>
-    </SupportProvider></StormWatchProvider></CrmProvider>
+    </SupportProvider></StormWatchProvider></LanguageProvider></CrmProvider>
   );
 }
