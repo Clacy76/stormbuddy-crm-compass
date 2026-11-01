@@ -1,0 +1,107 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useMemo, useState } from "react";
+import { MeasurePrompt } from "@/components/app/MeasurePrompt";
+import { ArrowUpDown, Plus, Search, Users, Phone, Trophy, FileText, Download } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { useCrm } from "@/components/app/CrmContext";
+import { MetricRow } from "@/components/app/CrmUi";
+import { usd, type Lead, type LeadStatus } from "@/lib/demo-data";
+
+export const Route = createFileRoute("/_authenticated/dashboard/leads")({
+  head: () => ({ meta: [
+    { title: "CRM Leads — StormBuddy Demo" },
+    { name: "description", content: "Manage fictional StormBuddy demo leads and inspect the contractor sales pipeline." },
+    { property: "og:title", content: "CRM Leads — StormBuddy Demo" },
+    { property: "og:description", content: "Manage fictional StormBuddy demo leads and inspect the contractor sales pipeline." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
+  component: Leads,
+});
+
+const statuses: LeadStatus[] = ["New", "Contacted", "Inspection", "Proposal", "Won", "Lost"];
+const tone: Record<LeadStatus, "info" | "secondary" | "warning" | "default" | "success" | "danger"> = { New: "info", Contacted: "secondary", Inspection: "warning", Proposal: "default", Won: "success", Lost: "danger" };
+type Key = "name" | "value" | "created" | "status";
+
+function Leads() {
+  const { leads: rows, setLeads: setRows } = useCrm();
+  const [q, setQ] = useState("");
+  const [status, setStatus] = useState("all");
+  const [sort, setSort] = useState<{ k: Key; asc: boolean }>({ k: "created", asc: false });
+  const [open, setOpen] = useState(false);
+  const [measure, setMeasure] = useState<string | null>(null);
+
+  const view = useMemo(() => rows
+    .filter((r) => (status === "all" || r.status === status) && `${r.name} ${r.address} ${r.rep}`.toLowerCase().includes(q.toLowerCase()))
+    .sort((a, b) => { const x = a[sort.k], y = b[sort.k]; const c = x < y ? -1 : x > y ? 1 : 0; return sort.asc ? c : -c; }), [rows, q, status, sort]);
+
+  const H = ({ k, children }: { k: Key; children: React.ReactNode }) => (
+    <TableHead><Button variant="ghost" size="sm" className="flex items-center gap-1 px-0" onClick={() => setSort({ k, asc: sort.k === k ? !sort.asc : true })}>{children}<ArrowUpDown className="h-3 w-3" /></Button></TableHead>
+  );
+
+  return (
+    <div className="space-y-4">
+      <MetricRow items={[{label:"Total leads",value:rows.length,icon:Users},{label:"New leads",value:rows.filter(r=>r.status==="New").length,icon:Plus},{label:"Contacted",value:rows.filter(r=>r.status==="Contacted").length,icon:Phone},{label:"Won",value:rows.filter(r=>r.status==="Won").length,icon:Trophy}]} />
+      <div className="flex flex-wrap gap-3">
+        <div className="relative min-w-56 flex-1"><Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" /><Input className="pl-9" placeholder="Search name, address, rep…" value={q} onChange={(e) => setQ(e.target.value)} /></div>
+        <Select value={status} onValueChange={setStatus}><SelectTrigger className="w-40"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All statuses</SelectItem>{statuses.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent></Select>
+        <Button variant="outline" onClick={() => { const csv = [["ID","Name","Address","Status","Value"],...view.map(r=>[r.id,r.name,r.address,r.status,r.value])].map(row=>row.map(v=>`"${String(v).replaceAll('"','""')}"`).join(",")).join("\n"); const url=URL.createObjectURL(new Blob([csv],{type:"text/csv"})); const a=document.createElement("a"); a.href=url;a.download="stormbuddy-demo-leads.csv";a.click();URL.revokeObjectURL(url); }}><Download />CSV</Button>
+        <Button onClick={() => setOpen(true)}><Plus /> Add lead</Button>
+      </div>
+      <Card className="overflow-x-auto">
+        <Table>
+          <TableHeader><TableRow><TableHead>ID</TableHead><H k="name">Name</H><TableHead>Address</TableHead><TableHead>Source</TableHead><H k="status">Status</H><H k="value">Est. value</H><TableHead>Rep</TableHead><H k="created">Created</H></TableRow></TableHeader>
+          <TableBody>
+            {view.map((r) => (
+              <TableRow key={r.id}>
+                <TableCell className="text-muted-foreground">{r.id}</TableCell>
+                <TableCell className="font-medium">{r.name}</TableCell>
+                <TableCell className="text-sm">{r.address}</TableCell>
+                <TableCell className="text-sm">{r.source}</TableCell>
+                <TableCell>
+                  <Select value={r.status} onValueChange={(v) => setRows((p) => p.map((x) => x.id === r.id ? { ...x, status: v as LeadStatus } : x))}>
+                    <SelectTrigger className="h-7 w-32 border-0 p-0 shadow-none"><Badge variant={tone[r.status]}>{r.status}</Badge></SelectTrigger>
+                    <SelectContent>{statuses.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
+                  </Select>
+                </TableCell>
+                <TableCell>{usd(r.value)}</TableCell>
+                <TableCell className="text-sm">{r.rep}</TableCell>
+                <TableCell className="text-sm">{r.created}</TableCell>
+              </TableRow>
+            ))}
+            {!view.length && <TableRow><TableCell colSpan={8} className="py-10 text-center text-muted-foreground">No leads match.</TableCell></TableRow>}
+          </TableBody>
+        </Table>
+      </Card>
+      <p className="text-xs text-muted-foreground">Fictional demo leads. Changes live only in this browser tab.</p>
+
+      <MeasurePrompt address={measure} onClose={() => setMeasure(null)} />
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Add lead</DialogTitle></DialogHeader>
+          <form id="lead" className="grid gap-3" onSubmit={(e) => {
+            e.preventDefault(); const f = new FormData(e.currentTarget);
+            const l: Lead = { id: `L-${Date.now()}`, name: String(f.get("name")), address: String(f.get("address")), source: String(f.get("source") || "Door knock"), status: "New", value: Number(f.get("value") || 0), rep: "You", created: new Date().toISOString().slice(0, 10) };
+            setRows((p) => [l, ...p]); setOpen(false); toast.success(`Lead ${l.id} added (demo)`); if (l.address.trim()) setMeasure(l.address);
+          }}>
+            <div><Label htmlFor="n">Name</Label><Input id="n" name="name" required /></div>
+            <div><Label htmlFor="a">Address</Label><Input id="a" name="address" required /></div>
+            <div className="grid grid-cols-2 gap-3">
+              <div><Label htmlFor="s">Source</Label><Input id="s" name="source" placeholder="Door knock" /></div>
+              <div><Label htmlFor="v">Est. value ($)</Label><Input id="v" name="value" type="number" min={0} /></div>
+            </div>
+          </form>
+          <DialogFooter><Button type="submit" form="lead" variant="hero">Save lead</Button></DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

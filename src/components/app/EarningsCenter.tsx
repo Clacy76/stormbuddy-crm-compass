@@ -1,4 +1,7 @@
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import type { Json } from "@/integrations/supabase/types";
+import { useCompany } from "@/lib/company";
 import { Link } from "@tanstack/react-router";
 import { Download, Flag } from "lucide-react";
 import { toast } from "sonner";
@@ -6,15 +9,36 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { CURRENT_REP, money, people } from "@/lib/finance-data";
+import { money } from "@/lib/finance-data";
 import {
   calcCommission, canAdjustPay, commissionSeed, commissionTotal, earningsSummary, METHOD_LABEL, REP_GOAL, REP_LEADS_ASSIGNED, repActivity, TODAY,
   type Commission,
 } from "@/lib/phase2";
 import { downloadPayCsv, downloadPayExcel, downloadPayPdf, type PayInfo } from "@/lib/pay-export";
-import { Kpi, Panel, pct, useStored } from "@/components/app/P2";
+import { Kpi, Panel, pct } from "@/components/app/P2";
 
-export const useCommissions = () => useStored<Commission[]>("sb-commissions", commissionSeed);
+type Row = Commission & { repUserId: string | null };
+
+/** Commissions from the database. Reps only ever receive their own rows; managers get everyone's. */
+export function useCommissions() {
+  const { active } = useCompany();
+  const [list, setList] = useState<Row[]>([]);
+  const [loaded, setLoaded] = useState(false);
+  const reload = useCallback(async () => {
+    const { data, error } = await supabase.from("commissions").select("id, rep_user_id, rep_name, data").eq("company_id", active.companyId).order("updated_at");
+    if (error) { toast.error("Couldn't load commissions"); return; }
+    let rows = data ?? [];
+    if (!rows.length && canAdjustPay(active.role)) {
+      const seed = commissionSeed.map(({ id: _id, ...c }) => ({ company_id: active.companyId, rep_name: c.rep, data: c as unknown as Json }));
+      const ins = await supabase.from("commissions").insert(seed).select("id, rep_user_id, rep_name, data");
+      rows = ins.data ?? [];
+    }
+    setList(rows.map((r) => ({ ...(r.data as unknown as Commission), id: r.id, rep: r.rep_name, repUserId: r.rep_user_id })));
+    setLoaded(true);
+  }, [active.companyId, active.role]);
+  useEffect(() => { void reload(); }, [reload]);
+  return { list, loaded, reload };
+}
 
 const ruleText = (c: Commission) =>
   c.rule.method === "fixed" ? `${money(c.rule.fixed ?? 0)} flat`
@@ -22,8 +46,10 @@ const ruleText = (c: Commission) =>
   : `${c.rule.rate}% · ${METHOD_LABEL[c.rule.method]}`;
 
 export function EarningsCenter() {
-  const rep = people.find((p) => p.name === CURRENT_REP)!;
-  const [list, setList] = useCommissions();
+  const { displayName } = useCompany();
+  const { list: rows, reload } = useCommissions();
+  const list = rows.map((c) => ({ ...c, rep: "me" }));
+  const rep = { name: displayName, rate: list.find((c) => c.rule.method === "pct_contract")?.rule.rate ?? 0 };
   const [from, setFrom] = useState("2026-01-01");
   const [to, setTo] = useState("2026-12-31");
   const [flagging, setFlagging] = useState<string | null>(null);
@@ -31,8 +57,8 @@ export function EarningsCenter() {
   const [notes, setNotes] = useState("");
   const [calc, setCalc] = useState("");
 
-  const s = earningsSummary(list, rep.name, { from, to, leadsAssigned: REP_LEADS_ASSIGNED, goal: REP_GOAL });
-  const mine = list.filter((c) => c.rep === rep.name && (!c.signedOn || (c.signedOn >= from && c.signedOn <= to)));
+  const s = earningsSummary(list, "me", { from, to, leadsAssigned: REP_LEADS_ASSIGNED, goal: REP_GOAL });
+  const mine = list.filter((c) => (!c.signedOn || (c.signedOn >= from && c.signedOn <= to)));
   const info: PayInfo = {
     paid: s.paid, approved: s.approved, earned: s.earned, projected: s.projected,
     rows: mine.map((c) => ({ jobId: c.jobId, address: c.address, customer: c.customer, contract: c.contract, method: METHOD_LABEL[c.rule.method], commission: commissionTotal(c), status: c.status === "Paid" ? `Paid ${c.paidOn}` : c.status })),
@@ -40,11 +66,13 @@ export function EarningsCenter() {
   const period = `${from} to ${to}`;
   const fail = (what: string) => () => toast.error(`Couldn't create the ${what}`);
 
-  const submitDispute = () => {
+  const submitDispute = async () => {
     if (!flagging || !reason.trim()) { toast.error("Add a reason first"); return; }
-    setList((l) => l.map((c) => (c.id === flagging ? { ...c, dispute: { reason: reason.trim(), notes: notes.trim(), submitted: TODAY, status: "Open" } } : c)));
+    const { error } = await supabase.rpc("flag_commission", { _id: flagging, _reason: reason.trim(), _notes: notes.trim() });
+    if (error) { toast.error(error.message); return; }
     setFlagging(null); setReason(""); setNotes("");
     toast.success("Sent to your manager for review");
+    await reload();
   };
 
   const actions = [
@@ -58,7 +86,7 @@ export function EarningsCenter() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="font-display text-xl font-bold text-ink">My Pay · Earnings & Performance</h2>
-          <p className="mt-1 text-sm text-muted-foreground">{rep.name}. Only your own jobs and pay are shown. Sample data.</p>
+          <p className="mt-1 text-sm text-muted-foreground">{rep.name}. Only your own jobs and pay are shown.{!list.length && " No commissions are assigned to you yet — your owner assigns them in Accounting."}</p>
         </div>
         <div className="flex flex-wrap items-end gap-2">
           <label className="text-xs text-muted-foreground">From<Input type="date" aria-label="From date" value={from} onChange={(e) => setFrom(e.target.value)} className="h-8" /></label>
@@ -131,7 +159,7 @@ export function EarningsCenter() {
             <p className="text-sm font-semibold">Flag {list.find((c) => c.id === flagging)?.jobId} for review</p>
             <Input aria-label="Dispute reason" placeholder="Reason (e.g. wrong contract amount)" value={reason} onChange={(e) => setReason(e.target.value)} />
             <Input aria-label="Supporting notes" placeholder="Supporting notes" value={notes} onChange={(e) => setNotes(e.target.value)} />
-            <div className="flex gap-2"><Button size="sm" onClick={submitDispute}>Submit</Button><Button size="sm" variant="ghost" onClick={() => setFlagging(null)}>Cancel</Button></div>
+            <div className="flex gap-2"><Button size="sm" onClick={() => void submitDispute()}>Submit</Button><Button size="sm" variant="ghost" onClick={() => setFlagging(null)}>Cancel</Button></div>
           </div>
         )}
       </Panel>
@@ -141,11 +169,30 @@ export function EarningsCenter() {
 
 /** Manager side: approve commissions, answer disputes, record adjustments. */
 export function CommissionReviews({ role }: { role: string }) {
-  const [list, setList] = useCommissions();
+  const { list, reload } = useCommissions();
+  const { active } = useCompany();
+  const [members, setMembers] = useState<{ id: string; name: string }[]>([]);
+  useEffect(() => {
+    (async () => {
+      const { data: m } = await supabase.from("company_members").select("user_id").eq("company_id", active.companyId);
+      const ids = (m ?? []).map((x) => x.user_id);
+      const { data: p } = ids.length ? await supabase.from("profiles").select("id, display_name, email").in("id", ids) : { data: [] };
+      setMembers((p ?? []).map((x) => ({ id: x.id, name: x.display_name || x.email })));
+    })();
+  }, [active.companyId]);
   const [resp, setResp] = useState<Record<string, string>>({});
   const [adj, setAdj] = useState<Record<string, string>>({});
   if (!canAdjustPay(role)) return null;
-  const update = (id: string, f: (c: Commission) => Commission) => setList((l) => l.map((c) => (c.id === id ? f(c) : c)));
+  const update = async (id: string, f: (c: Commission) => Commission) => {
+    const c = list.find((x) => x.id === id); if (!c) return;
+    const { id: _id, repUserId: _r, ...rest } = f(c) as Row;
+    const { error } = await supabase.from("commissions").update({ data: rest as unknown as Json, updated_at: new Date().toISOString() }).eq("id", id);
+    if (error) toast.error(error.message); else await reload();
+  };
+  const assign = async (id: string, userId: string) => {
+    const { error } = await supabase.from("commissions").update({ rep_user_id: userId || null }).eq("id", id);
+    if (error) toast.error(error.message); else { toast.success("Rep assigned"); await reload(); }
+  };
   return (
     <Panel title="Commission approvals & reviews">
       <Table>
@@ -153,7 +200,11 @@ export function CommissionReviews({ role }: { role: string }) {
         <TableBody>
           {list.map((c) => (
             <TableRow key={c.id}>
-              <TableCell>{c.rep}</TableCell>
+              <TableCell>{c.rep}
+                <select aria-label={`Account for ${c.jobId}`} className="mt-1 block h-7 rounded border border-input bg-background px-1 text-xs" value={c.repUserId ?? ""} onChange={(e) => void assign(c.id, e.target.value)}>
+                  <option value="">Not linked to an account</option>
+                  {members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+                </select></TableCell>
               <TableCell>{c.jobId}</TableCell>
               <TableCell>{money(commissionTotal(c))}</TableCell>
               <TableCell>{c.status}</TableCell>

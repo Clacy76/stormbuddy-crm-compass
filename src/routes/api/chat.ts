@@ -1,15 +1,23 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { clearConversation, handleChat, loadConversation } from "@/lib/buddy.server";
+import { authorizeChat, clearConversation, handleChat, loadConversation } from "@/lib/buddy.server";
 
-// Stormy's assistant endpoint: POST streams the reply, GET loads the saved chat,
-// DELETE wipes it.
+// Stormy's assistant endpoint. Every call must carry the user's sign-in token and
+// the company they are working in; membership is checked before anything runs.
 export const Route = createFileRoute("/api/chat")({
   server: {
     handlers: {
-      POST: ({ request }) => handleChat(request),
-      GET: async () => Response.json({ messages: await loadConversation() }),
-      DELETE: async () => {
-        await clearConversation();
+      POST: async ({ request }) => {
+        const a = await authorizeChat(request);
+        return a instanceof Response ? a : handleChat(request, a);
+      },
+      GET: async ({ request }) => {
+        const a = await authorizeChat(request);
+        return a instanceof Response ? a : Response.json({ messages: await loadConversation(a) });
+      },
+      DELETE: async ({ request }) => {
+        const a = await authorizeChat(request);
+        if (a instanceof Response) return a;
+        await clearConversation(a);
         return Response.json({ ok: true });
       },
     },

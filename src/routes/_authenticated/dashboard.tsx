@@ -1,0 +1,113 @@
+import { createFileRoute, Link, Outlet, useRouterState } from "@tanstack/react-router";
+import { CloudLightning, Headset, LayoutDashboard, Package, Settings, Store, Users, Hammer, CalendarDays, MapPinned, MessageSquare, ShieldCheck, Contact, Bot, LineChart, UserCog, Puzzle, Mail, FileSignature, FileText, Megaphone, Landmark, GraduationCap, ScanLine, Handshake, ChevronDown, ChevronRight, Wallet, Star, UsersRound } from "lucide-react";
+import { useDashRole } from "@/lib/dash-role";
+import { CompanyProvider, useCompany } from "@/lib/company";
+import { AccountMenu } from "@/components/app/AccountMenu";
+import type { DashRole } from "@/lib/dashboard-layout";
+import { Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarHeader, SidebarMenu, SidebarMenuAction, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarTrigger, SidebarFooter } from "@/components/ui/sidebar";
+import { Badge } from "@/components/ui/badge";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { SupportProvider } from "@/components/app/SupportContext";
+import { CrmProvider } from "@/components/app/CrmContext";
+import { SupportWidget } from "@/components/app/SupportWidget";
+import { Stormy } from "@/components/app/Stormy";
+import { CreateMenu, GlobalSearch, PinnedSection, RecentSection, usePins, useRecentPages } from "@/components/app/GlobalNav";
+import logoMark from "@/assets/stormbuddy-logo-cropped.png";
+import { ThemeToggle } from "@/components/site/ThemeToggle";
+import { StormWatchProvider, StormBell } from "@/components/app/StormWatch";
+import { CrmScreenshot } from "@/components/app/CrmScreenshot";
+
+export const Route = createFileRoute("/_authenticated/dashboard")({
+  head: () => ({
+    meta: [
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+      { title: "StormBuddy Demo App" },
+      { name: "description", content: "Interactive StormBuddy contractor app prototype with fictional demo data." },
+      { property: "og:title", content: "StormBuddy Demo App" },
+      { property: "og:description", content: "Explore CRM, jobs, storm center, ordering, marketplace and support with demo data." },
+      { name: "robots", content: "noindex" },
+    ],
+  }),
+  component: DashboardLayout,
+});
+
+const groups = [
+  { label: "Dashboard", icon: LayoutDashboard, items: [{ to: "/dashboard", label: "Command Center", icon: LayoutDashboard }, { to: "/dashboard/storm", label: "Storm Center", icon: CloudLightning }, { to: "/dashboard/calendar", label: "Calendar", icon: CalendarDays }, { to: "/dashboard/analytics", label: "System Analytics", icon: LineChart }] },
+  { label: "Sales & Leads", icon: Users, items: [{ to: "/dashboard/leads", label: "Leads", icon: Users }, { to: "/dashboard/canvassing", label: "Canvassing", icon: MapPinned }, { to: "/dashboard/lead-generation", label: "Lead Generation", icon: Megaphone }, { to: "/dashboard/buddyscope", label: "Buddy Scope · Measurements", icon: ScanLine }, { to: "/dashboard/proposals", label: "Proposals", icon: FileText }, { to: "/dashboard/agreements", label: "Agreement", icon: FileSignature }, { to: "/dashboard/campaigns", label: "Storm Campaigns", icon: CloudLightning }] },
+  { label: "Jobs & Operations", icon: Hammer, items: [{ to: "/dashboard/jobs", label: "Jobs", icon: Hammer }, { to: "/dashboard/production", label: "Production Schedule", icon: CalendarDays }, { to: "/dashboard/materials", label: "Material Order", icon: Package }, { to: "/dashboard/purchasing", label: "Purchasing", icon: Package }, { to: "/dashboard/vendors", label: "My Vendors", icon: Contact }, { to: "/dashboard/trade-connect", label: "Trade Connect", icon: Handshake }] },
+  { label: "Communications", icon: MessageSquare, items: [{ to: "/dashboard/chat", label: "Chat", icon: MessageSquare }, { to: "/dashboard/email", label: "Email", icon: Mail }, { to: "/dashboard/customer-progress", label: "Customer Progress", icon: Users }, { to: "/dashboard/support", label: "Help Center", icon: Headset }] },
+  { label: "Business Management", icon: Landmark, items: [{ to: "/dashboard/accounting", label: "Accounting", icon: Wallet }, { to: "/dashboard/job-profit", label: "Job Profitability", icon: LineChart }, { to: "/dashboard/lenders", label: "Lenders", icon: Landmark }, { to: "/dashboard/harborshield", label: "HarborShield 360", icon: ShieldCheck }, { to: "/dashboard/integrations", label: "Integrations", icon: Puzzle }, { to: "/dashboard/audit", label: "User audit log", icon: UserCog }, { to: "/dashboard/admin", label: "Settings", icon: Settings }] },
+  { label: "More Tools", icon: Store, items: [{ to: "/dashboard/marketplace", label: "Marketplace", icon: Store }, { to: "/dashboard/agents", label: "AI Agents", icon: Bot }, { to: "/dashboard/academy", label: "Academy", icon: GraduationCap }] },
+] as const;
+const teamItem = { to: "/dashboard/team", label: "My Team", icon: UsersRound } as const;
+const payGroup = { label: "My Pay", icon: Wallet, items: [{ to: "/dashboard/accounting", label: "My Pay", icon: Wallet }] } as const;
+type NavGroup = { label: string; icon: typeof Wallet; items: readonly { to: (typeof groups)[number]["items"][number]["to"] | typeof teamItem.to; label: string; icon: typeof Wallet }[] };
+/** Sales reps see "My Pay" instead of Business Management; owners and project managers get My Team. */
+function groupsFor(role: DashRole): NavGroup[] {
+  return groups.map((g): NavGroup => {
+    if (g.label === "Business Management" && role === "sales") return payGroup;
+    if (g.label === "Jobs & Operations" && (role === "pm" || role === "owner")) return { ...g, items: [...g.items, teamItem] };
+    return g;
+  });
+}
+const nav = [...groups.flatMap(g => [...g.items]), teamItem];
+
+function DashboardLayout() {
+  return <CompanyProvider><Workspace /></CompanyProvider>;
+}
+
+function Workspace() {
+  const company = useCompany();
+  const path = useRouterState({ select: (s) => s.location.pathname });
+  const current = nav.find((n) => n.to === path) ?? nav[0];
+  const { pins, toggle } = usePins();
+  const recent = useRecentPages(path);
+  const role = useDashRole();
+  const shown = groupsFor(role);
+  return (
+    <CrmProvider key={company.active.companyId}><StormWatchProvider><SupportProvider>
+      <SidebarProvider>
+        <div className="crm-workspace flex min-h-screen w-full bg-muted/40">
+          <Sidebar collapsible="icon">
+            <SidebarHeader>
+              <Link to="/dashboard" className="flex items-center gap-3 px-1 py-2">
+                <img src={logoMark} alt="" aria-hidden="true" width={224} height={233} className="h-11 w-auto shrink-0" />
+                <span className="font-display text-lg font-extrabold text-sidebar-accent-foreground group-data-[collapsible=icon]:hidden">Storm<span className="text-sidebar-primary">Buddy</span></span>
+              </Link>
+            </SidebarHeader>
+            <SidebarContent>
+              <PinnedSection items={nav} pins={pins} path={path} />
+              {shown.map(group => { const active = group.items.some((n) => n.to === path); return <Collapsible key={group.label} defaultOpen={active || group.label === "Dashboard"} className="group/collapsible">
+                <SidebarGroup className="py-1">
+                  <SidebarGroupLabel asChild><CollapsibleTrigger className={`flex w-full items-center gap-2 text-sm font-semibold ${active ? "text-sidebar-primary" : "text-sidebar-foreground"}`}><group.icon className="h-4 w-4" /><span className="flex-1 text-left">{group.label}</span><ChevronDown className="h-4 w-4 transition-transform group-data-[state=open]/collapsible:rotate-180" /></CollapsibleTrigger></SidebarGroupLabel>
+                  <CollapsibleContent><SidebarGroupContent><SidebarMenu>{group.items.map(n => <SidebarMenuItem key={n.to}><SidebarMenuButton asChild isActive={path === n.to} tooltip={n.label}><Link to={n.to}><n.icon /><span>{n.label}</span></Link></SidebarMenuButton><SidebarMenuAction aria-label={pins.includes(n.to) ? `Unpin ${n.label}` : `Pin ${n.label}`} onClick={() => toggle(n.to)}><Star className={pins.includes(n.to) ? "fill-sidebar-primary text-sidebar-primary" : ""} /></SidebarMenuAction></SidebarMenuItem>)}</SidebarMenu></SidebarGroupContent></CollapsibleContent>
+                </SidebarGroup>
+              </Collapsible>; })}
+              <RecentSection items={nav} recent={recent} path={path} />
+            </SidebarContent>
+                      </Sidebar>
+          <div className="flex min-w-0 flex-1 flex-col">
+            <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-border bg-background/90 px-4 backdrop-blur">
+              <SidebarTrigger />
+              <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-sm">
+                <Link to="/dashboard" className="text-muted-foreground hover:text-foreground">Dashboard</Link>
+                {path !== "/dashboard" && <><ChevronRight className="h-3.5 w-3.5 text-muted-foreground" /><span className="truncate font-semibold text-ink">{current?.label}</span></>}
+              </nav>
+              <div className="ml-auto flex items-center gap-2">
+                <GlobalSearch items={nav} />
+                <CreateMenu />
+                <AccountMenu />
+                <StormBell />
+                <ThemeToggle />
+              </div>
+            </header>
+            <main className="min-w-0 flex-1 p-4 md:p-5"><CrmScreenshot key={path} path={path}><Outlet /></CrmScreenshot></main>
+          </div>
+        </div>
+        <SupportWidget />
+        <Stormy />
+      </SidebarProvider>
+    </SupportProvider></StormWatchProvider></CrmProvider>
+  );
+}

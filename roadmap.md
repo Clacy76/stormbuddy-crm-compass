@@ -10,4 +10,5 @@ Approved plan: .lovable/plan/storm-buddy-platform-optimization-plan-2026-11-01.m
 - [ ] Step 6 — Stormy task routing + unified activity timeline
 - [ ] Step 7 — Mobile field experience
 
-Open question for user: keep in-memory demo data, or add real accounts + database so records save (required for Steps 2–6 to be real)?
+- [x] P0 foundation: logins, companies, roles, data isolation, Phase 2 records in database (38/38 security tests)
+- [ ] Role-based workspaces spec (Owner, Sales Manager, Sales Rep, PM, Office Manager, …)

@@ -1,42 +1,42 @@
-# Critical Foundation Corrections (P0)
+# Role-Based Workspaces & Permissions
+
+## Audit of what exists now
+- Sign-in, companies, invites, per-company roles: owner, sales rep, project manager, office manager.
+- Database rules already isolate companies and protect pay, books and job costs.
+- Gap: leads, jobs, clients, calendar and messages are one bundle per company, so record-level limits ("only my leads", "only my assigned jobs") are impossible.
+- Gap: no Sales Manager, Crew/Subcontractor or Company Administrator roles; no adjustable permissions.
+- Inspection reporting: Buddy Scope measurements and Stormy proposals exist; there is no Property Health Report yet.
 
 ## What gets built
-1. **Sign in / sign up** — email + password (with password reset), Google, and Sign in with Lovable. All `/dashboard` pages require sign-in. Header shows the signed-in user and Sign out.
-2. **Companies** — on first sign-in, a user creates a company (becomes Owner) or joins one by invite code. A user can belong to more than one company and switch between them.
-3. **Roles** — Owner, Sales Rep, Project Manager, Office Manager, stored per company in a protected table. The "Viewing as" picker becomes a preview tool that only Owners see; it can never grant access.
-4. **Team invites** — Owner creates invite codes with a role; Owner can change or remove members.
-5. **Data isolation** — every private record (CRM state, Stormy chats, proposals, commissions, schedule, campaigns, customer settings, job costs, purchasing) belongs to one company. Database rules only let members of that company read/write it.
-6. **Server-enforced permissions** —
-   - Owner: everything.
-   - Office Manager: books, payroll, approvals of commissions/disputes.
-   - Project Manager: jobs, schedule, team, purchasing; no payroll or other reps' pay.
-   - Sales Rep: their own leads/commissions only; no company-wide financials.
-   Stormy and exports go through the same checks.
-7. **Phase 2 storage** — commission reviews, schedule, campaigns, customer settings move from the browser into the database, per company.
-
-## Existing records
-- Current shared records (1 CRM record, Stormy chats, proposals) are **not** auto-assigned. They stay locked away (no public access) as "unclaimed."
-- After the first Owner signs in, a one-time "Claim existing demo records" button lets that Owner adopt them. Nothing is deleted.
-- Public read/write access on all existing tables is removed.
-- Backups: Lovable Cloud takes daily backups; I'll state what I could and couldn't verify.
-
-## Security testing (run before reporting)
-Two test companies (A and B), each with Owner + Sales Rep:
-- A cannot read/modify B's records (through the app and direct database requests).
-- Sales Rep cannot load owner financials or other reps' pay.
-- Signed-out visitor gets nothing.
-- Changing role in the browser does not change access.
-- Records survive sign-out / sign-in / fresh browser.
-- Exports contain only allowed rows.
-Followed by the security scan and the A–J completion report.
+1. **New roles:** Sales Manager, Crew/Subcontractor, Company Administrator (added to the existing four).
+2. **Permission templates:** each role gets safe defaults for View / Create / Edit / Delete / Approve / Export / Manage, with scope Own / Assigned / Team / Company. Owners can adjust a role's permissions on the Team & access page within platform limits (for example, an Administrator can never be granted payroll unless the owner explicitly turns it on).
+3. **Real records instead of one bundle:** leads, customers, jobs, appointments and messages become individual records with an assigned person (and team). Database rules then enforce:
+   - Sales Rep: only their own leads, customers, appointments and messages; only jobs they sold, with limited fields.
+   - Sales Manager: their team's records.
+   - Project Manager: jobs assigned to them.
+   - Crew: only jobs assigned to their crew, no financials.
+   - Owner/Office: company-wide per permissions.
+   Existing saved leads/jobs/clients are copied into the new records with nothing deleted.
+4. **Workspaces and navigation:** the menu is built from the user's permissions, so hidden sections reflect what the database allows. Crew gets a simple field view (my jobs, schedule, checklist, photos).
+5. **Sales workflow:** on a lead, a step bar runs Lead, then Appointment, Property Health Report, Measurements (Buddy Scope), Estimate, Proposal, Signature, Production handoff, and Commission. The customer and address carry through every step. Pricing exceptions need manager approval.
+6. **Property Health Report:** customer and property, date, inspector, photos, roof condition, damage, notes, measurements, recommended work, with a customer-ready PDF. It is labeled "visual inspection, not an engineering assessment" and linked to the lead/job.
+7. **Pay privacy and audit:** the existing commission rules are kept. Sales Managers see only their team's pay when granted. Every pay change is written to an audit history, and exports go through the same rules.
+8. **Testing:** two fictional companies with every role, covering each test in section 9 of your document, run directly against the database, plus checks in the preview. Then the 9-part completion report.
 
 ## Not changing
-No pages removed, no hosting changes, no records deleted.
+No pages removed, no hosting changes, no data deleted.
+
+## Order of work
+1. Roles + permission model + Team & access editor
+2. Split CRM bundle into records with assignment; migrate existing data
+3. Permission-driven menu + crew workspace
+4. Property Health Report + PDF
+5. Sales workflow step bar + approvals
+6. Pay audit history + manager scope
+7. Security tests + report
 
 ## Technical details
-- Tables: `companies`, `company_members (company_id, user_id, role)`, `company_invites`; security-definer helpers `is_member(company)`, `has_company_role(company, roles[])`.
-- Add `company_id` to `crm_state`, `buddy_messages`, `buddy_conversation`, `proposals`; new `company_records (company_id, kind, data jsonb, owner_user_id)` for Phase 2 stores, with rep-scoped policy for commissions (`owner_user_id = auth.uid()` or manager role).
-- Finance data split so Sales Rep reads only rows where they are the rep; finance/payroll kinds readable only by owner/office.
-- `/api/chat` verifies the bearer token and company membership before answering.
-- `useStored` → company-scoped DB hook; CrmContext keyed by active company.
-- Profiles table for display name.
+- `role_permissions (company_id, role, permission, scope)` seeded from templates; `has_perm(company, permission, scope)` security-definer helper used by policies.
+- Tables `leads`, `customers`, `jobs`, `appointments`, `messages`, `health_reports`, `commission_audit`, each with company_id, owner/assignee user ids, team id; `teams` and `team_members`.
+- CrmContext keeps its current interface but reads/writes these tables, so screens don't change; the crm_state bundle is kept as a backup.
+- Job field limiting for reps via a restricted view.
