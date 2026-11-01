@@ -10,7 +10,8 @@ import { getActiveAlerts, getStormReports } from "@/lib/noaa.functions";
 import { CLIENT_HAIL_RADIUS_MILES, formatMagnitude, formatReportTime, type ReportKind } from "@/lib/noaa";
 import type { StormMapFocus, MapPin } from "@/components/app/StormMap";
 import { useStormWatch } from "@/components/app/StormWatch";
-import { findLeadHits } from "@/lib/storm-watch";
+import { findLeadHits, markerFor, markerClass, MARKER_TYPES } from "@/lib/storm-watch";
+import type { MarkerType } from "@/lib/demo-data";
 
 const StormMap = lazy(() => import("@/components/app/StormMap").then((m) => ({ default: m.StormMap })));
 
@@ -31,7 +32,8 @@ const KINDS: { kind: ReportKind; label: string; icon: typeof CloudHail }[] = [
 ];
 
 function Storm() {
-  const { leads } = useCrm();
+  const { leads, setLeads } = useCrm();
+  const [shownMarkers, setShownMarkers] = useState<Record<string, boolean>>(Object.fromEntries(MARKER_TYPES.map((m) => [m, true])));
   const { simulated, simulate, clearSimulated } = useStormWatch();
   const [day, setDay] = useState("today");
   const [show, setShow] = useState<Record<ReportKind, boolean>>({ hail: true, wind: true, tornado: true });
@@ -46,11 +48,11 @@ function Storm() {
   const reports = useMemo(() => all.filter((r) => show[r.kind] && (r.kind !== "hail" || (Number(r.magnitude) || 0) / 100 >= minHail)), [all, show, minHail]);
   const alerts = showAlerts ? alertsQ.data?.alerts ?? [] : [];
   const hits = useMemo(() => findLeadHits(leads, all), [leads, all]);
-  const pins = useMemo<MapPin[]>(() => leads.filter((l) => l.lat != null && l.lng != null).map((l) => {
+  const pins = useMemo<MapPin[]>(() => leads.filter((l) => l.lat != null && l.lng != null && shownMarkers[markerFor(l)]).map((l) => {
     const h = hits.find((x) => x.lead.id === l.id);
-    return { id: l.id, name: l.name, address: l.address, lat: l.lat!, lng: l.lng!, hit: h ? { report: h.report, miles: h.miles } : undefined };
-  }), [leads, hits]);
-  const unmapped = leads.length - pins.length;
+    return { id: l.id, name: l.name, address: l.address, lat: l.lat!, lng: l.lng!, marker: markerFor(l), markerClass: markerClass(markerFor(l)), hit: h ? { report: h.report, miles: h.miles } : undefined };
+  }), [leads, hits, shownMarkers]);
+  const unmapped = leads.filter((l) => l.lat == null || l.lng == null).length;
   const counts = { hail: all.filter((r) => r.kind === "hail").length, wind: all.filter((r) => r.kind === "wind").length, tornado: all.filter((r) => r.kind === "tornado").length };
   const largest = all.filter((r) => r.kind === "hail").sort((a, b) => Number(b.magnitude) - Number(a.magnitude)).slice(0, 8);
   const go = (lat: number, lng: number, zoom = 9) => setFocus({ lat, lng, zoom, key: Date.now() });
@@ -87,6 +89,15 @@ function Storm() {
           </Suspense>
         </ClientOnly>
         <div className="space-y-4">
+          <Card><CardHeader><CardTitle className="text-base">Lead markers</CardTitle></CardHeader>
+            <CardContent className="space-y-3 text-sm">
+              <div className="flex flex-wrap gap-1">{MARKER_TYPES.map((m) => <button key={m} aria-pressed={shownMarkers[m]} onClick={() => setShownMarkers((s) => ({ ...s, [m]: !s[m] }))} className={`flex items-center gap-1 rounded-full border border-border px-2 py-1 text-xs ${shownMarkers[m] ? "" : "opacity-40"}`}><span className={`map-pin ${markerClass(m)} !h-3 !w-3 !border-0 !text-[0px]`} />{m} ({leads.filter((l) => markerFor(l) === m).length})</button>)}</div>
+              <p className="text-xs text-muted-foreground">Tap a type to show or hide it. Red pulsing pins with a size mean hail hit.</p>
+              <div className="max-h-48 space-y-1 overflow-y-auto">{leads.map((l) => <div key={l.id} className="flex items-center justify-between gap-2">
+                <button className="truncate text-left hover:underline" onClick={() => l.lat != null && l.lng != null && go(l.lat, l.lng, 12)}>{l.name}</button>
+                <select aria-label={`Marker for ${l.name}`} className="h-8 rounded-md border border-input bg-background px-1 text-xs" value={markerFor(l)} onChange={(e) => setLeads((p) => p.map((x) => x.id === l.id ? { ...x, marker: e.target.value as MarkerType } : x))}>{MARKER_TYPES.map((m) => <option key={m}>{m}</option>)}</select>
+              </div>)}</div>
+            </CardContent></Card>
           <Card><CardHeader><CardTitle className="flex items-center gap-2 text-base"><Home className="h-5 w-5 text-ink-primary" />Leads hit by hail</CardTitle></CardHeader>
             <CardContent className="space-y-2 text-sm">
               <p className="text-xs text-muted-foreground">Watching {pins.length} lead {pins.length === 1 ? "address" : "addresses"}{unmapped > 0 ? ` · ${unmapped} still being located` : ""}. Hail within {CLIENT_HAIL_RADIUS_MILES} miles counts as a hit.</p>

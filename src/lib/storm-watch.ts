@@ -18,3 +18,12 @@ export function findLeadHits(leads: WatchedLead[], reports: StormReport[]): Lead
 export function simulatedHail(lat: number, lng: number, inches = 1.75): StormReport {
   return { kind: "hail", time: new Date().toISOString().slice(11, 16).replace(":", ""), magnitude: String(Math.round(inches * 100)), location: "Simulated storm", county: "Test", state: "TX", lat: lat + 0.01, lng: lng + 0.01, comments: "SIMULATED — not a real NOAA report" };
 }
+
+import type { Lead, MarkerType } from "@/lib/demo-data";
+export const MARKER_TYPES: MarkerType[] = ["Hot", "Warm", "Cold", "In progress", "Done"];
+/** The roofer's chosen marker wins; otherwise Won = in progress, Lost = done, Proposal/Inspection = hot, Contacted = warm, New = cold. */
+export function markerFor(lead: Pick<Lead, "status" | "marker">): MarkerType {
+  if (lead.marker) return lead.marker;
+  return ({ Won: "In progress", Lost: "Done", Proposal: "Hot", Inspection: "Hot", Contacted: "Warm", New: "Cold" } as const)[lead.status];
+}
+export const markerClass = (m: MarkerType) => `map-pin-${m.toLowerCase().replace(" ", "-")}`;

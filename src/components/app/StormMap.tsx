@@ -3,7 +3,7 @@ import type { Map as LeafletMap } from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { formatMagnitude, formatReportTime, type StormReport, type WeatherAlert } from "@/lib/noaa";
 
-export interface MapPin { id: string; name: string; address: string; lat: number; lng: number; hit?: { report: StormReport; miles: number } | undefined }
+export interface MapPin { id: string; name: string; address: string; lat: number; lng: number; marker: string; markerClass: string; hit?: { report: StormReport; miles: number } | undefined }
 export interface StormMapFocus { lat: number; lng: number; zoom: number; key: number }
 
 // Real NOAA reports and NWS alerts on OpenStreetMap; Leaflet loads only after hydration.
@@ -39,7 +39,7 @@ export function StormMap({ reports, alerts, pins, focus }: { reports: StormRepor
         const hit = c.hit;
         const size = hit ? formatMagnitude(hit.report).replace(" hail", "") : "";
         const pin = document.createElement("span");
-        pin.className = `map-pin ${hit ? "map-pin-hit" : ""}`;
+        pin.className = `map-pin ${hit ? "map-pin-hit" : c.markerClass}`;
         pin.textContent = hit ? size : "⌂";
         const icon = L.divIcon({ className: "client-map-marker", html: pin.outerHTML, iconSize: [hit ? 44 : 28, 38], iconAnchor: [hit ? 22 : 14, 35] });
         const tip = document.createElement("div");
@@ -48,7 +48,8 @@ export function StormMap({ reports, alerts, pins, focus }: { reports: StormRepor
         const st = document.createElement("div");
         st.textContent = hit ? `Hit by ${formatMagnitude(hit.report)} · ${hit.miles.toFixed(1)} mi away · ${formatReportTime(hit.report.time)}` : "Monitored · no hail nearby";
         st.style.fontWeight = hit ? "700" : "400";
-        tip.append(n, ad, st);
+        const mk = document.createElement("div"); mk.textContent = `Marker: ${c.marker}`;
+        tip.append(n, ad, mk, st);
         L.marker([c.lat, c.lng], { icon, title: c.name, zIndexOffset: hit ? 1000 : 0 }).bindTooltip(tip).addTo(map);
       }
       const resize = new ResizeObserver(() => map.invalidateSize()); resize.observe(element.current);

@@ -12,7 +12,10 @@ export interface Lead {
   created: string;
   lat?: number;
   lng?: number;
+  /** Map marker type chosen by the roofer; falls back to a type based on status. */
+  marker?: MarkerType;
 }
+export type MarkerType = "Hot" | "Warm" | "Cold" | "In progress" | "Done";
 
 export const leads: Lead[] = [
   { id: "L-1042", name: "Maria Delgado", address: "418 Cedar Ridge Dr, Plano TX", source: "Door knock", status: "Inspection", value: 18400, rep: "J. Ortiz", created: "2026-10-14", lat: 33.0405, lng: -96.7312 },
