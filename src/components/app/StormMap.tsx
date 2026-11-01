@@ -41,7 +41,9 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520 }: {
         const pin = document.createElement("span");
         pin.className = `map-pin ${hit ? "map-pin-hit" : c.markerClass}`;
         pin.textContent = hit ? size : (c.icon ?? "⌂");
-        const icon = L.divIcon({ className: "client-map-marker", html: pin.outerHTML, iconSize: [hit ? 44 : 28, 38], iconAnchor: [hit ? 22 : 14, 35] });
+        if (c.repColor) pin.style.boxShadow = `0 0 0 2px var(--card), 0 0 0 4px ${c.repColor}`;
+        const chip = c.repColor && c.repInitials ? `<span class="map-pin-rep" style="background:${c.repColor}">${c.repInitials}</span>` : "";
+        const icon = L.divIcon({ className: "client-map-marker", html: pin.outerHTML + chip, iconSize: [hit ? 44 : 28, 38], iconAnchor: [hit ? 22 : 14, 35] });
         const tip = document.createElement("div");
         const n = document.createElement("strong"); n.textContent = c.name;
         const ad = document.createElement("div"); ad.textContent = c.address;
@@ -49,7 +51,7 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520 }: {
         st.textContent = hit ? `Hit by ${formatMagnitude(hit.report)} · ${hit.miles.toFixed(1)} mi away · ${formatReportTime(hit.report.time)}` : (c.statusText ?? "Monitored · no hail nearby");
         st.style.fontWeight = hit ? "700" : "400";
         const mk = document.createElement("div"); mk.textContent = `Marker: ${c.marker}`;
-        tip.append(n, ad, mk, st);
+        tip.append(n, ad, ...(c.rep ? [`Picked by: ${c.rep}`] : []), mk, st);
         L.marker([c.lat, c.lng], { icon, title: c.name, zIndexOffset: hit ? 1000 : 0 }).bindTooltip(tip).addTo(map);
       }
       if (home) {
