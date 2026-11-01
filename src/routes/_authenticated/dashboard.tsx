@@ -62,7 +62,7 @@ function DashboardLayout() {
 function Workspace() {
   const company = useCompany();
   const path = useRouterState({ select: (s) => s.location.pathname });
-  const current = nav.find((n) => n.to === path) ?? nav[0];
+  const current = nav.find((n) => n.to === path) ?? nav.find((n) => n.to !== "/dashboard" && path.startsWith(n.to + "/")) ?? nav[0];
   const { pins, toggle } = usePins();
   const recent = useRecentPages(path);
   const role = useDashRole();
