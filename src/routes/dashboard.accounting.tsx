@@ -115,16 +115,23 @@ function AccountingPage() {
     toast.success(`${inv.id} marked paid`);
   };
 
+  /** Removes a pending pay change without leaving an undefined key behind. */
+  const clearChange = (x: Person): Person => {
+    const { pendingChange, ...rest } = x;
+    void pendingChange;
+    return rest;
+  };
+
   const approveComp = (p: Person) => {
     if (!canApprove(role) || !p.pendingChange) return;
-    setPeople((prev) => prev.map((x) => (x.id === p.id ? { ...x, pendingChange: undefined, rate: x.comp === "commission" ? x.rate + 1 : x.rate + 50 } : x)));
+    setPeople((prev) => prev.map((x) => (x.id === p.id ? { ...clearChange(x), rate: x.comp === "commission" ? x.rate + 1 : x.rate + 50 } : x)));
     log(`Approved compensation change for ${p.name}`);
     toast.success(`${p.name}'s pay change approved`);
   };
 
   const declineComp = (p: Person) => {
     if (!canApprove(role) || !p.pendingChange) return;
-    setPeople((prev) => prev.map((x) => (x.id === p.id ? { ...x, pendingChange: undefined } : x)));
+    setPeople((prev) => prev.map((x) => (x.id === p.id ? clearChange(x) : x)));
     log(`Declined compensation change for ${p.name}`);
     toast(`${p.name}'s pay change declined`);
   };
