@@ -18,7 +18,7 @@ function Campaigns() {
   const [list, setList] = useStored<Campaign[]>("sb-campaigns", campaignSeed);
   const [name, setName] = useState(""); const [date, setDate] = useState(""); const [area, setArea] = useState("");
   const add = () => {
-    if (!name || !date || !area) return toast.error("Name, storm date and territory are required");
+    if (!name || !date || !area) { toast.error("Name, storm date and territory are required"); return; }
     setList([...list, { id: `SC-${list.length + 1}`, name, stormDate: date, territory: area, reps: [], canvassed: 0, contacts: 0, leads: 0, inspections: 0, proposals: 0, contracts: 0, contractValue: 0, collected: 0, expenses: null, grossProfit: null }]);
     setName(""); setDate(""); setArea(""); toast.success("Campaign created");
   };
