@@ -448,6 +448,103 @@ export type Database = {
           },
         ]
       }
+      field_uploads: {
+        Row: {
+          address: string
+          company_id: string
+          created_at: string
+          estimate_total: number | null
+          external_id: string | null
+          id: string
+          lead_rec_id: string | null
+          measurements: Json
+          notes: string
+          photos: string[]
+          report_url: string | null
+          source: string
+        }
+        Insert: {
+          address: string
+          company_id: string
+          created_at?: string
+          estimate_total?: number | null
+          external_id?: string | null
+          id?: string
+          lead_rec_id?: string | null
+          measurements?: Json
+          notes?: string
+          photos?: string[]
+          report_url?: string | null
+          source?: string
+        }
+        Update: {
+          address?: string
+          company_id?: string
+          created_at?: string
+          estimate_total?: number | null
+          external_id?: string | null
+          id?: string
+          lead_rec_id?: string | null
+          measurements?: Json
+          notes?: string
+          photos?: string[]
+          report_url?: string | null
+          source?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "field_uploads_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      integration_keys: {
+        Row: {
+          company_id: string
+          created_at: string
+          created_by: string
+          id: string
+          key_hash: string
+          key_hint: string
+          kind: string
+          last_used_at: string | null
+          revoked_at: string | null
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          key_hash: string
+          key_hint: string
+          kind: string
+          last_used_at?: string | null
+          revoked_at?: string | null
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          key_hash?: string
+          key_hint?: string
+          kind?: string
+          last_used_at?: string | null
+          revoked_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "integration_keys_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           created_at: string
