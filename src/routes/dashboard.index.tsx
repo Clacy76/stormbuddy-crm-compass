@@ -16,7 +16,7 @@ import { markerFor, markerClass } from "@/lib/storm-watch";
 import { DemoNotice } from "@/components/app/CrmUi";
 import { jobStages, usd } from "@/lib/demo-data";
 import { layoutFor, nextActions, MAP_HEIGHT, ROLES, type DashBlock, type DashMode, type DashRole } from "@/lib/dashboard-layout";
-import { useEffect } from "react";
+import { useEffect, type ReactNode } from "react";
 import { Zap, CheckSquare, ScanLine, ChevronRight } from "lucide-react";
 
 export const Route = createFileRoute("/dashboard/")({
@@ -39,6 +39,7 @@ function Bars({ tone }: { tone: string }) {
   return <div className="flex h-8 items-end gap-0.5">{[40, 70, 55, 90, 65, 100].map((h, i) => <span key={i} className={`w-1.5 rounded-sm ${tone}`} style={{ height: `${h}%` }} />)}</div>;
 }
 
+function Overview() {
   const { clients, leads, jobs, events } = useCrm();
   const { hits: leadHits, home } = useStormWatch();
   const [alert, setAlert] = useState(true);
@@ -80,7 +81,7 @@ function Bars({ tone }: { tone: string }) {
   const top = actions[0];
   const urgencyTone = { high: "bg-destructive/10 text-destructive", medium: "bg-warning/20 text-warning-ink", low: "bg-primary/10 text-ink-primary" };
 
-  const blocks: Record<DashBlock, React.ReactNode> = {
+  const blocks: Record<DashBlock, ReactNode> = {
     kpis: <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
       {kpis.map((k, i) => <Link key={k.label} to={k.to} className="flex items-center gap-3 rounded-xl border border-border bg-card p-4 shadow-sm transition hover:border-primary"><span className={`grid h-10 w-10 shrink-0 place-items-center rounded-lg ${soft[i]}`}><k.icon className="h-5 w-5" /></span><div className="min-w-0 flex-1"><p className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">{k.label}</p><p className="text-xl font-extrabold">{k.value}</p>{k.sub && <p className="truncate text-[10px] text-muted-foreground">{k.sub}</p>}</div>{mode === "advanced" && i < 4 && <Bars tone={tones[i]!} />}</Link>)}
     </div>,
@@ -145,7 +146,7 @@ function Bars({ tone }: { tone: string }) {
   };
 
   // Revenue + lead status sit side by side when adjacent.
-  const rendered: React.ReactNode[] = [];
+  const rendered: ReactNode[] = [];
   for (let i = 0; i < layout.blocks.length; i++) {
     const b = layout.blocks[i]!; const nx = layout.blocks[i + 1];
     if ((b === "revenue" && nx === "leadStatus") || (b === "leadStatus" && nx === "revenue")) { rendered.push(<div key={b} className="grid gap-4 xl:grid-cols-[1.9fr_1fr]">{b === "revenue" ? <>{blocks.revenue}{blocks.leadStatus}</> : <>{blocks.leadStatus}{blocks.revenue}</>}</div>); i++; continue; }
