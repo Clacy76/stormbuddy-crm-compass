@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, lastAssistantMessageIsCompleteWithToolCalls, type UIMessage } from "ai";
 import { useNavigate } from "@tanstack/react-router";
-import { Paperclip, Trash2, X } from "lucide-react";
+import { Loader2, Mic, Paperclip, Square, Trash2, X } from "lucide-react";
+import { createParser } from "eventsource-parser";
+import { recordWav } from "@/lib/record-wav";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useCompany } from "@/lib/company";
@@ -15,7 +17,7 @@ import { useCrm } from "@/components/app/CrmContext";
 import { markerFor } from "@/lib/storm-watch";
 import { Conversation, ConversationContent, ConversationEmptyState, ConversationScrollButton } from "@/components/ai-elements/conversation";
 import { Message, MessageContent, MessageResponse } from "@/components/ai-elements/message";
-import { PromptInput, PromptInputTextarea, PromptInputFooter, PromptInputSubmit, PromptInputButton, PromptInputHeader, PromptInputTools, usePromptInputAttachments } from "@/components/ai-elements/prompt-input";
+import { PromptInput, PromptInputTextarea, PromptInputFooter, PromptInputSubmit, PromptInputButton, PromptInputHeader, PromptInputTools, usePromptInputAttachments, PromptInputProvider, usePromptInputController } from "@/components/ai-elements/prompt-input";
 import { Shimmer } from "@/components/ai-elements/shimmer";
 import { Tool, ToolContent, ToolHeader, ToolInput, ToolOutput } from "@/components/ai-elements/tool";
 import buddyIcon from "@/assets/buddy-storm.png";
@@ -220,6 +222,7 @@ export function Stormy() {
         </Conversation>
 
         <Composer
+          companyId={companyId}
           busy={busy}
           onSubmit={(text, files) => sendMessage({ text, files: files as never })}
           onStop={stop}
@@ -229,7 +232,11 @@ export function Stormy() {
   );
 }
 
-function Composer({ busy, onSubmit, onStop }: { busy: boolean; onSubmit: (text: string, files: unknown[]) => void; onStop: () => void }) {
+function Composer(props: { companyId: string; busy: boolean; onSubmit: (text: string, files: unknown[]) => void; onStop: () => void }) {
+  return <PromptInputProvider><ComposerInner {...props} /></PromptInputProvider>;
+}
+
+function ComposerInner({ companyId, busy, onSubmit, onStop }: { companyId: string; busy: boolean; onSubmit: (text: string, files: unknown[]) => void; onStop: () => void }) {
   return (
     <PromptInput
       accept="image/*"
@@ -247,10 +254,66 @@ function Composer({ busy, onSubmit, onStop }: { busy: boolean; onSubmit: (text: 
       <PromptInputFooter className="justify-between">
         <PromptInputTools>
           <AttachButton />
+          <MicButton companyId={companyId} />
         </PromptInputTools>
         <PromptInputSubmit {...(busy ? { status: "streaming" as const } : {})} onStop={onStop} />
       </PromptInputFooter>
     </PromptInput>
+  );
+}
+
+function MicButton({ companyId }: { companyId: string }) {
+  const { textInput } = usePromptInputController();
+  const [state, setState] = useState<"idle" | "recording" | "working">("idle");
+  const rec = useRef<Awaited<ReturnType<typeof recordWav>> | null>(null);
+  const valueRef = useRef(textInput.value);
+  valueRef.current = textInput.value;
+  useEffect(() => () => rec.current?.cancel(), []);
+
+  const toggle = async () => {
+    if (state === "working") return;
+    if (state === "idle") {
+      try { rec.current = await recordWav(); setState("recording"); }
+      catch { toast.error("Stormy can't use your microphone. Allow microphone access in your browser and try again."); }
+      return;
+    }
+    setState("working");
+    try {
+      const file = await rec.current!.stop();
+      rec.current = null;
+      const form = new FormData(); form.append("file", file);
+      const res = await fetch("/api/transcribe", { method: "POST", headers: await authHeaders(companyId), body: form });
+      if (!res.ok || !res.body) {
+        const msg = await res.json().then((j: { error?: string | { message?: string } }) => typeof j.error === "string" ? j.error : j.error?.message).catch(() => undefined);
+        throw new Error(msg || (res.status === 429 ? "Too many voice requests — wait a minute and try again." : "Couldn't turn that recording into text."));
+      }
+      const before = valueRef.current ? valueRef.current.trimEnd() + " " : "";
+      let text = "";
+      let failed = "";
+      const parser = createParser({ onEvent: (ev) => {
+        if (ev.data === "[DONE]") return;
+        try {
+          const d = JSON.parse(ev.data) as { type?: string; delta?: string; text?: string; error?: { message?: string } };
+          if (d.type === "transcript.text.delta" && d.delta) text += d.delta;
+          else if (d.type === "transcript.text.done" && typeof d.text === "string") text = d.text;
+          else if (d.error) failed = d.error.message ?? "Transcription failed";
+          textInput.setInput(before + text);
+        } catch { /* ignore keep-alives */ }
+      } });
+      const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+      for (;;) { const { done, value } = await reader.read(); if (done) break; parser.feed(value); }
+      if (failed) throw new Error(failed);
+      if (!text.trim()) toast.message("I didn't catch any words — try again a little closer to the mic.");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Voice failed");
+    } finally { setState("idle"); }
+  };
+
+  const label = state === "recording" ? "Stop and turn speech into text" : state === "working" ? "Writing out what you said…" : "Talk to Stormy";
+  return (
+    <PromptInputButton type="button" tooltip={label} aria-label={label} onClick={toggle} className={state === "recording" ? "animate-pulse bg-destructive text-destructive-foreground hover:bg-destructive/90" : ""}>
+      {state === "recording" ? <Square className="h-4 w-4" /> : state === "working" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Mic className="h-4 w-4" />}
+    </PromptInputButton>
   );
 }
 
