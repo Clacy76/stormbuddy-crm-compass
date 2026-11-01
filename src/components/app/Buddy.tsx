@@ -173,20 +173,21 @@ export function Buddy() {
               </ConversationEmptyState>
             )}
 
-            {messages.map((m) => (
-              <Message key={m.id} from={m.role}>
+            {messages.map((m, mi) => (
+              <Message key={`${m.id}-${mi}`} from={m.role}>
                 <MessageContent>
                   {(m.parts as unknown as AnyPart[]).map((p, i) => {
+                    const key = `${m.id}-${mi}-${i}`;
                     if (p.type === "text") {
                       if (!p.text) return null;
-                      return m.role === "assistant" ? <MessageResponse key={i}>{p.text}</MessageResponse> : <span key={i} className="text-sm">{p.text}</span>;
+                      return m.role === "assistant" ? <MessageResponse key={key}>{p.text}</MessageResponse> : <span key={key} className="text-sm">{p.text}</span>;
                     }
-                    if (p.type === "reasoning") return <p key={i} className="text-[11px] italic text-muted-foreground">Thinking…</p>;
-                    if (p.type === "file") return <span key={i} className="w-fit rounded bg-muted px-2 py-1 text-[11px] text-muted-foreground">📷 {p.filename ?? "photo"}</span>;
+                    if (p.type === "reasoning") return <p key={key} className="text-[11px] italic text-muted-foreground">Thinking…</p>;
+                    if (p.type === "file") return <span key={key} className="w-fit rounded bg-muted px-2 py-1 text-[11px] text-muted-foreground">📷 {p.filename ?? "photo"}</span>;
                     if (p.type.startsWith("tool-")) {
                       const state = (p.state ?? "input-streaming") as never;
                       return (
-                        <Tool key={i} defaultOpen={false} className="my-1">
+                        <Tool key={key} defaultOpen={false} className="my-1">
                           <ToolHeader type={p.type as never} state={state} title={friendly(p.toolName ?? p.type.slice(5))} />
                           <ToolContent>
                             {p.input !== undefined && <ToolInput input={p.input} />}
