@@ -53,6 +53,7 @@ function Storm() {
   const [checkInput, setCheckInput] = useState("");
   const [checking, setChecking] = useState(false);
   const [check, setCheck] = useState<AddressCheck | null>(null);
+  const [measure, setMeasure] = useState<string | null>(null);
 
   const reportsQ = useQuery({ queryKey: ["spc", day], queryFn: () => getStormReports({ data: { day } }), staleTime: 5 * 60_000 });
   const alertsQ = useQuery({ queryKey: ["nws-alerts"], queryFn: () => getActiveAlerts(), staleTime: 2 * 60_000 });

@@ -37,6 +37,7 @@ function Leads() {
   const [status, setStatus] = useState("all");
   const [sort, setSort] = useState<{ k: Key; asc: boolean }>({ k: "created", asc: false });
   const [open, setOpen] = useState(false);
+  const [measure, setMeasure] = useState<string | null>(null);
 
   const view = useMemo(() => rows
     .filter((r) => (status === "all" || r.status === status) && `${r.name} ${r.address} ${r.rep}`.toLowerCase().includes(q.toLowerCase()))
