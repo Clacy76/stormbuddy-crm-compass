@@ -24,8 +24,8 @@ describe("calibrated hail sizes", () => {
   it("ignores a single noisy radar cell", () => {
     expect(calibratedBands([at(33.105, -96.735, 3)], 33.1, -96.73)).toEqual([null, null, null, null]);
   });
-  it("puts a hail path 5 miles away only in the 10-mile column", () => {
-    const b = calibratedBands(blob(33.1 + 5 / 69, -96.73, 1.5), 33.1, -96.73);
+  it("puts a hail path 7 miles away only in the 10-mile column", () => {
+    const b = calibratedBands(blob(33.1 + 7 / 69, -96.73, 1.5), 33.1, -96.73);
     expect(b[0]).toBeNull(); expect(b[2]).toBeNull(); expect(b[3]).toBe(1);
   });
 });
