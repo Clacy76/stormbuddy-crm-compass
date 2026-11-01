@@ -7,9 +7,10 @@ export interface MapPin { id: string; name: string; address: string; lat: number
 export interface StormMapFocus { lat: number; lng: number; zoom: number; key: number }
 
 // Real NOAA reports and NWS alerts on OpenStreetMap; Leaflet loads only after hydration.
-export function StormMap({ reports, alerts, pins, focus, home, height = 520 }: { reports: StormReport[]; alerts: WeatherAlert[]; pins: MapPin[]; focus: StormMapFocus | null; home?: { lat: number; lng: number; address: string }; height?: number | string }) {
+export function StormMap({ reports, alerts, pins, focus, home, height = 520, onPick }: { onPick?: (lat: number, lng: number) => void; reports: StormReport[]; alerts: WeatherAlert[]; pins: MapPin[]; focus: StormMapFocus | null; home?: { lat: number; lng: number; address: string }; height?: number | string }) {
   const element = useRef<HTMLDivElement>(null);
   const mapRef = useRef<LeafletMap | null>(null);
+  const pickRef = useRef(onPick); pickRef.current = onPick;
   const viewRef = useRef<{ center: [number, number]; zoom: number }>(home ? { center: [home.lat, home.lng], zoom: 9 } : { center: [38.5, -96], zoom: 4 });
 
   useEffect(() => {
@@ -68,6 +69,8 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520 }: {
         const hq = L.divIcon({ className: "client-map-marker", html: '<span class="map-pin map-pin-home">★</span>', iconSize: [28, 38], iconAnchor: [14, 35] });
         L.marker([home.lat, home.lng], { icon: hq, title: "Your company", zIndexOffset: 2000 }).bindTooltip(`Your company · ${home.address}`).addTo(map);
       }
+      map.on("click", (e) => pickRef.current?.(e.latlng.lat, e.latlng.lng));
+      if (pickRef.current) element.current.style.cursor = "crosshair";
       const resize = new ResizeObserver(() => map.invalidateSize()); resize.observe(element.current);
       teardown = () => { const ctr = map.getCenter(); viewRef.current = { center: [ctr.lat, ctr.lng], zoom: map.getZoom() }; resize.disconnect(); map.remove(); mapRef.current = null; };
     });

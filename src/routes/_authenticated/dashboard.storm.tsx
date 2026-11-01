@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { useCrm } from "@/components/app/CrmContext";
 import { getActiveAlerts, getStormReports } from "@/lib/noaa.functions";
 import { CLIENT_HAIL_RADIUS_MILES, formatMagnitude, formatReportTime, type ReportKind, type StormReport } from "@/lib/noaa";
-import { geocodeAddress } from "@/lib/geocode.functions";
+import { geocodeAddress, reverseGeocode } from "@/lib/geocode.functions";
 import type { StormMapFocus, MapPin } from "@/components/app/StormMap";
 import { ClientMonitoring } from "@/components/app/ClientMonitoring";
 import { MeasurePrompt } from "@/components/app/MeasurePrompt";
@@ -51,6 +51,7 @@ function Storm() {
 
   // Check-any-address lookup.
   const geocode = useServerFn(geocodeAddress);
+  const reverse = useServerFn(reverseGeocode);
   const [checkInput, setCheckInput] = useState("");
   const [checking, setChecking] = useState(false);
   const [check, setCheck] = useState<AddressCheck | null>(null);
@@ -106,6 +107,15 @@ function Storm() {
     go(result.lat, result.lng, 12);
   };
 
+  const pickPoint = async (lat: number, lng: number) => {
+    const t = toast.loading("Looking up this property…");
+    const address = (await reverse({ data: { lat, lng } }).catch(() => null)) ?? `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+    toast.dismiss(t);
+    const result = checkAddress(address, { lat, lng, precision: "address" }, checkPool);
+    setCheck(result);
+    setCheckInput(address);
+  };
+
   const addCheckedAsLead = () => {
     if (!check) return;
     const id = `L-${Date.now().toString().slice(-6)}`;
@@ -143,7 +153,7 @@ function Storm() {
       <div className="grid gap-4 lg:h-[calc(100vh-6rem)] lg:min-h-[560px] lg:grid-cols-[1fr_320px]">
         <div className="h-[520px] lg:sticky lg:top-2 lg:h-full lg:self-start"><ClientOnly fallback={<div className="h-[520px] rounded-lg border border-border bg-muted" />}>
           <Suspense fallback={<div className="h-[520px] rounded-lg border border-border bg-muted" />}>
-            <StormMap reports={reports} alerts={alerts} pins={pins} focus={focus} home={home} height="100%" />
+            <StormMap reports={reports} alerts={alerts} pins={pins} focus={focus} home={home} height="100%" onPick={(lat, lng) => void pickPoint(lat, lng)} />
           </Suspense>
         </ClientOnly></div>
         <div className="space-y-4 lg:h-full lg:overflow-y-auto lg:overscroll-contain lg:pr-1">
