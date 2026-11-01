@@ -1,0 +1,3 @@
+REVOKE EXECUTE ON FUNCTION public.is_member(uuid), public.has_company_role(uuid, text[]), public.shares_company(uuid), public.can_record(uuid, text, boolean) FROM anon, public;
+GRANT EXECUTE ON FUNCTION public.is_member(uuid), public.has_company_role(uuid, text[]), public.shares_company(uuid), public.can_record(uuid, text, boolean) TO authenticated;
+REVOKE EXECUTE ON FUNCTION public.handle_new_user(), public.keep_one_owner() FROM anon, authenticated, public;
