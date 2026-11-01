@@ -217,6 +217,7 @@
 .map-pin-hot { background: var(--destructive); color: var(--destructive-foreground); }
 .map-pin-warm { background: var(--warning); color: var(--warning-foreground); }
 .map-pin-cold { background: var(--muted-foreground); color: var(--background); }
+.map-pin-home { background: var(--primary); color: var(--primary-foreground); }
 .map-pin-in-progress { background: var(--success); color: var(--background); }
 .map-pin-done { background: var(--muted); color: var(--muted-foreground); }
 .map-pin-hit { width: auto; min-width: 44px; padding: 0 6px; background: var(--destructive); color: var(--destructive-foreground); font-size: 12px; font-weight: 800; animation: pin-pulse 1.6s ease-in-out infinite; }
