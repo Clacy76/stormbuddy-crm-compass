@@ -25,7 +25,7 @@ export function LeadPhotos({ companyId, leadId, canEdit, onCount }: { companyId:
   const [open, setOpen] = useState<Photo | null>(null);
 
   const load = async () => {
-    const { data } = await supabase.from("lead_photos").select("id,path,name,folder,created_at").eq("company_id", companyId).eq("lead_rec_id", leadId).order("created_at", { ascending: false });
+    const { data } = await supabase.from("lead_photos").select("id,path,name,folder,created_at").eq("company_id", companyId).eq("lead_rec_id", leadId).not("folder", "in", "(Contracts,Insurance,Permits,Invoices,Warranty,Other)").order("created_at", { ascending: false });
     const list = (data ?? []) as Photo[];
     setPhotos(list); onCount?.(list.length);
     if (list.length) {
