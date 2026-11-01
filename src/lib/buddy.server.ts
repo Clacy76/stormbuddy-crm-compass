@@ -14,7 +14,7 @@ const UA = "StormBuddy assistant (support@stormbuddy.co)";
 export interface ChatAuth { companyId: string; userId: string; token: string }
 
 /** A client that acts as the signed-in user, so database rules apply to every read and write. */
-function db(token: string) {
+export function db(token: string) {
   const url = process.env["SUPABASE_URL"]!;
   const key = process.env["SUPABASE_PUBLISHABLE_KEY"]!;
   return createClient<Database>(url, key, {

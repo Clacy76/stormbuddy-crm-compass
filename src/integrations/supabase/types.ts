@@ -754,6 +754,38 @@ export type Database = {
           },
         ]
       }
+      ui_translations: {
+        Row: {
+          company_id: string
+          created_at: string
+          lang: string
+          out: string
+          src: string
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          lang: string
+          out: string
+          src: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          lang?: string
+          out?: string
+          src?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ui_translations_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never

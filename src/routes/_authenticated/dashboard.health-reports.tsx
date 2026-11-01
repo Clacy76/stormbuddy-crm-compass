@@ -46,7 +46,7 @@ function shrink(file: File): Promise<string> {
   });
 }
 
-export function reportPdf(r: HealthReport, company: string) {
+export function reportPdf(r: HealthReport, company: string, mode: "save" | "print" = "save") {
   const doc = new jsPDF({ unit: "pt", format: "letter" });
   const W = doc.internal.pageSize.getWidth(); let y = 50;
   const line = (label: string, text: string) => {
@@ -68,6 +68,14 @@ export function reportPdf(r: HealthReport, company: string) {
   if (y > 680) { doc.addPage(); y = 50; }
   doc.setFontSize(8); doc.setTextColor(110);
   doc.text(doc.splitTextToSize("This report reflects a visual inspection only. It is not a certified engineering assessment, insurance determination or guarantee of roof condition.", W - 100) as string[], 50, Math.max(y + 10, 720));
+  if (mode === "print") {
+    const url = URL.createObjectURL(doc.output("blob"));
+    const frame = document.createElement("iframe");
+    frame.style.position = "fixed"; frame.style.width = "0"; frame.style.height = "0"; frame.style.border = "0";
+    frame.src = url; document.body.appendChild(frame);
+    frame.onload = () => { frame.contentWindow?.focus(); frame.contentWindow?.print(); setTimeout(() => { frame.remove(); URL.revokeObjectURL(url); }, 60_000); };
+    return;
+  }
   doc.save(`health-report-${r.address.replace(/[^a-z0-9]+/gi, "-")}.pdf`);
 }
 
@@ -147,7 +155,7 @@ function HealthReports() {
           <ul className="divide-y divide-border">{list.map((r) => <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
             <div><p className="font-semibold">{r.address}</p><p className="text-xs text-muted-foreground">{r.customer} · {r.date} · {r.condition} · {r.photos.length} photo(s)</p></div>
             <div className="flex gap-2">
-              {perms("health_reports", "export") !== "none" && <Button size="sm" variant="outline" onClick={() => reportPdf(r, active.name)}>Download PDF</Button>}
+              {perms("health_reports", "export") !== "none" && <><Button size="sm" variant="outline" onClick={() => reportPdf(r, active.name, "print")}>Print</Button><Button size="sm" variant="outline" onClick={() => reportPdf(r, active.name)}>Download PDF</Button></>}
               {perms("health_reports", "edit") !== "none" && <Button size="sm" variant="ghost" onClick={() => setDraft(r)}>Edit</Button>}
               {r.leadId && <Button size="sm" variant="ghost" asChild><Link to="/dashboard/proposals">Proposal</Link></Button>}
             </div>

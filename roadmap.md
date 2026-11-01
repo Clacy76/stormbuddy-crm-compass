@@ -19,3 +19,5 @@ Approved plan: .lovable/plan/storm-buddy-platform-optimization-plan-2026-11-01.m
 - [done] Lead photos: add, name, folder, rotate, delete
 - [done] Job Workspace upgrade on lead page (version history + customer sharing still open)
 - [done] Storm Intelligence & Canvassing Center (Storm Center + Canvassing merged)
+- [ ] English/Spanish switch on every screen
+- [ ] External Crew Portal & Material spec (uploaded) — review and plan
