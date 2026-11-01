@@ -94,3 +94,21 @@ export function historyTable(events: HistoryEvent[]): HistoryRow[] {
   }
   return [...days.values()].sort((a, b) => b.day.localeCompare(a.day));
 }
+
+/** Standard hail sizes (inches) used by insurers and hail-map services; radar estimates snap down to the nearest one. */
+export const STANDARD_HAIL_SIZES = [0.5, 0.75, 0.88, 1, 1.25, 1.5, 1.75, 2, 2.5, 2.75, 3, 4, 4.5] as const;
+export function snapHail(inches: number | null): number | null {
+  if (inches == null || inches < STANDARD_HAIL_SIZES[0] - 0.005) return null;
+  let s: number = STANDARD_HAIL_SIZES[0];
+  for (const v of STANDARD_HAIL_SIZES) if (inches + 0.005 >= v) s = v;
+  return s;
+}
+
+/** A storm day counts as an impact date when hail fell within this many miles of the home (as Hail Recon lists them). */
+export const IMPACT_MILES = 3;
+/** Splits history rows into impact dates (hail ≤ 3 mi) and nearby storm days (hail 3–10 mi or wind only); sizes snapped to standard hail sizes. */
+export function splitImpactRows(rows: HistoryRow[]): { impact: HistoryRow[]; nearby: HistoryRow[] } {
+  const idx = HISTORY_BANDS.indexOf(IMPACT_MILES as (typeof HISTORY_BANDS)[number]);
+  const snapped = rows.map((r) => ({ ...r, hail: r.hail.map(snapHail) }));
+  return { impact: snapped.filter((r) => r.hail[idx] != null), nearby: snapped.filter((r) => r.hail[idx] == null) };
+}
