@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Copy, Eye, EyeOff, ShieldCheck, Share2, Upload } from "lucide-react";
+import { ChevronRight, Copy, Eye, EyeOff, ShieldCheck, Share2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
@@ -25,6 +25,7 @@ export function CustomerPortal({ companyId, leadId, label, address, email, canEd
   const [inviteUrl, setInviteUrl] = useState("");
   const [note, setNote] = useState("");
   const [urls, setUrls] = useState<Record<string, string>>({});
+  const [roadmapOpen, setRoadmapOpen] = useState(false);
 
   const load = useCallback(async () => {
     const [l, r, p, s] = await Promise.all([

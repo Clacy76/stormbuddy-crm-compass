@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Check, CloudSun, FileText, Home as HomeIcon, ImageIcon, LogOut, ShieldCheck, Upload } from "lucide-react";
+import { Check, ChevronDown, CloudSun, FileText, Home as HomeIcon, ImageIcon, LogOut, ShieldCheck, Upload } from "lucide-react";
 import { toast, Toaster } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -106,6 +106,7 @@ function ProjectView({ project }: { project: Project }) {
   const [items, setItems] = useState<Item[]>([]);
   const [category, setCategory] = useState(UPLOAD_TYPES[0]!);
   const [busy, setBusy] = useState(false);
+  const [showSteps, setShowSteps] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const { company_id: c, lead_rec_id: l } = project;
 
