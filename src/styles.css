@@ -346,6 +346,7 @@
 :root[data-palette="bengal"] { --brand-navy: oklch(0.2 0.012 250); --brand-navy-2: oklch(0.26 0.015 250); --brand-orange: oklch(0.664 0.217 36); --nav-fg: oklch(0.26 0.02 250); --brand-accent-fg: oklch(0.22 0.05 250); --brand-deep: oklch(0.5 0.19 32); --brand-glow: oklch(0.83 0.15 55); }
 :root[data-palette="cardinal"] { --brand-navy: oklch(0.22 0.06 15); --brand-navy-2: oklch(0.28 0.09 14); --brand-orange: oklch(0.453 0.151 12); --nav-fg: oklch(0.27 0.05 15); --brand-deep: oklch(0.32 0.13 12); --brand-glow: oklch(0.65 0.18 18); }
 :root[data-palette="royal"] { --brand-navy: oklch(0.35 0.16 261); --brand-navy-2: oklch(0.41 0.16 260); --brand-orange: oklch(0.789 0.171 70); --nav-fg: oklch(0.27 0.05 260); --brand-accent-fg: oklch(0.28 0.07 70); --brand-deep: oklch(0.58 0.16 65); --brand-glow: oklch(0.9 0.13 85); }
+:root[data-palette="raiders"] { --brand-navy: oklch(0.19 0.008 265); --brand-navy-2: oklch(0.25 0.012 265); --brand-orange: oklch(0.8 0.014 265); --nav-fg: oklch(0.26 0.01 265); --brand-accent-fg: oklch(0.2 0.012 265); --brand-deep: oklch(0.55 0.018 265); --brand-glow: oklch(0.93 0.01 265); }
 [data-palette="forest"] .crm-workspace { --primary: oklch(0.52 0.13 155); --ring: var(--primary); --ink-primary: oklch(0.45 0.12 155); --canvas: oklch(0.965 0.01 150); }
 [data-palette="slate"] .crm-workspace { --primary: oklch(0.56 0.15 245); --ring: var(--primary); --ink-primary: oklch(0.48 0.14 245); --canvas: oklch(0.965 0.004 260); }
 [data-palette="ember"] .crm-workspace { --primary: oklch(0.55 0.18 28); --ring: var(--primary); --ink-primary: oklch(0.48 0.17 28); --canvas: oklch(0.97 0.006 30); }
@@ -359,6 +360,7 @@
 [data-palette="bengal"] .crm-workspace { --primary: oklch(0.6 0.2 36); --ring: var(--primary); --ink-primary: oklch(0.52 0.18 36); --canvas: oklch(0.965 0.006 60); }
 [data-palette="cardinal"] .crm-workspace { --primary: oklch(0.45 0.16 12); --ring: var(--primary); --ink-primary: oklch(0.42 0.15 12); --canvas: oklch(0.97 0.005 15); }
 [data-palette="royal"] .crm-workspace { --primary: oklch(0.45 0.17 261); --ring: var(--primary); --ink-primary: oklch(0.42 0.16 261); --canvas: oklch(0.965 0.008 255); }
+[data-palette="raiders"] .crm-workspace { --primary: oklch(0.28 0.012 265); --ring: var(--primary); --ink-primary: oklch(0.42 0.018 265); --canvas: oklch(0.965 0.005 265); }
 /* Dark mode: menu hover/border follow the chosen palette's own dark colour. */
 [data-theme="dark"] .crm-workspace { --sidebar-accent: color-mix(in oklab, var(--brand-navy) 88%, oklch(0.75 0.02 250)); --sidebar-border: color-mix(in oklab, var(--brand-navy) 80%, oklch(0.75 0.02 250)); }
 [data-theme="dark"][data-palette] .crm-workspace { --canvas: oklch(0.18 0.02 250); }
