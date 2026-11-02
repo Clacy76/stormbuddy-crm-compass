@@ -22,6 +22,7 @@ import { useStormWatch } from "@/components/app/StormWatch";
 import { checkAddress, findLeadHits, markerFor, markerClass, MARKER_TYPES, repColorMap, repInitials, repRoster, type AddressCheck } from "@/lib/storm-watch";
 import type { MarkerType } from "@/lib/demo-data";
 import { KnockFinder } from "@/components/app/KnockFinder";
+import { useCompany } from "@/lib/company";
 import type { KnockZone } from "@/lib/knock-zones";
 import { PinSpotlight } from "@/components/app/PinSpotlight";
 
@@ -167,11 +168,17 @@ function Storm() {
     setCheckInput(address);
   };
 
+  const [drop, setDrop] = useState<{ name: string; phone: string; email: string; marker: MarkerType }>({ name: "", phone: "", email: "", marker: "Cold" });
+  const { displayName } = useCompany();
   const addCheckedAsLead = () => {
     if (!check) return;
-    const id = `L-${Date.now().toString().slice(-6)}`;
-    setLeads((p) => [{ id, name: check.address, address: check.address, source: "Storm check", status: "New", value: 0, rep: "Unassigned", created: new Date().toISOString().slice(0, 10), lat: check.lat, lng: check.lng }, ...p]);
-    toast.success(`${check.address} added as a new lead`, { description: "It's now watched for hail like every other lead." });
+    const id = `L-${Date.now()}`;
+    const name = drop.name.trim() || check.address;
+    const lead = { id, name, address: check.address, source: "Map marker", status: "New" as const, value: 0, rep: displayName || "Unassigned", created: new Date().toISOString().slice(0, 10), lat: check.lat, lng: check.lng, marker: drop.marker, ...(drop.phone.trim() ? { phone: drop.phone.trim() } : {}), ...(drop.email.trim() ? { email: drop.email.trim() } : {}) };
+    setLeads((p) => [lead, ...p]);
+    toast.success(`${name} saved with a ${drop.marker} marker`, { description: "It's on the map and watched for hail like every other lead." });
+    setDrop({ name: "", phone: "", email: "", marker: "Cold" });
+    setCheck(null);
     setMeasure(check.address);
   };
 
@@ -263,9 +270,20 @@ function Storm() {
                     </>;
                   })()}
                 </div>
-                <div className="flex gap-2">
-                  <Button size="sm" variant="outline" className="flex-1" onClick={addCheckedAsLead}><UserPlus />Add as monitored lead</Button>
-                  <Button size="sm" variant="ghost" onClick={() => { setCheck(null); setCheckInput(""); }}><X />Clear</Button>
+                <div className="space-y-2 rounded-md border border-primary/30 bg-primary/5 p-2">
+                  <p className="text-xs font-semibold">Drop a marker &amp; save customer</p>
+                  <Input className="h-8" placeholder="Customer name" value={drop.name} onChange={(e) => setDrop((d) => ({ ...d, name: e.target.value }))} />
+                  <div className="flex gap-2">
+                    <Input className="h-8" type="tel" placeholder="Phone" value={drop.phone} onChange={(e) => setDrop((d) => ({ ...d, phone: e.target.value }))} />
+                    <Input className="h-8" type="email" placeholder="Email" value={drop.email} onChange={(e) => setDrop((d) => ({ ...d, email: e.target.value }))} />
+                  </div>
+                  <div className="flex flex-wrap gap-1" role="radiogroup" aria-label="Marker icon">
+                    {MARKER_TYPES.map((m) => <button key={m} type="button" role="radio" aria-checked={drop.marker === m} onClick={() => setDrop((d) => ({ ...d, marker: m }))} className={`flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] ${drop.marker === m ? "border-primary bg-card font-semibold ring-1 ring-primary" : "border-border bg-card/60"}`}><span className={`${markerClass(m)} inline-block h-3 w-3 rounded-full`} />{m}</button>)}
+                  </div>
+                  <div className="flex gap-2">
+                    <Button size="sm" className="flex-1" onClick={addCheckedAsLead}><UserPlus />Save marker &amp; customer</Button>
+                    <Button size="sm" variant="ghost" onClick={() => { setCheck(null); setCheckInput(""); }}><X />Clear</Button>
+                  </div>
                 </div>
               </>}
             </CardContent></Card>

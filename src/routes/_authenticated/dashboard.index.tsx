@@ -153,19 +153,15 @@ function Overview() {
             <Link to="/dashboard/storm" className="font-semibold text-foreground hover:underline">Storm tracker →</Link>
           </div>
         ) : (
-        <div className={`absolute left-14 top-3 z-[500] w-56 rounded-lg border border-border bg-card/85 p-3 text-xs shadow-md backdrop-blur-sm${hailFlash ? " sb-hail-flash" : ""}`}>
-          <p className="flex items-center justify-between gap-2 font-bold">Hail data · last 48 hrs{hailFlash && <span className="sb-hail-dot shrink-0 rounded-full bg-kpi-orange/25 px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wide text-kpi-orange">New</span>}</p>
-          <div className="mt-2 max-h-40 space-y-1 overflow-y-auto">
-            {hail.slice(0, 12).map((r, i) => <div key={i} className="flex justify-between gap-2 rounded bg-muted px-2 py-1"><span className="truncate">{r.location}, {r.state}</span><span className="shrink-0 font-semibold text-ink-primary">{formatMagnitude(r).replace(" hail", "")}</span></div>)}
+        <div className={`absolute left-14 top-3 z-[500] w-60 rounded-lg border border-border bg-card/90 p-3 text-xs shadow-md backdrop-blur-sm${hailFlash ? " sb-hail-flash" : ""}`}>
+          <p className="flex items-center justify-between gap-2 font-bold text-ink-primary">Hail detected · last 48 hrs{hailFlash && <span className="sb-hail-dot shrink-0 rounded-full bg-kpi-orange/25 px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wide text-kpi-orange">New</span>}</p>
+          {hail[0] && <p className="mt-1">Largest: <span className="font-semibold">{formatMagnitude(hail[0]).replace(" hail", "")}</span> in {hail[0].location}, {hail[0].state}</p>}
+          <div className="mt-2 max-h-32 space-y-1 overflow-y-auto">
+            {hail.slice(0, 12).map((r, i) => <Link key={i} to="/dashboard/storm" search={{ lat: r.lat, lng: r.lng, zoom: 12 }} onClick={clearHailFlash} className="flex justify-between gap-2 rounded bg-muted px-2 py-1 hover:bg-accent"><span className="truncate">{r.location}, {r.state}</span><span className="shrink-0 font-semibold text-ink-primary">{formatMagnitude(r).replace(" hail", "")}</span></Link>)}
           </div>
-          <Button asChild size="sm" variant="outline" className="mt-2 w-full" onClick={clearHailFlash}><Link to="/dashboard/storm">Open storm tracker</Link></Button>
+          {hail[0] && <Button asChild size="sm" variant="hero" className="mt-2 w-full" onClick={clearHailFlash}><Link to="/dashboard/storm" search={{ lat: hail[0].lat, lng: hail[0].lng, zoom: 12 }}>View affected neighborhood</Link></Button>}
         </div>
         )}
-        {alert && hail[0] && <div className={`absolute bottom-10 left-3 z-[500] w-56 rounded-lg border border-border bg-card p-3 text-xs shadow-md${hailFlash ? " sb-hail-flash" : ""}`}>
-          <div className="flex justify-between"><p className="font-bold text-ink-primary">HAIL DETECTED</p><button aria-label="Close" onClick={() => setAlert(false)}><X className="h-3 w-3" /></button></div>
-          <p className="mt-1">Largest hail detected in {hail[0].location}, {hail[0].state} ({formatMagnitude(hail[0]).replace(" hail", "")})</p>
-          <Button asChild size="sm" variant="hero" className="mt-2 w-full" onClick={clearHailFlash}><Link to="/dashboard/storm" search={{ lat: hail[0].lat, lng: hail[0].lng, zoom: 12 }}>View affected neighborhood</Link></Button>
-        </div>}
         <span className="absolute right-3 top-3 z-[500] rounded-full bg-card px-2 py-1 text-[10px] font-bold text-destructive shadow">● Live NOAA storm reports</span>
         <span className="absolute bottom-3 right-3 z-[500] rounded-full bg-card/90 px-2 py-1 text-[10px] font-semibold text-muted-foreground shadow">Hold Ctrl + scroll to zoom</span>
       </section>
