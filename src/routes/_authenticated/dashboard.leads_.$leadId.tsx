@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { AlertTriangle, ArrowLeft, CalendarDays, Camera, Check, ChevronDown, ChevronRight, ClipboardCheck, DollarSign, FileSignature, FileText, FolderOpen, Hammer, LayoutDashboard, MapPin, ScanLine } from "lucide-react";
+import { AlertTriangle, ArrowLeft, CalendarDays, Camera, Check, ChevronDown, ChevronRight, ClipboardCheck, DollarSign, FileSignature, FileText, FolderOpen, Hammer, LayoutDashboard, Mail, MapPin, Pencil, Phone, ScanLine, CloudLightning } from "lucide-react";
 import { JobFiles } from "@/components/app/JobFiles";
 import { defaultSection, milestones, nextAction, progress, type JobType, type Section, type WorkspaceFacts } from "@/lib/job-workspace";
 import { useDashRole } from "@/lib/dash-role";
@@ -52,6 +52,7 @@ function LeadWorkspace() {
   const [uploads, setUploads] = useState<{ id: string; source: string; photos: string[]; measurements: Record<string, unknown>; created_at: string }[]>([]);
   const [urls, setUrls] = useState<Record<string, string>>({});
   const [notes, setNotes] = useState("");
+  const [editContact, setEditContact] = useState(false);
   const role = useDashRole();
   const [section, setSection] = useState<Section>(() => defaultSection(role));
   const [mapOpen, setMapOpen] = useState(true);
@@ -148,7 +149,20 @@ function LeadWorkspace() {
           <div>
             <p className="text-xs text-muted-foreground">{lead.id}{job ? ` · Job ${job.id}` : ""} · {lead.source} · created {lead.created}</p>
             <h1 className="font-display text-2xl font-bold text-ink">{lead.name}</h1>
-            <p className="mt-1 inline-flex items-center gap-1 text-sm text-muted-foreground"><MapPin className="h-4 w-4" />{lead.address}</p>
+            <p className="mt-1 flex items-center gap-1 text-sm text-muted-foreground"><MapPin className="h-4 w-4 shrink-0" />{lead.address}</p>
+            {editContact ? (
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <Input aria-label="Phone" className="h-8 w-44" placeholder="Phone" defaultValue={lead.phone ?? ""} onBlur={(e) => e.target.value !== (lead.phone ?? "") && update({ phone: e.target.value.trim() })} />
+                <Input aria-label="Email" type="email" className="h-8 w-60" placeholder="Email" defaultValue={lead.email ?? ""} onBlur={(e) => e.target.value !== (lead.email ?? "") && update({ email: e.target.value.trim() })} />
+                <Button size="sm" variant="outline" onClick={() => setEditContact(false)}>Done</Button>
+              </div>
+            ) : (
+              <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+                {lead.phone ? <a href={`tel:${lead.phone}`} className="inline-flex items-center gap-1 font-medium text-primary hover:underline"><Phone className="h-4 w-4" />{lead.phone}</a> : null}
+                {lead.email ? <a href={`mailto:${lead.email}`} className="inline-flex items-center gap-1 font-medium text-primary hover:underline"><Mail className="h-4 w-4" />{lead.email}</a> : null}
+                {canEdit && <button onClick={() => setEditContact(true)} className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-ink"><Pencil className="h-3 w-3" />{lead.phone || lead.email ? "Edit contact" : "Add phone or email"}</button>}
+              </div>
+            )}
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {canEdit ? (
@@ -192,10 +206,14 @@ function LeadWorkspace() {
       {tab === "overview" && (
         <div className="grid gap-4 lg:grid-cols-3">
           <Card className="p-4">
-            <h2 className="font-display text-sm font-bold text-ink">Customer & property</h2>
-            <div className="mt-3 grid gap-2">
-              <div><Label htmlFor="ph">Phone</Label><Input id="ph" disabled={!canEdit} defaultValue={lead.phone ?? ""} onBlur={(e) => e.target.value !== (lead.phone ?? "") && update({ phone: e.target.value })} /></div>
-              <div><Label htmlFor="em">Email</Label><Input id="em" type="email" disabled={!canEdit} defaultValue={lead.email ?? ""} onBlur={(e) => e.target.value !== (lead.email ?? "") && update({ email: e.target.value })} /></div>
+            <div className="flex items-center justify-between gap-2"><h2 className="font-display text-sm font-bold text-ink">Property location</h2>
+              <Link to="/dashboard/storm" search={{ address: lead.address }} className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"><CloudLightning className="h-3.5 w-3.5" />Storm report</Link></div>
+            <div className="mt-3 overflow-hidden rounded-lg border border-border">
+              <iframe title={`Map of ${lead.address}`} className="block h-48 w-full" loading="lazy" referrerPolicy="no-referrer-when-downgrade"
+                src={`https://maps.google.com/maps?q=${encodeURIComponent(lead.lat != null && lead.lng != null ? `${lead.lat},${lead.lng}` : lead.address)}&z=17&t=k&output=embed`} />
+            </div>
+            <Link to="/dashboard/storm" search={{ address: lead.address }} className="mt-2 flex items-center justify-center gap-1.5 rounded-md border border-primary/40 bg-primary/5 px-3 py-2 text-xs font-semibold text-primary hover:bg-primary/10"><CloudLightning className="h-4 w-4" />Open storm history for this address</Link>
+            <div className="mt-4 grid gap-2">
               <div><Label htmlFor="nt">Notes</Label>
                 {(() => { const log: NoteEntry[] = [...(lead.noteLog ?? [])]; if (lead.notes && !log.length) log.push({ at: "", text: lead.notes }); return log.length ? (
                   <ul className="mb-2 max-h-64 space-y-2 overflow-y-auto">{[...log].reverse().map((n, i) => (
