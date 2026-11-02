@@ -13,6 +13,7 @@ import { LeadPhotos } from "@/components/app/LeadPhotos";
 import { CustomerPortal } from "@/components/app/CustomerPortal";
 import { ProjectRooms } from "@/components/app/ProjectRooms";
 import { SalesWorkflow } from "@/components/app/SalesWorkflow";
+import { RoofMeasure } from "@/components/app/RoofMeasure";
 import { findLeadByAddress, normalizeAddress } from "@/lib/field-intake";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -163,6 +164,9 @@ function LeadWorkspace() {
           {next && actionLink(next.id)}
         </div>
       </Card>
+
+      <RoofMeasure companyId={active.companyId} leadId={lead.id} address={lead.address} canEdit={canEdit} />
+
 
       <Card className="p-4">
         <button className="flex w-full items-center justify-between gap-2" onClick={() => setMapOpen((o) => !o)} aria-expanded={mapOpen}>
