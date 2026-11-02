@@ -54,4 +54,4 @@ Approved plan: .lovable/plan/storm-buddy-platform-optimization-plan-2026-11-01.m
 - [x] Stormy skills: books calendar appointments from chat + answers report questions (verified in preview)
 - [ ] Tax1099 integration: selected by owner; roofing company pays fees. Blocked on confirmed API rates, per-company billing support, and provider onboarding; no live filings or charges authorized.
 - [x] Dashboard: rearrange boxes (drag or arrows, saved per device, Reset)
-- [ ] Screenshot guide of every screen with explanations + glossary (PDF for Dave)
+- [x] Screenshot guide of every screen with explanations + glossary (PDF for Dave)
