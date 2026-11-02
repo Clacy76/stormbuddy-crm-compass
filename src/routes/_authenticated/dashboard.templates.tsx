@@ -14,7 +14,7 @@ export const Route = createFileRoute("/_authenticated/dashboard/templates")({
   component: TemplatesPage,
 });
 
-export const TEMPLATE_TYPES = [
+const TEMPLATE_TYPES = [
   ["contract", "Contract"], ["certificate", "Certificate of completion"], ["authorization", "Authorization"],
   ["change_order", "Change order"], ["warranty", "Warranty"], ["other", "Other"],
 ] as const;

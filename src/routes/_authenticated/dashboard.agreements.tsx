@@ -34,10 +34,13 @@ function DocumentCenter() {
     setDocs((data ?? []) as Doc[]);
   }, [companyId]);
   useEffect(() => { void load(); }, [load]);
+  const [custom, setCustom] = useState<{ id: string; type: string; name: string; body: string }[]>([]);
+  useEffect(() => { supabase.from("company_templates").select("id,name,doc_type,body").eq("company_id", companyId).order("name").then(({ data }) => setCustom((data ?? []).map((t) => ({ id: t.id, type: t.doc_type, name: t.name, body: t.body })))); }, [companyId]);
   useEffect(() => { if (!sel) return; supabase.from("document_events").select("id,event,detail,created_at").eq("document_id", sel.id).order("created_at").then(({ data }) => setEvents((data ?? []) as Ev[])); }, [sel]);
 
-  const tpl = DOC_TEMPLATES.find((t) => t.id === form.templateId)!;
-  const preview = form.body || fillTemplate(tpl.body, { company: active.name, customer: form.signer_name, address: form.address, price: form.price });
+  const all: { id: string; type: string; name: string; body: string }[] = [...custom, ...DOC_TEMPLATES];
+  const tpl = all.find((t) => t.id === form.templateId) ?? all[0];
+  const preview = form.body || fillTemplate(tpl.body, { date: new Date().toLocaleDateString(), company: active.name, customer: form.signer_name, address: form.address, price: form.price });
 
   const create = async () => {
     if (!form.title.trim()) { toast.error("Add a title"); return; }
@@ -91,8 +94,9 @@ function DocumentCenter() {
       <div className="grid gap-6 lg:grid-cols-2">
         <section className="space-y-3 rounded-xl border bg-card p-4">
           <h2 className="flex items-center gap-2 font-semibold"><Plus className="h-4 w-4" />New document</h2>
-          <select className="w-full rounded-md border bg-background px-3 py-2 text-sm" value={form.templateId} onChange={(e) => { const t = DOC_TEMPLATES.find((x) => x.id === e.target.value)!; setForm({ ...form, templateId: t.id, title: t.name, body: "" }); }}>
-            {DOC_TEMPLATES.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+          <select className="w-full rounded-md border bg-background px-3 py-2 text-sm" value={form.templateId} onChange={(e) => { const t = all.find((x) => x.id === e.target.value)!; setForm({ ...form, templateId: t.id, title: t.name, body: "" }); }}>
+            {custom.length > 0 && <optgroup label="Your templates">{custom.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</optgroup>}
+            <optgroup label="Built-in">{DOC_TEMPLATES.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</optgroup>
           </select>
           <div className="grid gap-2 sm:grid-cols-2">
             <In label="Title" v={form.title} on={(v) => setForm({ ...form, title: v })} />
