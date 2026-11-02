@@ -66,3 +66,24 @@ export function nextActions(input: { leads: Lead[]; hitLeadNames: string[]; even
   if (input.role === "pm") out.push({ id: "jobs", title: "Review jobs in progress", detail: "Move jobs to the next stage", to: "/dashboard/jobs", urgency: "low" });
   return out;
 }
+
+/** Individually movable dashboard widgets (the "schedule" row splits into its three panels). */
+export type DashUnit = Exclude<DashBlock, "schedule"> | "appointments" | "tasks" | "activity";
+export const SMALL_UNITS: DashUnit[] = ["appointments", "tasks", "activity"];
+export const UNIT_LABEL: Record<DashUnit, string> = { kpis: "Numbers at a glance", map: "Storm map", appointments: "Upcoming appointments", tasks: "Today's tasks", activity: "Recent activity", pipeline: "Projects pipeline", revenue: "Invoiced", leadStatus: "Lead status", harbor: "HarborShield 360" };
+
+export function expandBlocks(blocks: DashBlock[]): DashUnit[] {
+  return blocks.flatMap((b) => (b === "schedule" ? SMALL_UNITS : [b]));
+}
+
+/** Saved order wins for widgets this view shows; unknown saved ids are dropped, new widgets append in default order. */
+export function applyOrder(units: DashUnit[], saved: readonly string[] | null | undefined): DashUnit[] {
+  if (!saved?.length) return units;
+  const kept = saved.filter((u, i): u is DashUnit => units.includes(u as DashUnit) && saved.indexOf(u) === i);
+  return [...kept, ...units.filter((u) => !kept.includes(u))];
+}
+
+export function moveUnit(order: DashUnit[], from: number, to: number): DashUnit[] {
+  if (from === to || from < 0 || to < 0 || from >= order.length || to >= order.length) return order;
+  const next = [...order]; const [x] = next.splice(from, 1); next.splice(to, 0, x!); return next;
+}
