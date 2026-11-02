@@ -79,12 +79,12 @@ function Workspace() {
           <Sidebar collapsible="icon">
             <SidebarHeader className="p-0">
               <Link to="/dashboard" className="sb-brand-bar flex items-center gap-3 px-3 py-3 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
-                <img src={logoMark} alt="" aria-hidden="true" width={224} height={233} className="h-11 w-auto shrink-0" />
+                <img src={logoMark} alt="" aria-hidden="true" width={224} height={233} className="h-11 w-auto shrink-0 group-data-[collapsible=icon]:h-8" />
                 <span translate="no" className="font-display text-lg font-extrabold group-data-[collapsible=icon]:hidden">Storm<span className="sb-brand-accent">Buddy</span></span>
               </Link>
-              <svg viewBox="0 0 256 20" preserveAspectRatio="none" aria-hidden="true" className="sb-cut">
-                <polygon className="sb-cut-navy" points="0,0 256,0 256,11 0,16" />
-                <polygon className="sb-cut-orange" points="0,16 256,11 256,15 0,20" />
+              <svg viewBox="0 0 256 36" preserveAspectRatio="none" aria-hidden="true" className="sb-cut">
+                <polygon className="sb-cut-navy" points="0,0 256,0 256,30 0,6" />
+                <polygon className="sb-cut-orange" points="0,6 256,30 256,36 0,12" />
               </svg>
             </SidebarHeader>
             <SidebarContent>
@@ -98,9 +98,9 @@ function Workspace() {
               <RecentSection items={nav} recent={recent} path={path} />
             </SidebarContent>
             <SidebarFooter className="sb-art gap-0 p-0 group-data-[collapsible=icon]:hidden" aria-hidden="true">
-              <svg viewBox="0 0 256 20" preserveAspectRatio="none" className="sb-cut">
-                <polygon className="sb-cut-orange" points="0,5 256,0 256,5 0,10" />
-                <polygon className="sb-cut-navy" points="0,10 256,5 256,20 0,20" />
+              <svg viewBox="0 0 256 36" preserveAspectRatio="none" className="sb-cut">
+                <polygon className="sb-cut-orange" points="0,0 256,24 256,30 0,6" />
+                <polygon className="sb-cut-navy" points="0,6 256,30 256,36 0,36" />
               </svg>
               <img src={rooferArt} alt="" aria-hidden="true" loading="lazy" width={1024} height={640} className="sb-art-img" />
             </SidebarFooter>
