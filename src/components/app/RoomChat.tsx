@@ -73,10 +73,10 @@ export function RoomChat({ roomId, companyId, side, myName }: { roomId: string; 
   const shown = useMemo(() => (q ? msgs.filter((m) => `${m.body} ${m.author_name} ${m.attachment_name ?? ""}`.toLowerCase().includes(q.toLowerCase())) : msgs), [msgs, q]);
 
   return (
-    <div className="flex h-[28rem] flex-col rounded-lg border border-border bg-card">
-      <div className="flex items-center gap-2 border-b border-border p-2"><Search className="h-4 w-4 text-muted-foreground" /><Input aria-label="Search messages" className="h-8" placeholder="Search this conversation" value={q} onChange={(e) => setQ(e.target.value)} /></div>
-      <div className="flex-1 space-y-2 overflow-y-auto p-3">
-        {shown.length === 0 && <p className="text-center text-sm text-muted-foreground">{q ? "No matches." : "No messages yet. Say hello."}</p>}
+    <div className="flex max-h-[19rem] min-h-0 flex-col rounded-lg border border-border bg-card">
+      {msgs.length > 0 && <div className="flex items-center gap-2 border-b border-border p-2"><Search className="h-4 w-4 text-muted-foreground" /><Input aria-label="Search messages" className="h-8" placeholder="Search this conversation" value={q} onChange={(e) => setQ(e.target.value)} /></div>}
+      <div className="min-h-[2.75rem] flex-1 space-y-2 overflow-y-auto p-3">
+        {shown.length === 0 && <p className="py-1 text-center text-sm text-muted-foreground">{q ? "No matches." : "No messages yet. Say hello."}</p>}
         {shown.map((m) => {
           const mine = m.author_id === me;
           return (

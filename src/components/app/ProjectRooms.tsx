@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Download, Mail, MessageSquare, Plus, Printer, UserPlus, X } from "lucide-react";
+import { ChevronDown, Download, Mail, MessageSquare, Plus, Printer, UserPlus, X } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Badge } from "@/components/ui/badge";
@@ -37,8 +37,33 @@ export function ProjectRooms({ companyId, leadId, myName, canEdit }: { companyId
   }, [sel]);
   useEffect(() => { setLink(""); void loadMembers(); }, [loadMembers]);
 
+  const [meta, setMeta] = useState<{ count: number; last: string; lastAt: string } | null>(null);
+  const [open, setOpen] = useState<boolean | null>(null);
+  const loadMeta = useCallback(async () => {
+    if (!sel) { setMeta(null); return; }
+    const [c, l] = await Promise.all([
+      supabase.from("room_messages").select("id", { count: "exact", head: true }).eq("room_id", sel),
+      supabase.from("room_messages").select("body,attachment_name,created_at").eq("room_id", sel).order("created_at", { ascending: false }).limit(1).maybeSingle(),
+    ]);
+    const row = l.data as { body: string | null; attachment_name: string | null; created_at: string } | null;
+    setMeta({ count: c.count ?? 0, last: row?.body ?? (row?.attachment_name ? "photo or file" : ""), lastAt: row?.created_at ?? "" });
+  }, [sel]);
+  useEffect(() => { setOpen(null); void loadMeta(); }, [loadMeta]);
+  useEffect(() => {
+    if (!sel) return;
+    const ch = supabase.channel(`rooms-meta-${sel}-${Math.random().toString(36).slice(2)}`)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "room_messages", filter: `room_id=eq.${sel}` }, () => void loadMeta())
+      .subscribe();
+    return () => { void supabase.removeChannel(ch); };
+  }, [sel, loadMeta]);
+  const expanded = open ?? (meta?.count ?? 0) > 0;
+
   const room = rooms.find((r) => r.id === sel);
   const roomTitle = room ? (room.kind === "direct" ? "Customer chat" : room.name) : "Chat";
+  const n = meta?.count ?? 0;
+  const summary = !room ? "No chat yet — click to open"
+    : n === 0 ? `${roomTitle} · no messages yet`
+    : `${roomTitle} · ${n} message${n === 1 ? "" : "s"} · last: “${(meta?.last || "photo or file").slice(0, 60)}” · ${meta?.lastAt ? new Date(meta.lastAt).toLocaleDateString() : ""}`;
 
   const transcript = async () => {
     if (!sel) return null;
@@ -97,16 +122,22 @@ export function ProjectRooms({ companyId, leadId, myName, canEdit }: { companyId
   };
 
   return (
-    <Card className="space-y-3 overflow-hidden p-0">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-primary/8 px-4 py-3">
-        <h2 className="flex items-center gap-2 font-display text-sm font-bold text-ink"><span className="grid h-7 w-7 place-items-center rounded-lg bg-primary/15 text-primary"><MessageSquare className="h-4 w-4" /></span>Chat with customer & project rooms</h2>
-        {room && <div className="flex gap-1">
+    <Card className="overflow-hidden p-0">
+      <div className={`flex flex-wrap items-center justify-between gap-2 bg-primary/8 px-4 py-3 ${expanded ? "border-b border-border" : ""}`}>
+        <button type="button" onClick={() => setOpen(!expanded)} aria-expanded={expanded} className="flex min-w-0 flex-1 items-center gap-2 text-left">
+          <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-primary/15 text-primary"><MessageSquare className="h-4 w-4" /></span>
+          <span className="min-w-0">
+            <span className="flex items-center gap-1.5 font-display text-sm font-bold text-ink">Chat with customer & project rooms<ChevronDown className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform ${expanded ? "rotate-180" : ""}`} /></span>
+            {!expanded && <span className="mt-0.5 block truncate text-xs text-muted-foreground">{summary}</span>}
+          </span>
+        </button>
+        {room && n > 0 && <div className="flex gap-1">
           <Button size="sm" variant="outline" onClick={download}><Download />Download</Button>
           <Button size="sm" variant="outline" onClick={print}><Printer />Print</Button>
           <Button size="sm" variant="outline" onClick={email}><Mail />Email</Button>
         </div>}
       </div>
-      <div className="space-y-3 px-4 pb-4">
+      {expanded && <div className="space-y-3 px-4 pb-4">
       <div className="flex flex-wrap gap-1">
         {rooms.map((r) => <Button key={r.id} size="sm" variant={r.id === sel ? "default" : "outline"} onClick={() => setSel(r.id)}>{r.kind === "direct" ? "Customer chat" : r.name}{r.kind === "internal" && <Badge variant="secondary" className="ml-1">Internal</Badge>}</Button>)}
       </div>
@@ -141,7 +172,7 @@ export function ProjectRooms({ companyId, leadId, myName, canEdit }: { companyId
         {link && <p className="break-all rounded bg-muted p-2 text-xs">{link}</p>}
         <RoomChat key={room.id} roomId={room.id} companyId={companyId} side="contractor" myName={myName} />
       </>}
-      </div>
+      </div>}
     </Card>
   );
 }
