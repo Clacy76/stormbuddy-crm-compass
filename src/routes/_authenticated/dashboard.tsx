@@ -87,8 +87,12 @@ function Workspace() {
                 <span translate="no" className="font-display text-lg font-extrabold group-data-[collapsible=icon]:hidden">Storm<span className="sb-brand-accent">Buddy</span></span>
               </Link>
               <svg viewBox="0 0 256 36" preserveAspectRatio="none" aria-hidden="true" className="sb-cut group-data-[collapsible=icon]:hidden">
-                <path className="sb-cut-navy" d="M0,0 H256 V30 Q140,26 0,12 Z" />
-                <path className="sb-cut-orange" d="M0,12 Q140,26 256,30 L256,40 Q140,36 0,22 Z" />
+                <defs>
+                  <linearGradient id="sbNavyTop" x1="0" y1="0" x2="1" y2="1"><stop offset="0" className="sb-stop-navy-deep" /><stop offset="1" className="sb-stop-navy" /></linearGradient>
+                  <linearGradient id="sbOrangeTop" x1="0" y1="0" x2="1" y2="0"><stop offset="0" className="sb-stop-orange-glow" /><stop offset="0.55" className="sb-stop-orange" /><stop offset="1" className="sb-stop-orange-deep" /></linearGradient>
+                </defs>
+                <path fill="url(#sbNavyTop)" d="M0,0 H256 V14 C190,16 110,22 0,30 Z" />
+                <path fill="url(#sbOrangeTop)" d="M0,30 C110,22 190,16 256,14 L256,19 C190,22 110,28 0,33 Z" />
               </svg>
             </SidebarHeader>
             <SidebarContent>
@@ -103,8 +107,12 @@ function Workspace() {
             </SidebarContent>
             <SidebarFooter className="sb-art gap-0 p-0 group-data-[collapsible=icon]:hidden" aria-hidden="true">
               <svg viewBox="0 0 256 52" preserveAspectRatio="none" className="sb-cut sb-cut-art" aria-hidden="true">
-                <path className="sb-cut-orange" d="M0,32 Q128,8 256,4 L256,16 Q128,20 0,44 Z" />
-                <path className="sb-cut-navy" d="M0,44 Q128,20 256,16 L256,52 L0,52 Z" />
+                <defs>
+                  <linearGradient id="sbOrangeBot" x1="0" y1="0" x2="1" y2="0"><stop offset="0" className="sb-stop-orange-deep" /><stop offset="0.5" className="sb-stop-orange" /><stop offset="1" className="sb-stop-orange-glow" /></linearGradient>
+                  <linearGradient id="sbNavyBot" x1="0" y1="0" x2="1" y2="1"><stop offset="0" className="sb-stop-navy" /><stop offset="1" className="sb-stop-navy-deep" /></linearGradient>
+                </defs>
+                <path fill="url(#sbOrangeBot)" d="M0,46 C80,40 170,24 256,6 L256,14 C170,30 80,44 0,50 Z" />
+                <path fill="url(#sbNavyBot)" d="M0,50 C80,44 170,30 256,14 L256,52 L0,52 Z" />
               </svg>
             </SidebarFooter>
           </Sidebar>

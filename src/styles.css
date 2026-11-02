@@ -383,3 +383,11 @@
   #roof-report.printing { position: absolute; inset: 0; padding: 24px; overflow: visible; }
   #roof-report.printing .no-print { display: none !important; }
 }
+.sb-stop-navy { stop-color: var(--brand-navy); }
+.sb-stop-navy-deep { stop-color: color-mix(in oklab, var(--brand-navy) 75%, black); }
+.sb-stop-orange { stop-color: var(--brand-orange); }
+.sb-stop-orange-glow { stop-color: color-mix(in oklab, var(--brand-orange) 70%, oklch(0.88 0.15 75)); }
+.sb-stop-orange-deep { stop-color: color-mix(in oklab, var(--brand-orange) 80%, oklch(0.45 0.18 35)); }
+.sb-brand-bar { background: linear-gradient(135deg, color-mix(in oklab, var(--brand-navy) 75%, black), var(--brand-navy)); }
+[data-sidebar="menu-button"][data-active="true"] { background: linear-gradient(90deg, color-mix(in oklab, var(--brand-orange) 85%, oklch(0.45 0.18 35)), var(--brand-orange) 60%, color-mix(in oklab, var(--brand-orange) 70%, oklch(0.88 0.15 75))) !important; }
+.sb-cut { filter: drop-shadow(0 2px 3px color-mix(in oklab, var(--brand-navy) 25%, transparent)); }
