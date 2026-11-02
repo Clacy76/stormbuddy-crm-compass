@@ -67,19 +67,3 @@ export const measureRoof = createServerFn({ method: "POST" })
     });
   });
 
-/** Satellite photo of a saved measurement's location (same record's coordinates). */
-export const measurementImage = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .inputValidator((d: { id: string }) => { if (!/^[0-9a-f-]{36}$/i.test(d.id)) throw new Error("Invalid measurement"); return d; })
-  .handler(async ({ data, context }): Promise<{ image: string | null; error?: string }> => {
-    const { data: m } = await context.supabase.from("roof_measurements").select("lat,lng").eq("id", data.id).maybeSingle();
-    if (!m?.lat || !m?.lng) return { image: null, error: "No location saved for this measurement" };
-    const lk = process.env["LOVABLE_API_KEY"], gk = process.env["GOOGLE_MAPS_API_KEY"];
-    if (!lk || !gk) return { image: null, error: "Maps not connected" };
-    const loc = `${m.lat},${m.lng}`;
-    const r = await fetch(`${GW}/maps/api/staticmap?center=${loc}&zoom=${IMG_ZOOM}&size=${IMG_W}x${IMG_H}&scale=2&maptype=satellite`, { headers: { Authorization: `Bearer ${lk}`, "X-Connection-Api-Key": gk } });
-    if (!r.ok) { const t = await r.text(); console.error("Static map", r.status, t); return { image: null, error: `Property image unavailable [${r.status}]` }; }
-    const buf = new Uint8Array(await r.arrayBuffer());
-    let bin = ""; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
-    return { image: `data:${r.headers.get("content-type") ?? "image/png"};base64,${btoa(bin)}` };
-  });

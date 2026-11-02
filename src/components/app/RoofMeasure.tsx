@@ -3,7 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { ChevronDown, Maximize2, Minimize2, Printer, Ruler, Download } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { measureRoof, measurementImage, IMG_H, IMG_W, IMG_ZOOM } from "@/lib/measure.functions";
+import { measureRoof, IMG_H, IMG_W, IMG_ZOOM } from "@/lib/measure.functions";
 import { fmtPitch, fmtSqft, fmtSquares, squares, squaresWithWaste, sqftFromM2 } from "@/lib/roof-math";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -14,6 +14,7 @@ type Plane = { pitchDegrees: number; azimuthDegrees: number; areaM2: number; gro
 const WASTES = [0, 5, 10, 15, 20];
 const COLORS = ["#FF783D", "#3B82F6", "#22C55E", "#A855F7", "#EAB308", "#EC4899", "#14B8A6", "#F97316"];
 const NA = "Not available";
+const KEY = import.meta.env["VITE_LOVABLE_CONNECTOR_GOOGLE_MAPS_BROWSER_KEY"] as string | undefined;
 
 /** Web-Mercator pixel position inside the static satellite image centered on (cLat,cLng). */
 function px(lat: number, lng: number, cLat: number, cLng: number) {
@@ -31,17 +32,14 @@ export function RoofMeasure({ companyId, leadId, address, canEdit }: { companyId
   const [open, setOpen] = useState(false);
   const [full, setFull] = useState(false);
   const [waste, setWaste] = useState(10);
-  const [img, setImg] = useState<Record<string, string | null>>({});
+  const [imgOk, setImgOk] = useState<Record<string, boolean>>({});
+  const [canImg, setCanImg] = useState(false);
+  useEffect(() => { setCanImg(!/-devserver-.*\.lovableproject\.com$/.test(window.location.hostname)); }, []);
   const run = useServerFn(measureRoof);
-  const getImg = useServerFn(measurementImage);
   useEffect(() => {
     supabase.from("roof_measurements").select("*").eq("company_id", companyId).eq("lead_rec_id", leadId).order("created_at", { ascending: false }).then(({ data }) => setList(data ?? []));
   }, [companyId, leadId]);
   const m = list.find((x) => x.id === sel) ?? list[0];
-  useEffect(() => {
-    if (!open || !m || m.status !== "done" || m.id in img) return;
-    getImg({ data: { id: m.id } }).then((r) => setImg((p) => ({ ...p, [m.id]: r.image }))).catch(() => setImg((p) => ({ ...p, [m.id]: null })));
-  }, [open, m?.id]);
   useEffect(() => {
     if (!full) return;
     const k = (e: KeyboardEvent) => e.key === "Escape" && setFull(false);
@@ -86,8 +84,9 @@ export function RoofMeasure({ companyId, leadId, address, canEdit }: { companyId
         <div className="grid gap-4 lg:grid-cols-5">
           <div className="lg:col-span-3">
             <div className="relative overflow-hidden rounded-md border bg-muted" style={{ aspectRatio: `${IMG_W}/${IMG_H}` }}>
-              {img[m.id] ? <img src={img[m.id]!} alt={`Satellite view of ${m.address}`} className="absolute inset-0 h-full w-full" />
-                : <p className="absolute inset-0 grid place-items-center p-4 text-center text-sm text-muted-foreground">{m.id in img ? "Property image unavailable for this address." : "Loading property image…"}</p>}
+              {canImg && m.lat && m.lng && imgOk[m.id] !== false
+                ? <img crossOrigin="anonymous" referrerPolicy="strict-origin-when-cross-origin" src={`https://maps.googleapis.com/maps/api/staticmap?center=${m.lat},${m.lng}&zoom=${IMG_ZOOM}&size=${IMG_W}x${IMG_H}&scale=2&maptype=satellite&key=${KEY}`} onError={() => setImgOk((p) => ({ ...p, [m.id]: false }))} alt={`Satellite view of ${m.address}`} className="absolute inset-0 h-full w-full" />
+                : <p className="absolute inset-0 grid place-items-center p-4 text-center text-sm text-muted-foreground">{canImg ? "Property image unavailable for this address." : "The property photo shows on the live preview and published site."}</p>}
               {m.lat && m.lng && planes.length > 0 && (
                 <svg viewBox={`0 0 ${IMG_W} ${IMG_H}`} className="absolute inset-0 h-full w-full">
                   {planes.map((p, i) => {
