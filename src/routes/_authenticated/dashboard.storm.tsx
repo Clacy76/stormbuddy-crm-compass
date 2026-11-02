@@ -23,6 +23,7 @@ import { checkAddress, findLeadHits, markerFor, markerClass, MARKER_TYPES, repCo
 import type { MarkerType } from "@/lib/demo-data";
 import { KnockFinder } from "@/components/app/KnockFinder";
 import type { KnockZone } from "@/lib/knock-zones";
+import { PinSpotlight } from "@/components/app/PinSpotlight";
 
 const StormMap = lazy(() => import("@/components/app/StormMap").then((m) => ({ default: m.StormMap })));
 
@@ -55,6 +56,7 @@ function Storm() {
   const [showAlerts, setShowAlerts] = useState(true);
   const [minHail, setMinHail] = useState(0);
   const [focus, setFocus] = useState<StormMapFocus | null>(null);
+  const [selected, setSelected] = useState<MapPin | null>(null);
 
   // Check-any-address lookup.
   const geocode = useServerFn(geocodeAddress);
@@ -162,7 +164,7 @@ function Storm() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="text-3xl font-extrabold">Storm Intelligence & Canvassing Center</h2>
-          <p className="mt-2 max-w-2xl text-muted-foreground">Real, free NOAA data: preliminary Storm Prediction Center reports and live National Weather Service warnings across the U.S. Every lead address is watched — when hail lands within {CLIENT_HAIL_RADIUS_MILES} miles, its pin turns red and shows the hail size. Hover a pin for details. Check any address, see where your reps are knocking, and manage monitored client homes below.</p>
+          <p className="mt-2 max-w-2xl text-muted-foreground">Live NOAA data: preliminary Storm Prediction Center reports and National Weather Service warnings across the U.S., checked against every lead address. When hail lands within {CLIENT_HAIL_RADIUS_MILES} miles, its pin turns red and shows the hail size. Hover a pin for details. Check any address, see where your reps are knocking, and manage monitored client homes below.</p>
         </div>
         <Button variant="outline" onClick={() => { void reportsQ.refetch(); void alertsQ.refetch(); }}><RefreshCw className={reportsQ.isFetching ? "animate-spin" : ""} />Refresh</Button>
       </div>
@@ -189,10 +191,11 @@ function Storm() {
       <div className="grid gap-4 lg:h-[calc(100vh-6rem)] lg:min-h-[560px] lg:grid-cols-[1fr_320px]">
         <div className="h-[520px] lg:sticky lg:top-2 lg:h-full lg:self-start"><ClientOnly fallback={<div className="h-[520px] rounded-lg border border-border bg-muted" />}>
           <Suspense fallback={<div className="h-[520px] rounded-lg border border-border bg-muted" />}>
-            <StormMap reports={reports} alerts={alerts} pins={pins} focus={focus} home={home} liveHail={liveHail} height="100%" onPick={(lat, lng) => void pickPoint(lat, lng)} />
+            <StormMap reports={reports} alerts={alerts} pins={pins} focus={focus} home={home} liveHail={liveHail} height="100%" onPick={(lat, lng) => void pickPoint(lat, lng)} onSelectPin={(p) => { setSelected(p); go(p.lat, p.lng, 16); }} />
           </Suspense>
         </ClientOnly></div>
         <div className="space-y-4 lg:h-full lg:overflow-y-auto lg:overscroll-contain lg:pr-1">
+          {selected && <PinSpotlight pin={selected} onClose={() => setSelected(null)} />}
           <Card><CardHeader><CardTitle className="flex items-center gap-2 text-base"><Search className="h-5 w-5 text-ink-primary" />Check an address</CardTitle></CardHeader>
             <CardContent className="space-y-2 text-sm">
               <p className="text-xs text-muted-foreground">Type any address — a lead's home, a prospect's street, a job site — to see whether hail landed on it.</p>
