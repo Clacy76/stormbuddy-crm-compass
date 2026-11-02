@@ -264,10 +264,15 @@
 .crm-workspace [data-sidebar="sidebar"] .text-sidebar-primary svg { color: inherit; }
 .crm-workspace [data-sidebar="sidebar"] .text-sidebar-primary { color: var(--brand-orange); }
 .crm-workspace [data-active="true"]:not([data-sidebar] *) { background: var(--primary); color: var(--primary-foreground); }
-/* Sidebar chrome: navy branded header cut on a diagonal, decorative roofer photo at the foot.
-   Both are presentation only — the photo never captures clicks. */
+/* Sidebar chrome: navy branded header cut on a diagonal, with the roofer photo faded in
+   behind the menu as a watermark. Both are presentation only — never clickable. */
 .sb-brand-bar { background: var(--brand-navy); color: var(--nav-surface); }
 .sb-brand-bar .sb-brand-accent { color: var(--brand-orange); }
+[data-sidebar="sidebar"] { position: relative; }
+[data-sidebar="sidebar"] > .sb-bg { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
+[data-sidebar="sidebar"] > :not(.sb-bg) { position: relative; z-index: 1; }
+.sb-bg-img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 62% 38%; opacity: 0.5; }
+.sb-bg::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to bottom, color-mix(in oklab, var(--nav-surface) 97%, transparent) 0%, color-mix(in oklab, var(--nav-surface) 88%, transparent) 42%, color-mix(in oklab, var(--nav-surface) 62%, transparent) 100%); }
 .sb-cut { display: block; width: 100%; height: 36px; }
 .sb-cut-navy { fill: var(--brand-navy); }
 .sb-cut-orange { fill: var(--brand-orange); }
@@ -276,7 +281,6 @@
 .sb-cloud-bolt { fill: var(--brand-orange); opacity: 0.5; }
 .sb-cut-art { height: 52px; }
 .sb-art { margin-top: auto; pointer-events: none; user-select: none; }
-.sb-art-img { display: block; width: 100%; height: clamp(150px, 26vh, 330px); object-fit: cover; object-position: 60% 36%; }
 @media (max-height: 620px) { .sb-art { display: none; } }
 /* Top toolbar: navy gradient; re-map tokens inside so search, menus and buttons stay readable. */
 .crm-topbar {
