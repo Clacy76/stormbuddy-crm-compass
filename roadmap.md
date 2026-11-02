@@ -40,7 +40,10 @@ Approved plan: .lovable/plan/storm-buddy-platform-optimization-plan-2026-11-01.m
 - [ ] Native BuddyScope inside StormBuddy (measure → estimate → proposal on the job, no embed/second login) — audit delivered, waiting on owner approval + usage-limit decision; keep current BuddyScope embed until native passes end-to-end
 - [x] Macy Supplements page + job link + built-in Macy analysis + review/approve + package print + $125 order (checkout off)
 - [ ] Macy adjuster email via Gmail + Outlook (needs per-company mailbox connection, human approval each send, reply matching)
-- [ ] $125 Stripe checkout for supplements (owner approved Stripe; enable + test)
+- [x] $125 checkout for supplements (test mode)
 - [ ] Writer directory inside StormBuddy (needs Writer Market data connection)
 - [ ] Claim number / carrier / date of loss stored on jobs so supplements fill them automatically
 - [ ] Share supplement docs/milestones to HarborShield homeowner
+- [ ] Writer directory: link to Writer Market (needs its web address)
+- [ ] Adjuster email from one company mailbox (needs Gmail or Outlook choice + connect)
+- [ ] Contractor payments platform (Stripe Connect doc) — needs owner decision; built-in payments can't do Connect
