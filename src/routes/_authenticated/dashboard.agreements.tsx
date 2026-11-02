@@ -39,7 +39,7 @@ function DocumentCenter() {
   useEffect(() => { if (!sel) return; supabase.from("document_events").select("id,event,detail,created_at").eq("document_id", sel.id).order("created_at").then(({ data }) => setEvents((data ?? []) as Ev[])); }, [sel]);
 
   const all: { id: string; type: string; name: string; body: string }[] = [...custom, ...DOC_TEMPLATES];
-  const tpl = all.find((t) => t.id === form.templateId) ?? all[0];
+  const tpl = all.find((t) => t.id === form.templateId) ?? DOC_TEMPLATES[0];
   const preview = form.body || fillTemplate(tpl.body, { date: new Date().toLocaleDateString(), company: active.name, customer: form.signer_name, address: form.address, price: form.price });
 
   const create = async () => {
