@@ -51,3 +51,4 @@ Approved plan: .lovable/plan/storm-buddy-platform-optimization-plan-2026-11-01.m
 - [x] Full roof measurement report (expand, full screen, PDF/print, history, waste)
 - [ ] Next-action cards on Command Center should open the lead itself (/dashboard/leads/$leadId), not the leads list
 - [ ] 1099 Contractor Tax Center (Accounting → 1099 tab): rules+tests done, table+encryption done; server fns done; UI tab + print + delivery + e-file placeholder in progress; IRS e-filing needs paid provider (owner approval)
+- [ ] Stormy skills: create calendar appointments from chat, answer report questions (sales this month, etc.) from company data
