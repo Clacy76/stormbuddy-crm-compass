@@ -71,7 +71,8 @@ export const runMacyOnSupplement = createServerFn({ method: "POST" })
     const apiKey = process.env["LOVABLE_API_KEY"];
     if (!apiKey) throw new Error("Macy isn't configured yet (missing AI key).");
     const log = (h: unknown, e: string) => [...((h as unknown[]) ?? []), { at: new Date().toISOString(), event: e }] as never;
-    await supabase.from("supplements").update({ status: "Macy Analyzing", history: log(sup.history, "Macy analysis started") }).eq("id", sup.id);
+    const started = log(sup.history, "Macy analysis started") as unknown;
+    await supabase.from("supplements").update({ status: "Macy Analyzing", history: started as never }).eq("id", sup.id);
     const claim = { address: sup.address, city: data.city, county: data.county, state: data.state, carrier: sup.carrier, claimNumber: sup.claim_number,
       dateOfLoss: sup.loss_date, workScope: data.workScope, notes: sup.notes, measurementsFromStormBuddy: data.measurements, carrierEstimate: sup.carrier_estimate_text, priceSheet: data.priceSheet };
     const content: unknown[] = [{ type: "text", text: `Claim details:\n${JSON.stringify(claim, null, 2)}\n\n${data.photos.length} photos follow, numbered in order.` }];
@@ -88,12 +89,12 @@ export const runMacyOnSupplement = createServerFn({ method: "POST" })
     } catch (e) {
       console.error("Macy AI error", e);
       const msg = e instanceof Error ? e.message : String(e);
-      await supabase.from("supplements").update({ status: "Draft", history: log(sup.history, "Macy analysis failed") }).eq("id", sup.id);
+      await supabase.from("supplements").update({ status: "Draft", history: log(started, "Macy analysis failed") }).eq("id", sup.id);
       if (/402|credit/i.test(msg)) throw new Error("Macy is out of AI credits right now.");
       if (/429|rate/i.test(msg)) throw new Error("Macy is busy — please try again in a minute.");
       throw new Error("Macy couldn't finish this supplement. Please try again.");
     }
-    const { error: saveErr } = await supabase.from("supplements").update({ report: report as never, item_decisions: {}, attested: false, status: "Contractor Review", history: log(sup.history, `Macy suggested ${report.items.length} items`) }).eq("id", sup.id);
+    const { error: saveErr } = await supabase.from("supplements").update({ report: report as never, item_decisions: {}, attested: false, status: "Contractor Review", history: log(started, `Macy suggested ${report.items.length} items`) }).eq("id", sup.id);
     if (saveErr) throw new Error("Couldn't save Macy's report.");
     return { ok: true };
   });
