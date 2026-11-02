@@ -83,7 +83,7 @@ function useHailReturn(loaded: boolean, sig: string) {
 
 function Overview() {
   const { clients, leads, jobs, events, setEvents } = useCrm();
-  const { hits: leadHits, home, liveHail } = useStormWatch();
+  const { hits: leadHits, home, liveHail, simulated } = useStormWatch();
   const [alert, setAlert] = useState(true);
   const [editEvent, setEditEvent] = useState<CalendarEvent | null>(null);
   const effectiveRole = useDashRole();
@@ -108,7 +108,7 @@ function Overview() {
   const forecastQ = useQuery({ queryKey: ["nws-forecast", OFFICE.lat, OFFICE.lng], queryFn: () => getForecast({ data: { lat: OFFICE.lat, lng: OFFICE.lng } }), staleTime: 15 * 60_000 });
   const hailQ = useQuery({ queryKey: ["spc", "yesterday"], queryFn: () => getStormReports({ data: { day: "yesterday" } }), staleTime: 5 * 60_000 });
   const todayQ = useQuery({ queryKey: ["spc", "today"], queryFn: () => getStormReports({ data: { day: "today" } }), staleTime: 5 * 60_000 });
-  const reports = useMemo(() => [...(todayQ.data?.reports ?? []), ...(hailQ.data?.reports ?? [])], [todayQ.data, hailQ.data]);
+  const reports = useMemo(() => [...(todayQ.data?.reports ?? []), ...(hailQ.data?.reports ?? []), ...simulated], [todayQ.data, hailQ.data, simulated]);
   const hail = reports.filter((r) => r.kind === "hail").sort((a, b) => Number(b.magnitude) - Number(a.magnitude));
   const hailSig = hail.length ? `${hail.length}|${hail[0].location}|${hail[0].state}|${hail[0].magnitude}` : "";
   const { flash: hailFlash, dismiss: clearHailFlash } = useHailReturn(!hailQ.isLoading && !todayQ.isLoading, hailSig);
