@@ -23,7 +23,7 @@ import { useEffect, type ReactNode } from "react";
 import { setDashRole, useDashRole, useActualRole } from "@/lib/dash-role";
 import { useCompany } from "@/lib/company";
 import { CURRENT_REP, people as staff, repDeals, repPay, totals as bookTotals, expenses as bookExpenses, invoices as bookInvoices, money } from "@/lib/finance-data";
-import { Zap, CheckSquare, ScanLine, ChevronRight } from "lucide-react";
+import { Zap, CheckSquare, ScanLine, ChevronRight, GripVertical, ArrowUp, ArrowDown, LayoutGrid, RotateCcw } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/dashboard/")({
   head: () => ({ meta: [
@@ -178,7 +178,7 @@ function Overview() {
   const rendered: ReactNode[] = [];
   for (let i = 0; i < order.length; i++) {
     const u = order[i]!;
-    if (SMALL_UNITS.includes(u)) { const g: ReactNode[] = []; let j = i; while (j < order.length && SMALL_UNITS.includes(order[j]!)) { g.push(wrap(order[j]!, j)); j++; } rendered.push(<div key={`g-${u}`} className={`grid gap-4 ${g.length > 1 ? `md:grid-cols-${g.length}` : ""}`}>{g}</div>); i = j - 1; continue; }
+    if (SMALL_UNITS.includes(u)) { const g: ReactNode[] = []; let j = i; while (j < order.length && SMALL_UNITS.includes(order[j]!)) { g.push(wrap(order[j]!, j)); j++; } rendered.push(<div key={`g-${u}`} className={`grid gap-4 ${g.length === 3 ? "md:grid-cols-3" : g.length === 2 ? "md:grid-cols-2" : ""}`}>{g}</div>); i = j - 1; continue; }
     const nx = order[i + 1];
     if ((u === "revenue" && nx === "leadStatus") || (u === "leadStatus" && nx === "revenue")) { rendered.push(<div key={u} className="grid gap-4 xl:grid-cols-[1.9fr_1fr]">{wrap(u, i)}{wrap(nx, i + 1)}</div>); i++; continue; }
     rendered.push(wrap(u, i));
