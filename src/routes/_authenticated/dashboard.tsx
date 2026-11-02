@@ -17,7 +17,7 @@ import { SupportWidget } from "@/components/app/SupportWidget";
 import { Stormy } from "@/components/app/Stormy";
 import { CreateMenu, GlobalSearch, PinnedSection, RecentSection, usePins, useRecentPages } from "@/components/app/GlobalNav";
 import logoMark from "@/assets/stormbuddy-logo-cropped.png";
-import rooferArt from "@/assets/roofer-sidebar-tall.jpg";
+import rooferArt from "@/assets/roofer-sidebar-mockup.jpg";
 import { ThemeToggle } from "@/components/site/ThemeToggle";
 import { StormWatchProvider, StormBell } from "@/components/app/StormWatch";
 import { CrmScreenshot } from "@/components/app/CrmScreenshot";
@@ -79,7 +79,7 @@ function Workspace() {
           <Sidebar collapsible="icon">
             {/* Decorative watermark: the roofer fades into the rail behind the menu. */}
             <div className="sb-bg" aria-hidden="true">
-              <img src={rooferArt} alt="" loading="lazy" width={768} height={1280} className="sb-bg-img" />
+              <img src={rooferArt} alt="" loading="lazy" width={500} height={800} className="sb-bg-img" />
             </div>
             <SidebarHeader className="gap-0 p-0">
               <Link to="/dashboard" className="sb-brand-bar flex items-center gap-3 px-3 py-4 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
@@ -102,13 +102,6 @@ function Workspace() {
               <RecentSection items={nav} recent={recent} path={path} />
             </SidebarContent>
             <SidebarFooter className="sb-art gap-0 p-0 group-data-[collapsible=icon]:hidden" aria-hidden="true">
-              <svg viewBox="0 0 200 90" className="sb-cloud" aria-hidden="true">
-                <g className="sb-cloud-outline">
-                  <circle cx="58" cy="52" r="24" /><circle cx="104" cy="40" r="30" /><circle cx="150" cy="56" r="20" />
-                  <rect x="34" y="52" width="140" height="24" rx="12" />
-                </g>
-                <path className="sb-cloud-bolt" d="M108,14 l-18,34 h11 l-9,28 26,-38 h-12 z" />
-              </svg>
               <svg viewBox="0 0 256 52" preserveAspectRatio="none" className="sb-cut sb-cut-art" aria-hidden="true">
                 <path className="sb-cut-orange" d="M0,32 Q128,8 256,4 L256,16 Q128,20 0,44 Z" />
                 <path className="sb-cut-navy" d="M0,44 Q128,20 256,16 L256,52 L0,52 Z" />
