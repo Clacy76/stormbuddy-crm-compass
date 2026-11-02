@@ -90,7 +90,7 @@ function LeadWorkspace() {
       ]);
       setReports((r.data ?? []).map((x) => x.data as { id: string; leadId: string; date: string; condition: string; photos: string[] }).filter((x) => x.leadId === lead.id));
       const same = (a: string) => !!findLeadByAddress([{ id: "x", address: lead.address }], a);
-      setProposals((p.data ?? []).filter((x) => same(x.address)));
+      setProposals((p.data ?? []).filter((x) => same(x.address)).map((x) => ({ ...x, details: (x.details ?? null) as ProposalDetails | null })));
       setDocs(d.data ?? []);
       const ups = (u.data ?? []).filter((x) => x.lead_rec_id === lead.id || same(x.address)) as typeof uploads;
       setUploads(ups);
