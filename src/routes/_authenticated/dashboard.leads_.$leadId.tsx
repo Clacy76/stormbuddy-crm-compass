@@ -16,6 +16,7 @@ import { CustomerPortal } from "@/components/app/CustomerPortal";
 import { ProjectRooms } from "@/components/app/ProjectRooms";
 import { SalesWorkflow } from "@/components/app/SalesWorkflow";
 import { RoofMeasure } from "@/components/app/RoofMeasure";
+import { ProposalBuilder } from "@/components/app/ProposalBuilder";
 import { ArrangeBar, ArrangeProvider, useWidgetOrder, WidgetFrame } from "@/components/app/WidgetArrange";
 import { findLeadByAddress, normalizeAddress } from "@/lib/field-intake";
 import { Badge } from "@/components/ui/badge";
@@ -346,6 +347,7 @@ function LeadWorkspace() {
       {tab === "sales" && (
         <div className="space-y-4">
           <SalesWorkflow lead={lead} hasReport={reports.length > 0} hasProposal={proposals.length > 0} />
+          {canEdit && <ProposalBuilder leadId={lead.id} who={{ customer: lead.name, address: lead.address, ...(lead.phone ? { phone: lead.phone } : {}), ...(lead.email ? { email: lead.email } : {}) }} onSaved={() => setTick((t) => t + 1)} />}
           <div className="grid gap-4 md:grid-cols-2">
             <Panel icon={FileText} title="Proposals & estimates" empty="None yet" items={proposals.map((p) => `${new Date(p.created_at).toLocaleDateString()} · ${p.summary || "Proposal"}`)} action={<Link className="text-xs text-primary underline" to="/dashboard/proposals">Open proposals</Link>} />
             <Panel icon={FileSignature} title="Contracts & signatures" empty="None sent" items={docs.map((d) => `${d.title} · ${d.status}`)} action={<Link className="text-xs text-primary underline" to="/dashboard/agreements">Documents & contracts</Link>} />
