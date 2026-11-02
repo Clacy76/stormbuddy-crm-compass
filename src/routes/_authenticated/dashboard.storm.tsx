@@ -22,6 +22,7 @@ import { useStormWatch } from "@/components/app/StormWatch";
 import { checkAddress, findLeadHits, markerFor, markerClass, MARKER_TYPES, repColorMap, repInitials, repRoster, type AddressCheck } from "@/lib/storm-watch";
 import type { MarkerType } from "@/lib/demo-data";
 import { KnockFinder } from "@/components/app/KnockFinder";
+import { useCompany } from "@/lib/company";
 import type { KnockZone } from "@/lib/knock-zones";
 import { PinSpotlight } from "@/components/app/PinSpotlight";
 
