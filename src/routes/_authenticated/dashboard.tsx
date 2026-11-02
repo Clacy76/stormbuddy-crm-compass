@@ -78,13 +78,13 @@ function Workspace() {
         <div className="crm-workspace flex min-h-screen w-full">
           <Sidebar collapsible="icon">
             <SidebarHeader className="p-0">
-              <Link to="/dashboard" className="sb-brand-bar flex items-center gap-3 px-3 py-3 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
+              <Link to="/dashboard" className="sb-brand-bar flex items-center gap-3 px-3 py-4 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
                 <img src={logoMark} alt="" aria-hidden="true" width={224} height={233} className="h-11 w-auto shrink-0 group-data-[collapsible=icon]:h-9 group-data-[collapsible=icon]:w-9 group-data-[collapsible=icon]:object-contain" />
                 <span translate="no" className="font-display text-lg font-extrabold group-data-[collapsible=icon]:hidden">Storm<span className="sb-brand-accent">Buddy</span></span>
               </Link>
               <svg viewBox="0 0 256 36" preserveAspectRatio="none" aria-hidden="true" className="sb-cut group-data-[collapsible=icon]:hidden">
-                <polygon className="sb-cut-navy" points="0,0 256,0 256,30 0,6" />
-                <polygon className="sb-cut-orange" points="0,6 256,30 256,36 0,12" />
+                <path className="sb-cut-navy" d="M0,0 H256 V22 Q128,34 0,14 Z" />
+                <path className="sb-cut-orange" d="M0,14 Q128,34 256,22 L256,30 Q128,42 0,22 Z" />
               </svg>
             </SidebarHeader>
             <SidebarContent>
@@ -98,9 +98,16 @@ function Workspace() {
               <RecentSection items={nav} recent={recent} path={path} />
             </SidebarContent>
             <SidebarFooter className="sb-art gap-0 p-0 group-data-[collapsible=icon]:hidden" aria-hidden="true">
-              <svg viewBox="0 0 256 36" preserveAspectRatio="none" className="sb-cut">
-                <polygon className="sb-cut-orange" points="0,0 256,24 256,30 0,6" />
-                <polygon className="sb-cut-navy" points="0,6 256,30 256,36 0,36" />
+              <svg viewBox="0 0 200 90" className="sb-cloud" aria-hidden="true">
+                <g className="sb-cloud-outline">
+                  <circle cx="70" cy="52" r="22" /><circle cx="104" cy="42" r="26" /><circle cx="136" cy="56" r="18" />
+                  <rect x="52" y="52" width="96" height="22" rx="11" />
+                </g>
+                <path className="sb-cloud-bolt" d="M106,18 l-16,30 h10 l-8,26 24,-34 h-11 z" />
+              </svg>
+              <svg viewBox="0 0 256 52" preserveAspectRatio="none" className="sb-cut sb-cut-art" aria-hidden="true">
+                <path className="sb-cut-orange" d="M0,32 Q128,8 256,4 L256,16 Q128,20 0,44 Z" />
+                <path className="sb-cut-navy" d="M0,44 Q128,20 256,16 L256,52 L0,52 Z" />
               </svg>
               <img src={rooferArt} alt="" aria-hidden="true" loading="lazy" width={1024} height={640} className="sb-art-img" />
             </SidebarFooter>
