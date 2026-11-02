@@ -8,11 +8,12 @@ export interface MapPin { id: string; name: string; address: string; lat: number
 export interface StormMapFocus { lat: number; lng: number; zoom: number; key: number }
 
 // Real NOAA reports and NWS alerts on OpenStreetMap; Leaflet loads only after hydration.
-export function StormMap({ reports, alerts, pins, focus, home, height = 520, onPick, liveHail = [] }: { onPick?: (lat: number, lng: number) => void; liveHail?: HailCell[]; reports: StormReport[]; alerts: WeatherAlert[]; pins: MapPin[]; focus: StormMapFocus | null; home?: { lat: number; lng: number; address: string }; height?: number | string }) {
+export function StormMap({ reports, alerts, pins, focus, home, height = 520, onPick, onSelectPin, liveHail = [] }: { onPick?: (lat: number, lng: number) => void; onSelectPin?: (pin: MapPin) => void; liveHail?: HailCell[]; reports: StormReport[]; alerts: WeatherAlert[]; pins: MapPin[]; focus: StormMapFocus | null; home?: { lat: number; lng: number; address: string }; height?: number | string }) {
   const element = useRef<HTMLDivElement>(null);
   const mapRef = useRef<LeafletMap | null>(null);
   const baseRef = useRef("Street");
   const pickRef = useRef(onPick); pickRef.current = onPick;
+  const selectRef = useRef(onSelectPin); selectRef.current = onSelectPin;
   const viewRef = useRef<{ center: [number, number]; zoom: number }>(home ? { center: [home.lat, home.lng], zoom: 9 } : { center: [38.5, -96], zoom: 4 });
 
   useEffect(() => {
@@ -77,7 +78,7 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
         st.style.fontWeight = hit ? "700" : "400";
         const mk = document.createElement("div"); mk.textContent = `Marker: ${c.marker}`;
         tip.append(n, ad, ...(c.rep ? [`Picked by: ${c.rep}`] : []), mk, st);
-        L.marker([c.lat, c.lng], { icon, title: c.name, zIndexOffset: hit ? 1000 : 0 }).bindTooltip(tip).addTo(map);
+        L.marker([c.lat, c.lng], { icon, title: c.name, zIndexOffset: hit ? 1000 : 0 }).bindTooltip(tip).on("click", () => selectRef.current?.(c)).addTo(map);
       }
       if (home) {
         const hq = L.divIcon({ className: "client-map-marker", html: '<span class="map-pin map-pin-home">★</span>', iconSize: [28, 38], iconAnchor: [14, 35] });
