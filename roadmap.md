@@ -56,5 +56,7 @@ Approved plan: .lovable/plan/storm-buddy-platform-optimization-plan-2026-11-01.m
 - [x] Dashboard: rearrange boxes (drag or arrows, saved per device, Reset)
 - [x] Screenshot guide of every screen with explanations + glossary (PDF for Dave)
 - [x] Guides & Downloads page (/dashboard/guides) — both PDFs served from /docs/, Download buttons verified to save real files (62,244 and 3,687,614 bytes, %PDF- headers)
-- [ ] Native Lead Generation marketplace: compare Roof Lead Matchmaker and StormBuddy, present integration plan, then build shared-catalog provider discovery, saves, quotes, reviews and authorized administration; source-side connection needs confirmation.
-- [ ] Paid preferred-vendor space in Lead Generation: prominent administratively ordered sponsored placements; disclose paid visibility, keep actual review ratings independent; payment pricing/checkout not specified.
+- [x] Native Lead Generation foundation: Find/Details/Saved/Requests screens, preserved campaign demo, company-private activity and protected platform role; navigation and follow-up persistence verified.
+- [ ] Pull existing lead-generation companies from Roof Lead Matchmaker: source must deploy the shared catalog contract in docs/roof-lead-matchmaker-handoff.md. Quotes/review publication, global administration and actual provider delivery remain blocked on its authenticated service; no copied directory or false delivery.
+- [x] Paid preferred-vendor space in Lead Generation: prominent sponsored placements ordered by source administrator rank; paid visibility disclosed, review ratings independent (display/rules built).
+- [ ] Paid preferred-vendor entitlement management and checkout: awaiting source-side admin connection and owner-selected price/billing cadence; no charges enabled.
