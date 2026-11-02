@@ -52,4 +52,4 @@ Approved plan: .lovable/plan/storm-buddy-platform-optimization-plan-2026-11-01.m
 - [x] Next-action cards open the lead itself (verified: opens /dashboard/leads/L-1040)
 - [x] 1099 Contractor Tax Center (Accounting → 1099 Center tab): W-9 save w/ encrypted tax ID, year totals, recipient-copy print, delivery tracking — all verified. Open: IRS e-filing needs a paid provider (owner approval)
 - [x] Stormy skills: books calendar appointments from chat + answers report questions (verified in preview)
-- [ ] 1099 filing provider: roofing company pays fees; compare providers and present costs for approval before connecting or submitting.
+- [ ] Tax1099 integration: selected by owner; roofing company pays fees. Blocked on confirmed API rates, per-company billing support, and provider onboarding; no live filings or charges authorized.
