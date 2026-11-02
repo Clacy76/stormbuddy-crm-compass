@@ -56,3 +56,4 @@ Approved plan: .lovable/plan/storm-buddy-platform-optimization-plan-2026-11-01.m
 - [x] Dashboard: rearrange boxes (drag or arrows, saved per device, Reset)
 - [x] Screenshot guide of every screen with explanations + glossary (PDF for Dave)
 - [x] Guides & Downloads page (/dashboard/guides) — both PDFs served from /docs/, Download buttons verified to save real files (62,244 and 3,687,614 bytes, %PDF- headers)
+- [ ] Native Lead Generation marketplace: compare Roof Lead Matchmaker and StormBuddy, present integration plan, then build shared-catalog provider discovery, saves, quotes, reviews and authorized administration; source-side connection needs confirmation.
