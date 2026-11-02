@@ -20,7 +20,10 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
     let teardown: (() => void) | undefined;
     const build = () => import("leaflet").then((L) => {
       if (disposed || !element.current) return;
-      const map = L.map(element.current, { center: viewRef.current.center, zoom: viewRef.current.zoom, scrollWheelZoom: true, preferCanvas: true });
+      const map = L.map(element.current, { center: viewRef.current.center, zoom: viewRef.current.zoom, scrollWheelZoom: false, preferCanvas: true });
+      // Plain wheel scrolls the page; zoom only when Ctrl (or pinch, which arrives as ctrl+wheel) is held.
+      const onWheel = (e: WheelEvent) => { if (!e.ctrlKey && !e.metaKey) return; e.preventDefault(); if (e.deltaY < 0) map.zoomIn(); else map.zoomOut(); };
+      element.current.addEventListener("wheel", onWheel, { passive: false });
       mapRef.current = map;
       const data = " · Data: NOAA SPC & NWS";
       const street = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 18, attribution: "© OpenStreetMap contributors" + data });
