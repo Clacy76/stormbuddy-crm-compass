@@ -73,4 +73,4 @@ Approved plan: .lovable/plan/storm-buddy-platform-optimization-plan-2026-11-01.m
 - [x] Make the My Pay bar shorter in width — Curtis: "doesn't need to be that long"
 - [x] Make the lead page's "Who & when" box make sense: drop the rep's own name, keep production/still needed, stop duplicating the road map
 - [x] Owner-only Templates space: upload Word/PDF, paste, AI-generate; used in Documents & Contracts
-- [ ] Map street/satellite picker collapses to a small icon
+- [x] Map street/satellite picker collapses to a small icon
