@@ -103,6 +103,13 @@
   --success: oklch(0.66 0.17 152);
   --success-foreground: oklch(0.99 0 0);
   --warning: oklch(0.78 0.16 75);
+  --hail-1: #fde047;
+  --hail-2: #facc15;
+  --hail-3: #fb923c;
+  --hail-4: #ea580c;
+  --hail-5: #dc2626;
+  --hail-6: #991b1b;
+  --hail-7: #6b21a8;
   --warning-foreground: oklch(0.25 0.05 60);
   --warning-ink: var(--warning-foreground);
   --navy: oklch(0.27 0.06 245);
