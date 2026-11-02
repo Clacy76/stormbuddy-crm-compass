@@ -1,6 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
-import { AlertTriangle, ArrowLeft, CalendarDays, Camera, Check, ChevronDown, ChevronRight, ClipboardCheck, DollarSign, FileSignature, FileText, FolderOpen, Hammer, LayoutDashboard, Mail, MapPin, Pencil, Phone, ScanLine, CloudLightning } from "lucide-react";
+import { AlertTriangle, ArrowLeft, ArrowRight, CalendarDays, Camera, Check, ChevronDown, ChevronRight, ClipboardCheck, DollarSign, FileSignature, FileText, FolderOpen, Hammer, LayoutDashboard, Mail, MapPin, Pencil, Phone, ScanLine, CloudLightning } from "lucide-react";
+import { AppointmentEditor } from "@/components/app/AppointmentEditor";
+import type { CalendarEvent } from "@/lib/crm-demo";
 import { JobFiles } from "@/components/app/JobFiles";
 import { defaultSection, milestones, nextAction, progress, type JobType, type Section, type WorkspaceFacts } from "@/lib/job-workspace";
 import { useDashRole } from "@/lib/dash-role";
@@ -28,7 +30,7 @@ import { jobStages, usd, type Lead, type LeadStatus } from "@/lib/demo-data";
 const LEAD_WIDGETS = ["roof", "roadmap", "map", "who", "activity", "rooms", "portal"] as const;
 type LeadWidget = (typeof LEAD_WIDGETS)[number];
 const LEAD_WIDGET_LABEL: Record<LeadWidget, string> = {
-  roof: "Measure roof", roadmap: "Job road map", map: "Property location & notes", who: "Who & when", activity: "Recent activity", rooms: "Project rooms", portal: "HarborShield 360",
+  roof: "Measure roof", roadmap: "Job road map", map: "Property location & notes", who: "Where it stands", activity: "Recent activity", rooms: "Project rooms", portal: "HarborShield 360",
 };
 const LEAD_PAIR: LeadWidget[] = ["map", "who", "activity"];
 
@@ -50,7 +52,7 @@ type Note = { notes?: string; noteLog?: NoteEntry[]; phone?: string; email?: str
 
 function LeadWorkspace() {
   const { leadId } = Route.useParams();
-  const { leads, setLeads, jobs, events, loaded } = useCrm();
+  const { leads, setLeads, jobs, events, setEvents, clients, loaded } = useCrm();
   const { active, displayName } = useCompany();
   const perms = usePerms();
   const canEdit = perms("leads", "edit") !== "none";
@@ -62,6 +64,7 @@ function LeadWorkspace() {
   const [urls, setUrls] = useState<Record<string, string>>({});
   const [notes, setNotes] = useState("");
   const [editContact, setEditContact] = useState(false);
+  const [editEvent, setEditEvent] = useState<CalendarEvent | null>(null);
   const role = useDashRole();
   const [section, setSection] = useState<Section>(() => defaultSection(role));
   const [mapOpen, setMapOpen] = useState(true);
@@ -136,7 +139,8 @@ function LeadWorkspace() {
     ...uploads.map((u) => ({ d: u.created_at, t: `${u.photos.length} photos from Buddy Scope` })),
     { d: lead.created, t: `Lead created · ${lead.source}` },
   ].sort((x, y) => y.d.localeCompare(x.d)).slice(0, 6);
-  const upcoming = appts[0];
+  const todayISO = new Date().toISOString().slice(0, 10);
+  const upcoming = [...appts].filter((a) => a.date >= todayISO).sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`))[0];
   const actionLink = (id: string) => {
     const cls = "inline-flex items-center gap-1.5 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground";
     const label = <>{next?.label} <ChevronRight className="h-4 w-4" /></>;
