@@ -137,6 +137,7 @@
   --gradient-hero-overlay: linear-gradient(100deg, oklch(0.22 0.06 250 / 0.95) 0%, oklch(0.27 0.06 245 / 0.75) 45%, oklch(0.27 0.06 245 / 0.1) 100%);
   --shadow-elevated: 0 20px 50px -20px oklch(0.24 0.04 250 / 0.35);
   --shadow-glow: 0 10px 40px -10px oklch(0.5 0.17 32 / 0.45);
+  --shadow-lift: 0 10px 24px -14px oklch(0.24 0.04 250 / 0.45);
   --font-display: "Archivo", system-ui, sans-serif;
   --font-sans: "IBM Plex Sans", system-ui, sans-serif;
   --map-land: oklch(0.95 0.035 152);
@@ -192,6 +193,7 @@
   --sidebar-border: oklch(0.35 0.032 250);
   --shadow-elevated: 0 20px 50px -20px oklch(0.05 0.01 250 / 0.75);
   --shadow-glow: 0 10px 40px -10px oklch(0.63 0.17 32 / 0.5);
+  --shadow-lift: 0 12px 26px -14px oklch(0 0 0 / 0.7);
   --map-land: oklch(0.31 0.045 152);
   --map-water: oklch(0.34 0.06 225);
   --map-road: oklch(0.44 0.02 245);
@@ -225,6 +227,7 @@
 @utility text-electric { background-image: var(--gradient-electric); -webkit-background-clip: text; background-clip: text; color: transparent; }
 @utility shadow-elevated { box-shadow: var(--shadow-elevated); }
 @utility shadow-glow { box-shadow: var(--shadow-glow); }
+@utility shadow-lift { box-shadow: var(--shadow-lift); }
 @utility grid-lines {
   background-image: linear-gradient(oklch(1 0 0 / 0.06) 1px, transparent 1px), linear-gradient(90deg, oklch(1 0 0 / 0.06) 1px, transparent 1px);
   background-size: 40px 40px;

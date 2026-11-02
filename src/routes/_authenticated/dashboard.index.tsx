@@ -176,14 +176,14 @@ function Overview() {
     <RoleStrip role={role} />
     <DailyBriefing role={role} newLeads={leads.filter((l) => l.status === "New").length} activeJobs={jobs.filter((j) => j.stage < 5).length} stormHits={leadHits.length} />
 
-    <section className="grid gap-3 lg:grid-cols-[1.4fr_1fr]">
+    <section className="grid gap-3 lg:grid-cols-[1.4fr_1fr] lg:items-center">
       <div className="rounded-xl border-2 border-primary bg-card p-4 shadow-sm">
         <p className="flex items-center gap-1 text-[11px] font-bold uppercase tracking-widest text-ink-primary"><Zap className="h-3.5 w-3.5" />Your next action</p>
         {top ? <Link to={top.to} className="mt-2 flex items-center justify-between gap-3"><div><p className="text-xl font-extrabold">{top.title}</p><p className="text-sm text-muted-foreground">{top.detail}</p></div><ChevronRight className="h-6 w-6 shrink-0 text-ink-primary" /></Link> : <p className="mt-2 text-lg font-bold">You're all caught up.</p>}
         {actions.length > 1 && <ul className="mt-3 space-y-1 border-t border-border pt-3">{actions.slice(1, mode === "simple" ? 3 : 5).map((a) => <li key={a.id}><Link to={a.to} className="flex items-center gap-2 rounded px-1 py-1 text-sm hover:bg-muted"><span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${urgencyTone[a.urgency]}`}>{a.urgency}</span><span className="flex-1 truncate font-medium">{a.title}</span><span className="hidden truncate text-xs text-muted-foreground sm:inline">{a.detail}</span></Link></li>)}</ul>}
       </div>
       <div className="grid grid-cols-3 gap-3">
-        {([{ to: "/dashboard/leads", label: "Add Lead", icon: UserPlus }, { to: "/dashboard/jobs", label: "Create Job", icon: Hammer }, { to: "/dashboard/buddyscope", label: "Create Estimate", icon: ScanLine }] as const).map((a) => <Button key={a.label} asChild variant="hero" className="h-full min-h-24 flex-col gap-2 text-sm font-bold"><Link to={a.to}><a.icon className="h-6 w-6" />{a.label}</Link></Button>)}
+        {([{ to: "/dashboard/leads", label: "Add Lead", hint: "New prospect", icon: UserPlus, tile: "bg-kpi-blue/12 text-kpi-blue", edge: "hover:border-kpi-blue/50" }, { to: "/dashboard/jobs", label: "Create Job", hint: "Book the work", icon: Hammer, tile: "bg-kpi-orange/15 text-kpi-orange", edge: "hover:border-kpi-orange/50" }, { to: "/dashboard/buddyscope", label: "Create Estimate", hint: "Measure & quote", icon: ScanLine, tile: "bg-kpi-green/15 text-kpi-green", edge: "hover:border-kpi-green/50" }] as const).map((a) => <Link key={a.label} to={a.to} className={`group flex min-h-24 flex-col gap-2 rounded-xl border border-border bg-card p-3 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-lift focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${a.edge}`}><span className="flex items-start justify-between gap-2"><span className={`grid h-9 w-9 place-items-center rounded-lg transition-transform group-hover:scale-105 ${a.tile}`}><a.icon className="h-4 w-4" /></span><ArrowRight className="h-4 w-4 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" /></span><span className="mt-auto"><p className="text-sm font-bold">{a.label}</p><p className="text-[11px] text-muted-foreground">{a.hint}</p></span></Link>)}
       </div>
     </section>
 
