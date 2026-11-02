@@ -296,6 +296,56 @@ export type Database = {
           },
         ]
       }
+      company_templates: {
+        Row: {
+          body: string
+          company_id: string
+          created_at: string
+          created_by: string | null
+          doc_type: string
+          file_name: string | null
+          file_path: string | null
+          id: string
+          name: string
+          source: string
+          updated_at: string
+        }
+        Insert: {
+          body?: string
+          company_id: string
+          created_at?: string
+          created_by?: string | null
+          doc_type?: string
+          file_name?: string | null
+          file_path?: string | null
+          id?: string
+          name: string
+          source?: string
+          updated_at?: string
+        }
+        Update: {
+          body?: string
+          company_id?: string
+          created_at?: string
+          created_by?: string | null
+          doc_type?: string
+          file_name?: string | null
+          file_path?: string | null
+          id?: string
+          name?: string
+          source?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "company_templates_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       contractor_tax: {
         Row: {
           address: string
