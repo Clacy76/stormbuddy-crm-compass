@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Eye, FileText, Printer, Trash2 } from "lucide-react";
 import { ProposalDocument, printProposal } from "@/components/app/ProposalBuilder";
 import type { ProposalDetails } from "@/lib/proposal-builder";
@@ -13,6 +13,11 @@ import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/_authenticated/dashboard/proposals")({
   head: () => demoPageMeta("Proposals", "Proposals written from this workspace, with the photos they were built from."),
+  /** ?open=<id> opens one proposal straight away — that is how a lead links to its own proposal. */
+  validateSearch: (s: Record<string, unknown>): { open?: number } => {
+    const n = Number(s["open"]);
+    return Number.isFinite(n) && n > 0 ? { open: Math.trunc(n) } : {};
+  },
   component: ProposalsPage,
 });
 
@@ -33,7 +38,16 @@ function ProposalsPage() {
   const queryClient = useQueryClient();
   const { active } = useCompany();
   const companyId = active.companyId;
-  const [open, setOpen] = useState<number | null>(null);
+  const { open: openParam } = Route.useSearch();
+  const [open, setOpen] = useState<number | null>(openParam ?? null);
+
+  // Arriving from a lead (?open=…) should show that proposal, not the whole list.
+  useEffect(() => {
+    if (openParam == null) return;
+    setOpen(openParam);
+    const t = setTimeout(() => document.getElementById(`proposal-print-${openParam}`)?.scrollIntoView({ behavior: "smooth", block: "start" }), 250);
+    return () => clearTimeout(t);
+  }, [openParam]);
 
   const { data, isLoading, error } = useQuery({
     queryKey: ["proposals", companyId],
@@ -98,7 +112,9 @@ function ProposalsPage() {
             </div>
 
             {p.summary && <p className="mt-2 text-sm font-medium text-ink-primary">{p.summary}</p>}
-            {p.details && open === p.id ? <div id={`proposal-print-${p.id}`} className="mt-3"><ProposalDocument d={p.details} who={{ customer: p.customer, address: p.address }} company={active.name} date={new Date(p.created_at).toLocaleDateString()} /></div> : !p.details && <p className="mt-2 whitespace-pre-wrap text-sm text-foreground/90">{p.body}</p>}
+            {p.details && open === p.id ? <div id={`proposal-print-${p.id}`} className="mt-3"><ProposalDocument d={p.details} who={{ customer: p.customer, address: p.address }} company={active.name} date={new Date(p.created_at).toLocaleDateString()} /></div> : !p.details && (p.body?.trim()
+              ? <p className="mt-2 whitespace-pre-wrap text-sm text-foreground/90">{p.body}</p>
+              : <p className="mt-2 rounded border border-dashed border-border px-3 py-2 text-sm text-muted-foreground">This saved proposal has no content to open. Build a new one from the lead’s Sales &amp; Contracts tab, then delete this one.</p>)}
 
             {photoNames(p).length > 0 && (
               <p className="mt-3 text-xs text-muted-foreground">
