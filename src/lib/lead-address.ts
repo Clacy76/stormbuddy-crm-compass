@@ -67,11 +67,12 @@ export function splitAddress(address: string): AddressParts {
   if (!raw) return { ...EMPTY_PARTS };
   const m = raw.match(WITH_ZIP) ?? raw.match(NO_ZIP);
   if (!m) return { street: raw, city: "", state: "", zip: "" };
+  const [, street = "", city = "", state = "", zip = ""] = m;
   return {
-    street: m[1].replace(/[,;]\s*$/, "").trim(),
-    city: m[2].trim(),
-    state: normalizeState(m[3]),
-    zip: m[4] ?? "",
+    street: street.replace(/[,;]\s*$/, "").trim(),
+    city: city.trim(),
+    state: normalizeState(state),
+    zip,
   };
 }
 
