@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { ChevronRight, Copy, Eye, EyeOff, ShieldCheck, Share2, Upload } from "lucide-react";
+import { ChevronDown, ChevronRight, Copy, Eye, EyeOff, ShieldCheck, Share2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
@@ -26,6 +26,7 @@ export function CustomerPortal({ companyId, leadId, label, address, email, canEd
   const [note, setNote] = useState("");
   const [urls, setUrls] = useState<Record<string, string>>({});
   const [roadmapOpen, setRoadmapOpen] = useState(false);
+  const [open, setOpen] = useState<boolean | null>(null);
 
   const load = useCallback(async () => {
     const [l, r, p, s] = await Promise.all([
@@ -77,13 +78,21 @@ export function CustomerPortal({ companyId, leadId, label, address, email, canEd
 
   const active = links.find((l) => !l.revoked_at);
   const fromHomeowner = shared.filter((s) => s.from_homeowner);
+  // Slim bar until there is something to show; the homeowner can click to open it either way.
+  const expanded = open ?? (!!active || inviteUrl !== "" || shared.length > 0 || photos.length > 0);
+  const summary = !active && photos.length === 0 && shared.length === 0
+    ? "Nothing shared yet — invite the homeowner to open this"
+    : `${active ? (active.accepted_at ? "Connected" : "Invited") : "Not connected"} · ${photos.length} photo${photos.length === 1 ? "" : "s"} · ${shared.length} shared`;
 
   return (
     <Card className="space-y-4 p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="flex items-center gap-2 font-display text-sm font-bold text-ink"><ShieldCheck className="h-4 w-4" /> HarborShield 360 customer portal</h2>
+      <button type="button" aria-expanded={expanded} onClick={() => setOpen(!expanded)} className="flex w-full flex-wrap items-center gap-2 text-left">
+        <ChevronDown className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform ${expanded ? "rotate-180" : ""}`} />
+        <span className="flex items-center gap-2 font-display text-sm font-bold text-ink"><ShieldCheck className="h-4 w-4" /> HarborShield 360 customer portal</span>
         {active ? <Badge variant={active.accepted_at ? "success" : "secondary"}>{active.accepted_at ? `Connected · ${active.email}` : `Invited · ${active.email}`}</Badge> : <Badge variant="secondary">Not connected</Badge>}
-      </div>
+        {!expanded && <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{summary}</span>}
+      </button>
+      {expanded && (<>
       <p className="text-xs text-muted-foreground">The homeowner sees only the stages, photos and files you share here. Prices, notes, pay and other customers are never shown.</p>
 
       {canEdit && (
@@ -147,6 +156,7 @@ export function CustomerPortal({ companyId, leadId, label, address, email, canEd
           <ul className="mt-2 space-y-1 text-sm">{fromHomeowner.map((f) => <li key={f.id}><a className="text-ink-primary underline" href={urls[f.path]} target="_blank" rel="noreferrer">{f.name}</a> <span className="text-xs text-muted-foreground">· {f.category} · {new Date(f.created_at).toLocaleString()}</span></li>)}</ul>
         )}
       </div>
+      </>)}
     </Card>
   );
 }
