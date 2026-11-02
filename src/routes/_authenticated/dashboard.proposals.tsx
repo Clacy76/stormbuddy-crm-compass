@@ -1,7 +1,7 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { Eye, FileText, Printer, Trash2 } from "lucide-react";
+import { ArrowLeft, Eye, FileText, Plus, Printer, Trash2 } from "lucide-react";
 import { ProposalDocument, printProposal } from "@/components/app/ProposalBuilder";
 import type { ProposalDetails } from "@/lib/proposal-builder";
 import { toast } from "sonner";
@@ -13,10 +13,13 @@ import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/_authenticated/dashboard/proposals")({
   head: () => demoPageMeta("Proposals", "Proposals written from this workspace, with the photos they were built from."),
-  /** ?open=<id> opens one proposal straight away — that is how a lead links to its own proposal. */
-  validateSearch: (s: Record<string, unknown>): { open?: number } => {
+  /** ?open=<id> opens one proposal straight away; ?lead=<id> lets the page offer a way back into that lead. */
+  validateSearch: (s: Record<string, unknown>): { open?: number; lead?: string } => {
     const n = Number(s["open"]);
-    return Number.isFinite(n) && n > 0 ? { open: Math.trunc(n) } : {};
+    return {
+      ...(Number.isFinite(n) && n > 0 ? { open: Math.trunc(n) } : {}),
+      ...(typeof s["lead"] === "string" && s["lead"] ? { lead: s["lead"] } : {}),
+    };
   },
   component: ProposalsPage,
 });
@@ -38,7 +41,7 @@ function ProposalsPage() {
   const queryClient = useQueryClient();
   const { active } = useCompany();
   const companyId = active.companyId;
-  const { open: openParam } = Route.useSearch();
+  const { open: openParam, lead: leadParam } = Route.useSearch();
   const [open, setOpen] = useState<number | null>(openParam ?? null);
 
   // Arriving from a lead (?open=…) should show that proposal, not the whole list.
@@ -74,12 +77,16 @@ function ProposalsPage() {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
+          {leadParam && <Link to="/dashboard/leads/$leadId" params={{ leadId: leadParam }} className="mb-1 inline-flex items-center gap-1 text-sm text-primary underline"><ArrowLeft className="h-4 w-4" />Back to this lead</Link>}
           <h2 className="font-display text-xl font-bold text-ink">Proposals</h2>
           <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
             Every proposal for your company. Build a designed proposal from any lead (Sales & Contracts tab), or ask Stormy to write one from roof photos.
           </p>
         </div>
-        <Badge variant="demo">{data?.length ?? 0} saved</Badge>
+        <div className="flex items-center gap-2">
+          <Badge variant="demo">{data?.length ?? 0} saved</Badge>
+          <Link to="/dashboard/leads" className="inline-flex h-9 items-center gap-1.5 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground hover:bg-primary/90"><Plus className="h-4 w-4" />Create from a lead</Link>
+        </div>
       </div>
 
       {isLoading && <p className="text-sm text-muted-foreground">Loading proposals…</p>}
