@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { AlertTriangle, ArrowLeft, CalendarDays, Camera, Check, ChevronDown, ChevronRight, ClipboardCheck, DollarSign, FileSignature, FileText, FolderOpen, Hammer, LayoutDashboard, Mail, MapPin, Pencil, Phone, ScanLine, CloudLightning } from "lucide-react";
 import { JobFiles } from "@/components/app/JobFiles";
 import { defaultSection, milestones, nextAction, progress, type JobType, type Section, type WorkspaceFacts } from "@/lib/job-workspace";
@@ -14,6 +14,7 @@ import { CustomerPortal } from "@/components/app/CustomerPortal";
 import { ProjectRooms } from "@/components/app/ProjectRooms";
 import { SalesWorkflow } from "@/components/app/SalesWorkflow";
 import { RoofMeasure } from "@/components/app/RoofMeasure";
+import { ArrangeBar, ArrangeProvider, useWidgetOrder, WidgetFrame } from "@/components/app/WidgetArrange";
 import { findLeadByAddress, normalizeAddress } from "@/lib/field-intake";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -22,6 +23,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { jobStages, usd, type Lead, type LeadStatus } from "@/lib/demo-data";
+
+/** Panels on the lead page the user can reorder. "map", "who" and "activity" share a row when adjacent. */
+const LEAD_WIDGETS = ["roof", "roadmap", "map", "who", "activity", "rooms", "portal"] as const;
+type LeadWidget = (typeof LEAD_WIDGETS)[number];
+const LEAD_WIDGET_LABEL: Record<LeadWidget, string> = {
+  roof: "Measure roof", roadmap: "Job road map", map: "Property location & notes", who: "Who & when", activity: "Recent activity", rooms: "Project rooms", portal: "HarborShield 360",
+};
+const LEAD_PAIR: LeadWidget[] = ["map", "who", "activity"];
 
 export const Route = createFileRoute("/_authenticated/dashboard/leads_/$leadId")({
   head: () => ({ meta: [
@@ -56,6 +65,7 @@ function LeadWorkspace() {
   const role = useDashRole();
   const [section, setSection] = useState<Section>(() => defaultSection(role));
   const [mapOpen, setMapOpen] = useState(true);
+  const { order, arranging, setArranging, saved, save, ctx } = useWidgetOrder("sb-lead-widgets", LEAD_WIDGETS);
 
   useEffect(() => { setNotes(""); }, [lead?.id]);
   const [myPhotos, setMyPhotos] = useState(0);
@@ -140,6 +150,92 @@ function LeadWorkspace() {
     return <button className={cls} onClick={() => setSection(next?.section ?? "overview")}>{label}</button>;
   };
 
+  const roofCard = <RoofMeasure companyId={active.companyId} leadId={lead.id} address={lead.address} canEdit={canEdit} />;
+
+  const roadmapCard = (
+    <Card className="p-4">
+      <button className="flex w-full items-center justify-between gap-2" onClick={() => setMapOpen((o) => !o)} aria-expanded={mapOpen}>
+        <span className="font-display text-sm font-bold text-ink">Job road map · {pct}% complete</span>
+        <ChevronDown className={`h-4 w-4 transition-transform ${mapOpen ? "rotate-180" : ""}`} />
+      </button>
+      <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted"><div className="h-full bg-primary" style={{ width: `${pct}%` }} /></div>
+      {mapOpen && <ol className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6">
+        {ms.map((m) => (
+          <li key={m.id}><button onClick={() => setSection(m.section)} className={`w-full rounded-md border p-2 text-left text-xs ${m.status === "done" ? "border-primary/40 bg-primary/5" : m.status === "current" ? "border-primary ring-1 ring-primary" : m.status === "blocked" ? "border-destructive bg-destructive/5" : "border-border"}`}>
+            <p className="flex items-center gap-1 font-semibold">{m.status === "done" ? <Check className="h-3 w-3 text-primary" /> : m.status === "blocked" ? <AlertTriangle className="h-3 w-3 text-destructive" /> : null}{m.label}</p>
+            <p className="mt-0.5 capitalize text-muted-foreground">{m.status === "current" ? "Up next" : m.status}</p>
+          </button></li>
+        ))}
+      </ol>}
+    </Card>
+  );
+
+  const mapCard = (
+    <Card className="p-4">
+      <div className="flex items-center justify-between gap-2"><h2 className="font-display text-sm font-bold text-ink">Property location</h2>
+        <Link to="/dashboard/storm" search={{ address: lead.address }} className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"><CloudLightning className="h-3.5 w-3.5" />Storm report</Link></div>
+      <div className="mt-3 overflow-hidden rounded-lg border border-border">
+        <iframe title={`Map of ${lead.address}`} className="block h-48 w-full" loading="lazy" referrerPolicy="no-referrer-when-downgrade"
+          src={`https://maps.google.com/maps?q=${encodeURIComponent(lead.lat != null && lead.lng != null ? `${lead.lat},${lead.lng}` : lead.address)}&z=17&t=k&output=embed`} />
+      </div>
+      <Link to="/dashboard/storm" search={{ address: lead.address }} className="mt-2 flex items-center justify-center gap-1.5 rounded-md border border-primary/40 bg-primary/5 px-3 py-2 text-xs font-semibold text-primary hover:bg-primary/10"><CloudLightning className="h-4 w-4" />Open storm history for this address</Link>
+      <div className="mt-4 grid gap-2">
+        <div><Label htmlFor="nt">Notes</Label>
+          {(() => { const log: NoteEntry[] = [...(lead.noteLog ?? [])]; if (lead.notes && !log.length) log.push({ at: "", text: lead.notes }); return log.length ? (
+            <ul className="mb-2 max-h-64 space-y-2 overflow-y-auto">{[...log].reverse().map((n, i) => (
+              <li key={i} className="rounded-md border bg-muted/40 p-2 text-sm"><p className="text-xs text-muted-foreground">{n.at ? new Date(n.at).toLocaleString() : "Earlier note"}</p><p className="whitespace-pre-wrap text-ink">{n.text}</p></li>))}</ul>) : null; })()}
+          <Textarea id="nt" rows={3} disabled={!canEdit} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Add a new note — gate code, insurance company, roof age…" /></div>
+        {canEdit && <Button size="sm" disabled={!notes.trim()} onClick={() => { const prior = lead.noteLog ?? (lead.notes ? [{ at: "", text: lead.notes }] : []); update({ noteLog: [...prior, { at: new Date().toISOString(), text: notes.trim() }] }); setNotes(""); toast.success("Note saved"); }}>Save note</Button>}
+      </div>
+    </Card>
+  );
+
+  const whoCard = (
+    <Card className="h-fit overflow-hidden p-0 text-sm">
+      <div className="flex items-center gap-2 border-b border-border bg-kpi-orange/8 px-4 py-3"><span className="grid h-7 w-7 place-items-center rounded-lg bg-kpi-orange/15 text-kpi-orange"><CalendarDays className="h-4 w-4" /></span><h2 className="font-display text-sm font-bold text-ink">Who & when</h2></div>
+      <div className="space-y-2 p-3">
+        {([["Sales rep", lead.rep], ["Production", job ? job.crew : "Not handed off yet"], ["Next appointment", upcoming ? `${upcoming.date} ${upcoming.time} · ${upcoming.title}` : "None scheduled"]] as const).map(([k, v]) => (
+          <div key={k} className="rounded-lg border border-border/60 bg-muted/30 px-3 py-2"><p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{k}</p><p className="font-semibold text-ink">{v}</p></div>
+        ))}
+        <div className="rounded-lg border border-border/60 bg-muted/30 px-3 py-2"><p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Still needed</p>{outstanding.length ? <div className="mt-1 flex flex-wrap gap-1">{outstanding.map((o) => <Badge key={o} variant="secondary">{o}</Badge>)}</div> : <p className="flex items-center gap-1 font-semibold text-kpi-green"><Check className="h-3.5 w-3.5" />Nothing outstanding</p>}</div>
+        <div className={`rounded-lg border px-3 py-2 ${blockers.length ? "border-destructive/40 bg-destructive/5" : "border-border/60 bg-muted/30"}`}><p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Blockers</p>{blockers.length ? <ul className="mt-1 space-y-1 text-destructive">{blockers.map((b) => <li key={b.id} className="flex gap-1"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />{b.label}: {b.note}</li>)}</ul> : <p className="font-semibold text-ink">None</p>}</div>
+      </div>
+    </Card>
+  );
+
+  const activityCard = (
+    <Card className="h-fit overflow-hidden p-0">
+      <div className="flex items-center gap-2 border-b border-border bg-kpi-green/8 px-4 py-3"><span className="grid h-7 w-7 place-items-center rounded-lg bg-kpi-green/15 text-kpi-green"><ClipboardCheck className="h-4 w-4" /></span><h2 className="font-display text-sm font-bold text-ink">Recent activity</h2><Badge variant="secondary" className="ml-auto">{activity.length}</Badge></div>
+      {activity.length ? <ol className="relative space-y-3 p-4 before:absolute before:bottom-5 before:left-[1.4rem] before:top-5 before:w-px before:bg-border">{activity.map((a, i) => (
+        <li key={i} className="relative flex gap-3 pl-5 text-sm"><span className={`absolute left-0 top-1 h-3 w-3 rounded-full ring-4 ring-card ${i === 0 ? "bg-kpi-green" : "bg-muted-foreground/40"}`} /><div className="min-w-0"><p className="font-medium text-ink">{a.t}</p><p className="text-xs text-muted-foreground">{new Date(a.d).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}</p></div></li>
+      ))}</ol> : <p className="p-4 text-sm text-muted-foreground">No activity yet.</p>}
+    </Card>
+  );
+
+  const roomsCard = <ProjectRooms companyId={active.companyId} leadId={lead.id} myName={displayName || "Contractor"} canEdit={canEdit} />;
+  const portalCard = <CustomerPortal companyId={active.companyId} leadId={lead.id} label={lead.name} address={lead.address} {...(lead.email ? { email: lead.email } : {})} canEdit={canEdit} />;
+
+  const widgetBlocks: Record<LeadWidget, ReactNode> = { roof: roofCard, roadmap: roadmapCard, map: mapCard, who: whoCard, activity: activityCard, rooms: roomsCard, portal: portalCard };
+
+  // Panels render in the saved order; the three short ones share a row when they sit next to each other.
+  const rendered: ReactNode[] = [];
+  for (let i = 0; i < order.length; i++) {
+    const u = order[i]!;
+    if (LEAD_PAIR.includes(u)) {
+      const g: ReactNode[] = [];
+      let j = i;
+      while (j < order.length && LEAD_PAIR.includes(order[j]!)) {
+        const id = order[j]!;
+        g.push(<WidgetFrame key={id} id={id} label={LEAD_WIDGET_LABEL[id]}>{widgetBlocks[id]}</WidgetFrame>);
+        j++;
+      }
+      rendered.push(<div key={`g-${u}`} className={`grid gap-4 ${g.length === 3 ? "lg:grid-cols-3" : g.length === 2 ? "md:grid-cols-2" : ""}`}>{g}</div>);
+      i = j - 1;
+      continue;
+    }
+    rendered.push(<WidgetFrame key={u} id={u} label={LEAD_WIDGET_LABEL[u]}>{widgetBlocks[u]}</WidgetFrame>);
+  }
+
   return (
     <div className="space-y-4">
       <Link to="/dashboard/leads" className="inline-flex items-center gap-1 text-sm text-primary underline"><ArrowLeft className="h-4 w-4" /> Back to leads</Link>
@@ -180,64 +276,17 @@ function LeadWorkspace() {
         </div>
       </Card>
 
-      <RoofMeasure companyId={active.companyId} leadId={lead.id} address={lead.address} canEdit={canEdit} />
-
-
-      <Card className="p-4">
-        <button className="flex w-full items-center justify-between gap-2" onClick={() => setMapOpen((o) => !o)} aria-expanded={mapOpen}>
-          <span className="font-display text-sm font-bold text-ink">Job road map · {pct}% complete</span>
-          <ChevronDown className={`h-4 w-4 transition-transform ${mapOpen ? "rotate-180" : ""}`} />
-        </button>
-        <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted"><div className="h-full bg-primary" style={{ width: `${pct}%` }} /></div>
-        {mapOpen && <ol className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6">
-          {ms.map((m) => (
-            <li key={m.id}><button onClick={() => setSection(m.section)} className={`w-full rounded-md border p-2 text-left text-xs ${m.status === "done" ? "border-primary/40 bg-primary/5" : m.status === "current" ? "border-primary ring-1 ring-primary" : m.status === "blocked" ? "border-destructive bg-destructive/5" : "border-border"}`}>
-              <p className="flex items-center gap-1 font-semibold">{m.status === "done" ? <Check className="h-3 w-3 text-primary" /> : m.status === "blocked" ? <AlertTriangle className="h-3 w-3 text-destructive" /> : null}{m.label}</p>
-              <p className="mt-0.5 capitalize text-muted-foreground">{m.status === "current" ? "Up next" : m.status}</p>
-            </button></li>
-          ))}
-        </ol>}
-      </Card>
 
       <nav aria-label="Job sections" className="sticky top-0 z-10 -mx-1 grid grid-cols-3 gap-1 bg-background/95 px-1 py-1 backdrop-blur sm:flex sm:flex-wrap">
         {visible.map((x) => <button key={x.id} onClick={() => setSection(x.id)} className={`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-md px-2 text-xs sm:px-3 sm:text-sm font-medium ${tab === x.id ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}><x.icon className="h-4 w-4" />{x.label}</button>)}
       </nav>
 
+      {tab !== "overview" && <>{roofCard}{roadmapCard}</>}
+
       {tab === "overview" && (
-        <div className="grid gap-4 lg:grid-cols-3">
-          <Card className="p-4">
-            <div className="flex items-center justify-between gap-2"><h2 className="font-display text-sm font-bold text-ink">Property location</h2>
-              <Link to="/dashboard/storm" search={{ address: lead.address }} className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"><CloudLightning className="h-3.5 w-3.5" />Storm report</Link></div>
-            <div className="mt-3 overflow-hidden rounded-lg border border-border">
-              <iframe title={`Map of ${lead.address}`} className="block h-48 w-full" loading="lazy" referrerPolicy="no-referrer-when-downgrade"
-                src={`https://maps.google.com/maps?q=${encodeURIComponent(lead.lat != null && lead.lng != null ? `${lead.lat},${lead.lng}` : lead.address)}&z=17&t=k&output=embed`} />
-            </div>
-            <Link to="/dashboard/storm" search={{ address: lead.address }} className="mt-2 flex items-center justify-center gap-1.5 rounded-md border border-primary/40 bg-primary/5 px-3 py-2 text-xs font-semibold text-primary hover:bg-primary/10"><CloudLightning className="h-4 w-4" />Open storm history for this address</Link>
-            <div className="mt-4 grid gap-2">
-              <div><Label htmlFor="nt">Notes</Label>
-                {(() => { const log: NoteEntry[] = [...(lead.noteLog ?? [])]; if (lead.notes && !log.length) log.push({ at: "", text: lead.notes }); return log.length ? (
-                  <ul className="mb-2 max-h-64 space-y-2 overflow-y-auto">{[...log].reverse().map((n, i) => (
-                    <li key={i} className="rounded-md border bg-muted/40 p-2 text-sm"><p className="text-xs text-muted-foreground">{n.at ? new Date(n.at).toLocaleString() : "Earlier note"}</p><p className="whitespace-pre-wrap text-ink">{n.text}</p></li>))}</ul>) : null; })()}
-                <Textarea id="nt" rows={3} disabled={!canEdit} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Add a new note — gate code, insurance company, roof age…" /></div>
-              {canEdit && <Button size="sm" disabled={!notes.trim()} onClick={() => { const prior = lead.noteLog ?? (lead.notes ? [{ at: "", text: lead.notes }] : []); update({ noteLog: [...prior, { at: new Date().toISOString(), text: notes.trim() }] }); setNotes(""); toast.success("Note saved"); }}>Save note</Button>}
-            </div>
-          </Card>
-          <Card className="h-fit overflow-hidden p-0 text-sm">
-            <div className="flex items-center gap-2 border-b border-border bg-kpi-orange/8 px-4 py-3"><span className="grid h-7 w-7 place-items-center rounded-lg bg-kpi-orange/15 text-kpi-orange"><CalendarDays className="h-4 w-4" /></span><h2 className="font-display text-sm font-bold text-ink">Who & when</h2></div>
-            <div className="space-y-2 p-3">
-              {([["Sales rep", lead.rep], ["Production", job ? job.crew : "Not handed off yet"], ["Next appointment", upcoming ? `${upcoming.date} ${upcoming.time} · ${upcoming.title}` : "None scheduled"]] as const).map(([k, v]) => (
-                <div key={k} className="rounded-lg border border-border/60 bg-muted/30 px-3 py-2"><p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{k}</p><p className="font-semibold text-ink">{v}</p></div>
-              ))}
-              <div className="rounded-lg border border-border/60 bg-muted/30 px-3 py-2"><p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Still needed</p>{outstanding.length ? <div className="mt-1 flex flex-wrap gap-1">{outstanding.map((o) => <Badge key={o} variant="secondary">{o}</Badge>)}</div> : <p className="flex items-center gap-1 font-semibold text-kpi-green"><Check className="h-3.5 w-3.5" />Nothing outstanding</p>}</div>
-              <div className={`rounded-lg border px-3 py-2 ${blockers.length ? "border-destructive/40 bg-destructive/5" : "border-border/60 bg-muted/30"}`}><p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Blockers</p>{blockers.length ? <ul className="mt-1 space-y-1 text-destructive">{blockers.map((b) => <li key={b.id} className="flex gap-1"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />{b.label}: {b.note}</li>)}</ul> : <p className="font-semibold text-ink">None</p>}</div>
-            </div>
-          </Card>
-          <Card className="h-fit overflow-hidden p-0">
-            <div className="flex items-center gap-2 border-b border-border bg-kpi-green/8 px-4 py-3"><span className="grid h-7 w-7 place-items-center rounded-lg bg-kpi-green/15 text-kpi-green"><ClipboardCheck className="h-4 w-4" /></span><h2 className="font-display text-sm font-bold text-ink">Recent activity</h2><Badge variant="secondary" className="ml-auto">{activity.length}</Badge></div>
-            {activity.length ? <ol className="relative space-y-3 p-4 before:absolute before:bottom-5 before:left-[1.4rem] before:top-5 before:w-px before:bg-border">{activity.map((a, i) => (
-              <li key={i} className="relative flex gap-3 pl-5 text-sm"><span className={`absolute left-0 top-1 h-3 w-3 rounded-full ring-4 ring-card ${i === 0 ? "bg-kpi-green" : "bg-muted-foreground/40"}`} /><div className="min-w-0"><p className="font-medium text-ink">{a.t}</p><p className="text-xs text-muted-foreground">{new Date(a.d).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}</p></div></li>
-            ))}</ol> : <p className="p-4 text-sm text-muted-foreground">No activity yet.</p>}
-          </Card>
+        <div className="space-y-4">
+          <ArrangeBar arranging={arranging} onToggle={() => setArranging((v) => !v)} onReset={() => save(null)} showReset={!!saved} />
+          <ArrangeProvider value={ctx}>{rendered}</ArrangeProvider>
         </div>
       )}
 
@@ -313,8 +362,6 @@ function LeadWorkspace() {
         </Card>
       )}
 
-      {tab === "overview" && <ProjectRooms companyId={active.companyId} leadId={lead.id} myName={displayName || "Contractor"} canEdit={canEdit} />}
-      {tab === "overview" && <CustomerPortal companyId={active.companyId} leadId={lead.id} label={lead.name} address={lead.address} {...(lead.email ? { email: lead.email } : {})} canEdit={canEdit} />}
 
       {tab === "documents" && (
         <Card className="p-4">

@@ -23,6 +23,7 @@ import { useEffect, type ReactNode } from "react";
 import { setDashRole, useDashRole, useActualRole } from "@/lib/dash-role";
 import { useCompany } from "@/lib/company";
 import { CURRENT_REP, people as staff, repDeals, repPay, totals as bookTotals, expenses as bookExpenses, invoices as bookInvoices, money } from "@/lib/finance-data";
+import { latestSaleDate, payMood } from "@/lib/pay-bar";
 import { Zap, CheckSquare, ScanLine, ChevronRight, GripVertical, ArrowUp, ArrowDown, LayoutGrid, RotateCcw } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/dashboard/")({
@@ -228,7 +229,16 @@ function Overview() {
 
 function RoleStrip({ role }: { role: DashRole }) {
   if (role === "sales") {
-    return <Link to="/dashboard/accounting" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 shadow-sm hover:border-primary"><div><p className="text-[11px] font-bold uppercase tracking-widest text-ink-primary">My pay</p><p className="text-sm text-muted-foreground">See what you've earned, what's approved and what's been paid.</p></div><ChevronRight className="h-5 w-5 text-ink-primary" /></Link>;
+    const mine = repDeals.filter((d) => d.rep === CURRENT_REP);
+    const pay = repPay(CURRENT_REP, staff.find((p) => p.name === CURRENT_REP)?.rate ?? 0, repDeals);
+    const { mood, days } = payMood(latestSaleDate(mine));
+    const note = days === null ? "No sale on record yet" : days === 0 ? "Sold today" : `Last sale ${days} day${days === 1 ? "" : "s"} ago`;
+    return <Link to="/dashboard/accounting" className={`sb-pay-bar sb-pay-${mood} flex flex-wrap items-center gap-3 rounded-xl border-2 px-4 py-2.5 shadow-sm`}>
+      <span className="sb-pay-chip grid h-9 w-9 shrink-0 place-items-center rounded-lg"><DollarSign className="h-5 w-5" /></span>
+      <span className="min-w-0"><p className="sb-pay-tag text-[11px] font-bold uppercase tracking-widest">My pay</p><p className="truncate text-sm text-muted-foreground">{money(pay.paid)} paid · {money(pay.owed + pay.pending)} waiting</p></span>
+      <span className="sb-pay-tag ml-auto whitespace-nowrap text-xs font-bold">{mood === "red" ? "Sell something — " : ""}{note}</span>
+      <ChevronRight className="h-5 w-5 shrink-0 text-ink-primary" />
+    </Link>;
   }
   if (role === "pm") return <Link to="/dashboard/team" className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 shadow-sm hover:border-primary"><div><p className="text-[11px] font-bold uppercase tracking-widest text-ink-primary">My team</p><p className="text-sm text-muted-foreground">Add teammates under you and watch their jobs move.</p></div><ChevronRight className="h-5 w-5 text-ink-primary" /></Link>;
   if (role === "office") {
