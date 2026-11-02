@@ -99,7 +99,7 @@ export function ProposalBuilder({ leadId, who, onSaved }: { leadId: string; who:
       summary: `${d.title} · ${usd(t.total)}`, body: toPlainText(d, usd), details: d as never,
     });
     setSaving(false);
-    if (error) return toast.error(`Could not save: ${error.message}`);
+    if (error) { toast.error(`Could not save: ${error.message}`); return; }
     toast.success("Proposal saved");
     setD(null);
     onSaved?.();

@@ -15,6 +15,6 @@ describe("proposal builder", () => {
     expect(t.balance).toBe(0);
   });
   it("measured squares fill the shingle quantities", () => {
-    expect(starterItems("replacement", 28.67)[1].qty).toBe(28.67);
+    expect(starterItems("replacement", 28.67)[1]?.qty).toBe(28.67);
   });
 });
