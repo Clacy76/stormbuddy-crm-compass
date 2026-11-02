@@ -86,7 +86,7 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
       map.on("click", (e) => pickRef.current?.(e.latlng.lat, e.latlng.lng));
       if (pickRef.current) element.current.style.cursor = "crosshair";
       const resize = new ResizeObserver(() => map.invalidateSize()); resize.observe(element.current);
-      teardown = () => { const ctr = map.getCenter(); viewRef.current = { center: [ctr.lat, ctr.lng], zoom: map.getZoom() }; resize.disconnect(); map.remove(); mapRef.current = null; };
+      teardown = () => { const ctr = map.getCenter(); viewRef.current = { center: [ctr.lat, ctr.lng], zoom: map.getZoom() }; element.current?.removeEventListener("wheel", onWheel); resize.disconnect(); map.remove(); mapRef.current = null; };
     });
     void build();
     const observer = new MutationObserver(() => { teardown?.(); teardown = undefined; void build(); });
