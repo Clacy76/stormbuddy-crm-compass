@@ -37,6 +37,7 @@ import { Route as AuthenticatedDashboardChatRouteImport } from './routes/_authen
 import { Route as AuthenticatedDashboardCrewsRouteImport } from './routes/_authenticated/dashboard.crews'
 import { Route as AuthenticatedDashboardCustomerProgressRouteImport } from './routes/_authenticated/dashboard.customer-progress'
 import { Route as AuthenticatedDashboardEmailRouteImport } from './routes/_authenticated/dashboard.email'
+import { Route as AuthenticatedDashboardGuidesRouteImport } from './routes/_authenticated/dashboard.guides'
 import { Route as AuthenticatedDashboardHarborshieldRouteImport } from './routes/_authenticated/dashboard.harborshield'
 import { Route as AuthenticatedDashboardHealthReportsRouteImport } from './routes/_authenticated/dashboard.health-reports'
 import { Route as AuthenticatedDashboardIntegrationsRouteImport } from './routes/_authenticated/dashboard.integrations'
@@ -217,6 +218,12 @@ const AuthenticatedDashboardEmailRoute =
   AuthenticatedDashboardEmailRouteImport.update({
     id: '/email',
     path: '/email',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
+const AuthenticatedDashboardGuidesRoute =
+  AuthenticatedDashboardGuidesRouteImport.update({
+    id: '/guides',
+    path: '/guides',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
 const AuthenticatedDashboardHarborshieldRoute =
@@ -402,6 +409,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/crews': typeof AuthenticatedDashboardCrewsRoute
   '/dashboard/customer-progress': typeof AuthenticatedDashboardCustomerProgressRoute
   '/dashboard/email': typeof AuthenticatedDashboardEmailRoute
+  '/dashboard/guides': typeof AuthenticatedDashboardGuidesRoute
   '/dashboard/harborshield': typeof AuthenticatedDashboardHarborshieldRoute
   '/dashboard/health-reports': typeof AuthenticatedDashboardHealthReportsRoute
   '/dashboard/integrations': typeof AuthenticatedDashboardIntegrationsRoute
@@ -456,6 +464,7 @@ export interface FileRoutesByTo {
   '/dashboard/crews': typeof AuthenticatedDashboardCrewsRoute
   '/dashboard/customer-progress': typeof AuthenticatedDashboardCustomerProgressRoute
   '/dashboard/email': typeof AuthenticatedDashboardEmailRoute
+  '/dashboard/guides': typeof AuthenticatedDashboardGuidesRoute
   '/dashboard/harborshield': typeof AuthenticatedDashboardHarborshieldRoute
   '/dashboard/health-reports': typeof AuthenticatedDashboardHealthReportsRoute
   '/dashboard/integrations': typeof AuthenticatedDashboardIntegrationsRoute
@@ -513,6 +522,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/crews': typeof AuthenticatedDashboardCrewsRoute
   '/_authenticated/dashboard/customer-progress': typeof AuthenticatedDashboardCustomerProgressRoute
   '/_authenticated/dashboard/email': typeof AuthenticatedDashboardEmailRoute
+  '/_authenticated/dashboard/guides': typeof AuthenticatedDashboardGuidesRoute
   '/_authenticated/dashboard/harborshield': typeof AuthenticatedDashboardHarborshieldRoute
   '/_authenticated/dashboard/health-reports': typeof AuthenticatedDashboardHealthReportsRoute
   '/_authenticated/dashboard/integrations': typeof AuthenticatedDashboardIntegrationsRoute
@@ -570,6 +580,7 @@ export interface FileRouteTypes {
     | '/dashboard/crews'
     | '/dashboard/customer-progress'
     | '/dashboard/email'
+    | '/dashboard/guides'
     | '/dashboard/harborshield'
     | '/dashboard/health-reports'
     | '/dashboard/integrations'
@@ -624,6 +635,7 @@ export interface FileRouteTypes {
     | '/dashboard/crews'
     | '/dashboard/customer-progress'
     | '/dashboard/email'
+    | '/dashboard/guides'
     | '/dashboard/harborshield'
     | '/dashboard/health-reports'
     | '/dashboard/integrations'
@@ -680,6 +692,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard/crews'
     | '/_authenticated/dashboard/customer-progress'
     | '/_authenticated/dashboard/email'
+    | '/_authenticated/dashboard/guides'
     | '/_authenticated/dashboard/harborshield'
     | '/_authenticated/dashboard/health-reports'
     | '/_authenticated/dashboard/integrations'
@@ -924,6 +937,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardEmailRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
     }
+    '/_authenticated/dashboard/guides': {
+      id: '/_authenticated/dashboard/guides'
+      path: '/guides'
+      fullPath: '/dashboard/guides'
+      preLoaderRoute: typeof AuthenticatedDashboardGuidesRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
     '/_authenticated/dashboard/harborshield': {
       id: '/_authenticated/dashboard/harborshield'
       path: '/harborshield'
@@ -1125,6 +1145,7 @@ interface AuthenticatedDashboardRouteChildren {
   AuthenticatedDashboardCrewsRoute: typeof AuthenticatedDashboardCrewsRoute
   AuthenticatedDashboardCustomerProgressRoute: typeof AuthenticatedDashboardCustomerProgressRoute
   AuthenticatedDashboardEmailRoute: typeof AuthenticatedDashboardEmailRoute
+  AuthenticatedDashboardGuidesRoute: typeof AuthenticatedDashboardGuidesRoute
   AuthenticatedDashboardHarborshieldRoute: typeof AuthenticatedDashboardHarborshieldRoute
   AuthenticatedDashboardHealthReportsRoute: typeof AuthenticatedDashboardHealthReportsRoute
   AuthenticatedDashboardIntegrationsRoute: typeof AuthenticatedDashboardIntegrationsRoute
@@ -1172,6 +1193,7 @@ const AuthenticatedDashboardRouteChildren: AuthenticatedDashboardRouteChildren =
     AuthenticatedDashboardCustomerProgressRoute:
       AuthenticatedDashboardCustomerProgressRoute,
     AuthenticatedDashboardEmailRoute: AuthenticatedDashboardEmailRoute,
+    AuthenticatedDashboardGuidesRoute: AuthenticatedDashboardGuidesRoute,
     AuthenticatedDashboardHarborshieldRoute:
       AuthenticatedDashboardHarborshieldRoute,
     AuthenticatedDashboardHealthReportsRoute:
