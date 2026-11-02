@@ -28,9 +28,9 @@ type AnyPart = { type: string; text?: string; filename?: string; mediaType?: str
 
 const SUGGESTIONS = [
   "Has 124 Parkhurst Lane, Plano TX been hit by hail?",
-  "What's the weather doing today?",
+  "How many sales do we have this month?",
+  "Set a roof inspection for Maria Delgado on 2026-11-06 at 09:00",
   "Which leads should I call first?",
-  "Make me a proposal for 305 Pine Hollow Rd, Wylie",
 ];
 
 const TOOL_TITLES: Record<string, string> = {
@@ -213,7 +213,7 @@ export function Stormy() {
           <img src={buddyIcon} alt="" loading="lazy" width={816} height={816} className="h-7 w-7" />
           <div className="min-w-0">
             <p className="font-display text-sm font-bold text-ink">Stormy</p>
-            <p className="truncate text-[11px] text-muted-foreground">Storm checks, leads, jobs and proposals</p>
+            <p className="truncate text-[11px] text-muted-foreground">Storms, leads, jobs, calendar and reports</p>
           </div>
           <button type="button" onClick={clearChat} aria-label="Clear the chat" className="ml-auto rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"><Trash2 className="h-4 w-4" /></button>
           <button type="button" onClick={() => setOpen(false)} aria-label="Close Stormy" className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"><X className="h-4 w-4" /></button>
