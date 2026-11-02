@@ -81,7 +81,7 @@ function Workspace() {
             <div className="sb-bg" aria-hidden="true">
               <img src={rooferArt} alt="" loading="lazy" width={768} height={1280} className="sb-bg-img" />
             </div>
-            <SidebarHeader className="p-0">
+            <SidebarHeader className="gap-0 p-0">
               <Link to="/dashboard" className="sb-brand-bar flex items-center gap-3 px-3 py-4 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
                 <img src={logoMark} alt="" aria-hidden="true" width={224} height={233} className="h-11 w-auto shrink-0 group-data-[collapsible=icon]:h-9 group-data-[collapsible=icon]:w-9 group-data-[collapsible=icon]:object-contain" />
                 <span translate="no" className="font-display text-lg font-extrabold group-data-[collapsible=icon]:hidden">Storm<span className="sb-brand-accent">Buddy</span></span>
