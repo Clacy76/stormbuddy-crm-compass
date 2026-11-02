@@ -14,6 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { runMacyOnSupplement, type MacyReport } from "@/lib/macy.functions";
 import { approvedItems, canPrint, MACY_PRICE_CENTS, SUPPLEMENT_STATUSES, supplementTotal, type ItemDecision } from "@/lib/macy-rules";
 import type { Tables } from "@/integrations/supabase/types";
+import { SupplementCheckout } from "@/components/app/SupplementCheckout";
 
 type Sup = Tables<"supplements">;
 
