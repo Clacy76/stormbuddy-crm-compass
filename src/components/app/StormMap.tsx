@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { HAIL_SCALE, hailBand } from "@/lib/hail-colors";
 import type { Map as LeafletMap } from "leaflet";
 import "leaflet/dist/leaflet.css";
 import type { HailCell } from "@/lib/mrms";
