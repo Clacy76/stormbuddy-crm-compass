@@ -18,7 +18,7 @@ import type { MapPin as LeadPin } from "@/components/app/StormMap";
 import { markerFor, markerClass, repColorMap, repInitials, repRoster } from "@/lib/storm-watch";
 import { DemoNotice } from "@/components/app/CrmUi";
 import { jobStages, usd } from "@/lib/demo-data";
-import { layoutFor, nextActions, MAP_HEIGHT, ROLES, type DashBlock, type DashMode, type DashRole } from "@/lib/dashboard-layout";
+import { layoutFor, nextActions, MAP_HEIGHT, ROLES, type DashBlock, type DashMode, type DashRole, type NextAction } from "@/lib/dashboard-layout";
 import { useEffect, type ReactNode } from "react";
 import { setDashRole, useDashRole, useActualRole } from "@/lib/dash-role";
 import { useCompany } from "@/lib/company";
@@ -44,6 +44,12 @@ const stageTone = ["bg-primary/10", "bg-success/10", "bg-warning/15", "bg-cyan/1
 
 function Bars({ tone }: { tone: string }) {
   return <div className="flex h-8 items-end gap-0.5">{[40, 70, 55, 90, 65, 100].map((h, i) => <span key={i} className={`w-1.5 rounded-sm ${tone}`} style={{ height: `${h}%` }} />)}</div>;
+}
+
+/** Next-action links open the lead's own page when the action is about one lead. */
+function ActionLink({ a, className, children }: { a: NextAction; className: string; children: ReactNode }) {
+  if (a.leadId) return <Link to="/dashboard/leads/$leadId" params={{ leadId: a.leadId }} className={className}>{children}</Link>;
+  return <Link to={a.to} className={className}>{children}</Link>;
 }
 
 function Overview() {
@@ -182,8 +188,8 @@ function Overview() {
     <section className="grid gap-3 lg:grid-cols-[1.4fr_1fr] lg:items-center">
       <div className="rounded-xl border-2 border-primary bg-card p-4 shadow-sm">
         <p className="flex items-center gap-1 text-[11px] font-bold uppercase tracking-widest text-ink-primary"><Zap className="h-3.5 w-3.5" />Your next action</p>
-        {top ? <Link to={top.to} className="mt-2 flex items-center justify-between gap-3"><div><p className="text-xl font-extrabold">{top.title}</p><p className="text-sm text-muted-foreground">{top.detail}</p></div><ChevronRight className="h-6 w-6 shrink-0 text-ink-primary" /></Link> : <p className="mt-2 text-lg font-bold">You're all caught up.</p>}
-        {actions.length > 1 && <ul className="mt-3 space-y-1 border-t border-border pt-3">{actions.slice(1, mode === "simple" ? 3 : 5).map((a) => <li key={a.id}><Link to={a.to} className="flex items-center gap-2 rounded px-1 py-1 text-sm hover:bg-muted"><span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${urgencyTone[a.urgency]}`}>{a.urgency}</span><span className="flex-1 truncate font-medium">{a.title}</span><span className="hidden truncate text-xs text-muted-foreground sm:inline">{a.detail}</span></Link></li>)}</ul>}
+        {top ? <ActionLink a={top} className="mt-2 flex items-center justify-between gap-3"><div><p className="text-xl font-extrabold">{top.title}</p><p className="text-sm text-muted-foreground">{top.detail}</p></div><ChevronRight className="h-6 w-6 shrink-0 text-ink-primary" /></ActionLink> : <p className="mt-2 text-lg font-bold">You're all caught up.</p>}
+        {actions.length > 1 && <ul className="mt-3 space-y-1 border-t border-border pt-3">{actions.slice(1, mode === "simple" ? 3 : 5).map((a) => <li key={a.id}><ActionLink a={a} className="flex items-center gap-2 rounded px-1 py-1 text-sm hover:bg-muted"><span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${urgencyTone[a.urgency]}`}>{a.urgency}</span><span className="flex-1 truncate font-medium">{a.title}</span><span className="hidden truncate text-xs text-muted-foreground sm:inline">{a.detail}</span></ActionLink></li>)}</ul>}
       </div>
       <div className="grid grid-cols-3 gap-3">
         {([{ to: "/dashboard/leads", label: "Add Lead", hint: "New prospect", icon: UserPlus, tile: "bg-kpi-blue/12 text-kpi-blue", edge: "hover:border-kpi-blue/50" }, { to: "/dashboard/jobs", label: "Create Job", hint: "Book the work", icon: Hammer, tile: "bg-kpi-orange/15 text-kpi-orange", edge: "hover:border-kpi-orange/50" }, { to: "/dashboard/buddyscope", label: "Create Estimate", hint: "Measure & quote", icon: ScanLine, tile: "bg-kpi-green/15 text-kpi-green", edge: "hover:border-kpi-green/50" }] as const).map((a) => <Link key={a.label} to={a.to} className={`group flex min-h-24 flex-col gap-2 rounded-xl border border-border bg-card p-3 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-lift focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${a.edge}`}><span className="flex items-start justify-between gap-2"><span className={`grid h-9 w-9 place-items-center rounded-lg transition-transform group-hover:scale-105 ${a.tile}`}><a.icon className="h-4 w-4" /></span><ArrowRight className="h-4 w-4 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" /></span><span className="mt-auto"><p className="text-sm font-bold">{a.label}</p><p className="text-[11px] text-muted-foreground">{a.hint}</p></span></Link>)}

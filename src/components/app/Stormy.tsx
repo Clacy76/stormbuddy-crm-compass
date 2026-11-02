@@ -28,9 +28,9 @@ type AnyPart = { type: string; text?: string; filename?: string; mediaType?: str
 
 const SUGGESTIONS = [
   "Has 124 Parkhurst Lane, Plano TX been hit by hail?",
-  "What's the weather doing today?",
+  "How many sales do we have this month?",
+  "Set a roof inspection for Maria Delgado on 2026-11-06 at 09:00",
   "Which leads should I call first?",
-  "Make me a proposal for 305 Pine Hollow Rd, Wylie",
 ];
 
 const TOOL_TITLES: Record<string, string> = {
@@ -40,6 +40,8 @@ const TOOL_TITLES: Record<string, string> = {
   addLead: "Adding the lead",
   addJob: "Creating the job",
   openPage: "Opening that page",
+  addAppointment: "Putting it on the calendar",
+  companyReport: "Running the numbers",
   createProposal: "Writing the proposal",
   gatherProposalFacts: "Pulling the lead, photos and hail history",
 };
@@ -99,6 +101,48 @@ export function Stormy() {
       if (toolCall.toolName === "openPage") {
         navigate({ to: text(input.page) as "/dashboard" });
         done({ ok: true, opened: text(input.page) });
+        return;
+      }
+
+      if (toolCall.toolName === "addAppointment") {
+        const inp = input as { title?: string; client?: string; date?: string; time?: string; category?: string };
+        const title = text(inp.title);
+        const date = text(inp.date);
+        const time = text(inp.time);
+        if (!title || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !time) {
+          done({ ok: false, reason: "Need a title, a date (yyyy-mm-dd) and a time before I can put it on the calendar." });
+          return;
+        }
+        const id = `E-${Date.now().toString().slice(-6)}`;
+        crmRef.current.setEvents((prev) => [...prev, { id, title, date, time, category: text(inp.category) || "Appointment", client: text(inp.client) || "—" }]);
+        toast.success(`${title} added to the calendar for ${date} at ${time}`);
+        done({ ok: true, id, title, date, time });
+        return;
+      }
+
+      if (toolCall.toolName === "companyReport") {
+        const inp = input as { topic?: string; month?: string };
+        const month = text(inp.month) || new Date().toISOString().slice(0, 7);
+        const { leads: ls, jobs: js, events: ev } = crmRef.current;
+        const monthLeads = ls.filter((l) => l.created?.startsWith(month));
+        const activeJobs = js.filter((j) => j.stage < 5);
+        const doneJobs = js.filter((j) => j.stage === 5);
+        const monthEvents = ev.filter((e) => e.date.startsWith(month));
+        done({
+          ok: true,
+          topic: text(inp.topic) || "overview",
+          month,
+          newLeadsThisMonth: monthLeads.length,
+          totalLeads: ls.length,
+          leadsByStatus: ls.reduce<Record<string, number>>((m, l) => { m[l.status] = (m[l.status] ?? 0) + 1; return m; }, {}),
+          activeJobs: activeJobs.length,
+          completedJobs: doneJobs.length,
+          pipelineValue: activeJobs.reduce((s, j) => s + j.value, 0),
+          completedValue: doneJobs.reduce((s, j) => s + j.value, 0),
+          appointmentsThisMonth: monthEvents.length,
+          upcomingAppointments: ev.slice(0, 8).map((e) => ({ title: e.title, client: e.client, date: e.date, time: e.time })),
+          note: "Figures come from this company's current records.",
+        });
         return;
       }
 
@@ -169,7 +213,7 @@ export function Stormy() {
           <img src={buddyIcon} alt="" loading="lazy" width={816} height={816} className="h-7 w-7" />
           <div className="min-w-0">
             <p className="font-display text-sm font-bold text-ink">Stormy</p>
-            <p className="truncate text-[11px] text-muted-foreground">Storm checks, leads, jobs and proposals</p>
+            <p className="truncate text-[11px] text-muted-foreground">Storms, leads, jobs, calendar and reports</p>
           </div>
           <button type="button" onClick={clearChat} aria-label="Clear the chat" className="ml-auto rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"><Trash2 className="h-4 w-4" /></button>
           <button type="button" onClick={() => setOpen(false)} aria-label="Close Stormy" className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"><X className="h-4 w-4" /></button>

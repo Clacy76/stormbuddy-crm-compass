@@ -49,16 +49,19 @@ export function layoutFor(role: DashRole, mode: DashMode): { blocks: DashBlock[]
 
 export const MAP_HEIGHT: Record<MapSize, number> = { lg: 600, md: 440, sm: 300 };
 
-export interface NextAction { id: string; title: string; detail: string; to: "/dashboard/storm" | "/dashboard/leads" | "/dashboard/calendar" | "/dashboard/jobs"; urgency: "high" | "medium" | "low" }
+export interface NextAction { id: string; title: string; detail: string; to: "/dashboard/storm" | "/dashboard/leads" | "/dashboard/calendar" | "/dashboard/jobs"; urgency: "high" | "medium" | "low"; /** When set, the action opens that lead's own page instead of a list. */ leadId?: string | undefined }
 
-/** The contractor's most important next steps, most urgent first. */
+/** The contractor's most important next steps, most urgent first. Lead actions open the lead itself. */
 export function nextActions(input: { leads: Lead[]; hitLeadNames: string[]; eventsToday: { title: string; client: string; time: string }[]; role: DashRole }): NextAction[] {
   const out: NextAction[] = [];
-  for (const n of input.hitLeadNames.slice(0, 2)) out.push({ id: `hit-${n}`, title: `Call ${n} — hail hit their home`, detail: "Storm opportunity · reach out before other roofers do", to: "/dashboard/storm", urgency: "high" });
+  for (const n of input.hitLeadNames.slice(0, 2)) {
+    const lead = input.leads.find((l) => l.name === n);
+    out.push({ id: `hit-${n}`, title: `Call ${n} — hail hit their home`, detail: "Storm opportunity · reach out before other roofers do", to: "/dashboard/storm", urgency: "high", leadId: lead?.id });
+  }
   const fresh = input.leads.filter((l) => l.status === "New");
-  if (fresh.length) out.push({ id: "new", title: `Contact ${fresh.length} new lead${fresh.length > 1 ? "s" : ""}`, detail: `Start with ${fresh[0]!.name}`, to: "/dashboard/leads", urgency: "high" });
+  if (fresh.length) out.push({ id: "new", title: `Contact ${fresh.length} new lead${fresh.length > 1 ? "s" : ""}`, detail: `Start with ${fresh[0]!.name}`, to: "/dashboard/leads", urgency: "high", leadId: fresh[0]!.id });
   const proposals = input.leads.filter((l) => l.status === "Proposal");
-  if (proposals.length) out.push({ id: "prop", title: `Follow up on ${proposals.length} open proposal${proposals.length > 1 ? "s" : ""}`, detail: `${proposals[0]!.name} is waiting`, to: "/dashboard/leads", urgency: "medium" });
+  if (proposals.length) out.push({ id: "prop", title: `Follow up on ${proposals.length} open proposal${proposals.length > 1 ? "s" : ""}`, detail: `${proposals[0]!.name} is waiting`, to: "/dashboard/leads", urgency: "medium", leadId: proposals[0]!.id });
   for (const e of input.eventsToday.slice(0, 1)) out.push({ id: `ev-${e.title}`, title: e.title, detail: `${e.client} · ${e.time}`, to: "/dashboard/calendar", urgency: "medium" });
   if (input.role === "pm") out.push({ id: "jobs", title: "Review jobs in progress", detail: "Move jobs to the next stage", to: "/dashboard/jobs", urgency: "low" });
   return out;

@@ -227,6 +227,25 @@ const openPage = tool({
   inputSchema: z.object({ page: z.enum(APP_PAGES) }),
 });
 
+const addAppointment = tool({
+  description: "Put an appointment on the calendar — inspections, follow-ups, meetings, deliveries. Use whenever the roofer asks to schedule, book or set something.",
+  inputSchema: z.object({
+    title: z.string().describe("What the appointment is, e.g. 'Roof inspection'"),
+    client: z.string().describe("Who it is with").optional(),
+    date: z.string().describe("ISO date, yyyy-mm-dd"),
+    time: z.string().describe("24-hour time, e.g. 09:00"),
+    category: z.string().describe("Inspection, Meeting, Delivery, Follow-up, etc.").optional(),
+  }),
+});
+
+const companyReport = tool({
+  description: "Answer report questions about the business — how many sales this month, new leads, active jobs, pipeline value, upcoming appointments. Always call this before answering any 'how many' or 'how much' question about the company.",
+  inputSchema: z.object({
+    topic: z.enum(["sales", "leads", "jobs", "pipeline", "appointments", "overview"]).describe("What the report is about"),
+    month: z.string().describe("Which month, yyyy-mm; defaults to the current month").optional(),
+  }),
+});
+
 const createProposal = tool({
   description:
     "Build and save the proposal for a property. Call gatherProposalFacts first. Needs photos: either saved on the lead or attached in this chat.",
@@ -273,7 +292,7 @@ function makeGatherProposalFacts(auth: ChatAuth) {
 }
 
 const makeTools = (auth: ChatAuth) =>
-  ({ checkHail, stormSummary, listLeads, addLead, addJob, openPage, createProposal, gatherProposalFacts: makeGatherProposalFacts(auth) }) as unknown as ToolSet;
+  ({ checkHail, stormSummary, listLeads, addLead, addJob, openPage, addAppointment, companyReport, createProposal, gatherProposalFacts: makeGatherProposalFacts(auth) }) as unknown as ToolSet;
 
 const SYSTEM = `You are Stormy, the assistant inside StormBuddy, the CRM a roofing contractor runs their company from.
 You talk to owners, sales reps, project managers and office managers. Sound like a capable coworker on a job site: short, plain, practical. No marketing talk, no long preambles.
@@ -285,6 +304,8 @@ What you can do, and when to do it:
 - "What's the weather doing?" / "any storms lately?" -> call stormSummary.
 - Questions about leads, the pipeline, or a customer -> call listLeads first, then answer from what it returns.
 - A new customer with a name and address -> call addLead. A closed deal -> call addJob.
+- "Schedule / book / set an appointment" -> call addAppointment with the title, date and time. If they didn't give a date or time, ask for it before calling. Confirm what you put on the calendar.
+- "How many sales this month?" / "how are we doing?" / any numbers question about the business -> call companyReport, then answer from what it returns. Never make up numbers.
 - "Show me / open / take me to" something -> call openPage with the matching page.
 - A proposal or estimate -> call gatherProposalFacts with the address first. Use the lead's customer name and contact info, its saved photos (and any chat photos), Buddy Scope measurements, and the hail history (impact dates, sizes at the roof) in the proposal. Only ask for photos if there are no saved photos AND none attached in the chat. Then call createProposal, passing leadId from gatherProposalFacts, with a proposal the homeowner would actually read: what is wrong, what you will install, materials and warranty, price, and the next step. Leave the price as a clearly marked placeholder if the roofer never gave you one.
 
