@@ -1477,6 +1477,104 @@ export type Database = {
           },
         ]
       }
+      supplements: {
+        Row: {
+          address: string
+          adjuster_email: string
+          approval_note: string
+          approved_amount: number | null
+          assigned_to: string | null
+          attested: boolean
+          carrier: string
+          carrier_amount: number | null
+          carrier_estimate_text: string
+          claim_number: string
+          company_id: string
+          created_at: string
+          created_by: string
+          customer: string
+          history: Json
+          id: string
+          item_decisions: Json
+          job_rec_id: string | null
+          loss_date: string | null
+          notes: string
+          order_no: string
+          paid: boolean
+          price_cents: number
+          report: Json | null
+          requested_amount: number | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          address?: string
+          adjuster_email?: string
+          approval_note?: string
+          approved_amount?: number | null
+          assigned_to?: string | null
+          attested?: boolean
+          carrier?: string
+          carrier_amount?: number | null
+          carrier_estimate_text?: string
+          claim_number?: string
+          company_id: string
+          created_at?: string
+          created_by?: string
+          customer?: string
+          history?: Json
+          id?: string
+          item_decisions?: Json
+          job_rec_id?: string | null
+          loss_date?: string | null
+          notes?: string
+          order_no?: string
+          paid?: boolean
+          price_cents?: number
+          report?: Json | null
+          requested_amount?: number | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          address?: string
+          adjuster_email?: string
+          approval_note?: string
+          approved_amount?: number | null
+          assigned_to?: string | null
+          attested?: boolean
+          carrier?: string
+          carrier_amount?: number | null
+          carrier_estimate_text?: string
+          claim_number?: string
+          company_id?: string
+          created_at?: string
+          created_by?: string
+          customer?: string
+          history?: Json
+          id?: string
+          item_decisions?: Json
+          job_rec_id?: string | null
+          loss_date?: string | null
+          notes?: string
+          order_no?: string
+          paid?: boolean
+          price_cents?: number
+          report?: Json | null
+          requested_amount?: number | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "supplements_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       team_members: {
         Row: {
           company_id: string
