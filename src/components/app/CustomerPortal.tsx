@@ -97,27 +97,36 @@ export function CustomerPortal({ companyId, leadId, label, address, email, canEd
       {inviteUrl && <p className="break-all rounded bg-muted p-2 text-xs">{inviteUrl} <span className="text-muted-foreground">· expires in 14 days, works only for {inviteEmail}</span></p>}
 
       <div>
-        <h3 className="text-sm font-semibold">Homeowner roadmap</h3>
-        <ol className="mt-2 space-y-1">
-          {stages.map((s) => (
-            <li key={s.id} className="flex flex-wrap items-center gap-2 rounded border border-border p-2 text-sm">
-              <span className={`min-w-0 flex-1 ${s.status === "skipped" ? "text-muted-foreground line-through" : ""}`}>{s.label}{s.date && <span className="text-xs text-muted-foreground"> · {s.date}</span>}</span>
-              <Badge variant={s.status === "done" ? "success" : s.status === "current" ? "info" : "secondary"}>{s.status}</Badge>
-              {canEdit && <>
-                <Button size="sm" variant="outline" disabled={s.status === "current"} onClick={() => save(setCurrent(stages, s.id))}>Set current</Button>
-                <Button size="sm" variant="ghost" onClick={() => save(stages.map((x) => x.id === s.id ? { ...x, status: x.status === "skipped" ? "upcoming" : "skipped" } : x))}>{s.status === "skipped" ? "Un-skip" : "Skip"}</Button>
-                <Button size="sm" variant="ghost" aria-label={s.visible ? "Hide from homeowner" : "Show to homeowner"} onClick={() => save(stages.map((x) => x.id === s.id ? { ...x, visible: !x.visible } : x))}>{s.visible ? <Eye /> : <EyeOff />}</Button>
-              </>}
-            </li>
-          ))}
-        </ol>
-        {canEdit && (
-          <div className="mt-2 flex gap-2">
-            <Textarea aria-label="Update for the homeowner" rows={2} placeholder="Short update the homeowner will see, e.g. 'Shingles arrive Thursday.'" value={note} onChange={(e) => setNote(e.target.value)} />
-            <Button size="sm" disabled={!note.trim()} onClick={() => { void save(stages, [{ at: new Date().toISOString(), text: note.trim().slice(0, 500) }, ...updates].slice(0, 50)); setNote(""); }}>Post</Button>
-          </div>
+        <button type="button" aria-expanded={roadmapOpen} onClick={() => setRoadmapOpen((v) => !v)} className="flex w-full flex-wrap items-center gap-2 text-left">
+          <ChevronRight className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform ${roadmapOpen ? "rotate-90" : ""}`} />
+          <span className="text-sm font-semibold">Homeowner roadmap</span>
+          <Badge variant="secondary">{stages.filter((s) => s.status === "done").length} of {stages.length} done</Badge>
+          {!roadmapOpen && <span className="min-w-0 truncate text-xs text-muted-foreground">{(() => { const c = stages.find((s) => s.status === "current"); return c ? `Now: ${c.label}` : stages.every((s) => s.status === "done") ? "Complete" : ""; })()}</span>}
+        </button>
+        {roadmapOpen && (
+          <>
+            <ol className="mt-2 space-y-1">
+              {stages.map((s) => (
+                <li key={s.id} className="flex flex-wrap items-center gap-2 rounded border border-border p-2 text-sm">
+                  <span className={`min-w-0 flex-1 ${s.status === "skipped" ? "text-muted-foreground line-through" : ""}`}>{s.label}{s.date && <span className="text-xs text-muted-foreground"> · {s.date}</span>}</span>
+                  <Badge variant={s.status === "done" ? "success" : s.status === "current" ? "info" : "secondary"}>{s.status}</Badge>
+                  {canEdit && <>
+                    <Button size="sm" variant="outline" disabled={s.status === "current"} onClick={() => save(setCurrent(stages, s.id))}>Set current</Button>
+                    <Button size="sm" variant="ghost" onClick={() => save(stages.map((x) => x.id === s.id ? { ...x, status: x.status === "skipped" ? "upcoming" : "skipped" } : x))}>{s.status === "skipped" ? "Un-skip" : "Skip"}</Button>
+                    <Button size="sm" variant="ghost" aria-label={s.visible ? "Hide from homeowner" : "Show to homeowner"} onClick={() => save(stages.map((x) => x.id === s.id ? { ...x, visible: !x.visible } : x))}>{s.visible ? <Eye /> : <EyeOff />}</Button>
+                  </>}
+                </li>
+              ))}
+            </ol>
+            {canEdit && (
+              <div className="mt-2 flex gap-2">
+                <Textarea aria-label="Update for the homeowner" rows={2} placeholder="Short update the homeowner will see, e.g. 'Shingles arrive Thursday.'" value={note} onChange={(e) => setNote(e.target.value)} />
+                <Button size="sm" disabled={!note.trim()} onClick={() => { void save(stages, [{ at: new Date().toISOString(), text: note.trim().slice(0, 500) }, ...updates].slice(0, 50)); setNote(""); }}>Post</Button>
+              </div>
+            )}
+            {updates.length > 0 && <ul className="mt-2 space-y-1 text-xs">{updates.slice(0, 5).map((u, i) => <li key={i}><span className="text-muted-foreground">{new Date(u.at).toLocaleDateString()}</span> · {u.text}</li>)}</ul>}
+          </>
         )}
-        {updates.length > 0 && <ul className="mt-2 space-y-1 text-xs">{updates.slice(0, 5).map((u, i) => <li key={i}><span className="text-muted-foreground">{new Date(u.at).toLocaleDateString()}</span> · {u.text}</li>)}</ul>}
       </div>
 
       <div>
