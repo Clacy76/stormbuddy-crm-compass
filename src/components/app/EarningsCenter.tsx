@@ -52,16 +52,13 @@ const ruleText = (c: Commission) =>
   : c.rule.method === "tiered" ? (c.rule.tiers ?? []).map((t) => `${t.rate}%${t.upTo ? ` to ${money(t.upTo)}` : " above"}`).join(", ")
   : `${c.rule.rate}% · ${METHOD_LABEL[c.rule.method]}`;
 
-type Tone = "green" | "blue" | "orange" | "purple";
-const TONE_TEXT: Record<Tone, string> = {
-  green: "text-kpi-green", blue: "text-kpi-blue", orange: "text-kpi-orange", purple: "text-kpi-purple",
-};
+/** Tones follow the active dashboard palette (primary) so the page matches the chosen colors; green stays for money. */
+type Tone = "green" | "blue" | "neutral";
 const TONE_TILE: Record<Tone, string> = {
-  green: "bg-kpi-green/15 text-kpi-green", blue: "bg-kpi-blue/15 text-kpi-blue",
-  orange: "bg-kpi-orange/15 text-kpi-orange", purple: "bg-kpi-purple/15 text-kpi-purple",
+  green: "bg-kpi-green/15 text-kpi-green", blue: "bg-primary/15 text-primary", neutral: "bg-muted text-muted-foreground",
 };
 const TONE_BAR: Record<Tone, string> = {
-  green: "from-kpi-green/25", blue: "from-kpi-blue/25", orange: "from-kpi-orange/25", purple: "from-kpi-purple/25",
+  green: "from-kpi-green/25", blue: "from-primary/25", neutral: "from-muted",
 };
 
 /** Money stat card: colored icon tile, accent stripe, gentle lift on hover. */
@@ -163,32 +160,32 @@ export function EarningsCenter() {
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         <PayKpi label="Paid" value={money(s.paid)} note="Money sent to you" tone="green" icon={Banknote} />
         <PayKpi label="Approved" value={money(s.approved)} note="Approved, payment coming" tone="blue" icon={BadgeCheck} />
-        <PayKpi label="Earned" value={money(s.earned)} note="Sold, waiting on approval" tone="orange" icon={Hourglass} />
-        <PayKpi label="Projected" value={money(s.projected)} note="Only if deals close" tone="purple" icon={TrendingUp} />
+        <PayKpi label="Earned" value={money(s.earned)} note="Sold, waiting on approval" tone="neutral" icon={Hourglass} />
+        <PayKpi label="Projected" value={money(s.projected)} note="Only if deals close" tone="blue" icon={TrendingUp} />
         <PayKpi label="Year to date" value={money(s.ytd)} note="Paid this year" tone="green" icon={CalendarRange} />
       </div>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         <PayKpi label="This month" value={money(s.thisMonth)} tone="green" icon={CalendarCheck} />
         <PayKpi label="Sales generated" value={money(s.totalSales)} tone="blue" icon={DollarSign} />
-        <PayKpi label="Contracts signed" value={String(s.contracts)} note={`Avg ${money(s.avgContract)}`} tone="orange" icon={FileSignature} />
-        <PayKpi label="Lead conversion" value={pct(s.conversion)} note={`${REP_LEADS_ASSIGNED} leads assigned`} tone="purple" icon={Target} />
+        <PayKpi label="Contracts signed" value={String(s.contracts)} note={`Avg ${money(s.avgContract)}`} tone="neutral" icon={FileSignature} />
+        <PayKpi label="Lead conversion" value={pct(s.conversion)} note={`${REP_LEADS_ASSIGNED} leads assigned`} tone="blue" icon={Target} />
         <div className="relative overflow-hidden rounded-xl border border-border bg-card bg-gradient-to-br from-kpi-green/25 to-transparent p-4 transition hover:-translate-y-0.5 hover:shadow-lift">
           <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Sales goal</p>
           <p className="mt-1 font-display text-xl font-extrabold text-ink">{s.goalProgress.toFixed(0)}%</p>
           <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted">
-            <div className="h-2 rounded-full bg-gradient-to-r from-kpi-green to-kpi-blue transition-all" style={{ width: `${Math.min(s.goalProgress, 100)}%` }} />
+            <div className="h-2 rounded-full bg-gradient-to-r from-kpi-green to-primary transition-all" style={{ width: `${Math.min(s.goalProgress, 100)}%` }} />
           </div>
           <p className="mt-1 text-xs text-muted-foreground">of {money(REP_GOAL)}</p>
         </div>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
-        <PayPanel title="My next actions" sub="Tap one to jump straight to it" tone="orange" icon={ListTodo}>
+        <PayPanel title="My next actions" sub="Tap one to jump straight to it" tone="blue" icon={ListTodo}>
           <ul className="flex flex-col gap-2 text-sm">
             {actions.map((a, i) => (
               <li key={a.text}>
                 <Link to={a.to} className="group flex items-center gap-2.5 rounded-lg border border-border/60 px-3 py-2 transition hover:border-primary/40 hover:bg-muted/40">
-                  <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-kpi-orange/15 text-[11px] font-bold text-kpi-orange">{i + 1}</span>
+                  <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-primary/15 text-[11px] font-bold text-primary">{i + 1}</span>
                   <span className="flex-1 text-ink">{a.text}</span>
                   <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground transition group-hover:translate-x-0.5 group-hover:text-primary" />
                 </Link>
@@ -215,7 +212,7 @@ export function EarningsCenter() {
         </PayPanel>
       </div>
 
-      <PayPanel title="My commissions" sub="Every job, how it's figured, and where the money stands" tone="purple" icon={Banknote}>
+      <PayPanel title="My commissions" sub="Every job, how it's figured, and where the money stands" tone="blue" icon={Banknote}>
         <Table>
           <TableHeader><TableRow><TableHead>Job</TableHead><TableHead>Customer</TableHead><TableHead>Contract</TableHead><TableHead>How it's figured</TableHead><TableHead>Commission</TableHead><TableHead>Status</TableHead><TableHead>Review</TableHead></TableRow></TableHeader>
           <TableBody>
@@ -236,7 +233,7 @@ export function EarningsCenter() {
           </TableBody>
         </Table>
         {flagging && (
-          <div className="mt-3 flex flex-col gap-2 rounded-lg border border-kpi-purple/30 bg-kpi-purple/5 p-3">
+          <div className="mt-3 flex flex-col gap-2 rounded-lg border border-primary/30 bg-primary/5 p-3">
             <p className="text-sm font-semibold">Flag {list.find((c) => c.id === flagging)?.jobId} for review</p>
             <Input aria-label="Dispute reason" placeholder="Reason (e.g. wrong contract amount)" value={reason} onChange={(e) => setReason(e.target.value)} />
             <Input aria-label="Supporting notes" placeholder="Supporting notes" value={notes} onChange={(e) => setNotes(e.target.value)} />
