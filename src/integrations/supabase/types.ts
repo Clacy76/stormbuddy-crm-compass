@@ -1329,13 +1329,18 @@ export type Database = {
           created_by: string
           facets: number | null
           flat_pct: number | null
+          formatted_address: string | null
+          ground_sqft: number | null
           id: string
           imagery_date: string | null
+          imagery_quality: string | null
           lat: number | null
           lead_rec_id: string | null
           lng: number | null
           message: string | null
           pitch_degrees: number | null
+          provider: string
+          segments: Json | null
           sqft: number | null
           squares: number | null
           squares_waste: number | null
@@ -1349,13 +1354,18 @@ export type Database = {
           created_by?: string
           facets?: number | null
           flat_pct?: number | null
+          formatted_address?: string | null
+          ground_sqft?: number | null
           id?: string
           imagery_date?: string | null
+          imagery_quality?: string | null
           lat?: number | null
           lead_rec_id?: string | null
           lng?: number | null
           message?: string | null
           pitch_degrees?: number | null
+          provider?: string
+          segments?: Json | null
           sqft?: number | null
           squares?: number | null
           squares_waste?: number | null
@@ -1369,13 +1379,18 @@ export type Database = {
           created_by?: string
           facets?: number | null
           flat_pct?: number | null
+          formatted_address?: string | null
+          ground_sqft?: number | null
           id?: string
           imagery_date?: string | null
+          imagery_quality?: string | null
           lat?: number | null
           lead_rec_id?: string | null
           lng?: number | null
           message?: string | null
           pitch_degrees?: number | null
+          provider?: string
+          segments?: Json | null
           sqft?: number | null
           squares?: number | null
           squares_waste?: number | null

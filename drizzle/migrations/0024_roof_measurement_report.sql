@@ -1,0 +1,1 @@
+ALTER TABLE public.roof_measurements ADD COLUMN IF NOT EXISTS segments jsonb, ADD COLUMN IF NOT EXISTS ground_sqft numeric, ADD COLUMN IF NOT EXISTS imagery_quality text, ADD COLUMN IF NOT EXISTS formatted_address text, ADD COLUMN IF NOT EXISTS provider text NOT NULL DEFAULT 'Google Solar API (Buddy Scope engine)';

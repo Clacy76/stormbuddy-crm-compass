@@ -3,6 +3,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { avgPitchDegrees, flatPercent, squares, squaresWithWaste, sqftFromM2, DEFAULT_WASTE, type Segment } from "@/lib/roof-math";
 
 export const DAILY_MEASURE_LIMIT = 200;
+export const IMG_ZOOM = 20, IMG_W = 640, IMG_H = 400;
 const GW = "https://connector-gateway.lovable.dev/google_maps";
 
 /** Measures one roof from Google's roof data and saves it to the company. Signed-in, leads-edit only, 200/company/day. */
@@ -40,22 +41,29 @@ export const measureRoof = createServerFn({ method: "POST" })
 
     const g = await fetch(`${GW}/maps/api/geocode/json?address=${encodeURIComponent(data.address)}`, { headers });
     if (!g.ok) throw new Error(`Address lookup failed [${g.status}]: ${(await g.text()).slice(0, 200)}`);
-    const gj = await g.json() as { results?: { geometry: { location: { lat: number; lng: number } } }[] };
+    const gj = await g.json() as { results?: { formatted_address?: string; geometry: { location: { lat: number; lng: number } } }[] };
+    const formatted = gj.results?.[0]?.formatted_address ?? null;
     const loc = gj.results?.[0]?.geometry.location;
     if (!loc) return save({ status: "not_found", message: "Google couldn't find that address." });
 
-    const s = await fetch(`${GW}/solar/v1/buildingInsights:findClosest?location.latitude=${loc.lat}&location.longitude=${loc.lng}&requiredQuality=LOW&fields=imageryDate,solarPotential.wholeRoofStats.areaMeters2,solarPotential.roofSegmentStats(pitchDegrees,stats.areaMeters2)`, { headers });
+    const s = await fetch(`${GW}/solar/v1/buildingInsights:findClosest?location.latitude=${loc.lat}&location.longitude=${loc.lng}&requiredQuality=LOW&fields=imageryDate,imageryQuality,solarPotential.wholeRoofStats(areaMeters2,groundAreaMeters2),solarPotential.roofSegmentStats(pitchDegrees,azimuthDegrees,stats.areaMeters2,stats.groundAreaMeters2,boundingBox)`, { headers });
     if (s.status === 404) return save({ status: "no_data", lat: loc.lat, lng: loc.lng, message: "Google has no roof data for this home yet (common for new builds and rural homes)." });
     if (!s.ok) throw new Error(`Roof data request failed [${s.status}]: ${(await s.text()).slice(0, 200)}`);
-    const sj = await s.json() as { imageryDate?: { year: number; month: number; day: number }; solarPotential?: { wholeRoofStats?: { areaMeters2?: number }; roofSegmentStats?: { pitchDegrees?: number; stats?: { areaMeters2?: number } }[] } };
+    type LL = { latitude?: number; longitude?: number };
+    const sj = await s.json() as { imageryDate?: { year: number; month: number; day: number }; imageryQuality?: string; solarPotential?: { wholeRoofStats?: { areaMeters2?: number; groundAreaMeters2?: number }; roofSegmentStats?: { pitchDegrees?: number; azimuthDegrees?: number; stats?: { areaMeters2?: number; groundAreaMeters2?: number }; boundingBox?: { sw?: LL; ne?: LL } }[] } };
+    const raw = sj.solarPotential?.roofSegmentStats ?? [];
+    const planes = raw.slice(0, 60).map((x) => ({ pitchDegrees: x.pitchDegrees ?? 0, azimuthDegrees: x.azimuthDegrees ?? 0, areaM2: x.stats?.areaMeters2 ?? 0, groundAreaM2: x.stats?.groundAreaMeters2 ?? 0, sw: { lat: x.boundingBox?.sw?.latitude ?? 0, lng: x.boundingBox?.sw?.longitude ?? 0 }, ne: { lat: x.boundingBox?.ne?.latitude ?? 0, lng: x.boundingBox?.ne?.longitude ?? 0 } }));
     const area = sj.solarPotential?.wholeRoofStats?.areaMeters2;
     if (!area) return save({ status: "no_data", lat: loc.lat, lng: loc.lng, message: "Google returned no roof area for this home." });
-    const segs: Segment[] = (sj.solarPotential?.roofSegmentStats ?? []).map((x) => ({ pitchDegrees: x.pitchDegrees ?? 0, areaM2: x.stats?.areaMeters2 ?? 0 }));
+    const segs: Segment[] = raw.map((x) => ({ pitchDegrees: x.pitchDegrees ?? 0, areaM2: x.stats?.areaMeters2 ?? 0 }));
+    const ground = sj.solarPotential?.wholeRoofStats?.groundAreaMeters2;
     const sqft = sqftFromM2(area);
     const d = sj.imageryDate;
     return save({
       status: "done", lat: loc.lat, lng: loc.lng, sqft, squares: squares(sqft), squares_waste: squaresWithWaste(sqft, DEFAULT_WASTE), waste_pct: DEFAULT_WASTE,
       pitch_degrees: avgPitchDegrees(segs), facets: segs.length, flat_pct: flatPercent(segs),
+      segments: planes, ground_sqft: ground ? sqftFromM2(ground) : null, imagery_quality: sj.imageryQuality ?? null, formatted_address: formatted,
       imagery_date: d ? `${d.year}-${String(d.month).padStart(2, "0")}-${String(d.day).padStart(2, "0")}` : null,
     });
   });
+

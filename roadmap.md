@@ -48,3 +48,4 @@ Approved plan: .lovable/plan/storm-buddy-platform-optimization-plan-2026-11-01.m
 - [ ] Adjuster email from one company mailbox (needs Gmail or Outlook choice + connect)
 - [ ] Contractor payments platform (Stripe Connect doc) — needs owner decision; built-in payments can't do Connect
 - [x] Measure roof button on every lead (200/company/day)
+- [x] Full roof measurement report (expand, full screen, PDF/print, history, waste)
