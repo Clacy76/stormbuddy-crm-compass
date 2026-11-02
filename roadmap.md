@@ -81,4 +81,4 @@ Approved plan: .lovable/plan/storm-buddy-platform-optimization-plan-2026-11-01.m
 - [x] Lead page must stay put: opening a proposal (or any link) inside a lead should not bounce the user back to the dashboard
 - [x] Proposals must open inside the lead (expand in place) with a visible Proposals button in the lead header — never bounce to the leads list
 - [x] Dashboard "Hail detected" box: clicking it must open/zoom to the affected neighborhood (currently does nothing)
-- [ ] Dashboard: merge 'Hail detected' card and map hail box into one
+- [x] Dashboard: merge 'Hail detected' card and map hail box into one
