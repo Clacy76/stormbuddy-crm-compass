@@ -116,6 +116,7 @@ function Overview() {
           <Button asChild size="sm" variant="hero" className="mt-2 w-full"><Link to="/dashboard/storm">View affected neighborhood</Link></Button>
         </div>}
         <span className="absolute right-3 top-3 z-[500] rounded-full bg-card px-2 py-1 text-[10px] font-bold text-destructive shadow">● Live NOAA storm reports</span>
+        <span className="absolute bottom-3 right-3 z-[500] rounded-full bg-card/90 px-2 py-1 text-[10px] font-semibold text-muted-foreground shadow">Hold Ctrl + scroll to zoom</span>
       </section>
     </div>,
     schedule: <div className="grid gap-4 md:grid-cols-3">
