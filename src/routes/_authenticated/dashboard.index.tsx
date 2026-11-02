@@ -131,7 +131,7 @@ function Overview() {
     { label: "Active jobs", value: jobs.filter((j) => j.stage < 5).length, icon: Briefcase, to: "/dashboard/jobs" as const },
     { label: "Revenue", value: usd(revenue), sub: `${usd(pipelineValue)} in pipeline`, icon: DollarSign, to: "/dashboard/jobs" as const },
     { label: "Open tasks", value: openTasks, icon: CheckSquare, to: "/dashboard/calendar" as const },
-    { label: "Storm opportunities", value: leadHits.length, sub: `${hail.length} hail reports · 48 hrs`, icon: CloudLightning, to: "/dashboard/storm" as const },
+    { label: "Storm opportunities", value: leadHits.length, sub: `${hail.length} hail ${hail.length === 1 ? "report" : "reports"} · 48 hrs`, icon: CloudLightning, to: "/dashboard/storm" as const },
   ];
   const actions = nextActions({ leads, hitLeadNames: leadHits.map((h) => h.lead.name), eventsToday: events.slice(0, 1), role });
   const top = actions[0];
