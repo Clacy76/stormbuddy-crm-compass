@@ -73,7 +73,7 @@ function Workspace() {
   return (
     <CrmProvider key={company.active.companyId}><LanguageProvider><StormWatchProvider><SupportProvider>
       <SidebarProvider>
-        <div className="crm-workspace flex min-h-screen w-full bg-muted/40">
+        <div className="crm-workspace flex min-h-screen w-full">
           <Sidebar collapsible="icon">
             <SidebarHeader>
               <Link to="/dashboard" className="flex items-center gap-3 px-1 py-2">
@@ -93,8 +93,8 @@ function Workspace() {
             </SidebarContent>
                       </Sidebar>
           <div className="flex min-w-0 flex-1 flex-col">
-            <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-border bg-background/90 px-4 backdrop-blur">
-              <SidebarTrigger />
+            <header className="crm-topbar sticky top-0 z-30 flex h-14 items-center gap-3 border-b px-4 shadow-sm">
+              <SidebarTrigger className="text-foreground hover:bg-accent" />
               <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-sm">
                 <Link to="/dashboard" className="text-muted-foreground hover:text-foreground">Dashboard</Link>
                 {path !== "/dashboard" && <><ChevronRight className="h-3.5 w-3.5 text-muted-foreground" /><span className="truncate font-semibold text-ink">{current?.label}</span></>}

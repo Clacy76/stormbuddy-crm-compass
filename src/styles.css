@@ -74,6 +74,11 @@
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-map-land: var(--map-land);
+  --color-canvas: var(--canvas);
+  --color-kpi-blue: var(--kpi-blue);
+  --color-kpi-orange: var(--kpi-orange);
+  --color-kpi-green: var(--kpi-green);
+  --color-kpi-purple: var(--kpi-purple);
 }
 
 :root {
@@ -85,7 +90,7 @@
   --card-foreground: oklch(0.24 0.04 250);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.24 0.04 250);
-  --primary: oklch(0.5 0.17 32);
+  --primary: oklch(0.63 0.19 42);
   --primary-foreground: oklch(0.99 0 0);
   --secondary: oklch(0.27 0.06 245);
   --secondary-foreground: oklch(0.98 0 0);
@@ -138,7 +143,12 @@
   --map-water: oklch(0.85 0.075 225);
   --map-road: oklch(0.99 0.005 245);
   --ink: var(--navy);
-  --ink-primary: var(--primary);
+  --ink-primary: oklch(0.55 0.18 40);
+  --canvas: oklch(0.965 0.008 250); /* #F0F4F9 */
+  --kpi-blue: oklch(0.55 0.17 255);
+  --kpi-orange: oklch(0.63 0.19 42);
+  --kpi-green: oklch(0.58 0.15 152);
+  --kpi-purple: oklch(0.52 0.19 295);
 }
 
 [data-theme="dark"] {
@@ -187,6 +197,11 @@
   --map-road: oklch(0.44 0.02 245);
   --ink: oklch(0.95 0.01 240);
   --ink-primary: oklch(0.75 0.13 38);
+  --canvas: oklch(0.18 0.02 250);
+  --kpi-blue: oklch(0.7 0.14 255);
+  --kpi-orange: oklch(0.74 0.16 45);
+  --kpi-green: oklch(0.74 0.14 152);
+  --kpi-purple: oklch(0.7 0.15 295);
 }
 
 @layer base {
@@ -221,8 +236,42 @@
 @utility animate-sweep { animation: sweep 6s linear infinite; }
 @utility animate-pulse-ring { animation: pulse-ring 2s ease-out infinite; }
 
-.crm-workspace { --sidebar: var(--card); --sidebar-foreground: var(--foreground); --sidebar-primary: var(--primary); --sidebar-primary-foreground: var(--primary-foreground); --sidebar-accent: var(--muted); --sidebar-accent-foreground: var(--foreground); --sidebar-border: var(--border); --sidebar-ring: var(--ring); }
-.crm-workspace [data-active="true"] { background: var(--primary); color: var(--primary-foreground); }
+/* Color refresh: navy sidebar + toolbar, brand-orange selection, soft blue-gray canvas. */
+.crm-workspace {
+  --brand-navy: oklch(0.29 0.055 255);       /* #172C47 */
+  --brand-orange: oklch(0.72 0.17 45);       /* #FF783D */
+  --sidebar: var(--brand-navy);
+  --sidebar-foreground: oklch(0.9 0.03 245);
+  --sidebar-primary: var(--brand-orange);
+  --sidebar-primary-foreground: oklch(0.2 0.05 255);
+  --sidebar-accent: oklch(0.35 0.06 255);
+  --sidebar-accent-foreground: oklch(0.99 0 0);
+  --sidebar-border: oklch(0.36 0.05 255);
+  --sidebar-ring: var(--brand-orange);
+  background: var(--canvas);
+}
+.crm-workspace [data-sidebar="sidebar"] svg { color: oklch(0.72 0.04 250); }
+.crm-workspace [data-sidebar="sidebar"] [data-active="true"] { background: var(--brand-orange); color: var(--sidebar-primary-foreground); font-weight: 600; }
+.crm-workspace [data-sidebar="sidebar"] [data-active="true"] svg,
+.crm-workspace [data-sidebar="sidebar"] .text-sidebar-primary,
+.crm-workspace [data-sidebar="sidebar"] .text-sidebar-primary svg { color: inherit; }
+.crm-workspace [data-sidebar="sidebar"] .text-sidebar-primary { color: var(--brand-orange); }
+.crm-workspace [data-active="true"]:not([data-sidebar] *) { background: var(--primary); color: var(--primary-foreground); }
+/* Top toolbar: navy gradient; re-map tokens inside so search, menus and buttons stay readable. */
+.crm-topbar {
+  background: linear-gradient(90deg, oklch(0.29 0.055 255), oklch(0.34 0.07 252));
+  --foreground: oklch(0.97 0.01 240);
+  --muted-foreground: oklch(0.82 0.03 245);
+  --ink: oklch(0.99 0 0);
+  --border: oklch(0.42 0.05 255);
+  --input: oklch(0.45 0.05 255);
+  --accent: oklch(0.4 0.06 255);
+  --accent-foreground: oklch(0.99 0 0);
+  --background: oklch(0.34 0.06 255);
+  color: var(--foreground);
+  border-color: oklch(0.24 0.05 255);
+}
+.crm-topbar [data-radix-popper-content-wrapper] { color: initial; }
 .crm-workspace .leaflet-container { background: var(--map-land); font-family: var(--font-sans); z-index: 0; }
 .map-town { color: var(--foreground); opacity: 0.85; font-size: 12px; font-weight: 600; white-space: nowrap; }
 .map-pin { display: grid; place-items: center; height: 32px; width: 28px; background: var(--primary); color: var(--primary-foreground); border: 2px solid var(--card); border-radius: 6px 6px 12px 12px; box-shadow: 0 2px 6px color-mix(in oklab,var(--navy) 20%,transparent); font-size: 19px; }
