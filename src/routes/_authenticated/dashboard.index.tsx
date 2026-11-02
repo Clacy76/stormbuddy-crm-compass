@@ -117,13 +117,20 @@ function Overview() {
         <ClientOnly fallback={<div className="h-[300px] rounded-lg border border-border bg-muted" />}><Suspense fallback={<div className="h-[300px] rounded-lg border border-border bg-muted" />}>
           <StormMap reports={reports} alerts={[]} pins={pins} focus={null} home={home} liveHail={liveHail} height={MAP_HEIGHT[layout.mapSize]} />
         </Suspense></ClientOnly>
-        <div className="absolute left-14 top-3 z-[500] w-56 rounded-lg border border-border bg-card p-3 text-xs shadow-md">
+        {hailQ.isLoading || hail.length === 0 ? (
+          <div className="absolute left-14 top-3 z-[500] flex items-center gap-2 rounded-full border border-border/60 bg-card/70 px-3 py-1 text-[11px] text-muted-foreground shadow-sm backdrop-blur-sm">
+            <span>{hailQ.isLoading ? "Loading hail…" : "No hail · last 48 hrs"}</span>
+            <Link to="/dashboard/storm" className="font-semibold text-foreground hover:underline">Storm tracker →</Link>
+          </div>
+        ) : (
+        <div className="absolute left-14 top-3 z-[500] w-56 rounded-lg border border-border bg-card/85 p-3 text-xs shadow-md backdrop-blur-sm">
           <p className="font-bold">Hail data · last 48 hrs</p>
           <div className="mt-2 max-h-40 space-y-1 overflow-y-auto">
-            {hailQ.isLoading ? <p className="text-muted-foreground">Loading NOAA…</p> : hail.length === 0 ? <p className="text-muted-foreground">No hail reported.</p> : hail.slice(0, 12).map((r, i) => <div key={i} className="flex justify-between gap-2 rounded bg-muted px-2 py-1"><span className="truncate">{r.location}, {r.state}</span><span className="shrink-0 font-semibold text-ink-primary">{formatMagnitude(r).replace(" hail", "")}</span></div>)}
+            {hail.slice(0, 12).map((r, i) => <div key={i} className="flex justify-between gap-2 rounded bg-muted px-2 py-1"><span className="truncate">{r.location}, {r.state}</span><span className="shrink-0 font-semibold text-ink-primary">{formatMagnitude(r).replace(" hail", "")}</span></div>)}
           </div>
           <Button asChild size="sm" variant="outline" className="mt-2 w-full"><Link to="/dashboard/storm">Open storm tracker</Link></Button>
         </div>
+        )}
         {alert && hail[0] && <div className="absolute bottom-10 left-3 z-[500] w-56 rounded-lg border border-border bg-card p-3 text-xs shadow-md">
           <div className="flex justify-between"><p className="font-bold text-ink-primary">HAIL DETECTED</p><button aria-label="Close" onClick={() => setAlert(false)}><X className="h-3 w-3" /></button></div>
           <p className="mt-1">Largest hail detected in {hail[0].location}, {hail[0].state} ({formatMagnitude(hail[0]).replace(" hail", "")})</p>
