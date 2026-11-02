@@ -227,6 +227,25 @@ const openPage = tool({
   inputSchema: z.object({ page: z.enum(APP_PAGES) }),
 });
 
+const addAppointment = tool({
+  description: "Put an appointment on the calendar — inspections, follow-ups, meetings, deliveries. Use whenever the roofer asks to schedule, book or set something.",
+  inputSchema: z.object({
+    title: z.string().describe("What the appointment is, e.g. 'Roof inspection'"),
+    client: z.string().describe("Who it is with").optional(),
+    date: z.string().describe("ISO date, yyyy-mm-dd"),
+    time: z.string().describe("24-hour time, e.g. 09:00"),
+    category: z.string().describe("Inspection, Meeting, Delivery, Follow-up, etc.").optional(),
+  }),
+});
+
+const companyReport = tool({
+  description: "Answer report questions about the business — how many sales this month, new leads, active jobs, pipeline value, upcoming appointments. Always call this before answering any 'how many' or 'how much' question about the company.",
+  inputSchema: z.object({
+    topic: z.enum(["sales", "leads", "jobs", "pipeline", "appointments", "overview"]).describe("What the report is about"),
+    month: z.string().describe("Which month, yyyy-mm; defaults to the current month").optional(),
+  }),
+});
+
 const createProposal = tool({
   description:
     "Build and save the proposal for a property. Call gatherProposalFacts first. Needs photos: either saved on the lead or attached in this chat.",
@@ -273,7 +292,7 @@ function makeGatherProposalFacts(auth: ChatAuth) {
 }
 
 const makeTools = (auth: ChatAuth) =>
-  ({ checkHail, stormSummary, listLeads, addLead, addJob, openPage, createProposal, gatherProposalFacts: makeGatherProposalFacts(auth) }) as unknown as ToolSet;
+  ({ checkHail, stormSummary, listLeads, addLead, addJob, openPage, addAppointment, companyReport, createProposal, gatherProposalFacts: makeGatherProposalFacts(auth) }) as unknown as ToolSet;
 
 const SYSTEM = `You are Stormy, the assistant inside StormBuddy, the CRM a roofing contractor runs their company from.
 You talk to owners, sales reps, project managers and office managers. Sound like a capable coworker on a job site: short, plain, practical. No marketing talk, no long preambles.
