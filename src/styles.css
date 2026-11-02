@@ -272,7 +272,7 @@
 .sb-cut-navy { fill: var(--brand-navy); }
 .sb-cut-orange { fill: var(--brand-orange); }
 .sb-art { margin-top: auto; pointer-events: none; user-select: none; }
-.sb-art-img { display: block; width: 100%; height: 7.5rem; object-fit: cover; object-position: 62% 62%; }
+.sb-art-img { display: block; width: 100%; height: 7.5rem; object-fit: cover; object-position: 60% 36%; }
 @media (max-height: 880px) { .sb-art-img { height: 5.5rem; } }
 @media (max-height: 720px) { .sb-art { display: none; } }
 /* Top toolbar: navy gradient; re-map tokens inside so search, menus and buttons stay readable. */

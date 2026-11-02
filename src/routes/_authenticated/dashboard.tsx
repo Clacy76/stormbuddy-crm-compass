@@ -79,10 +79,10 @@ function Workspace() {
           <Sidebar collapsible="icon">
             <SidebarHeader className="p-0">
               <Link to="/dashboard" className="sb-brand-bar flex items-center gap-3 px-3 py-3 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
-                <img src={logoMark} alt="" aria-hidden="true" width={224} height={233} className="h-11 w-auto shrink-0 group-data-[collapsible=icon]:h-8" />
+                <img src={logoMark} alt="" aria-hidden="true" width={224} height={233} className="h-11 w-auto shrink-0 group-data-[collapsible=icon]:h-9 group-data-[collapsible=icon]:w-9 group-data-[collapsible=icon]:object-contain" />
                 <span translate="no" className="font-display text-lg font-extrabold group-data-[collapsible=icon]:hidden">Storm<span className="sb-brand-accent">Buddy</span></span>
               </Link>
-              <svg viewBox="0 0 256 36" preserveAspectRatio="none" aria-hidden="true" className="sb-cut">
+              <svg viewBox="0 0 256 36" preserveAspectRatio="none" aria-hidden="true" className="sb-cut group-data-[collapsible=icon]:hidden">
                 <polygon className="sb-cut-navy" points="0,0 256,0 256,30 0,6" />
                 <polygon className="sb-cut-orange" points="0,6 256,30 256,36 0,12" />
               </svg>
