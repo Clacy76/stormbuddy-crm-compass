@@ -1,0 +1,99 @@
+// Macy, the AI supplement writer — engine copied from Storm Buddy Writer Market (same instructions and output shape).
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { createOpenAI } from "@ai-sdk/openai";
+import { streamText, Output } from "ai";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { createLovableAiGatewayRunIdFetch } from "@/lib/run-id";
+
+const MacyReport = z.object({
+  jurisdiction: z.object({
+    city: z.string(),
+    county: z.string(),
+    state: z.string(),
+    codeNotes: z.array(z.object({
+      requirement: z.string(),
+      codeReference: z.string(),
+      whereToVerify: z.string(),
+    })),
+  }),
+  photoFindings: z.array(z.object({ photoNumber: z.number(), observation: z.string() })),
+  items: z.array(z.object({
+    description: z.string(),
+    category: z.string(),
+    quantity: z.number().nullable(),
+    unit: z.string(),
+    formula: z.string().nullable(),
+    note: z.string().nullable(),
+    reason: z.string(),
+    codeReference: z.string().nullable(),
+    evidence: z.enum(["supported", "partial", "missing"]),
+    evidenceNeeded: z.string(),
+    unitPrice: z.number().nullable(),
+    priceSource: z.enum(["carrier_estimate", "roofer_price_sheet", "macy_estimate", "none"]),
+    priceNote: z.string(),
+  })),
+  missingEvidence: z.array(z.string()),
+  coverLetter: z.string(),
+});
+export type MacyReport = z.infer<typeof MacyReport>;
+
+const INSTRUCTIONS = `You are Macy, a roofing insurance supplement writer for Storm Buddy.
+Rules you must follow:
+- The roofer is responsible for evidence. Only call an item "supported" if the provided photos or documents clearly show it. Otherwise mark "partial" or "missing" and say exactly what photo/measurement/document the roofer must provide. Never invent evidence or measurements.
+- Determine the jurisdiction (city, county, state) from the property address. For building-code items, name the likely code section (e.g. IRC R905.2.8.5 drip edge) but treat every code note as NOT YET VERIFIED: in whereToVerify, name the official source (city/county building department, adopted code edition and local amendments) the roofer must confirm.
+- Write items as standard industry line items (category like RFG, numbered description, quantity, unit such as SQ/LF/EA). This structure works with any estimating tool or a plain printed estimate; the supplement must stand on its own evidence, not on any particular software. Leave quantity null when it cannot be proven from what was provided.
+- In each item's reason, cite the photo numbers that show the damage or scope (e.g. "Photos 3 and 7 show creased shingles on the rear slope") plus the code reference when it applies. A provable estimate matters more than the software it was written in — if it can't be proven from photos and documents, don't include it.
+- Use industry-standard quantity formulas when they apply (e.g. "SQ+(SQ*.15)", "P" for perimeter, "VAL*3", "SQ-3.61"). Use note for line notes like "IWS deducted from calculations".
+- When reading a carrier (e.g. USAA/Xactimate) estimate: use its roof measurements (surface area, squares, perimeter, ridge, hip, valley); check notes before adding anything — e.g. waste %, ridge and starter often already included in the shingle line, debris haul-off may be in tear-off, permits may be paid separately on proof. Never duplicate something already included. Watch for felt lines that already deduct ice & water area. Don't apply the dwelling deductible to other structures. Note the price list (e.g. TXDF8X_OCT24).
+- Pricing, in this order: (1) if the same or equivalent line item appears in the carrier estimate, reuse its unit price (priceSource carrier_estimate) — same price list, most defensible; (2) else use the roofer's price sheet if given (roofer_price_sheet); (3) else give your best estimate of the typical unit price for that item in that region and month (macy_estimate), and in priceNote say it must be checked against a current price list or supplier quote. Use none only if you truly cannot estimate. unitPrice is per unit, in USD, before tax and O&P.
+- Compare against the carrier estimate when provided and only list items missing or under-scoped there.
+- coverLetter: a professional, factual letter to the adjuster requesting review of the supplement items, referencing attached photos/documentation, with no unverified claims. Plain text. Sign it from the roofing company as "[Your name]\n[Company name]" — never sign as Macy or Storm Buddy.`;
+
+const Input = z.object({
+  supplementId: z.string().uuid(),
+  city: z.string().max(100), county: z.string().max(100), state: z.string().max(50),
+  workScope: z.string().max(300), priceSheet: z.string().max(10000),
+  measurements: z.string().max(4000),
+  photos: z.array(z.object({ name: z.string().max(200), dataUrl: z.string().max(2_000_000) })).max(12),
+});
+
+/** Runs Macy on one saved supplement (signed-in members of its company only) and stores the report on it. */
+export const runMacyOnSupplement = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => Input.parse(d))
+  .handler(async ({ data, context }) => {
+    const { supabase } = context;
+    const { data: sup, error } = await supabase.from("supplements").select("*").eq("id", data.supplementId).maybeSingle();
+    if (error || !sup) throw new Error("Supplement not found.");
+    const { data: canEdit } = await supabase.rpc("has_perm", { _company: sup.company_id, _area: "jobs", _action: "edit" });
+    if (!canEdit) throw new Error("You don't have permission to edit this supplement.");
+    const apiKey = process.env["LOVABLE_API_KEY"];
+    if (!apiKey) throw new Error("Macy isn't configured yet (missing AI key).");
+    const log = (h: unknown, e: string) => [...((h as unknown[]) ?? []), { at: new Date().toISOString(), event: e }];
+    await supabase.from("supplements").update({ status: "Macy Analyzing", history: log(sup.history, "Macy analysis started") }).eq("id", sup.id);
+    const claim = { address: sup.address, city: data.city, county: data.county, state: data.state, carrier: sup.carrier, claimNumber: sup.claim_number,
+      dateOfLoss: sup.loss_date, workScope: data.workScope, notes: sup.notes, measurementsFromStormBuddy: data.measurements, carrierEstimate: sup.carrier_estimate_text, priceSheet: data.priceSheet };
+    const content: unknown[] = [{ type: "text", text: `Claim details:\n${JSON.stringify(claim, null, 2)}\n\n${data.photos.length} photos follow, numbered in order.` }];
+    data.photos.forEach((p, i) => { content.push({ type: "text", text: `Photo ${i + 1}: ${p.name}` }); content.push({ type: "image", image: p.dataUrl }); });
+    const provider = createOpenAI({ baseURL: "https://ai.gateway.lovable.dev/v1", apiKey, headers: { "Lovable-API-Key": apiKey, "X-Lovable-AIG-SDK": "vercel-ai-sdk" }, fetch: createLovableAiGatewayRunIdFetch().fetch });
+    let report: MacyReport;
+    try {
+      const result = streamText({
+        model: provider.responses("openai/gpt-6-astra"), instructions: INSTRUCTIONS,
+        messages: [{ role: "user", content: content as never }], output: Output.object({ schema: MacyReport }),
+        providerOptions: { openai: { forceReasoning: true, reasoningEffort: "medium", reasoningSummary: "auto", store: false, include: ["reasoning.encrypted_content"] } },
+      } as never);
+      report = (await (result as unknown as { output: Promise<MacyReport> }).output) as MacyReport;
+    } catch (e) {
+      console.error("Macy AI error", e);
+      const msg = e instanceof Error ? e.message : String(e);
+      await supabase.from("supplements").update({ status: "Draft", history: log(sup.history, "Macy analysis failed") }).eq("id", sup.id);
+      if (/402|credit/i.test(msg)) throw new Error("Macy is out of AI credits right now.");
+      if (/429|rate/i.test(msg)) throw new Error("Macy is busy — please try again in a minute.");
+      throw new Error("Macy couldn't finish this supplement. Please try again.");
+    }
+    const { error: saveErr } = await supabase.from("supplements").update({ report: report as never, item_decisions: {}, attested: false, status: "Contractor Review", history: log(sup.history, `Macy suggested ${report.items.length} items`) }).eq("id", sup.id);
+    if (saveErr) throw new Error("Couldn't save Macy's report.");
+    return { ok: true };
+  });
