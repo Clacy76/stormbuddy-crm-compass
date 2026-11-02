@@ -21,6 +21,8 @@ import { MeasurePrompt } from "@/components/app/MeasurePrompt";
 import { useStormWatch } from "@/components/app/StormWatch";
 import { checkAddress, findLeadHits, markerFor, markerClass, MARKER_TYPES, repColorMap, repInitials, repRoster, type AddressCheck } from "@/lib/storm-watch";
 import type { MarkerType } from "@/lib/demo-data";
+import { KnockFinder } from "@/components/app/KnockFinder";
+import type { KnockZone } from "@/lib/knock-zones";
 
 const StormMap = lazy(() => import("@/components/app/StormMap").then((m) => ({ default: m.StormMap })));
 
@@ -68,6 +70,7 @@ function Storm() {
   } });
   const [measure, setMeasure] = useState<string | null>(null);
   const [showNearby, setShowNearby] = useState(false);
+  const [knock, setKnock] = useState<KnockZone[]>([]);
 
   const reportsQ = useQuery({ queryKey: ["spc", day], queryFn: () => getStormReports({ data: { day } }), staleTime: 5 * 60_000 });
   const alertsQ = useQuery({ queryKey: ["nws-alerts"], queryFn: () => getActiveAlerts(), staleTime: 2 * 60_000 });
@@ -94,11 +97,15 @@ function Storm() {
     const h = hits.find((x) => x.lead.id === l.id);
     return { id: l.id, name: l.name, address: l.address, lat: l.lat!, lng: l.lng!, marker: markerFor(l), markerClass: markerClass(markerFor(l)), hit: h ? { report: h.report, miles: h.miles } : undefined, rep: l.rep, repColor: repColors[l.rep], repInitials: repInitials(l.rep) };
   }), [leads, hits, shownMarkers, hiddenReps]);
-  const pins = useMemo<MapPin[]>(() => check ? [...leadPins, {
+  const knockPins = useMemo<MapPin[]>(() => knock.map((z) => ({
+    id: `knock-${z.id}`, name: `Knock here: ${z.daysLeft} days left`, address: (z as { place?: string }).place ?? "", lat: z.lat, lng: z.lng,
+    marker: "Knock", markerClass: "map-pin-checked", icon: "🚪", statusText: `${z.inches.toFixed(2)}" hail on ${z.day} · claim deadline ${z.deadline}`,
+  })), [knock]);
+  const pins = useMemo<MapPin[]>(() => [...(check ? [...leadPins, {
     id: "checked-address", name: "Address you checked", address: check.address, lat: check.lat, lng: check.lng,
     marker: "Checked", markerClass: "map-pin-checked", icon: "🔍", hit: check.hit ?? undefined,
     statusText: `Checked · no hail within ${CLIENT_HAIL_RADIUS_MILES} miles`,
-  }] : leadPins, [leadPins, check]);
+  }] : leadPins), ...knockPins], [leadPins, check, knockPins]);
 
   const unmapped = leads.filter((l) => l.lat == null || l.lng == null).length;
   const counts = { hail: all.filter((r) => r.kind === "hail").length, wind: all.filter((r) => r.kind === "wind").length, tornado: all.filter((r) => r.kind === "tornado").length };
@@ -146,6 +153,9 @@ function Storm() {
         </div>
         <Button variant="outline" onClick={() => { void reportsQ.refetch(); void alertsQ.refetch(); }}><RefreshCw className={reportsQ.isFetching ? "animate-spin" : ""} />Refresh</Button>
       </div>
+
+      <KnockFinder home={home} onZones={setKnock} onGo={(lat, lng) => go(lat, lng, 12)} />
+
 
       <Card><CardContent className="flex flex-wrap items-center gap-3 p-4">
         {["today", "yesterday"].map((d) => <Button key={d} size="sm" variant={day === d ? "default" : "outline"} onClick={() => setDay(d)}>{d === "today" ? "Today" : "Yesterday"}</Button>)}
