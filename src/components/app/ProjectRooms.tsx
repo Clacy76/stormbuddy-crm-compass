@@ -38,6 +38,39 @@ export function ProjectRooms({ companyId, leadId, myName, canEdit }: { companyId
   useEffect(() => { setLink(""); void loadMembers(); }, [loadMembers]);
 
   const room = rooms.find((r) => r.id === sel);
+  const roomTitle = room ? (room.kind === "direct" ? "Customer chat" : room.name) : "Chat";
+
+  const transcript = async () => {
+    if (!sel) return null;
+    const { data, error } = await supabase.from("room_messages").select("author_name,body,created_at,attachment_name").eq("room_id", sel).order("created_at").limit(2000);
+    if (error) { toast.error("Couldn't load the chat"); return null; }
+    const rows = (data ?? []) as { author_name: string | null; body: string | null; created_at: string; attachment_name: string | null }[];
+    if (!rows.length) { toast.info("No messages in this chat yet"); return null; }
+    return rows;
+  };
+  const asText = (rows: NonNullable<Awaited<ReturnType<typeof transcript>>>) =>
+    `${roomTitle}\nExported ${new Date().toLocaleString()}\n\n` + rows.map((m) => `[${new Date(m.created_at).toLocaleString()}] ${m.author_name || "Unknown"}: ${m.body ?? ""}${m.attachment_name ? ` (attachment: ${m.attachment_name})` : ""}`).join("\n");
+
+  const download = async () => {
+    const rows = await transcript(); if (!rows) return;
+    const blob = new Blob([asText(rows)], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob); const a = document.createElement("a");
+    a.href = url; a.download = `${roomTitle.replace(/[^\w-]+/g, "-")}-${new Date().toISOString().slice(0, 10)}.txt`;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 30000);
+  };
+  const print = async () => {
+    const w = window.open("", "_blank");
+    const rows = await transcript(); if (!rows || !w) { w?.close(); return; }
+    const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+    w.document.write(`<html><head><title>${esc(roomTitle)}</title><style>body{font-family:Arial,sans-serif;padding:24px;color:#111}h1{font-size:18px}.m{border-bottom:1px solid #ddd;padding:8px 0}.t{color:#666;font-size:12px}</style></head><body><h1>${esc(roomTitle)}</h1><p class="t">Printed ${esc(new Date().toLocaleString())}</p>${rows.map((m) => `<div class="m"><div class="t">${esc(new Date(m.created_at).toLocaleString())} · <b>${esc(m.author_name || "Unknown")}</b></div><div>${esc(m.body ?? "")}${m.attachment_name ? ` <i>(attachment: ${esc(m.attachment_name)})</i>` : ""}</div></div>`).join("")}</body></html>`);
+    w.document.close(); w.focus(); w.print();
+  };
+  const email = async () => {
+    const rows = await transcript(); if (!rows) return;
+    let body = asText(rows);
+    if (body.length > 1800) { body = body.slice(0, 1800) + "\n\n…(chat shortened — use Download to attach the full transcript)"; void download(); }
+    window.location.href = `mailto:?subject=${encodeURIComponent(roomTitle + " transcript")}&body=${encodeURIComponent(body)}`;
+  };
 
   const create = async (kind: "group" | "internal") => {
     if (!newName.trim()) return;
@@ -64,8 +97,16 @@ export function ProjectRooms({ companyId, leadId, myName, canEdit }: { companyId
   };
 
   return (
-    <Card className="space-y-3 p-4">
-      <h2 className="flex items-center gap-2 font-display text-sm font-bold text-ink"><MessageSquare className="h-4 w-4" /> Chat with customer & project rooms</h2>
+    <Card className="space-y-3 overflow-hidden p-0">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-primary/8 px-4 py-3">
+        <h2 className="flex items-center gap-2 font-display text-sm font-bold text-ink"><span className="grid h-7 w-7 place-items-center rounded-lg bg-primary/15 text-primary"><MessageSquare className="h-4 w-4" /></span>Chat with customer & project rooms</h2>
+        {room && <div className="flex gap-1">
+          <Button size="sm" variant="outline" onClick={download}><Download />Download</Button>
+          <Button size="sm" variant="outline" onClick={print}><Printer />Print</Button>
+          <Button size="sm" variant="outline" onClick={email}><Mail />Email</Button>
+        </div>}
+      </div>
+      <div className="space-y-3 px-4 pb-4">
       <div className="flex flex-wrap gap-1">
         {rooms.map((r) => <Button key={r.id} size="sm" variant={r.id === sel ? "default" : "outline"} onClick={() => setSel(r.id)}>{r.kind === "direct" ? "Customer chat" : r.name}{r.kind === "internal" && <Badge variant="secondary" className="ml-1">Internal</Badge>}</Button>)}
       </div>
