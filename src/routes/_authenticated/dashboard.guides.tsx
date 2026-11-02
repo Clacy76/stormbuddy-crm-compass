@@ -1,7 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
 import { BookOpen, Download, ExternalLink, FileText, Image } from "lucide-react";
-import { toast } from "sonner";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -60,30 +58,6 @@ const DOCS: Doc[] = [
 ];
 
 function Guides() {
-  const [busy, setBusy] = useState<string | null>(null);
-
-  const save = async (doc: Doc) => {
-    setBusy(doc.file);
-    try {
-      const res = await fetch(`/docs/${doc.file}`);
-      if (!res.ok) throw new Error(`Server said ${res.status}`);
-      const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = doc.file;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 4000);
-      toast.success(`${doc.title} downloaded`, { description: "Check your browser's downloads bar or folder." });
-    } catch {
-      toast.error("This browser blocked the download", { description: "Use “Open in a new tab”, then save from there." });
-    } finally {
-      setBusy(null);
-    }
-  };
-
   return (
     <div className="space-y-4">
       <div className="rounded-xl border border-border bg-card p-4">
@@ -112,8 +86,8 @@ function Guides() {
                   <Badge variant="secondary">{d.size}</Badge>
                 </div>
                 <div className="flex flex-wrap gap-2 pt-1">
-                  <Button variant="hero" onClick={() => save(d)} disabled={busy === d.file}>
-                    <Download className="h-4 w-4" />{busy === d.file ? "Preparing…" : "Download"}
+                  <Button variant="hero" asChild>
+                    <a href={`/docs/${d.file}`} download><Download className="h-4 w-4" />Download</a>
                   </Button>
                   <Button variant="outline" asChild>
                     <a href={`/docs/${d.file}`} target="_blank" rel="noreferrer"><ExternalLink className="h-4 w-4" />Open in a new tab</a>
