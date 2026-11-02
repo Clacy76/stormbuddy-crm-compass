@@ -162,7 +162,7 @@ function Storm() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="text-3xl font-extrabold">Storm Intelligence & Canvassing Center</h2>
-          <p className="mt-2 max-w-2xl text-muted-foreground">Real, free NOAA data: preliminary Storm Prediction Center reports and live National Weather Service warnings across the U.S. Every lead address is watched — when hail lands within {CLIENT_HAIL_RADIUS_MILES} miles, its pin turns red and shows the hail size. Hover a pin for details. Check any address, see where your reps are knocking, and manage monitored client homes below.</p>
+          <p className="mt-2 max-w-2xl text-muted-foreground">Live NOAA data: preliminary Storm Prediction Center reports and National Weather Service warnings across the U.S., checked against every lead address. When hail lands within {CLIENT_HAIL_RADIUS_MILES} miles, its pin turns red and shows the hail size. Hover a pin for details. Check any address, see where your reps are knocking, and manage monitored client homes below.</p>
         </div>
         <Button variant="outline" onClick={() => { void reportsQ.refetch(); void alertsQ.refetch(); }}><RefreshCw className={reportsQ.isFetching ? "animate-spin" : ""} />Refresh</Button>
       </div>
