@@ -329,16 +329,38 @@
     color-mix(in oklab, var(--brand-orange) 70%, var(--brand-glow)) 100%);
 }
 .crm-topbar [data-radix-popper-content-wrapper] { color: initial; }
-/* Switchable dashboard palettes (picked from the toolbar; saved per browser). */
-:root[data-palette="forest"] { --brand-navy: oklch(0.3 0.05 160); --brand-navy-2: oklch(0.36 0.07 155); --brand-orange: oklch(0.8 0.14 80); --nav-fg: oklch(0.28 0.05 160); }
-:root[data-palette="slate"] { --brand-navy: oklch(0.26 0.012 260); --brand-navy-2: oklch(0.32 0.02 255); --brand-orange: oklch(0.68 0.14 240); --nav-fg: oklch(0.27 0.02 260); }
-:root[data-palette="ember"] { --brand-navy: oklch(0.26 0.05 15); --brand-navy-2: oklch(0.32 0.07 20); --brand-orange: oklch(0.78 0.15 70); --nav-fg: oklch(0.28 0.05 15); }
+/* Switchable dashboard palettes (picked from the toolbar; saved per browser).
+   Each sets: chrome (navy), highlight (orange slot), button colour, page tint,
+   and the text colour that stays readable on the highlight. */
+:root[data-palette="forest"] { --brand-navy: oklch(0.3 0.05 160); --brand-navy-2: oklch(0.36 0.07 155); --brand-orange: oklch(0.8 0.14 80); --nav-fg: oklch(0.28 0.05 160); --brand-accent-fg: oklch(0.28 0.06 80); --brand-deep: oklch(0.55 0.14 75); --brand-glow: oklch(0.9 0.12 85); }
+:root[data-palette="slate"] { --brand-navy: oklch(0.26 0.012 260); --brand-navy-2: oklch(0.32 0.02 255); --brand-orange: oklch(0.68 0.14 240); --nav-fg: oklch(0.27 0.02 260); --brand-deep: oklch(0.45 0.14 240); --brand-glow: oklch(0.82 0.12 235); }
+:root[data-palette="ember"] { --brand-navy: oklch(0.26 0.05 15); --brand-navy-2: oklch(0.32 0.07 20); --brand-orange: oklch(0.78 0.15 70); --nav-fg: oklch(0.28 0.05 15); --brand-accent-fg: oklch(0.28 0.06 70); --brand-deep: oklch(0.55 0.15 40); --brand-glow: oklch(0.88 0.13 80); }
+/* Team-colour sets: named by their colours, not by any team. */
+:root[data-palette="action"] { --brand-navy: oklch(0.25 0.075 252); --brand-navy-2: oklch(0.31 0.085 250); --brand-orange: oklch(0.72 0.19 135); --nav-fg: oklch(0.27 0.04 190); --brand-accent-fg: oklch(0.26 0.08 140); --brand-deep: oklch(0.5 0.17 135); --brand-glow: oklch(0.85 0.15 125); }
+:root[data-palette="silver"] { --brand-navy: oklch(0.24 0.076 257); --brand-navy-2: oklch(0.3 0.08 256); --brand-orange: oklch(0.74 0.02 235); --nav-fg: oklch(0.26 0.04 255); --brand-accent-fg: oklch(0.25 0.05 255); --brand-deep: oklch(0.5 0.02 235); --brand-glow: oklch(0.9 0.012 235); }
+:root[data-palette="steel"] { --brand-navy: oklch(0.205 0.02 249); --brand-navy-2: oklch(0.26 0.025 250); --brand-orange: oklch(0.85 0.174 87); --nav-fg: oklch(0.26 0.02 250); --brand-accent-fg: oklch(0.28 0.07 75); --brand-deep: oklch(0.6 0.16 80); --brand-glow: oklch(0.93 0.13 92); }
+:root[data-palette="scarlet"] { --brand-navy: oklch(0.3 0.11 25); --brand-navy-2: oklch(0.36 0.13 22); --brand-orange: oklch(0.5 0.2 27); --nav-fg: oklch(0.28 0.05 25); --brand-deep: oklch(0.35 0.16 22); --brand-glow: oklch(0.72 0.17 35); }
+:root[data-palette="purple"] { --brand-navy: oklch(0.33 0.13 299); --brand-navy-2: oklch(0.39 0.14 297); --brand-orange: oklch(0.85 0.168 86); --nav-fg: oklch(0.28 0.05 290); --brand-accent-fg: oklch(0.28 0.06 80); --brand-deep: oklch(0.6 0.15 80); --brand-glow: oklch(0.93 0.12 92); }
+:root[data-palette="aqua"] { --brand-navy: oklch(0.3 0.1 250); --brand-navy-2: oklch(0.36 0.11 248); --brand-orange: oklch(0.6 0.11 200); --nav-fg: oklch(0.27 0.04 210); --brand-deep: oklch(0.42 0.1 200); --brand-glow: oklch(0.8 0.1 195); }
+:root[data-palette="midnight"] { --brand-navy: oklch(0.34 0.065 207); --brand-navy-2: oklch(0.4 0.07 205); --brand-orange: oklch(0.78 0.035 210); --nav-fg: oklch(0.27 0.04 200); --brand-accent-fg: oklch(0.26 0.05 205); --brand-deep: oklch(0.52 0.04 205); --brand-glow: oklch(0.9 0.02 205); }
+:root[data-palette="bengal"] { --brand-navy: oklch(0.2 0.012 250); --brand-navy-2: oklch(0.26 0.015 250); --brand-orange: oklch(0.664 0.217 36); --nav-fg: oklch(0.26 0.02 250); --brand-deep: oklch(0.5 0.19 32); --brand-glow: oklch(0.83 0.15 55); }
+:root[data-palette="cardinal"] { --brand-navy: oklch(0.22 0.06 15); --brand-navy-2: oklch(0.28 0.09 14); --brand-orange: oklch(0.453 0.151 12); --nav-fg: oklch(0.27 0.05 15); --brand-deep: oklch(0.32 0.13 12); --brand-glow: oklch(0.65 0.18 18); }
+:root[data-palette="royal"] { --brand-navy: oklch(0.35 0.16 261); --brand-navy-2: oklch(0.41 0.16 260); --brand-orange: oklch(0.789 0.171 70); --nav-fg: oklch(0.27 0.05 260); --brand-accent-fg: oklch(0.28 0.07 70); --brand-deep: oklch(0.58 0.16 65); --brand-glow: oklch(0.9 0.13 85); }
 [data-palette="forest"] .crm-workspace { --primary: oklch(0.52 0.13 155); --ring: var(--primary); --ink-primary: oklch(0.45 0.12 155); --canvas: oklch(0.965 0.01 150); }
 [data-palette="slate"] .crm-workspace { --primary: oklch(0.56 0.15 245); --ring: var(--primary); --ink-primary: oklch(0.48 0.14 245); --canvas: oklch(0.965 0.004 260); }
 [data-palette="ember"] .crm-workspace { --primary: oklch(0.55 0.18 28); --ring: var(--primary); --ink-primary: oklch(0.48 0.17 28); --canvas: oklch(0.97 0.006 30); }
-[data-theme="dark"][data-palette="forest"] .crm-workspace { --sidebar-accent: oklch(0.37 0.05 160); --sidebar-border: oklch(0.38 0.05 160); }
-[data-theme="dark"][data-palette="slate"] .crm-workspace { --sidebar-accent: oklch(0.34 0.015 260); --sidebar-border: oklch(0.36 0.015 260); }
-[data-theme="dark"][data-palette="ember"] .crm-workspace { --sidebar-accent: oklch(0.34 0.06 15); --sidebar-border: oklch(0.36 0.05 15); }
+[data-palette="action"] .crm-workspace { --primary: oklch(0.5 0.15 145); --ring: var(--primary); --ink-primary: oklch(0.42 0.13 145); --canvas: oklch(0.965 0.008 165); }
+[data-palette="silver"] .crm-workspace { --primary: oklch(0.38 0.1 258); --ring: var(--primary); --ink-primary: oklch(0.4 0.1 258); --canvas: oklch(0.965 0.006 245); }
+[data-palette="steel"] .crm-workspace { --primary: oklch(0.29 0.02 250); --ring: var(--primary); --ink-primary: oklch(0.4 0.05 250); --canvas: oklch(0.965 0.006 90); }
+[data-palette="scarlet"] .crm-workspace { --primary: oklch(0.5 0.2 27); --ring: var(--primary); --ink-primary: oklch(0.45 0.18 27); --canvas: oklch(0.97 0.006 20); }
+[data-palette="purple"] .crm-workspace { --primary: oklch(0.42 0.15 299); --ring: var(--primary); --ink-primary: oklch(0.4 0.14 299); --canvas: oklch(0.965 0.008 290); }
+[data-palette="aqua"] .crm-workspace { --primary: oklch(0.5 0.12 205); --ring: var(--primary); --ink-primary: oklch(0.42 0.11 205); --canvas: oklch(0.965 0.008 200); }
+[data-palette="midnight"] .crm-workspace { --primary: oklch(0.4 0.08 205); --ring: var(--primary); --ink-primary: oklch(0.38 0.08 205); --canvas: oklch(0.965 0.008 195); }
+[data-palette="bengal"] .crm-workspace { --primary: oklch(0.6 0.2 36); --ring: var(--primary); --ink-primary: oklch(0.52 0.18 36); --canvas: oklch(0.965 0.006 60); }
+[data-palette="cardinal"] .crm-workspace { --primary: oklch(0.45 0.16 12); --ring: var(--primary); --ink-primary: oklch(0.42 0.15 12); --canvas: oklch(0.97 0.005 15); }
+[data-palette="royal"] .crm-workspace { --primary: oklch(0.45 0.17 261); --ring: var(--primary); --ink-primary: oklch(0.42 0.16 261); --canvas: oklch(0.965 0.008 255); }
+/* Dark mode: menu hover/border follow the chosen palette's own dark colour. */
+[data-theme="dark"] .crm-workspace { --sidebar-accent: color-mix(in oklab, var(--brand-navy) 88%, oklch(0.75 0.02 250)); --sidebar-border: color-mix(in oklab, var(--brand-navy) 80%, oklch(0.75 0.02 250)); }
 [data-theme="dark"][data-palette] .crm-workspace { --canvas: oklch(0.18 0.02 250); }
 .crm-workspace .leaflet-container { background: var(--map-land); font-family: var(--font-sans); z-index: 0; }
 .map-town { color: var(--foreground); opacity: 0.85; font-size: 12px; font-weight: 600; white-space: nowrap; }
