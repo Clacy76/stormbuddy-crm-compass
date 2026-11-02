@@ -70,7 +70,7 @@ export const runMacyOnSupplement = createServerFn({ method: "POST" })
     if (!canEdit) throw new Error("You don't have permission to edit this supplement.");
     const apiKey = process.env["LOVABLE_API_KEY"];
     if (!apiKey) throw new Error("Macy isn't configured yet (missing AI key).");
-    const log = (h: unknown, e: string) => [...((h as unknown[]) ?? []), { at: new Date().toISOString(), event: e }];
+    const log = (h: unknown, e: string) => [...((h as unknown[]) ?? []), { at: new Date().toISOString(), event: e }] as never;
     await supabase.from("supplements").update({ status: "Macy Analyzing", history: log(sup.history, "Macy analysis started") }).eq("id", sup.id);
     const claim = { address: sup.address, city: data.city, county: data.county, state: data.state, carrier: sup.carrier, claimNumber: sup.claim_number,
       dateOfLoss: sup.loss_date, workScope: data.workScope, notes: sup.notes, measurementsFromStormBuddy: data.measurements, carrierEstimate: sup.carrier_estimate_text, priceSheet: data.priceSheet };
