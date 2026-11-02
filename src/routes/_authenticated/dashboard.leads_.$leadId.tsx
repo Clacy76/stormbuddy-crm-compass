@@ -16,7 +16,7 @@ import { CustomerPortal } from "@/components/app/CustomerPortal";
 import { ProjectRooms } from "@/components/app/ProjectRooms";
 import { SalesWorkflow } from "@/components/app/SalesWorkflow";
 import { RoofMeasure } from "@/components/app/RoofMeasure";
-import { ProposalBuilder } from "@/components/app/ProposalBuilder";
+import { ProposalBuilder, ProposalDocument, printProposal, type ProposalDetails } from "@/components/app/ProposalBuilder";
 import { ArrangeBar, ArrangeProvider, useWidgetOrder, WidgetFrame } from "@/components/app/WidgetArrange";
 import { findLeadByAddress, normalizeAddress } from "@/lib/field-intake";
 import { Badge } from "@/components/ui/badge";
@@ -81,7 +81,7 @@ function LeadWorkspace() {
     void (async () => {
       const [r, p, d, u] = await Promise.all([
         supabase.from("crm_records").select("data").eq("company_id", c).eq("kind", "health_reports"),
-        supabase.from("proposals").select("id,summary,created_at,address").eq("company_id", c),
+        supabase.from("proposals").select("id,summary,created_at,address,customer,body,details").eq("company_id", c),
         supabase.from("documents").select("id,title,status,created_at,signer_name").eq("company_id", c).eq("signer_name", lead.name),
         supabase.from("field_uploads").select("id,source,photos,measurements,created_at,lead_rec_id,address").eq("company_id", c).order("created_at", { ascending: false }),
       ]);
@@ -304,6 +304,7 @@ function LeadWorkspace() {
             ) : <Badge>{lead.status}</Badge>}
             {canEdit && <select aria-label="Job type" className="h-9 rounded-md border border-input bg-background px-2 text-sm" value={jobType} onChange={(e) => update({ jobType: e.target.value as JobType })}><option value="retail">Retail job</option><option value="insurance">Insurance job</option></select>}
             <span className="rounded-md bg-muted px-3 py-1.5 text-sm">Rep: {lead.rep}</span>
+            <Button size="sm" variant="outline" onClick={() => { setSection("sales"); window.setTimeout(() => document.getElementById("proposal-builder")?.scrollIntoView({ behavior: "smooth", block: "start" }), 120); }}><FileText className="h-4 w-4" />Proposals</Button>
           </div>
         </div>
         <div className="mt-4 flex flex-wrap items-center gap-3 rounded-md border border-primary/40 bg-primary/5 p-3">
@@ -359,9 +360,9 @@ function LeadWorkspace() {
       {tab === "sales" && (
         <div className="space-y-4">
           <SalesWorkflow lead={lead} hasReport={reports.length > 0} hasProposal={proposals.length > 0} />
-          {canEdit && <ProposalBuilder leadId={lead.id} who={{ customer: lead.name, address: lead.address, ...(lead.phone ? { phone: lead.phone } : {}), ...(lead.email ? { email: lead.email } : {}) }} onSaved={() => setTick((t) => t + 1)} />}
+          <div id="proposal-builder">{canEdit && <ProposalBuilder leadId={lead.id} who={{ customer: lead.name, address: lead.address, ...(lead.phone ? { phone: lead.phone } : {}), ...(lead.email ? { email: lead.email } : {}) }} onSaved={() => setTick((t) => t + 1)} />}</div>
           <div className="grid gap-4 md:grid-cols-2">
-            <Panel icon={FileText} title="Proposals & estimates" empty="None yet" items={proposals.map((p) => <Link key={p.id} to="/dashboard/proposals" search={{ open: p.id, lead: lead.id }} className="text-primary hover:underline">{`${new Date(p.created_at).toLocaleDateString()} · ${p.summary || "Proposal"}`}</Link>)} action={<Link className="text-xs text-primary underline" to="/dashboard/proposals" search={{ lead: lead.id }}>Open proposals</Link>} />
+            <Panel icon={FileText} title="Proposals & estimates" empty="None yet" items={proposals.map((p) => <LeadProposalItem key={p.id} p={p} company={active.name} />)} action={<Link className="text-xs text-primary underline" to="/dashboard/proposals" search={{ lead: lead.id }}>All proposals</Link>} />
             <Panel icon={FileSignature} title="Contracts & signatures" empty="None sent" items={docs.map((d) => `${d.title} · ${d.status}`)} action={<Link className="text-xs text-primary underline" to="/dashboard/agreements">Documents & contracts</Link>} />
           </div>
           {jobType === "insurance" && canEdit && (
@@ -413,6 +414,34 @@ function LeadWorkspace() {
 
       <AppointmentEditor event={editEvent} clients={clients.map((c) => c.name)} open={!!editEvent} onOpenChange={(o) => { if (!o) setEditEvent(null); }} onSave={(ev) => { setEvents((p) => p.map((x) => (x.id === ev.id ? ev : x))); setEditEvent(null); }} onDelete={(id) => { setEvents((p) => p.filter((x) => x.id !== id)); setEditEvent(null); }} />
     </div>
+  );
+}
+
+/** One saved proposal that expands in place so the user never has to leave the lead. */
+function LeadProposalItem({ p, company }: { p: { id: number; summary: string; created_at: string; customer: string; address: string; body: string; details: ProposalDetails | null }; company: string }) {
+  const [show, setShow] = useState(false);
+  const docId = `lead-proposal-${p.id}`;
+  return (
+    <span className="block">
+      <button type="button" onClick={() => setShow((v) => !v)} className="flex w-full items-center justify-between gap-2 rounded-md px-1.5 py-1 text-left text-sm text-primary hover:bg-primary/5">
+        <span>{new Date(p.created_at).toLocaleDateString()} · {p.summary || "Proposal"}</span>
+        <ChevronDown className={`h-3.5 w-3.5 shrink-0 transition-transform ${show ? "rotate-180" : ""}`} />
+      </button>
+      {show && (
+        <span className="mt-1 block rounded-md border border-border p-2">
+          {p.details ? (
+            <span className="block">
+              <span className="mb-2 flex justify-end"><Button size="sm" variant="outline" onClick={() => printProposal(docId)}><Printer className="h-3.5 w-3.5" />Print / PDF</Button></span>
+              <ProposalDocument id={docId} d={p.details} who={{ customer: p.customer, address: p.address }} company={company} date={p.created_at.slice(0, 10)} />
+            </span>
+          ) : p.body ? (
+            <span className="block whitespace-pre-wrap text-sm">{p.body}</span>
+          ) : (
+            <span className="block text-xs text-muted-foreground">No content saved on this proposal.</span>
+          )}
+        </span>
+      )}
+    </span>
   );
 }
 
