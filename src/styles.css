@@ -501,3 +501,8 @@
   .sb-hail-flash { animation: none; box-shadow: 0 0 20px -4px color-mix(in oklab, var(--brand-orange) 75%, transparent); }
   .sb-hail-dot { animation: none; }
 }
+@media print {
+  body:has(.printing[id^="proposal-print"]) * { visibility: hidden; }
+  .printing[id^="proposal-print"], .printing[id^="proposal-print"] * { visibility: visible; }
+  .printing[id^="proposal-print"] { position: absolute; inset: 0; padding: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
