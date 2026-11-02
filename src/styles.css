@@ -124,14 +124,24 @@
   --chart-3: oklch(0.66 0.17 152);
   --chart-4: oklch(0.6 0.22 25);
   --chart-5: oklch(0.78 0.16 75);
-  --sidebar: var(--secondary);
-  --sidebar-foreground: oklch(0.9 0.02 245);
-  --sidebar-primary: var(--accent);
-  --sidebar-primary-foreground: oklch(0.18 0.05 262);
-  --sidebar-accent: oklch(0.28 0.075 262);
-  --sidebar-accent-foreground: oklch(0.99 0 0);
-  --sidebar-border: oklch(0.3 0.06 262);
-  --sidebar-ring: var(--accent);
+  /* Brand chrome: navy header band + orange highlight (palettes override below). */
+  --brand-navy: oklch(0.29 0.055 255);       /* #172C47 */
+  --brand-orange: oklch(0.72 0.17 45);       /* #FF783D */
+  --brand-navy-2: oklch(0.34 0.07 252);
+  /* Sidebar navigation: light surface, dark navy text, orange selection. */
+  --nav-surface: oklch(0.985 0.005 250);
+  --nav-fg: oklch(0.29 0.055 255);
+  --nav-muted: oklch(0.55 0.03 250);
+  --nav-hover: oklch(0.945 0.012 250);
+  --nav-border: oklch(0.9 0.012 250);
+  --sidebar: var(--nav-surface);
+  --sidebar-foreground: var(--nav-fg);
+  --sidebar-primary: var(--brand-orange);
+  --sidebar-primary-foreground: oklch(0.2 0.05 255);
+  --sidebar-accent: var(--nav-hover);
+  --sidebar-accent-foreground: var(--nav-fg);
+  --sidebar-border: var(--nav-border);
+  --sidebar-ring: var(--brand-orange);
   --gradient-storm: linear-gradient(160deg, var(--navy-deep), oklch(0.3 0.07 245));
   --gradient-electric: linear-gradient(90deg, var(--primary), oklch(0.62 0.18 45));
   --gradient-hero-overlay: linear-gradient(100deg, oklch(0.22 0.06 250 / 0.95) 0%, oklch(0.27 0.06 245 / 0.75) 45%, oklch(0.27 0.06 245 / 0.1) 100%);
@@ -186,11 +196,15 @@
   --border: oklch(0.37 0.03 250);
   --input: oklch(0.38 0.03 250);
   --ring: var(--primary);
-  --sidebar: oklch(0.23 0.032 250);
+  --sidebar: var(--brand-navy);
   --sidebar-foreground: oklch(0.9 0.02 245);
   --sidebar-accent: oklch(0.33 0.05 250);
   --sidebar-accent-foreground: oklch(0.98 0.01 240);
   --sidebar-border: oklch(0.35 0.032 250);
+  --nav-fg: oklch(0.9 0.02 245);
+  --nav-muted: oklch(0.72 0.04 250);
+  --nav-hover: oklch(0.33 0.05 250);
+  --nav-border: oklch(0.35 0.032 250);
   --shadow-elevated: 0 20px 50px -20px oklch(0.05 0.01 250 / 0.75);
   --shadow-glow: 0 10px 40px -10px oklch(0.63 0.17 32 / 0.5);
   --shadow-lift: 0 12px 26px -14px oklch(0 0 0 / 0.7);
@@ -241,20 +255,9 @@
 
 /* Color refresh: navy sidebar + toolbar, brand-orange selection, soft blue-gray canvas. */
 .crm-workspace {
-  --brand-navy: oklch(0.29 0.055 255);       /* #172C47 */
-  --brand-orange: oklch(0.72 0.17 45);       /* #FF783D */
-  --brand-navy-2: oklch(0.34 0.07 252);
-  --sidebar: var(--brand-navy);
-  --sidebar-foreground: oklch(0.9 0.03 245);
-  --sidebar-primary: var(--brand-orange);
-  --sidebar-primary-foreground: oklch(0.2 0.05 255);
-  --sidebar-accent: oklch(0.35 0.06 255);
-  --sidebar-accent-foreground: oklch(0.99 0 0);
-  --sidebar-border: oklch(0.36 0.05 255);
-  --sidebar-ring: var(--brand-orange);
   background: var(--canvas);
 }
-.crm-workspace [data-sidebar="sidebar"] svg { color: oklch(0.72 0.04 250); }
+[data-sidebar="sidebar"] svg { color: var(--nav-muted); }
 .crm-workspace [data-sidebar="sidebar"] [data-active="true"] { background: var(--brand-orange); color: var(--sidebar-primary-foreground); font-weight: 600; }
 .crm-workspace [data-sidebar="sidebar"] [data-active="true"] svg,
 .crm-workspace [data-sidebar="sidebar"] .text-sidebar-primary,
