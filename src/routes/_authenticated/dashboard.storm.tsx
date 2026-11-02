@@ -35,7 +35,7 @@ export const Route = createFileRoute("/_authenticated/dashboard/storm")({
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
   ] }),
-  validateSearch: (s: Record<string, unknown>): { address?: string } => (typeof s.address === "string" && s.address ? { address: s.address } : {}),
+  validateSearch: (s: Record<string, unknown>): { address?: string } => (typeof s["address"] === "string" && s["address"] ? { address: s["address"] } : {}),
   component: Storm,
 });
 
