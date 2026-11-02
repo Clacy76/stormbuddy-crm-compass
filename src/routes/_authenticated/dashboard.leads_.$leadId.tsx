@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
-import { AlertTriangle, ArrowLeft, ArrowRight, CalendarDays, Camera, Check, ChevronDown, ChevronRight, ClipboardCheck, DollarSign, FileSignature, FileText, FolderOpen, Hammer, LayoutDashboard, Mail, MapPin, Pencil, Phone, ScanLine, CloudLightning } from "lucide-react";
+import { AlertTriangle, ArrowLeft, ArrowRight, CalendarDays, Camera, Check, ChevronDown, ChevronRight, ClipboardCheck, DollarSign, FileSignature, FileText, FolderOpen, Hammer, LayoutDashboard, Mail, MapPin, Pencil, Phone, Printer, ScanLine, CloudLightning } from "lucide-react";
 import { AppointmentEditor } from "@/components/app/AppointmentEditor";
 import type { CalendarEvent } from "@/lib/crm-demo";
 import { JobFiles } from "@/components/app/JobFiles";
@@ -22,6 +22,7 @@ import { findLeadByAddress, normalizeAddress } from "@/lib/field-intake";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -65,6 +66,7 @@ function LeadWorkspace() {
   const [uploads, setUploads] = useState<{ id: string; source: string; photos: string[]; measurements: Record<string, unknown>; created_at: string }[]>([]);
   const [urls, setUrls] = useState<Record<string, string>>({});
   const [notes, setNotes] = useState("");
+  const [openProp, setOpenProp] = useState<number | null>(null);
   const [editContact, setEditContact] = useState(false);
   const [editEvent, setEditEvent] = useState<CalendarEvent | null>(null);
   const role = useDashRole();
@@ -362,7 +364,7 @@ function LeadWorkspace() {
           <SalesWorkflow lead={lead} hasReport={reports.length > 0} hasProposal={proposals.length > 0} />
           <div id="proposal-builder">{canEdit && <ProposalBuilder leadId={lead.id} who={{ customer: lead.name, address: lead.address, ...(lead.phone ? { phone: lead.phone } : {}), ...(lead.email ? { email: lead.email } : {}) }} onSaved={() => setTick((t) => t + 1)} />}</div>
           <div className="grid gap-4 md:grid-cols-2">
-            <Panel icon={FileText} title="Proposals & estimates" empty="None yet" items={proposals.map((p) => <LeadProposalItem key={p.id} p={p} company={active.name} />)} action={<Link className="text-xs text-primary underline" to="/dashboard/proposals" search={{ lead: lead.id }}>All proposals</Link>} />
+            <Panel icon={FileText} title="Proposals & estimates" empty="None yet" items={proposals.map((p) => <button key={p.id} type="button" onClick={() => setOpenProp(p.id)} className="text-left text-primary hover:underline">{`${new Date(p.created_at).toLocaleDateString()} · ${p.summary || "Proposal"}`}</button>)} action={<Link className="text-xs text-primary underline" to="/dashboard/proposals" search={{ lead: lead.id }}>All proposals</Link>} />
             <Panel icon={FileSignature} title="Contracts & signatures" empty="None sent" items={docs.map((d) => `${d.title} · ${d.status}`)} action={<Link className="text-xs text-primary underline" to="/dashboard/agreements">Documents & contracts</Link>} />
           </div>
           {jobType === "insurance" && canEdit && (
@@ -413,37 +415,36 @@ function LeadWorkspace() {
       )}
 
       <AppointmentEditor event={editEvent} clients={clients.map((c) => c.name)} open={!!editEvent} onOpenChange={(o) => { if (!o) setEditEvent(null); }} onSave={(ev) => { setEvents((p) => p.map((x) => (x.id === ev.id ? ev : x))); setEditEvent(null); }} onDelete={(id) => { setEvents((p) => p.filter((x) => x.id !== id)); setEditEvent(null); }} />
+
+      {/* Saved proposals open in a modal on this page, so the user never leaves the lead. */}
+      <Dialog open={openProp != null} onOpenChange={(o) => { if (!o) setOpenProp(null); }}>
+        <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto">
+          {(() => {
+            const sel = proposals.find((x) => x.id === openProp);
+            if (!sel) return null;
+            const docId = `lead-proposal-${sel.id}`;
+            return (
+              <div>
+                <div className="mb-2 flex items-center justify-between gap-2">
+                  <DialogTitle className="font-display text-sm font-bold text-ink">{sel.summary || "Proposal"}</DialogTitle>
+                  {sel.details && <Button size="sm" variant="outline" onClick={() => printProposal(docId)}><Printer className="h-3.5 w-3.5" />Print / PDF</Button>}
+                </div>
+                {sel.details ? (
+                  <ProposalDocument id={docId} d={sel.details} who={{ customer: sel.customer, address: sel.address }} company={active.name} date={sel.created_at.slice(0, 10)} />
+                ) : sel.body ? (
+                  <p className="whitespace-pre-wrap text-sm">{sel.body}</p>
+                ) : (
+                  <p className="text-sm text-muted-foreground">No content saved on this proposal.</p>
+                )}
+              </div>
+            );
+          })()}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
 
-/** One saved proposal that expands in place so the user never has to leave the lead. */
-function LeadProposalItem({ p, company }: { p: { id: number; summary: string; created_at: string; customer: string; address: string; body: string; details: ProposalDetails | null }; company: string }) {
-  const [show, setShow] = useState(false);
-  const docId = `lead-proposal-${p.id}`;
-  return (
-    <span className="block">
-      <button type="button" onClick={() => setShow((v) => !v)} className="flex w-full items-center justify-between gap-2 rounded-md px-1.5 py-1 text-left text-sm text-primary hover:bg-primary/5">
-        <span>{new Date(p.created_at).toLocaleDateString()} · {p.summary || "Proposal"}</span>
-        <ChevronDown className={`h-3.5 w-3.5 shrink-0 transition-transform ${show ? "rotate-180" : ""}`} />
-      </button>
-      {show && (
-        <span className="mt-1 block rounded-md border border-border p-2">
-          {p.details ? (
-            <span className="block">
-              <span className="mb-2 flex justify-end"><Button size="sm" variant="outline" onClick={() => printProposal(docId)}><Printer className="h-3.5 w-3.5" />Print / PDF</Button></span>
-              <ProposalDocument id={docId} d={p.details} who={{ customer: p.customer, address: p.address }} company={company} date={p.created_at.slice(0, 10)} />
-            </span>
-          ) : p.body ? (
-            <span className="block whitespace-pre-wrap text-sm">{p.body}</span>
-          ) : (
-            <span className="block text-xs text-muted-foreground">No content saved on this proposal.</span>
-          )}
-        </span>
-      )}
-    </span>
-  );
-}
 
 function Panel({ icon: Icon, title, items, empty, action }: { icon: typeof FileText; title: string; items: React.ReactNode[]; empty: string; action?: React.ReactNode }) {
   return (
