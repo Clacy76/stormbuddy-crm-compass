@@ -194,14 +194,33 @@ function LeadWorkspace() {
     </Card>
   );
 
+  // What's left before this job can run: who's on it, when, what's missing, what's stuck.
   const whoCard = (
     <Card className="h-fit overflow-hidden p-0 text-sm">
-      <div className="flex items-center gap-2 border-b border-border bg-kpi-orange/8 px-4 py-3"><span className="grid h-7 w-7 place-items-center rounded-lg bg-kpi-orange/15 text-kpi-orange"><CalendarDays className="h-4 w-4" /></span><h2 className="font-display text-sm font-bold text-ink">Who & when</h2></div>
+      <div className="flex items-center gap-2 border-b border-border bg-kpi-orange/8 px-4 py-3"><span className="grid h-7 w-7 place-items-center rounded-lg bg-kpi-orange/15 text-kpi-orange"><CalendarDays className="h-4 w-4" /></span><h2 className="font-display text-sm font-bold text-ink">Where it stands</h2></div>
       <div className="space-y-2 p-3">
-        {([["Sales rep", lead.rep], ["Production", job ? job.crew : "Not handed off yet"], ["Next appointment", upcoming ? `${upcoming.date} ${upcoming.time} · ${upcoming.title}` : "None scheduled"]] as const).map(([k, v]) => (
-          <div key={k} className="rounded-lg border border-border/60 bg-muted/30 px-3 py-2"><p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{k}</p><p className="font-semibold text-ink">{v}</p></div>
-        ))}
-        <div className="rounded-lg border border-border/60 bg-muted/30 px-3 py-2"><p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Still needed</p>{outstanding.length ? <div className="mt-1 flex flex-wrap gap-1">{outstanding.map((o) => <Badge key={o} variant="secondary">{o}</Badge>)}</div> : <p className="flex items-center gap-1 font-semibold text-kpi-green"><Check className="h-3.5 w-3.5" />Nothing outstanding</p>}</div>
+        <div className="rounded-lg border border-border/60 bg-muted/30 px-3 py-2"><p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Production</p>
+          {job ? <p className="font-semibold text-ink">{job.crew}</p> : (
+            <div className="mt-0.5 flex items-center justify-between gap-2"><p className="font-semibold text-ink">Not handed off yet</p>
+              {perms("jobs") !== "none" && <Link to="/dashboard/production" className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-primary hover:underline">Hand off<ChevronRight className="h-3.5 w-3.5" /></Link>}
+            </div>
+          )}
+        </div>
+        <div className="rounded-lg border border-border/60 bg-muted/30 px-3 py-2"><p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Next appointment</p>
+          {upcoming ? (
+            <button onClick={() => setEditEvent(upcoming)} className="group mt-0.5 flex w-full items-center justify-between gap-2 text-left">
+              <span className="min-w-0"><span className="font-semibold text-ink group-hover:text-primary">{upcoming.date} {upcoming.time}</span><span className="ml-1 text-muted-foreground">{upcoming.title}</span></span>
+              <Pencil className="h-3.5 w-3.5 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
+            </button>
+          ) : <Link to="/dashboard/calendar" className="mt-0.5 inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"><CalendarDays className="h-3.5 w-3.5" />Schedule one</Link>}
+        </div>
+        <div className="rounded-lg border border-border/60 bg-muted/30 px-3 py-2"><p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Still needed</p>{outstanding.length ? <div className="mt-1 flex flex-wrap gap-1">{outstanding.map((o) => {
+          const cls = "inline-flex items-center gap-1 rounded-full border border-primary/40 bg-primary/5 px-2 py-0.5 text-xs font-semibold text-primary hover:bg-primary/10";
+          if (o === "Health report") return <Link key={o} to="/dashboard/health-reports" search={{ lead: lead.id }} className={cls}>{o}<ArrowRight className="h-3 w-3" /></Link>;
+          if (o === "Proposal") return <Link key={o} to="/dashboard/buddyscope" search={{ address: lead.address }} className={cls}>{o}<ArrowRight className="h-3 w-3" /></Link>;
+          if (o === "Signed contract") return <Link key={o} to="/dashboard/agreements" className={cls}>{o}<ArrowRight className="h-3 w-3" /></Link>;
+          return <Badge key={o} variant="secondary">{o}</Badge>;
+        })}</div> : <p className="flex items-center gap-1 font-semibold text-kpi-green"><Check className="h-3.5 w-3.5" />Nothing outstanding</p>}</div>
         <div className={`rounded-lg border px-3 py-2 ${blockers.length ? "border-destructive/40 bg-destructive/5" : "border-border/60 bg-muted/30"}`}><p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Blockers</p>{blockers.length ? <ul className="mt-1 space-y-1 text-destructive">{blockers.map((b) => <li key={b.id} className="flex gap-1"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />{b.label}: {b.note}</li>)}</ul> : <p className="font-semibold text-ink">None</p>}</div>
       </div>
     </Card>
@@ -377,6 +396,8 @@ function LeadWorkspace() {
           ]} /></div>
         </Card>
       )}
+
+      <AppointmentEditor event={editEvent} clients={clients.map((c) => c.name)} open={!!editEvent} onOpenChange={(o) => { if (!o) setEditEvent(null); }} onSave={(ev) => { setEvents((p) => p.map((x) => (x.id === ev.id ? ev : x))); setEditEvent(null); }} onDelete={(id) => { setEvents((p) => p.filter((x) => x.id !== id)); setEditEvent(null); }} />
     </div>
   );
 }
