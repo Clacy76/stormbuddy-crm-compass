@@ -48,7 +48,7 @@ function Supplements() {
   const { job, id } = Route.useSearch();
   const nav = Route.useNavigate();
   const { active } = useCompany();
-  const { jobs, leads } = useCrm();
+  const { jobs, leads, loaded } = useCrm();
   const qc = useQueryClient();
   const listQ = useQuery({ queryKey: ["supplements", active.companyId], queryFn: async () => {
     const { data, error } = await supabase.from("supplements").select("*").eq("company_id", active.companyId).order("created_at", { ascending: false });
@@ -67,11 +67,11 @@ function Supplements() {
 
   // Opening from a job: reuse that job's open supplement or start one.
   useEffect(() => {
-    if (!job || !listQ.data) return;
+    if (!job || !listQ.data || !loaded) return;
     const existing = listQ.data.find((s) => s.job_rec_id === job && s.status !== "Closed");
     if (existing) void nav({ search: { id: existing.id }, replace: true }); else void start(job);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [job, listQ.data]);
+  }, [job, listQ.data, loaded]);
 
   const current = listQ.data?.find((s) => s.id === id);
 
@@ -136,7 +136,7 @@ function Editor({ sup, onBack }: { sup: Sup; onBack: () => void }) {
   };
 
   const run = async () => {
-    if (!(await save(f))) return;
+    if (!(await save({ ...f, loss_date: f.loss_date || null }))) return;
     if (!f.carrier_estimate_text.trim() && photos.length === 0) { toast.error("Paste the carrier estimate or add photos first."); return; }
     setRunning(true);
     try { await runMacyOnSupplement({ data: { supplementId: sup.id, ...extra, photos } }); toast.success("Macy finished. Review each item below."); }
