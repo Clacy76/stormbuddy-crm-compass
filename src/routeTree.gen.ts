@@ -53,6 +53,7 @@ import { Route as AuthenticatedDashboardProductionRouteImport } from './routes/_
 import { Route as AuthenticatedDashboardProposalsRouteImport } from './routes/_authenticated/dashboard.proposals'
 import { Route as AuthenticatedDashboardPurchasingRouteImport } from './routes/_authenticated/dashboard.purchasing'
 import { Route as AuthenticatedDashboardStormRouteImport } from './routes/_authenticated/dashboard.storm'
+import { Route as AuthenticatedDashboardSupplementsRouteImport } from './routes/_authenticated/dashboard.supplements'
 import { Route as AuthenticatedDashboardSupportRouteImport } from './routes/_authenticated/dashboard.support'
 import { Route as AuthenticatedDashboardTeamRouteImport } from './routes/_authenticated/dashboard.team'
 import { Route as AuthenticatedDashboardTradeConnectRouteImport } from './routes/_authenticated/dashboard.trade-connect'
@@ -313,6 +314,12 @@ const AuthenticatedDashboardStormRoute =
     path: '/storm',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
+const AuthenticatedDashboardSupplementsRoute =
+  AuthenticatedDashboardSupplementsRouteImport.update({
+    id: '/supplements',
+    path: '/supplements',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
 const AuthenticatedDashboardSupportRoute =
   AuthenticatedDashboardSupportRouteImport.update({
     id: '/support',
@@ -404,6 +411,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/proposals': typeof AuthenticatedDashboardProposalsRoute
   '/dashboard/purchasing': typeof AuthenticatedDashboardPurchasingRoute
   '/dashboard/storm': typeof AuthenticatedDashboardStormRoute
+  '/dashboard/supplements': typeof AuthenticatedDashboardSupplementsRoute
   '/dashboard/support': typeof AuthenticatedDashboardSupportRoute
   '/dashboard/team': typeof AuthenticatedDashboardTeamRoute
   '/dashboard/trade-connect': typeof AuthenticatedDashboardTradeConnectRoute
@@ -456,6 +464,7 @@ export interface FileRoutesByTo {
   '/dashboard/proposals': typeof AuthenticatedDashboardProposalsRoute
   '/dashboard/purchasing': typeof AuthenticatedDashboardPurchasingRoute
   '/dashboard/storm': typeof AuthenticatedDashboardStormRoute
+  '/dashboard/supplements': typeof AuthenticatedDashboardSupplementsRoute
   '/dashboard/support': typeof AuthenticatedDashboardSupportRoute
   '/dashboard/team': typeof AuthenticatedDashboardTeamRoute
   '/dashboard/trade-connect': typeof AuthenticatedDashboardTradeConnectRoute
@@ -511,6 +520,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/proposals': typeof AuthenticatedDashboardProposalsRoute
   '/_authenticated/dashboard/purchasing': typeof AuthenticatedDashboardPurchasingRoute
   '/_authenticated/dashboard/storm': typeof AuthenticatedDashboardStormRoute
+  '/_authenticated/dashboard/supplements': typeof AuthenticatedDashboardSupplementsRoute
   '/_authenticated/dashboard/support': typeof AuthenticatedDashboardSupportRoute
   '/_authenticated/dashboard/team': typeof AuthenticatedDashboardTeamRoute
   '/_authenticated/dashboard/trade-connect': typeof AuthenticatedDashboardTradeConnectRoute
@@ -566,6 +576,7 @@ export interface FileRouteTypes {
     | '/dashboard/proposals'
     | '/dashboard/purchasing'
     | '/dashboard/storm'
+    | '/dashboard/supplements'
     | '/dashboard/support'
     | '/dashboard/team'
     | '/dashboard/trade-connect'
@@ -618,6 +629,7 @@ export interface FileRouteTypes {
     | '/dashboard/proposals'
     | '/dashboard/purchasing'
     | '/dashboard/storm'
+    | '/dashboard/supplements'
     | '/dashboard/support'
     | '/dashboard/team'
     | '/dashboard/trade-connect'
@@ -672,6 +684,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard/proposals'
     | '/_authenticated/dashboard/purchasing'
     | '/_authenticated/dashboard/storm'
+    | '/_authenticated/dashboard/supplements'
     | '/_authenticated/dashboard/support'
     | '/_authenticated/dashboard/team'
     | '/_authenticated/dashboard/trade-connect'
@@ -1009,6 +1022,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardStormRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
     }
+    '/_authenticated/dashboard/supplements': {
+      id: '/_authenticated/dashboard/supplements'
+      path: '/supplements'
+      fullPath: '/dashboard/supplements'
+      preLoaderRoute: typeof AuthenticatedDashboardSupplementsRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
     '/_authenticated/dashboard/support': {
       id: '/_authenticated/dashboard/support'
       path: '/support'
@@ -1100,6 +1120,7 @@ interface AuthenticatedDashboardRouteChildren {
   AuthenticatedDashboardProposalsRoute: typeof AuthenticatedDashboardProposalsRoute
   AuthenticatedDashboardPurchasingRoute: typeof AuthenticatedDashboardPurchasingRoute
   AuthenticatedDashboardStormRoute: typeof AuthenticatedDashboardStormRoute
+  AuthenticatedDashboardSupplementsRoute: typeof AuthenticatedDashboardSupplementsRoute
   AuthenticatedDashboardSupportRoute: typeof AuthenticatedDashboardSupportRoute
   AuthenticatedDashboardTeamRoute: typeof AuthenticatedDashboardTeamRoute
   AuthenticatedDashboardTradeConnectRoute: typeof AuthenticatedDashboardTradeConnectRoute
@@ -1154,6 +1175,8 @@ const AuthenticatedDashboardRouteChildren: AuthenticatedDashboardRouteChildren =
     AuthenticatedDashboardPurchasingRoute:
       AuthenticatedDashboardPurchasingRoute,
     AuthenticatedDashboardStormRoute: AuthenticatedDashboardStormRoute,
+    AuthenticatedDashboardSupplementsRoute:
+      AuthenticatedDashboardSupplementsRoute,
     AuthenticatedDashboardSupportRoute: AuthenticatedDashboardSupportRoute,
     AuthenticatedDashboardTeamRoute: AuthenticatedDashboardTeamRoute,
     AuthenticatedDashboardTradeConnectRoute:
