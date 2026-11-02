@@ -361,7 +361,7 @@ function LeadWorkspace() {
           <SalesWorkflow lead={lead} hasReport={reports.length > 0} hasProposal={proposals.length > 0} />
           {canEdit && <ProposalBuilder leadId={lead.id} who={{ customer: lead.name, address: lead.address, ...(lead.phone ? { phone: lead.phone } : {}), ...(lead.email ? { email: lead.email } : {}) }} onSaved={() => setTick((t) => t + 1)} />}
           <div className="grid gap-4 md:grid-cols-2">
-            <Panel icon={FileText} title="Proposals & estimates" empty="None yet" items={proposals.map((p) => `${new Date(p.created_at).toLocaleDateString()} · ${p.summary || "Proposal"}`)} action={<Link className="text-xs text-primary underline" to="/dashboard/proposals">Open proposals</Link>} />
+            <Panel icon={FileText} title="Proposals & estimates" empty="None yet" items={proposals.map((p) => <Link key={p.id} to="/dashboard/proposals" search={{ open: p.id, lead: lead.id }} className="text-primary hover:underline">{`${new Date(p.created_at).toLocaleDateString()} · ${p.summary || "Proposal"}`}</Link>)} action={<Link className="text-xs text-primary underline" to="/dashboard/proposals" search={{ lead: lead.id }}>Open proposals</Link>} />
             <Panel icon={FileSignature} title="Contracts & signatures" empty="None sent" items={docs.map((d) => `${d.title} · ${d.status}`)} action={<Link className="text-xs text-primary underline" to="/dashboard/agreements">Documents & contracts</Link>} />
           </div>
           {jobType === "insurance" && canEdit && (
@@ -405,7 +405,7 @@ function LeadWorkspace() {
           <h2 className="flex items-center gap-2 font-display text-sm font-bold text-ink"><FolderOpen className="h-4 w-4" /> Job documents</h2>
           <div className="mt-3"><JobFiles companyId={active.companyId} leadId={lead.id} canEdit={canEdit} linked={[
             ...docs.map((d) => ({ key: `d${d.id}`, title: d.title, category: "Contracts", source: "Documents & Contracts", date: d.created_at, status: d.status, href: "/dashboard/agreements" })),
-            ...proposals.map((p) => ({ key: `p${p.id}`, title: p.summary || "Proposal", category: "Proposals", source: "Stormy proposal", date: p.created_at, href: "/dashboard/proposals" })),
+            ...proposals.map((p) => ({ key: `p${p.id}`, title: p.summary || "Proposal", category: "Proposals", source: "Stormy proposal", date: p.created_at, to: "/dashboard/proposals", search: { open: p.id, lead: lead.id } })),
             ...reports.map((r) => ({ key: `r${r.id}`, title: `Health report · ${r.condition}`, category: "Inspection", source: "Health reports", date: r.date, href: "/dashboard/health-reports" })),
           ]} /></div>
         </Card>
@@ -416,7 +416,7 @@ function LeadWorkspace() {
   );
 }
 
-function Panel({ icon: Icon, title, items, empty, action }: { icon: typeof FileText; title: string; items: string[]; empty: string; action?: React.ReactNode }) {
+function Panel({ icon: Icon, title, items, empty, action }: { icon: typeof FileText; title: string; items: React.ReactNode[]; empty: string; action?: React.ReactNode }) {
   return (
     <Card className="p-4">
       <div className="flex items-center justify-between gap-2"><h3 className="flex items-center gap-2 font-display text-sm font-bold text-ink"><Icon className="h-4 w-4" />{title}</h3>{action}</div>
