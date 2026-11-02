@@ -87,8 +87,8 @@ function Workspace() {
                 <span translate="no" className="font-display text-lg font-extrabold group-data-[collapsible=icon]:hidden">Storm<span className="sb-brand-accent">Buddy</span></span>
               </Link>
               <svg viewBox="0 0 256 36" preserveAspectRatio="none" aria-hidden="true" className="sb-cut group-data-[collapsible=icon]:hidden">
-                <path className="sb-cut-navy" d="M0,0 H256 V22 Q128,34 0,14 Z" />
-                <path className="sb-cut-orange" d="M0,14 Q128,34 256,22 L256,30 Q128,42 0,22 Z" />
+                <path className="sb-cut-navy" d="M0,0 H256 V30 Q140,26 0,12 Z" />
+                <path className="sb-cut-orange" d="M0,12 Q140,26 256,30 L256,40 Q140,36 0,22 Z" />
               </svg>
             </SidebarHeader>
             <SidebarContent>
