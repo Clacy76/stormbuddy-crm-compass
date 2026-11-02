@@ -16,7 +16,8 @@ import { CustomerPortal } from "@/components/app/CustomerPortal";
 import { ProjectRooms } from "@/components/app/ProjectRooms";
 import { SalesWorkflow } from "@/components/app/SalesWorkflow";
 import { RoofMeasure } from "@/components/app/RoofMeasure";
-import { ProposalBuilder, ProposalDocument, printProposal, type ProposalDetails } from "@/components/app/ProposalBuilder";
+import { ProposalBuilder, ProposalDocument, printProposal } from "@/components/app/ProposalBuilder";
+import type { ProposalDetails } from "@/lib/proposal-builder";
 import { ArrangeBar, ArrangeProvider, useWidgetOrder, WidgetFrame } from "@/components/app/WidgetArrange";
 import { findLeadByAddress, normalizeAddress } from "@/lib/field-intake";
 import { Badge } from "@/components/ui/badge";
@@ -430,7 +431,7 @@ function LeadWorkspace() {
                   {sel.details && <Button size="sm" variant="outline" onClick={() => printProposal(docId)}><Printer className="h-3.5 w-3.5" />Print / PDF</Button>}
                 </div>
                 {sel.details ? (
-                  <ProposalDocument id={docId} d={sel.details} who={{ customer: sel.customer, address: sel.address }} company={active.name} date={sel.created_at.slice(0, 10)} />
+                  <div id={docId}><ProposalDocument d={sel.details} who={{ customer: sel.customer, address: sel.address }} company={active.name} date={sel.created_at.slice(0, 10)} /></div>
                 ) : sel.body ? (
                   <p className="whitespace-pre-wrap text-sm">{sel.body}</p>
                 ) : (
