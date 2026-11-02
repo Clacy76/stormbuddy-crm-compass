@@ -66,7 +66,7 @@ export function WidgetFrame({ id, label, children, className }: { id: string; la
       onDragOver={(e) => e.preventDefault()}
       onDrop={() => { if (ctx.drag !== null) ctx.move(ctx.drag, i); ctx.setDrag(null); }}
       onDragEnd={() => ctx.setDrag(null)}
-      className={`relative min-w-0 cursor-grab rounded-xl ring-2 ring-dashed ring-primary/50 ring-offset-2 ring-offset-background ${ctx.drag === i ? "opacity-40" : ""} ${className ?? ""}`}
+      className={`relative min-w-0 cursor-grab rounded-xl outline-2 outline-offset-4 outline-dashed outline-primary/55 ${ctx.drag === i ? "opacity-40" : ""} ${className ?? ""}`}
     >
       <div className="absolute -top-3 left-3 z-[600] flex items-center gap-1 rounded-full border border-border bg-card px-2 py-0.5 text-[11px] font-bold shadow">
         <GripVertical className="h-3.5 w-3.5 text-muted-foreground" />{label}

@@ -67,4 +67,4 @@ Approved plan: .lovable/plan/storm-buddy-platform-optimization-plan-2026-11-01.m
 - [x] Use the roofer photo from Curtis's mock-up as-is (he dislikes the generated one)
 - [x] Fix the white line / unconnected seam at the top of the sidebar
 - [x] More dashboard color palettes, NFL-team-colour themed (14 total, grouped menu)
-- [ ] Drag-to-rearrange widgets on the Jobs page and the Leads page (same as Command Center), so e.g. property/hail map can sit at the top
+- [x] Drag-to-rearrange widgets on the Jobs page and the lead page (same as Command Center), so e.g. property/hail map can sit at the top
