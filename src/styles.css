@@ -450,3 +450,26 @@
 }
 [data-sidebar="menu-button"][data-active="true"] { background: linear-gradient(90deg, color-mix(in oklab, var(--brand-orange) 85%, var(--brand-deep)), var(--brand-orange) 60%, color-mix(in oklab, var(--brand-orange) 70%, var(--brand-glow))) !important; }
 .sb-cut { filter: drop-shadow(0 2px 3px color-mix(in oklab, var(--brand-navy) 25%, transparent)); }
+
+/* The rep's "My pay" bar: money-striped so it reads as payday, and it colours
+   itself by how long it's been since the last sale (green -> yellow -> red). */
+.sb-pay-bar {
+  background:
+    repeating-linear-gradient(135deg,
+      color-mix(in oklab, var(--sb-pay) 14%, transparent) 0 10px,
+      transparent 10px 22px),
+    var(--card);
+  border-color: color-mix(in oklab, var(--sb-pay) 55%, transparent);
+}
+.sb-pay-chip { background: color-mix(in oklab, var(--sb-pay) 18%, transparent); color: var(--sb-pay); }
+.sb-pay-tag { color: var(--sb-pay); }
+.sb-pay-green { --sb-pay: var(--color-kpi-green); }
+.sb-pay-yellow { --sb-pay: var(--color-warning); }
+.sb-pay-red { --sb-pay: var(--color-destructive); animation: sb-pay-glow 1.8s ease-in-out infinite; }
+@keyframes sb-pay-glow {
+  0%, 100% { box-shadow: 0 0 0 1px color-mix(in oklab, var(--color-destructive) 60%, transparent), 0 0 14px -2px color-mix(in oklab, var(--color-destructive) 55%, transparent); }
+  50% { box-shadow: 0 0 0 2px color-mix(in oklab, var(--color-destructive) 85%, transparent), 0 0 26px 2px color-mix(in oklab, var(--color-destructive) 70%, transparent); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sb-pay-red { animation: none; box-shadow: 0 0 18px -4px color-mix(in oklab, var(--color-destructive) 70%, transparent); }
+}
