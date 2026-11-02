@@ -82,9 +82,9 @@ function Workspace() {
               <img src={rooferArt} alt="" loading="lazy" width={500} height={800} className="sb-bg-img" />
             </div>
             <SidebarHeader className="gap-0 p-0">
-              <Link to="/dashboard" className="sb-brand-bar flex h-14 items-center gap-3 px-3 py-0 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
-                <img src={logoMark} alt="" aria-hidden="true" width={224} height={233} className="h-11 w-auto shrink-0 group-data-[collapsible=icon]:h-9 group-data-[collapsible=icon]:w-9 group-data-[collapsible=icon]:object-contain" />
-                <span translate="no" className="font-display text-lg font-extrabold group-data-[collapsible=icon]:hidden">Storm<span className="sb-brand-accent">Buddy</span></span>
+              <Link to="/dashboard" className="sb-brand-bar flex h-14 items-center gap-2.5 px-2.5 py-0 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
+                <img src={logoMark} alt="" aria-hidden="true" width={224} height={233} className="h-[52px] w-auto shrink-0 group-data-[collapsible=icon]:h-9 group-data-[collapsible=icon]:w-9 group-data-[collapsible=icon]:object-contain" />
+                <span translate="no" className="font-display text-xl font-extrabold group-data-[collapsible=icon]:hidden">Storm<span className="sb-brand-accent">Buddy</span></span>
               </Link>
               <svg viewBox="0 0 256 36" preserveAspectRatio="none" aria-hidden="true" className="sb-cut group-data-[collapsible=icon]:hidden">
                 <defs>
