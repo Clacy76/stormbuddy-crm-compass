@@ -110,7 +110,8 @@ function Overview() {
   const todayQ = useQuery({ queryKey: ["spc", "today"], queryFn: () => getStormReports({ data: { day: "today" } }), staleTime: 5 * 60_000 });
   const reports = useMemo(() => [...(todayQ.data?.reports ?? []), ...(hailQ.data?.reports ?? []), ...simulated], [todayQ.data, hailQ.data, simulated]);
   const hail = reports.filter((r) => r.kind === "hail").sort((a, b) => Number(b.magnitude) - Number(a.magnitude));
-  const hailSig = hail.length ? `${hail.length}|${hail[0].location}|${hail[0].state}|${hail[0].magnitude}` : "";
+  const hailTop = hail[0];
+  const hailSig = hailTop ? `${hail.length}|${hailTop.location}|${hailTop.state}|${hailTop.magnitude}` : "";
   const { flash: hailFlash, dismiss: clearHailFlash } = useHailReturn(!hailQ.isLoading && !todayQ.isLoading, hailSig);
   const repColors = useMemo(() => repColorMap(repRoster(leads)), [leads]);
   const pins = useMemo<LeadPin[]>(() => leads.filter((l) => l.lat != null && l.lng != null).map((l) => {
