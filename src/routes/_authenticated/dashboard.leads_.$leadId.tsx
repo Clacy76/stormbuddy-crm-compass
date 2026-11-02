@@ -52,6 +52,7 @@ function LeadWorkspace() {
   const [uploads, setUploads] = useState<{ id: string; source: string; photos: string[]; measurements: Record<string, unknown>; created_at: string }[]>([]);
   const [urls, setUrls] = useState<Record<string, string>>({});
   const [notes, setNotes] = useState("");
+  const [editContact, setEditContact] = useState(false);
   const role = useDashRole();
   const [section, setSection] = useState<Section>(() => defaultSection(role));
   const [mapOpen, setMapOpen] = useState(true);
