@@ -173,7 +173,7 @@ export function EarningsCenter() {
           <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Sales goal</p>
           <p className="mt-1 font-display text-xl font-extrabold text-ink">{s.goalProgress.toFixed(0)}%</p>
           <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted">
-            <div className="h-2 rounded-full bg-gradient-to-r from-kpi-green to-kpi-blue transition-all" style={{ width: `${Math.min(s.goalProgress, 100)}%` }} />
+            <div className="h-2 rounded-full bg-gradient-to-r from-kpi-green to-primary transition-all" style={{ width: `${Math.min(s.goalProgress, 100)}%` }} />
           </div>
           <p className="mt-1 text-xs text-muted-foreground">of {money(REP_GOAL)}</p>
         </div>
