@@ -264,6 +264,17 @@
 .crm-workspace [data-sidebar="sidebar"] .text-sidebar-primary svg { color: inherit; }
 .crm-workspace [data-sidebar="sidebar"] .text-sidebar-primary { color: var(--brand-orange); }
 .crm-workspace [data-active="true"]:not([data-sidebar] *) { background: var(--primary); color: var(--primary-foreground); }
+/* Sidebar chrome: navy branded header cut on a diagonal, decorative roofer photo at the foot.
+   Both are presentation only — the photo never captures clicks. */
+.sb-brand-bar { background: var(--brand-navy); color: var(--nav-surface); }
+.sb-brand-bar .sb-brand-accent { color: var(--brand-orange); }
+.sb-cut { display: block; width: 100%; height: 20px; }
+.sb-cut-navy { fill: var(--brand-navy); }
+.sb-cut-orange { fill: var(--brand-orange); }
+.sb-art { margin-top: auto; pointer-events: none; user-select: none; }
+.sb-art-img { display: block; width: 100%; height: 7.5rem; object-fit: cover; object-position: 62% 62%; }
+@media (max-height: 880px) { .sb-art-img { height: 5.5rem; } }
+@media (max-height: 720px) { .sb-art { display: none; } }
 /* Top toolbar: navy gradient; re-map tokens inside so search, menus and buttons stay readable. */
 .crm-topbar {
   background: linear-gradient(90deg, var(--brand-navy), var(--brand-navy-2));
@@ -280,9 +291,15 @@
 }
 .crm-topbar [data-radix-popper-content-wrapper] { color: initial; }
 /* Switchable dashboard palettes (picked from the toolbar; saved per browser). */
-[data-palette="forest"] .crm-workspace { --brand-navy: oklch(0.3 0.05 160); --brand-navy-2: oklch(0.36 0.07 155); --brand-orange: oklch(0.8 0.14 80); --sidebar-accent: oklch(0.37 0.05 160); --sidebar-border: oklch(0.38 0.05 160); --primary: oklch(0.52 0.13 155); --ring: var(--primary); --ink-primary: oklch(0.45 0.12 155); --canvas: oklch(0.965 0.01 150); }
-[data-palette="slate"] .crm-workspace { --brand-navy: oklch(0.26 0.012 260); --brand-navy-2: oklch(0.32 0.02 255); --brand-orange: oklch(0.68 0.14 240); --sidebar-accent: oklch(0.34 0.015 260); --sidebar-border: oklch(0.36 0.015 260); --primary: oklch(0.56 0.15 245); --ring: var(--primary); --ink-primary: oklch(0.48 0.14 245); --canvas: oklch(0.965 0.004 260); }
-[data-palette="ember"] .crm-workspace { --brand-navy: oklch(0.26 0.05 15); --brand-navy-2: oklch(0.32 0.07 20); --brand-orange: oklch(0.78 0.15 70); --sidebar-accent: oklch(0.34 0.06 15); --sidebar-border: oklch(0.36 0.05 15); --primary: oklch(0.55 0.18 28); --ring: var(--primary); --ink-primary: oklch(0.48 0.17 28); --canvas: oklch(0.97 0.006 30); }
+:root[data-palette="forest"] { --brand-navy: oklch(0.3 0.05 160); --brand-navy-2: oklch(0.36 0.07 155); --brand-orange: oklch(0.8 0.14 80); --nav-fg: oklch(0.28 0.05 160); }
+:root[data-palette="slate"] { --brand-navy: oklch(0.26 0.012 260); --brand-navy-2: oklch(0.32 0.02 255); --brand-orange: oklch(0.68 0.14 240); --nav-fg: oklch(0.27 0.02 260); }
+:root[data-palette="ember"] { --brand-navy: oklch(0.26 0.05 15); --brand-navy-2: oklch(0.32 0.07 20); --brand-orange: oklch(0.78 0.15 70); --nav-fg: oklch(0.28 0.05 15); }
+[data-palette="forest"] .crm-workspace { --primary: oklch(0.52 0.13 155); --ring: var(--primary); --ink-primary: oklch(0.45 0.12 155); --canvas: oklch(0.965 0.01 150); }
+[data-palette="slate"] .crm-workspace { --primary: oklch(0.56 0.15 245); --ring: var(--primary); --ink-primary: oklch(0.48 0.14 245); --canvas: oklch(0.965 0.004 260); }
+[data-palette="ember"] .crm-workspace { --primary: oklch(0.55 0.18 28); --ring: var(--primary); --ink-primary: oklch(0.48 0.17 28); --canvas: oklch(0.97 0.006 30); }
+[data-theme="dark"][data-palette="forest"] .crm-workspace { --sidebar-accent: oklch(0.37 0.05 160); --sidebar-border: oklch(0.38 0.05 160); }
+[data-theme="dark"][data-palette="slate"] .crm-workspace { --sidebar-accent: oklch(0.34 0.015 260); --sidebar-border: oklch(0.36 0.015 260); }
+[data-theme="dark"][data-palette="ember"] .crm-workspace { --sidebar-accent: oklch(0.34 0.06 15); --sidebar-border: oklch(0.36 0.05 15); }
 [data-theme="dark"][data-palette] .crm-workspace { --canvas: oklch(0.18 0.02 250); }
 .crm-workspace .leaflet-container { background: var(--map-land); font-family: var(--font-sans); z-index: 0; }
 .map-town { color: var(--foreground); opacity: 0.85; font-size: 12px; font-weight: 600; white-space: nowrap; }
