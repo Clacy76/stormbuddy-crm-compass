@@ -1,4 +1,3 @@
-import { useEffect, useRef, useState } from "react";
 import { createFileRoute, Link, Outlet, useRouterState } from "@tanstack/react-router";
 import { CloudLightning, Headset, LayoutDashboard, Package, Settings, Store, Users, Hammer, CalendarDays, MapPinned, MessageSquare, ShieldCheck, Contact, Bot, LineChart, UserCog, Puzzle, Mail, FileSignature, FileText, Megaphone, Landmark, GraduationCap, ScanLine, Handshake, ChevronDown, ChevronRight, Wallet, Star, UsersRound, ClipboardCheck, HardHat, Home, BookOpen } from "lucide-react";
 import { useDashRole, usePerms } from "@/lib/dash-role";
@@ -73,34 +72,16 @@ function Workspace() {
   const perms = usePerms();
   const shown = groupsFor(role, perms);
   const allowed = canSeePage(path, perms);
-  const headerRef = useRef<HTMLDivElement>(null);
-  const contentRef = useRef<HTMLDivElement>(null);
-  const artRef = useRef<HTMLDivElement>(null);
-  const [artH, setArtH] = useState(0);
-
-  /** The roofer art is decoration: it only ever gets the room the menu can spare. */
-  useEffect(() => {
-    const box = (el: Element | null | undefined) => (el ? el.getBoundingClientRect().height : 0);
-    const measure = () => {
-      const hd = headerRef.current, ct = contentRef.current, art = artRef.current;
-      if (!hd || !ct || !art) return;
-      const base = Math.min(330, Math.max(140, window.innerHeight * 0.26));
-      const chrome = box(hd) + box(art.querySelector(".sb-cloud")) + box(art.querySelector(".sb-cut-art"));
-      setArtH(Math.max(0, Math.min(base, Math.round(window.innerHeight - chrome - ct.scrollHeight))));
-    };
-    measure();
-    const t = setTimeout(measure, 500);
-    const onNav = () => setTimeout(measure, 400);
-    window.addEventListener("resize", measure);
-    document.addEventListener("click", onNav);
-    return () => { clearTimeout(t); window.removeEventListener("resize", measure); document.removeEventListener("click", onNav); };
-  }, [path]);
   return (
     <CrmProvider key={company.active.companyId}><LanguageProvider><StormWatchProvider><SupportProvider>
       <SidebarProvider>
         <div className="crm-workspace flex min-h-screen w-full">
           <Sidebar collapsible="icon">
-            <SidebarHeader ref={headerRef} className="p-0">
+            {/* Decorative watermark: the roofer fades into the rail behind the menu. */}
+            <div className="sb-bg" aria-hidden="true">
+              <img src={rooferArt} alt="" loading="lazy" width={1024} height={640} className="sb-bg-img" />
+            </div>
+            <SidebarHeader className="p-0">
               <Link to="/dashboard" className="sb-brand-bar flex items-center gap-3 px-3 py-4 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
                 <img src={logoMark} alt="" aria-hidden="true" width={224} height={233} className="h-11 w-auto shrink-0 group-data-[collapsible=icon]:h-9 group-data-[collapsible=icon]:w-9 group-data-[collapsible=icon]:object-contain" />
                 <span translate="no" className="font-display text-lg font-extrabold group-data-[collapsible=icon]:hidden">Storm<span className="sb-brand-accent">Buddy</span></span>
@@ -110,7 +91,7 @@ function Workspace() {
                 <path className="sb-cut-orange" d="M0,14 Q128,34 256,22 L256,30 Q128,42 0,22 Z" />
               </svg>
             </SidebarHeader>
-            <SidebarContent ref={contentRef}>
+            <SidebarContent>
               <PinnedSection items={nav} pins={pins} path={path} />
               {shown.map(group => { const active = group.items.some((n) => n.to === path); return <Collapsible key={group.label} defaultOpen={active || group.label === "Dashboard"} className="group/collapsible">
                 <SidebarGroup className="py-1">
@@ -120,7 +101,7 @@ function Workspace() {
               </Collapsible>; })}
               <RecentSection items={nav} recent={recent} path={path} />
             </SidebarContent>
-            <SidebarFooter ref={artRef} aria-hidden="true" style={{ "--sb-art-h": `${artH}px` } as React.CSSProperties} className={`sb-art gap-0 p-0 group-data-[collapsible=icon]:hidden ${artH < 90 ? "sb-art--tight" : ""} ${artH === 0 ? "hidden" : ""}`}>
+            <SidebarFooter className="sb-art gap-0 p-0 group-data-[collapsible=icon]:hidden" aria-hidden="true">
               <svg viewBox="0 0 200 90" className="sb-cloud" aria-hidden="true">
                 <g className="sb-cloud-outline">
                   <circle cx="58" cy="52" r="24" /><circle cx="104" cy="40" r="30" /><circle cx="150" cy="56" r="20" />
@@ -132,7 +113,6 @@ function Workspace() {
                 <path className="sb-cut-orange" d="M0,32 Q128,8 256,4 L256,16 Q128,20 0,44 Z" />
                 <path className="sb-cut-navy" d="M0,44 Q128,20 256,16 L256,52 L0,52 Z" />
               </svg>
-              <img src={rooferArt} alt="" aria-hidden="true" loading="lazy" width={1024} height={640} className="sb-art-img" />
             </SidebarFooter>
           </Sidebar>
           <div className="flex min-w-0 flex-1 flex-col">
