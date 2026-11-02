@@ -204,17 +204,21 @@ function LeadWorkspace() {
               {canEdit && <Button size="sm" disabled={!notes.trim()} onClick={() => { const prior = lead.noteLog ?? (lead.notes ? [{ at: "", text: lead.notes }] : []); update({ noteLog: [...prior, { at: new Date().toISOString(), text: notes.trim() }] }); setNotes(""); toast.success("Note saved"); }}>Save note</Button>}
             </div>
           </Card>
-          <Card className="space-y-3 p-4 text-sm">
-            <h2 className="font-display text-sm font-bold text-ink">Who & when</h2>
-            <p><span className="text-muted-foreground">Sales rep:</span> {lead.rep}</p>
-            <p><span className="text-muted-foreground">Production:</span> {job ? job.crew : "Not handed off yet"}</p>
-            <p><span className="text-muted-foreground">Next appointment:</span> {upcoming ? `${upcoming.date} ${upcoming.time} · ${upcoming.title}` : "None scheduled"}</p>
-            <div><p className="text-muted-foreground">Still needed:</p>{outstanding.length ? <ul className="mt-1 list-disc pl-5">{outstanding.map((o) => <li key={o}>{o}</li>)}</ul> : <p>Nothing outstanding</p>}</div>
-            <div><p className="text-muted-foreground">Blockers:</p>{blockers.length ? <ul className="mt-1 list-disc pl-5 text-destructive">{blockers.map((b) => <li key={b.id}>{b.label}: {b.note}</li>)}</ul> : <p>None</p>}</div>
+          <Card className="h-fit overflow-hidden p-0 text-sm">
+            <div className="flex items-center gap-2 border-b border-border bg-kpi-orange/8 px-4 py-3"><span className="grid h-7 w-7 place-items-center rounded-lg bg-kpi-orange/15 text-kpi-orange"><CalendarDays className="h-4 w-4" /></span><h2 className="font-display text-sm font-bold text-ink">Who & when</h2></div>
+            <div className="space-y-2 p-3">
+              {([["Sales rep", lead.rep], ["Production", job ? job.crew : "Not handed off yet"], ["Next appointment", upcoming ? `${upcoming.date} ${upcoming.time} · ${upcoming.title}` : "None scheduled"]] as const).map(([k, v]) => (
+                <div key={k} className="rounded-lg border border-border/60 bg-muted/30 px-3 py-2"><p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{k}</p><p className="font-semibold text-ink">{v}</p></div>
+              ))}
+              <div className="rounded-lg border border-border/60 bg-muted/30 px-3 py-2"><p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Still needed</p>{outstanding.length ? <div className="mt-1 flex flex-wrap gap-1">{outstanding.map((o) => <Badge key={o} variant="secondary">{o}</Badge>)}</div> : <p className="flex items-center gap-1 font-semibold text-kpi-green"><Check className="h-3.5 w-3.5" />Nothing outstanding</p>}</div>
+              <div className={`rounded-lg border px-3 py-2 ${blockers.length ? "border-destructive/40 bg-destructive/5" : "border-border/60 bg-muted/30"}`}><p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Blockers</p>{blockers.length ? <ul className="mt-1 space-y-1 text-destructive">{blockers.map((b) => <li key={b.id} className="flex gap-1"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />{b.label}: {b.note}</li>)}</ul> : <p className="font-semibold text-ink">None</p>}</div>
+            </div>
           </Card>
-          <Card className="p-4">
-            <h2 className="font-display text-sm font-bold text-ink">Recent activity</h2>
-            <ul className="mt-2 space-y-1.5 text-sm">{activity.map((a, i) => <li key={i}><span className="text-xs text-muted-foreground">{new Date(a.d).toLocaleDateString()}</span> · {a.t}</li>)}</ul>
+          <Card className="h-fit overflow-hidden p-0">
+            <div className="flex items-center gap-2 border-b border-border bg-kpi-green/8 px-4 py-3"><span className="grid h-7 w-7 place-items-center rounded-lg bg-kpi-green/15 text-kpi-green"><ClipboardCheck className="h-4 w-4" /></span><h2 className="font-display text-sm font-bold text-ink">Recent activity</h2><Badge variant="secondary" className="ml-auto">{activity.length}</Badge></div>
+            {activity.length ? <ol className="relative space-y-3 p-4 before:absolute before:bottom-5 before:left-[1.4rem] before:top-5 before:w-px before:bg-border">{activity.map((a, i) => (
+              <li key={i} className="relative flex gap-3 pl-5 text-sm"><span className={`absolute left-0 top-1 h-3 w-3 rounded-full ring-4 ring-card ${i === 0 ? "bg-kpi-green" : "bg-muted-foreground/40"}`} /><div className="min-w-0"><p className="font-medium text-ink">{a.t}</p><p className="text-xs text-muted-foreground">{new Date(a.d).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}</p></div></li>
+            ))}</ol> : <p className="p-4 text-sm text-muted-foreground">No activity yet.</p>}
           </Card>
         </div>
       )}
