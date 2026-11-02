@@ -164,6 +164,9 @@ function LeadWorkspace() {
         </div>
       </Card>
 
+      <RoofMeasure companyId={active.companyId} leadId={lead.id} address={lead.address} canEdit={canEdit} />
+
+
       <Card className="p-4">
         <button className="flex w-full items-center justify-between gap-2" onClick={() => setMapOpen((o) => !o)} aria-expanded={mapOpen}>
           <span className="font-display text-sm font-bold text-ink">Job road map · {pct}% complete</span>
