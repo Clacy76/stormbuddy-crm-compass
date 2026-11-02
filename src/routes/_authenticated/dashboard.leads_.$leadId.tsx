@@ -26,6 +26,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { jobStages, usd, type Lead, type LeadStatus } from "@/lib/demo-data";
+import { PROPERTY_TYPES, propertyTypeLabel, type PropertyType } from "@/lib/lead-address";
 
 /** Panels on the lead page the user can reorder. "map", "who" and "activity" share a row when adjacent. */
 const LEAD_WIDGETS = ["roof", "roadmap", "map", "who", "activity", "rooms", "portal"] as const;
@@ -271,6 +272,16 @@ function LeadWorkspace() {
             <p className="text-xs text-muted-foreground">{lead.id}{job ? ` · Job ${job.id}` : ""} · {lead.source} · created {lead.created}</p>
             <h1 className="font-display text-2xl font-bold text-ink">{lead.name}</h1>
             <p className="mt-1 flex items-center gap-1 text-sm text-muted-foreground"><MapPin className="h-4 w-4 shrink-0" />{lead.address}</p>
+            {canEdit ? (
+              <select aria-label="Property type" className="mt-1.5 h-7 rounded-md border border-input bg-background px-1.5 text-xs font-medium" value={lead.propertyType ?? ""} onChange={(e) => { if (!e.target.value) return; update({ propertyType: e.target.value as PropertyType }); toast.success(`Property type: ${e.target.value}`); }}>
+                {!lead.propertyType && <option value="">Property type</option>}
+                {PROPERTY_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
+              </select>
+            ) : lead.propertyType ? (
+              <Badge className="mt-1.5" variant={lead.propertyType === "Commercial" ? "secondary" : "info"}>{lead.propertyType}</Badge>
+            ) : (
+              <p className="mt-1.5 text-xs text-muted-foreground">{propertyTypeLabel(lead.propertyType)}</p>
+            )}
             {editContact ? (
               <div className="mt-2 flex flex-wrap items-center gap-2">
                 <Input aria-label="Phone" className="h-8 w-44" placeholder="Phone" defaultValue={lead.phone ?? ""} onBlur={(e) => e.target.value !== (lead.phone ?? "") && update({ phone: e.target.value.trim() })} />
@@ -350,7 +361,7 @@ function LeadWorkspace() {
           <SalesWorkflow lead={lead} hasReport={reports.length > 0} hasProposal={proposals.length > 0} />
           {canEdit && <ProposalBuilder leadId={lead.id} who={{ customer: lead.name, address: lead.address, ...(lead.phone ? { phone: lead.phone } : {}), ...(lead.email ? { email: lead.email } : {}) }} onSaved={() => setTick((t) => t + 1)} />}
           <div className="grid gap-4 md:grid-cols-2">
-            <Panel icon={FileText} title="Proposals & estimates" empty="None yet" items={proposals.map((p) => `${new Date(p.created_at).toLocaleDateString()} · ${p.summary || "Proposal"}`)} action={<Link className="text-xs text-primary underline" to="/dashboard/proposals">Open proposals</Link>} />
+            <Panel icon={FileText} title="Proposals & estimates" empty="None yet" items={proposals.map((p) => <Link key={p.id} to="/dashboard/proposals" search={{ open: p.id, lead: lead.id }} className="text-primary hover:underline">{`${new Date(p.created_at).toLocaleDateString()} · ${p.summary || "Proposal"}`}</Link>)} action={<Link className="text-xs text-primary underline" to="/dashboard/proposals" search={{ lead: lead.id }}>Open proposals</Link>} />
             <Panel icon={FileSignature} title="Contracts & signatures" empty="None sent" items={docs.map((d) => `${d.title} · ${d.status}`)} action={<Link className="text-xs text-primary underline" to="/dashboard/agreements">Documents & contracts</Link>} />
           </div>
           {jobType === "insurance" && canEdit && (
@@ -394,7 +405,7 @@ function LeadWorkspace() {
           <h2 className="flex items-center gap-2 font-display text-sm font-bold text-ink"><FolderOpen className="h-4 w-4" /> Job documents</h2>
           <div className="mt-3"><JobFiles companyId={active.companyId} leadId={lead.id} canEdit={canEdit} linked={[
             ...docs.map((d) => ({ key: `d${d.id}`, title: d.title, category: "Contracts", source: "Documents & Contracts", date: d.created_at, status: d.status, href: "/dashboard/agreements" })),
-            ...proposals.map((p) => ({ key: `p${p.id}`, title: p.summary || "Proposal", category: "Proposals", source: "Stormy proposal", date: p.created_at, href: "/dashboard/proposals" })),
+            ...proposals.map((p) => ({ key: `p${p.id}`, title: p.summary || "Proposal", category: "Proposals", source: "Stormy proposal", date: p.created_at, to: "/dashboard/proposals", search: { open: p.id, lead: lead.id } })),
             ...reports.map((r) => ({ key: `r${r.id}`, title: `Health report · ${r.condition}`, category: "Inspection", source: "Health reports", date: r.date, href: "/dashboard/health-reports" })),
           ]} /></div>
         </Card>
@@ -405,7 +416,7 @@ function LeadWorkspace() {
   );
 }
 
-function Panel({ icon: Icon, title, items, empty, action }: { icon: typeof FileText; title: string; items: string[]; empty: string; action?: React.ReactNode }) {
+function Panel({ icon: Icon, title, items, empty, action }: { icon: typeof FileText; title: string; items: React.ReactNode[]; empty: string; action?: React.ReactNode }) {
   return (
     <Card className="p-4">
       <div className="flex items-center justify-between gap-2"><h3 className="flex items-center gap-2 font-display text-sm font-bold text-ink"><Icon className="h-4 w-4" />{title}</h3>{action}</div>

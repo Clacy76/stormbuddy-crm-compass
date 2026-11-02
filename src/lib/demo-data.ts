@@ -1,10 +1,17 @@
 // ALL DATA IN THIS FILE IS FICTIONAL DEMO DATA. Nothing here is imported from StormBuddy or any real customer.
 
+import type { PropertyType } from "./lead-address";
+
 export type LeadStatus = "New" | "Contacted" | "Inspection" | "Proposal" | "Won" | "Lost";
 export interface Lead {
   id: string;
   name: string;
+  /** Full address as one string: "123 Main St, Dallas TX 75201". Everything that geocodes or matches by address reads this. */
   address: string;
+  city?: string;
+  state?: string;
+  zip?: string;
+  propertyType?: PropertyType;
   source: string;
   status: LeadStatus;
   value: number;

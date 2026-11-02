@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import { Download, FileUp, Search } from "lucide-react";
 import { toast } from "sonner";
+import { Link } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { Input } from "@/components/ui/input";
 
 export const FILE_CATEGORIES = ["Contracts", "Insurance", "Permits", "Invoices", "Warranty", "Other"];
-export interface LibraryItem { key: string; title: string; category: string; source: string; date: string; status?: string; href?: string }
+export interface LibraryItem { key: string; title: string; category: string; source: string; date: string; status?: string; href?: string; to?: string; search?: Record<string, unknown> }
 
 /** One searchable library for a job: uploaded files plus links to records stored elsewhere (no copies). */
 export function JobFiles({ companyId, leadId, canEdit, linked }: { companyId: string; leadId: string; canEdit: boolean; linked: LibraryItem[] }) {
@@ -55,7 +56,7 @@ export function JobFiles({ companyId, leadId, canEdit, linked }: { companyId: st
           {all.map((i) => (
             <li key={i.key} className="flex items-center justify-between gap-2 px-3 py-2 text-sm">
               <div className="min-w-0"><p className="truncate font-medium">{i.title}</p><p className="text-xs text-muted-foreground">{i.category} · {i.source} · {new Date(i.date).toLocaleDateString()}{i.status ? ` · ${i.status}` : ""}</p></div>
-              {i.source === "Uploaded" && i.href ? <button aria-label={`Download ${i.title}`} onClick={() => open(i.href!)}><Download className="h-4 w-4" /></button> : i.href ? <a className="text-xs text-primary underline" href={i.href}>Open</a> : null}
+              {i.source === "Uploaded" && i.href ? <button aria-label={`Download ${i.title}`} onClick={() => open(i.href!)}><Download className="h-4 w-4" /></button> : i.to ? <Link className="text-xs text-primary underline" to={i.to as "/dashboard"} search={i.search as never}>Open</Link> : i.href ? <a className="text-xs text-primary underline" href={i.href}>Open</a> : null}
             </li>
           ))}
         </ul>

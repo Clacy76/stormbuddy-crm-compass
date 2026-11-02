@@ -6,7 +6,7 @@ import { usePerms } from "@/lib/dash-role";
 import { useMembers } from "@/lib/members";
 import { SalesWorkflow } from "@/components/app/SalesWorkflow";
 import { MeasurePrompt } from "@/components/app/MeasurePrompt";
-import { ArrowUpDown, Plus, Search, Users, Phone, Trophy, FileText, Download } from "lucide-react";
+import { ArrowUpDown, Building2, Home, Plus, Search, Users, Phone, Trophy, FileText, Download } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -19,6 +19,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { useCrm } from "@/components/app/CrmContext";
 import { MetricRow } from "@/components/app/CrmUi";
 import { usd, type Lead, type LeadStatus } from "@/lib/demo-data";
+import { PROPERTY_TYPES, US_STATES, composeAddress, normalizeState, type PropertyType } from "@/lib/lead-address";
 
 export const Route = createFileRoute("/_authenticated/dashboard/leads")({
   head: () => ({ meta: [
@@ -57,10 +58,12 @@ function Leads() {
   const [sort, setSort] = useState<{ k: Key; asc: boolean }>({ k: "created", asc: false });
   const [open, setOpen] = useState(false);
   const [measure, setMeasure] = useState<string | null>(null);
+  const [ptype, setPtype] = useState<PropertyType>("Residential");
+  const [ptypeFilter, setPtypeFilter] = useState("all");
 
   const view = useMemo(() => rows
-    .filter((r) => (status === "all" || r.status === status) && `${r.name} ${r.address} ${r.rep}`.toLowerCase().includes(q.toLowerCase()))
-    .sort((a, b) => { const x = a[sort.k], y = b[sort.k]; const c = x < y ? -1 : x > y ? 1 : 0; return sort.asc ? c : -c; }), [rows, q, status, sort]);
+    .filter((r) => (status === "all" || r.status === status) && (ptypeFilter === "all" || (r.propertyType ?? "Not set") === ptypeFilter) && `${r.name} ${r.address} ${r.rep} ${r.propertyType ?? ""}`.toLowerCase().includes(q.toLowerCase()))
+    .sort((a, b) => { const x = a[sort.k], y = b[sort.k]; const c = x < y ? -1 : x > y ? 1 : 0; return sort.asc ? c : -c; }), [rows, q, status, ptypeFilter, sort]);
 
   const H = ({ k, children }: { k: Key; children: React.ReactNode }) => (
     <TableHead><Button variant="ghost" size="sm" className="flex items-center gap-1 px-0" onClick={() => setSort({ k, asc: sort.k === k ? !sort.asc : true })}>{children}<ArrowUpDown className="h-3 w-3" /></Button></TableHead>
@@ -72,18 +75,20 @@ function Leads() {
       <div className="flex flex-wrap gap-3">
         <div className="relative min-w-56 flex-1"><Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" /><Input className="pl-9" placeholder="Search name, address, rep…" value={q} onChange={(e) => setQ(e.target.value)} /></div>
         <Select value={status} onValueChange={setStatus}><SelectTrigger className="w-40"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All statuses</SelectItem>{statuses.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent></Select>
-        <Button variant="outline" onClick={() => { const csv = [["ID","Name","Address","Status","Value"],...view.map(r=>[r.id,r.name,r.address,r.status,r.value])].map(row=>row.map(v=>`"${String(v).replaceAll('"','""')}"`).join(",")).join("\n"); const url=URL.createObjectURL(new Blob([csv],{type:"text/csv"})); const a=document.createElement("a"); a.href=url;a.download="stormbuddy-demo-leads.csv";a.click();URL.revokeObjectURL(url); }}><Download />CSV</Button>
+        <Select value={ptypeFilter} onValueChange={setPtypeFilter}><SelectTrigger className="w-40"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All property types</SelectItem>{PROPERTY_TYPES.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent></Select>
+        <Button variant="outline" onClick={() => { const csv = [["ID","Name","Address","Type","Status","Value"],...view.map(r=>[r.id,r.name,r.address,r.propertyType ?? "Not set",r.status,r.value])].map(row=>row.map(v=>`"${String(v).replaceAll('"','""')}"`).join(",")).join("\n"); const url=URL.createObjectURL(new Blob([csv],{type:"text/csv"})); const a=document.createElement("a"); a.href=url;a.download="stormbuddy-demo-leads.csv";a.click();URL.revokeObjectURL(url); }}><Download />CSV</Button>
         <Button onClick={() => setOpen(true)}><Plus /> Add lead</Button>
       </div>
       <Card className="overflow-x-auto">
         <Table>
-          <TableHeader><TableRow><TableHead>ID</TableHead><H k="name">Name</H><TableHead>Address</TableHead><TableHead>Source</TableHead><H k="status">Status</H><H k="value">Est. value</H><TableHead>Rep</TableHead><H k="created">Created</H></TableRow></TableHeader>
+          <TableHeader><TableRow><TableHead>ID</TableHead><H k="name">Name</H><TableHead>Address</TableHead><TableHead>Type</TableHead><TableHead>Source</TableHead><H k="status">Status</H><H k="value">Est. value</H><TableHead>Rep</TableHead><H k="created">Created</H></TableRow></TableHeader>
           <TableBody>
             {view.map((r) => (
               <TableRow key={r.id} className={`cursor-pointer ${selected === r.id ? "bg-muted" : ""}`} onClick={() => navigate({ to: "/dashboard/leads/$leadId", params: { leadId: r.id } })}>
                 <TableCell className="text-muted-foreground">{r.id}</TableCell>
                 <TableCell className="font-medium"><Link to="/dashboard/leads/$leadId" params={{ leadId: r.id }} className="text-primary hover:underline" onClick={(e) => e.stopPropagation()}>{r.name}</Link></TableCell>
                 <TableCell className="text-sm">{r.address}</TableCell>
+                <TableCell className="text-sm">{r.propertyType ? <Badge variant={r.propertyType === "Commercial" ? "secondary" : "info"}>{r.propertyType}</Badge> : <span className="text-muted-foreground">—</span>}</TableCell>
                 <TableCell className="text-sm">{r.source}</TableCell>
                 <TableCell onClick={(e) => e.stopPropagation()}>
                   <Select value={r.status} onValueChange={(v) => setRows((p) => p.map((x) => x.id === r.id ? { ...x, status: v as LeadStatus } : x))}>
@@ -103,7 +108,7 @@ function Leads() {
                 <TableCell className="text-sm">{r.created}</TableCell>
               </TableRow>
             ))}
-            {!view.length && <TableRow><TableCell colSpan={8} className="py-10 text-center text-muted-foreground">No leads match.</TableCell></TableRow>}
+            {!view.length && <TableRow><TableCell colSpan={9} className="py-10 text-center text-muted-foreground">No leads match.</TableCell></TableRow>}
           </TableBody>
         </Table>
       </Card>
@@ -112,15 +117,38 @@ function Leads() {
 
       <MeasurePrompt address={measure} onClose={() => setMeasure(null)} />
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent>
+        <DialogContent className="max-h-[90vh] overflow-y-auto">
           <DialogHeader><DialogTitle>Add lead</DialogTitle></DialogHeader>
           <form id="lead" className="grid gap-3" onSubmit={(e) => {
             e.preventDefault(); const f = new FormData(e.currentTarget);
-            const l: Lead = { id: `L-${Date.now()}`, name: String(f.get("name")), address: String(f.get("address")), source: String(f.get("source") || "Door knock"), status: "New", value: Number(f.get("value") || 0), rep: displayName || "You", created: new Date().toISOString().slice(0, 10) };
-            setRows((p) => [l, ...p]); setOpen(false); toast.success(`Lead ${l.id} added (demo)`); if (l.address.trim()) setMeasure(l.address);
+            const street = String(f.get("street") ?? "").trim(); const city = String(f.get("city") ?? "").trim(); const stateRaw = String(f.get("state") ?? ""); const zip = String(f.get("zip") ?? "").trim();
+            const state = normalizeState(stateRaw); const address = composeAddress({ street, city, state, zip });
+            const l: Lead = { id: `L-${Date.now()}`, name: String(f.get("name")).trim(), address, city, state, zip, propertyType: ptype, source: String(f.get("source") || "Door knock"), status: "New", value: Number(f.get("value") || 0), rep: displayName || "You", created: new Date().toISOString().slice(0, 10) };
+            setRows((p) => [l, ...p]); setOpen(false); toast.success(`Lead ${l.id} added (demo)`);
+            e.currentTarget.reset(); setPtype("Residential");
+            if (address) setMeasure(address);
           }}>
-            <div><Label htmlFor="n">Name</Label><Input id="n" name="name" required /></div>
-            <div><Label htmlFor="a">Address</Label><Input id="a" name="address" required /></div>
+            <div><Label htmlFor="n">Name</Label><Input id="n" name="name" required placeholder="Homeowner or business" /></div>
+            <div><Label htmlFor="a">Street address</Label><Input id="a" name="street" required placeholder="418 Cedar Ridge Dr" /></div>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-[minmax(0,1fr)_8.5rem_7rem]">
+              <div><Label htmlFor="city">City</Label><Input id="city" name="city" required placeholder="Plano" /></div>
+              <div><Label htmlFor="state">State</Label>
+                <select id="state" name="state" required defaultValue="TX" className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm">
+                  {US_STATES.map((s) => <option key={s.code} value={s.code}>{s.code} — {s.name}</option>)}
+                </select>
+              </div>
+              <div><Label htmlFor="zip">ZIP</Label><Input id="zip" name="zip" inputMode="numeric" placeholder="75024" /></div>
+            </div>
+            <div>
+              <Label id="ptype-label">Property type</Label>
+              <div className="mt-1.5 grid grid-cols-2 gap-2" role="group" aria-labelledby="ptype-label">
+                {PROPERTY_TYPES.map((t) => (
+                  <button key={t} type="button" aria-pressed={ptype === t} onClick={() => setPtype(t)} className={`inline-flex items-center justify-center gap-2 rounded-md border px-3 py-2 text-sm font-semibold transition-colors ${ptype === t ? "border-primary bg-primary text-primary-foreground" : "border-input bg-background text-muted-foreground hover:border-primary/50 hover:text-ink"}`}>
+                    {t === "Residential" ? <Home className="h-4 w-4" /> : <Building2 className="h-4 w-4" />}{t}
+                  </button>
+                ))}
+              </div>
+            </div>
             <div className="grid grid-cols-2 gap-3">
               <div><Label htmlFor="s">Source</Label><Input id="s" name="source" placeholder="Door knock" /></div>
               <div><Label htmlFor="v">Est. value ($)</Label><Input id="v" name="value" type="number" min={0} /></div>

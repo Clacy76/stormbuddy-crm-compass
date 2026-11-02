@@ -1,7 +1,7 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
-import { Eye, FileText, Printer, Trash2 } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ArrowLeft, Eye, FileText, Plus, Printer, Trash2 } from "lucide-react";
 import { ProposalDocument, printProposal } from "@/components/app/ProposalBuilder";
 import type { ProposalDetails } from "@/lib/proposal-builder";
 import { toast } from "sonner";
@@ -13,6 +13,14 @@ import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/_authenticated/dashboard/proposals")({
   head: () => demoPageMeta("Proposals", "Proposals written from this workspace, with the photos they were built from."),
+  /** ?open=<id> opens one proposal straight away; ?lead=<id> lets the page offer a way back into that lead. */
+  validateSearch: (s: Record<string, unknown>): { open?: number; lead?: string } => {
+    const n = Number(s["open"]);
+    return {
+      ...(Number.isFinite(n) && n > 0 ? { open: Math.trunc(n) } : {}),
+      ...(typeof s["lead"] === "string" && s["lead"] ? { lead: s["lead"] } : {}),
+    };
+  },
   component: ProposalsPage,
 });
 
@@ -33,7 +41,16 @@ function ProposalsPage() {
   const queryClient = useQueryClient();
   const { active } = useCompany();
   const companyId = active.companyId;
-  const [open, setOpen] = useState<number | null>(null);
+  const { open: openParam, lead: leadParam } = Route.useSearch();
+  const [open, setOpen] = useState<number | null>(openParam ?? null);
+
+  // Arriving from a lead (?open=…) should show that proposal, not the whole list.
+  useEffect(() => {
+    if (openParam == null) return;
+    setOpen(openParam);
+    const t = setTimeout(() => document.getElementById(`proposal-print-${openParam}`)?.scrollIntoView({ behavior: "smooth", block: "start" }), 250);
+    return () => clearTimeout(t);
+  }, [openParam]);
 
   const { data, isLoading, error } = useQuery({
     queryKey: ["proposals", companyId],
@@ -60,12 +77,16 @@ function ProposalsPage() {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
+          {leadParam && <Link to="/dashboard/leads/$leadId" params={{ leadId: leadParam }} className="mb-1 inline-flex items-center gap-1 text-sm text-primary underline"><ArrowLeft className="h-4 w-4" />Back to this lead</Link>}
           <h2 className="font-display text-xl font-bold text-ink">Proposals</h2>
           <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
             Every proposal for your company. Build a designed proposal from any lead (Sales & Contracts tab), or ask Stormy to write one from roof photos.
           </p>
         </div>
-        <Badge variant="demo">{data?.length ?? 0} saved</Badge>
+        <div className="flex items-center gap-2">
+          <Badge variant="demo">{data?.length ?? 0} saved</Badge>
+          <Link to="/dashboard/leads" className="inline-flex h-9 items-center gap-1.5 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground hover:bg-primary/90"><Plus className="h-4 w-4" />Create from a lead</Link>
+        </div>
       </div>
 
       {isLoading && <p className="text-sm text-muted-foreground">Loading proposals…</p>}
@@ -98,7 +119,9 @@ function ProposalsPage() {
             </div>
 
             {p.summary && <p className="mt-2 text-sm font-medium text-ink-primary">{p.summary}</p>}
-            {p.details && open === p.id ? <div id={`proposal-print-${p.id}`} className="mt-3"><ProposalDocument d={p.details} who={{ customer: p.customer, address: p.address }} company={active.name} date={new Date(p.created_at).toLocaleDateString()} /></div> : !p.details && <p className="mt-2 whitespace-pre-wrap text-sm text-foreground/90">{p.body}</p>}
+            {p.details && open === p.id ? <div id={`proposal-print-${p.id}`} className="mt-3"><ProposalDocument d={p.details} who={{ customer: p.customer, address: p.address }} company={active.name} date={new Date(p.created_at).toLocaleDateString()} /></div> : !p.details && (p.body?.trim()
+              ? <p className="mt-2 whitespace-pre-wrap text-sm text-foreground/90">{p.body}</p>
+              : <p className="mt-2 rounded border border-dashed border-border px-3 py-2 text-sm text-muted-foreground">This saved proposal has no content to open. Build a new one from the lead’s Sales &amp; Contracts tab, then delete this one.</p>)}
 
             {photoNames(p).length > 0 && (
               <p className="mt-3 text-xs text-muted-foreground">
