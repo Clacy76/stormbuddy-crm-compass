@@ -1501,6 +1501,9 @@ export type Database = {
           notes: string
           order_no: string
           paid: boolean
+          paid_at: string | null
+          payment_env: string | null
+          payment_session_id: string | null
           price_cents: number
           report: Json | null
           requested_amount: number | null
@@ -1530,6 +1533,9 @@ export type Database = {
           notes?: string
           order_no?: string
           paid?: boolean
+          paid_at?: string | null
+          payment_env?: string | null
+          payment_session_id?: string | null
           price_cents?: number
           report?: Json | null
           requested_amount?: number | null
@@ -1559,6 +1565,9 @@ export type Database = {
           notes?: string
           order_no?: string
           paid?: boolean
+          paid_at?: string | null
+          payment_env?: string | null
+          payment_session_id?: string | null
           price_cents?: number
           report?: Json | null
           requested_amount?: number | null

@@ -14,6 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { runMacyOnSupplement, type MacyReport } from "@/lib/macy.functions";
 import { approvedItems, canPrint, MACY_PRICE_CENTS, SUPPLEMENT_STATUSES, supplementTotal, type ItemDecision } from "@/lib/macy-rules";
 import type { Tables } from "@/integrations/supabase/types";
+import { SupplementCheckout } from "@/components/app/SupplementCheckout";
 
 type Sup = Tables<"supplements">;
 
@@ -230,7 +231,7 @@ function Editor({ sup, onBack }: { sup: Sup; onBack: () => void }) {
               <ApprovedField sup={sup} onSave={save} />
             </CardContent></Card>
           <Card><CardHeader><CardTitle className="text-base">Order</CardTitle></CardHeader>
-            <CardContent className="space-y-1 text-sm"><p className="flex justify-between"><span>Macy supplement</span><strong>{usd(sup.price_cents / 100)}</strong></p><p className="text-xs text-muted-foreground">Order {sup.order_no}. Checkout isn't switched on yet, so this hasn't been charged.</p></CardContent></Card>
+            <CardContent className="space-y-2 text-sm"><p className="flex justify-between"><span>Macy supplement</span><strong>{usd(sup.price_cents / 100)}</strong></p><p className="text-xs text-muted-foreground">Order {sup.order_no}.{sup.paid_at ? ` Paid ${new Date(sup.paid_at).toLocaleDateString()}.` : ""}</p><SupplementCheckout supplementId={sup.id} paid={sup.paid} /></CardContent></Card>
           <Card><CardHeader><CardTitle className="text-base">Activity</CardTitle></CardHeader>
             <CardContent className="max-h-80 space-y-1 overflow-y-auto text-xs">{[...history].reverse().map((h, i) => <p key={i}><span className="text-muted-foreground">{new Date(h.at).toLocaleString()}</span> · {h.event}</p>)}</CardContent></Card>
         </div>
