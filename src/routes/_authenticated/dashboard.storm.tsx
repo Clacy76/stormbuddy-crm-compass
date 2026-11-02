@@ -4,7 +4,7 @@ import { getStormHistory } from "@/lib/noaa.functions";
 import { getMrmsHistory } from "@/lib/hail.functions";
 import { historyTable, splitImpactRows } from "@/lib/storm-history";
 import { useServerFn } from "@tanstack/react-start";
-import { lazy, Suspense, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { CloudHail, Wind, Tornado, AlertTriangle, RefreshCw, Home, LogIn, Zap, Search, UserPlus, X } from "lucide-react";
 import { toast } from "sonner";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -35,6 +35,7 @@ export const Route = createFileRoute("/_authenticated/dashboard/storm")({
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
   ] }),
+  validateSearch: (s: Record<string, unknown>): { address?: string } => (typeof s.address === "string" && s.address ? { address: s.address } : {}),
   component: Storm,
 });
 
@@ -113,9 +114,21 @@ function Storm() {
   const go = (lat: number, lng: number, zoom = 9) => setFocus({ lat, lng, zoom, key: Date.now() });
   const windowLabel = day === "today" ? "today and yesterday" : day === "yesterday" ? "yesterday and today" : `${day}, plus today and yesterday`;
 
+  const { address: linkedAddress } = Route.useSearch();
+  const linkedRan = useRef<string | null>(null);
+  useEffect(() => {
+    if (!linkedAddress || linkedRan.current === linkedAddress) return;
+    linkedRan.current = linkedAddress;
+    setCheckInput(linkedAddress);
+    void lookup(linkedAddress);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [linkedAddress]);
+
   const runCheck = async (e: React.FormEvent) => {
     e.preventDefault();
-    const address = checkInput.trim();
+    await lookup(checkInput.trim());
+  };
+  const lookup = async (address: string) => {
     if (address.length < 3) return;
     setChecking(true);
     const geo = await geocode({ data: { address } });
