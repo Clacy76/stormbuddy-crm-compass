@@ -1154,6 +1154,234 @@ export type Database = {
           },
         ]
       }
+      leadgen_favorites: {
+        Row: {
+          company_id: string
+          created_at: string
+          provider_id: string
+          user_id: string
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          provider_id: string
+          user_id: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          provider_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "leadgen_favorites_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      leadgen_platform_roles: {
+        Row: {
+          granted_at: string
+          granted_by: string | null
+          role: string
+          user_id: string
+        }
+        Insert: {
+          granted_at?: string
+          granted_by?: string | null
+          role: string
+          user_id: string
+        }
+        Update: {
+          granted_at?: string
+          granted_by?: string | null
+          role?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      leadgen_request_events: {
+        Row: {
+          body: string
+          company_id: string
+          created_at: string
+          created_by: string
+          delivered_at: string | null
+          id: string
+          kind: string
+          receipt_id: string | null
+          request_id: string
+          status: string
+        }
+        Insert: {
+          body: string
+          company_id: string
+          created_at?: string
+          created_by: string
+          delivered_at?: string | null
+          id?: string
+          kind: string
+          receipt_id?: string | null
+          request_id: string
+          status?: string
+        }
+        Update: {
+          body?: string
+          company_id?: string
+          created_at?: string
+          created_by?: string
+          delivered_at?: string | null
+          id?: string
+          kind?: string
+          receipt_id?: string | null
+          request_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "leadgen_request_events_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "leadgen_request_events_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "leadgen_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      leadgen_requests: {
+        Row: {
+          business_name: string
+          company_id: string
+          contact_name: string
+          created_at: string
+          created_by: string
+          delivered_at: string | null
+          email: string
+          id: string
+          lead_type: string
+          message: string
+          monthly_budget: string
+          phone: string
+          provider_id: string
+          provider_name: string
+          receipt_id: string | null
+          remote_id: string | null
+          service_area: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          business_name: string
+          company_id: string
+          contact_name: string
+          created_at?: string
+          created_by: string
+          delivered_at?: string | null
+          email: string
+          id?: string
+          lead_type: string
+          message: string
+          monthly_budget?: string
+          phone: string
+          provider_id: string
+          provider_name: string
+          receipt_id?: string | null
+          remote_id?: string | null
+          service_area: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          business_name?: string
+          company_id?: string
+          contact_name?: string
+          created_at?: string
+          created_by?: string
+          delivered_at?: string | null
+          email?: string
+          id?: string
+          lead_type?: string
+          message?: string
+          monthly_budget?: string
+          phone?: string
+          provider_id?: string
+          provider_name?: string
+          receipt_id?: string | null
+          remote_id?: string | null
+          service_area?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "leadgen_requests_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      leadgen_reviews: {
+        Row: {
+          author_name: string
+          body: string
+          company_id: string
+          created_at: string
+          id: string
+          provider_id: string
+          rating: number
+          remote_id: string | null
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          author_name: string
+          body: string
+          company_id: string
+          created_at?: string
+          id?: string
+          provider_id: string
+          rating: number
+          remote_id?: string | null
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          author_name?: string
+          body?: string
+          company_id?: string
+          created_at?: string
+          id?: string
+          provider_id?: string
+          rating?: number
+          remote_id?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "leadgen_reviews_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       material_orders: {
         Row: {
           address: string

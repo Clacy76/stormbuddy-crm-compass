@@ -43,7 +43,6 @@ import { Route as AuthenticatedDashboardHealthReportsRouteImport } from './route
 import { Route as AuthenticatedDashboardIntegrationsRouteImport } from './routes/_authenticated/dashboard.integrations'
 import { Route as AuthenticatedDashboardJobProfitRouteImport } from './routes/_authenticated/dashboard.job-profit'
 import { Route as AuthenticatedDashboardJobsRouteImport } from './routes/_authenticated/dashboard.jobs'
-import { Route as AuthenticatedDashboardLeadGenerationRouteImport } from './routes/_authenticated/dashboard.lead-generation'
 import { Route as AuthenticatedDashboardLeadsRouteImport } from './routes/_authenticated/dashboard.leads'
 import { Route as AuthenticatedDashboardLendersRouteImport } from './routes/_authenticated/dashboard.lenders'
 import { Route as AuthenticatedDashboardMarketplaceRouteImport } from './routes/_authenticated/dashboard.marketplace'
@@ -59,11 +58,17 @@ import { Route as AuthenticatedDashboardSupportRouteImport } from './routes/_aut
 import { Route as AuthenticatedDashboardTeamRouteImport } from './routes/_authenticated/dashboard.team'
 import { Route as AuthenticatedDashboardTradeConnectRouteImport } from './routes/_authenticated/dashboard.trade-connect'
 import { Route as AuthenticatedDashboardVendorsRouteImport } from './routes/_authenticated/dashboard.vendors'
+import { Route as AuthenticatedDashboardLeadGenerationIndexRouteImport } from './routes/_authenticated/dashboard.lead-generation.index'
+import { Route as AuthenticatedDashboardLeadGenerationAdminRouteImport } from './routes/_authenticated/dashboard.lead-generation.admin'
+import { Route as AuthenticatedDashboardLeadGenerationCampaignsRouteImport } from './routes/_authenticated/dashboard.lead-generation.campaigns'
+import { Route as AuthenticatedDashboardLeadGenerationRequestsRouteImport } from './routes/_authenticated/dashboard.lead-generation.requests'
+import { Route as AuthenticatedDashboardLeadGenerationSavedRouteImport } from './routes/_authenticated/dashboard.lead-generation.saved'
 import { Route as AuthenticatedDashboardLeadsLeadIdRouteImport } from './routes/_authenticated/dashboard.leads_.$leadId'
 import { Route as ApiPublicBuddyscopeIntakeRouteImport } from './routes/api/public/buddyscope/intake'
 import { Route as ApiPublicJobsHailIngestRouteImport } from './routes/api/public/jobs/hail-ingest'
 import { Route as ApiPublicPaymentsWebhookRouteImport } from './routes/api/public/payments/webhook'
 import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
+import { Route as AuthenticatedDashboardLeadGenerationProvidersProviderIdRouteImport } from './routes/_authenticated/dashboard.lead-generation.providers.$providerId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -256,12 +261,6 @@ const AuthenticatedDashboardJobsRoute =
     path: '/jobs',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
-const AuthenticatedDashboardLeadGenerationRoute =
-  AuthenticatedDashboardLeadGenerationRouteImport.update({
-    id: '/lead-generation',
-    path: '/lead-generation',
-    getParentRoute: () => AuthenticatedDashboardRoute,
-  } as any)
 const AuthenticatedDashboardLeadsRoute =
   AuthenticatedDashboardLeadsRouteImport.update({
     id: '/leads',
@@ -352,6 +351,36 @@ const AuthenticatedDashboardVendorsRoute =
     path: '/vendors',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
+const AuthenticatedDashboardLeadGenerationIndexRoute =
+  AuthenticatedDashboardLeadGenerationIndexRouteImport.update({
+    id: '/lead-generation/',
+    path: '/lead-generation/',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
+const AuthenticatedDashboardLeadGenerationAdminRoute =
+  AuthenticatedDashboardLeadGenerationAdminRouteImport.update({
+    id: '/lead-generation/admin',
+    path: '/lead-generation/admin',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
+const AuthenticatedDashboardLeadGenerationCampaignsRoute =
+  AuthenticatedDashboardLeadGenerationCampaignsRouteImport.update({
+    id: '/lead-generation/campaigns',
+    path: '/lead-generation/campaigns',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
+const AuthenticatedDashboardLeadGenerationRequestsRoute =
+  AuthenticatedDashboardLeadGenerationRequestsRouteImport.update({
+    id: '/lead-generation/requests',
+    path: '/lead-generation/requests',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
+const AuthenticatedDashboardLeadGenerationSavedRoute =
+  AuthenticatedDashboardLeadGenerationSavedRouteImport.update({
+    id: '/lead-generation/saved',
+    path: '/lead-generation/saved',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
 const AuthenticatedDashboardLeadsLeadIdRoute =
   AuthenticatedDashboardLeadsLeadIdRouteImport.update({
     id: '/leads_/$leadId',
@@ -380,6 +409,12 @@ const LovableEmailTransactionalPreviewRoute =
     id: '/lovable/email/transactional/preview',
     path: '/lovable/email/transactional/preview',
     getParentRoute: () => rootRouteImport,
+  } as any)
+const AuthenticatedDashboardLeadGenerationProvidersProviderIdRoute =
+  AuthenticatedDashboardLeadGenerationProvidersProviderIdRouteImport.update({
+    id: '/lead-generation/providers/$providerId',
+    path: '/lead-generation/providers/$providerId',
+    getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
 
 export interface FileRoutesByFullPath {
@@ -415,7 +450,6 @@ export interface FileRoutesByFullPath {
   '/dashboard/integrations': typeof AuthenticatedDashboardIntegrationsRoute
   '/dashboard/job-profit': typeof AuthenticatedDashboardJobProfitRoute
   '/dashboard/jobs': typeof AuthenticatedDashboardJobsRoute
-  '/dashboard/lead-generation': typeof AuthenticatedDashboardLeadGenerationRoute
   '/dashboard/leads': typeof AuthenticatedDashboardLeadsRoute
   '/dashboard/lenders': typeof AuthenticatedDashboardLendersRoute
   '/dashboard/marketplace': typeof AuthenticatedDashboardMarketplaceRoute
@@ -432,11 +466,17 @@ export interface FileRoutesByFullPath {
   '/dashboard/trade-connect': typeof AuthenticatedDashboardTradeConnectRoute
   '/dashboard/vendors': typeof AuthenticatedDashboardVendorsRoute
   '/dashboard/': typeof AuthenticatedDashboardIndexRoute
+  '/dashboard/lead-generation/admin': typeof AuthenticatedDashboardLeadGenerationAdminRoute
+  '/dashboard/lead-generation/campaigns': typeof AuthenticatedDashboardLeadGenerationCampaignsRoute
+  '/dashboard/lead-generation/requests': typeof AuthenticatedDashboardLeadGenerationRequestsRoute
+  '/dashboard/lead-generation/saved': typeof AuthenticatedDashboardLeadGenerationSavedRoute
   '/dashboard/leads/$leadId': typeof AuthenticatedDashboardLeadsLeadIdRoute
   '/api/public/buddyscope/intake': typeof ApiPublicBuddyscopeIntakeRoute
   '/api/public/jobs/hail-ingest': typeof ApiPublicJobsHailIngestRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
+  '/dashboard/lead-generation/': typeof AuthenticatedDashboardLeadGenerationIndexRoute
+  '/dashboard/lead-generation/providers/$providerId': typeof AuthenticatedDashboardLeadGenerationProvidersProviderIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -470,7 +510,6 @@ export interface FileRoutesByTo {
   '/dashboard/integrations': typeof AuthenticatedDashboardIntegrationsRoute
   '/dashboard/job-profit': typeof AuthenticatedDashboardJobProfitRoute
   '/dashboard/jobs': typeof AuthenticatedDashboardJobsRoute
-  '/dashboard/lead-generation': typeof AuthenticatedDashboardLeadGenerationRoute
   '/dashboard/leads': typeof AuthenticatedDashboardLeadsRoute
   '/dashboard/lenders': typeof AuthenticatedDashboardLendersRoute
   '/dashboard/marketplace': typeof AuthenticatedDashboardMarketplaceRoute
@@ -487,11 +526,17 @@ export interface FileRoutesByTo {
   '/dashboard/trade-connect': typeof AuthenticatedDashboardTradeConnectRoute
   '/dashboard/vendors': typeof AuthenticatedDashboardVendorsRoute
   '/dashboard': typeof AuthenticatedDashboardIndexRoute
+  '/dashboard/lead-generation/admin': typeof AuthenticatedDashboardLeadGenerationAdminRoute
+  '/dashboard/lead-generation/campaigns': typeof AuthenticatedDashboardLeadGenerationCampaignsRoute
+  '/dashboard/lead-generation/requests': typeof AuthenticatedDashboardLeadGenerationRequestsRoute
+  '/dashboard/lead-generation/saved': typeof AuthenticatedDashboardLeadGenerationSavedRoute
   '/dashboard/leads/$leadId': typeof AuthenticatedDashboardLeadsLeadIdRoute
   '/api/public/buddyscope/intake': typeof ApiPublicBuddyscopeIntakeRoute
   '/api/public/jobs/hail-ingest': typeof ApiPublicJobsHailIngestRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
+  '/dashboard/lead-generation': typeof AuthenticatedDashboardLeadGenerationIndexRoute
+  '/dashboard/lead-generation/providers/$providerId': typeof AuthenticatedDashboardLeadGenerationProvidersProviderIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -528,7 +573,6 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/integrations': typeof AuthenticatedDashboardIntegrationsRoute
   '/_authenticated/dashboard/job-profit': typeof AuthenticatedDashboardJobProfitRoute
   '/_authenticated/dashboard/jobs': typeof AuthenticatedDashboardJobsRoute
-  '/_authenticated/dashboard/lead-generation': typeof AuthenticatedDashboardLeadGenerationRoute
   '/_authenticated/dashboard/leads': typeof AuthenticatedDashboardLeadsRoute
   '/_authenticated/dashboard/lenders': typeof AuthenticatedDashboardLendersRoute
   '/_authenticated/dashboard/marketplace': typeof AuthenticatedDashboardMarketplaceRoute
@@ -545,11 +589,17 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/trade-connect': typeof AuthenticatedDashboardTradeConnectRoute
   '/_authenticated/dashboard/vendors': typeof AuthenticatedDashboardVendorsRoute
   '/_authenticated/dashboard/': typeof AuthenticatedDashboardIndexRoute
+  '/_authenticated/dashboard/lead-generation/admin': typeof AuthenticatedDashboardLeadGenerationAdminRoute
+  '/_authenticated/dashboard/lead-generation/campaigns': typeof AuthenticatedDashboardLeadGenerationCampaignsRoute
+  '/_authenticated/dashboard/lead-generation/requests': typeof AuthenticatedDashboardLeadGenerationRequestsRoute
+  '/_authenticated/dashboard/lead-generation/saved': typeof AuthenticatedDashboardLeadGenerationSavedRoute
   '/_authenticated/dashboard/leads_/$leadId': typeof AuthenticatedDashboardLeadsLeadIdRoute
   '/api/public/buddyscope/intake': typeof ApiPublicBuddyscopeIntakeRoute
   '/api/public/jobs/hail-ingest': typeof ApiPublicJobsHailIngestRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
+  '/_authenticated/dashboard/lead-generation/': typeof AuthenticatedDashboardLeadGenerationIndexRoute
+  '/_authenticated/dashboard/lead-generation/providers/$providerId': typeof AuthenticatedDashboardLeadGenerationProvidersProviderIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -586,7 +636,6 @@ export interface FileRouteTypes {
     | '/dashboard/integrations'
     | '/dashboard/job-profit'
     | '/dashboard/jobs'
-    | '/dashboard/lead-generation'
     | '/dashboard/leads'
     | '/dashboard/lenders'
     | '/dashboard/marketplace'
@@ -603,11 +652,17 @@ export interface FileRouteTypes {
     | '/dashboard/trade-connect'
     | '/dashboard/vendors'
     | '/dashboard/'
+    | '/dashboard/lead-generation/admin'
+    | '/dashboard/lead-generation/campaigns'
+    | '/dashboard/lead-generation/requests'
+    | '/dashboard/lead-generation/saved'
     | '/dashboard/leads/$leadId'
     | '/api/public/buddyscope/intake'
     | '/api/public/jobs/hail-ingest'
     | '/api/public/payments/webhook'
     | '/lovable/email/transactional/preview'
+    | '/dashboard/lead-generation/'
+    | '/dashboard/lead-generation/providers/$providerId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -641,7 +696,6 @@ export interface FileRouteTypes {
     | '/dashboard/integrations'
     | '/dashboard/job-profit'
     | '/dashboard/jobs'
-    | '/dashboard/lead-generation'
     | '/dashboard/leads'
     | '/dashboard/lenders'
     | '/dashboard/marketplace'
@@ -658,11 +712,17 @@ export interface FileRouteTypes {
     | '/dashboard/trade-connect'
     | '/dashboard/vendors'
     | '/dashboard'
+    | '/dashboard/lead-generation/admin'
+    | '/dashboard/lead-generation/campaigns'
+    | '/dashboard/lead-generation/requests'
+    | '/dashboard/lead-generation/saved'
     | '/dashboard/leads/$leadId'
     | '/api/public/buddyscope/intake'
     | '/api/public/jobs/hail-ingest'
     | '/api/public/payments/webhook'
     | '/lovable/email/transactional/preview'
+    | '/dashboard/lead-generation'
+    | '/dashboard/lead-generation/providers/$providerId'
   id:
     | '__root__'
     | '/'
@@ -698,7 +758,6 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard/integrations'
     | '/_authenticated/dashboard/job-profit'
     | '/_authenticated/dashboard/jobs'
-    | '/_authenticated/dashboard/lead-generation'
     | '/_authenticated/dashboard/leads'
     | '/_authenticated/dashboard/lenders'
     | '/_authenticated/dashboard/marketplace'
@@ -715,11 +774,17 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard/trade-connect'
     | '/_authenticated/dashboard/vendors'
     | '/_authenticated/dashboard/'
+    | '/_authenticated/dashboard/lead-generation/admin'
+    | '/_authenticated/dashboard/lead-generation/campaigns'
+    | '/_authenticated/dashboard/lead-generation/requests'
+    | '/_authenticated/dashboard/lead-generation/saved'
     | '/_authenticated/dashboard/leads_/$leadId'
     | '/api/public/buddyscope/intake'
     | '/api/public/jobs/hail-ingest'
     | '/api/public/payments/webhook'
     | '/lovable/email/transactional/preview'
+    | '/_authenticated/dashboard/lead-generation/'
+    | '/_authenticated/dashboard/lead-generation/providers/$providerId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -979,13 +1044,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardJobsRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
     }
-    '/_authenticated/dashboard/lead-generation': {
-      id: '/_authenticated/dashboard/lead-generation'
-      path: '/lead-generation'
-      fullPath: '/dashboard/lead-generation'
-      preLoaderRoute: typeof AuthenticatedDashboardLeadGenerationRouteImport
-      parentRoute: typeof AuthenticatedDashboardRoute
-    }
     '/_authenticated/dashboard/leads': {
       id: '/_authenticated/dashboard/leads'
       path: '/leads'
@@ -1091,6 +1149,41 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardVendorsRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
     }
+    '/_authenticated/dashboard/lead-generation/': {
+      id: '/_authenticated/dashboard/lead-generation/'
+      path: '/lead-generation'
+      fullPath: '/dashboard/lead-generation/'
+      preLoaderRoute: typeof AuthenticatedDashboardLeadGenerationIndexRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
+    '/_authenticated/dashboard/lead-generation/admin': {
+      id: '/_authenticated/dashboard/lead-generation/admin'
+      path: '/lead-generation/admin'
+      fullPath: '/dashboard/lead-generation/admin'
+      preLoaderRoute: typeof AuthenticatedDashboardLeadGenerationAdminRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
+    '/_authenticated/dashboard/lead-generation/campaigns': {
+      id: '/_authenticated/dashboard/lead-generation/campaigns'
+      path: '/lead-generation/campaigns'
+      fullPath: '/dashboard/lead-generation/campaigns'
+      preLoaderRoute: typeof AuthenticatedDashboardLeadGenerationCampaignsRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
+    '/_authenticated/dashboard/lead-generation/requests': {
+      id: '/_authenticated/dashboard/lead-generation/requests'
+      path: '/lead-generation/requests'
+      fullPath: '/dashboard/lead-generation/requests'
+      preLoaderRoute: typeof AuthenticatedDashboardLeadGenerationRequestsRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
+    '/_authenticated/dashboard/lead-generation/saved': {
+      id: '/_authenticated/dashboard/lead-generation/saved'
+      path: '/lead-generation/saved'
+      fullPath: '/dashboard/lead-generation/saved'
+      preLoaderRoute: typeof AuthenticatedDashboardLeadGenerationSavedRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
     '/_authenticated/dashboard/leads_/$leadId': {
       id: '/_authenticated/dashboard/leads_/$leadId'
       path: '/leads/$leadId'
@@ -1126,6 +1219,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LovableEmailTransactionalPreviewRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/dashboard/lead-generation/providers/$providerId': {
+      id: '/_authenticated/dashboard/lead-generation/providers/$providerId'
+      path: '/lead-generation/providers/$providerId'
+      fullPath: '/dashboard/lead-generation/providers/$providerId'
+      preLoaderRoute: typeof AuthenticatedDashboardLeadGenerationProvidersProviderIdRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
   }
 }
 
@@ -1151,7 +1251,6 @@ interface AuthenticatedDashboardRouteChildren {
   AuthenticatedDashboardIntegrationsRoute: typeof AuthenticatedDashboardIntegrationsRoute
   AuthenticatedDashboardJobProfitRoute: typeof AuthenticatedDashboardJobProfitRoute
   AuthenticatedDashboardJobsRoute: typeof AuthenticatedDashboardJobsRoute
-  AuthenticatedDashboardLeadGenerationRoute: typeof AuthenticatedDashboardLeadGenerationRoute
   AuthenticatedDashboardLeadsRoute: typeof AuthenticatedDashboardLeadsRoute
   AuthenticatedDashboardLendersRoute: typeof AuthenticatedDashboardLendersRoute
   AuthenticatedDashboardMarketplaceRoute: typeof AuthenticatedDashboardMarketplaceRoute
@@ -1168,7 +1267,13 @@ interface AuthenticatedDashboardRouteChildren {
   AuthenticatedDashboardTradeConnectRoute: typeof AuthenticatedDashboardTradeConnectRoute
   AuthenticatedDashboardVendorsRoute: typeof AuthenticatedDashboardVendorsRoute
   AuthenticatedDashboardIndexRoute: typeof AuthenticatedDashboardIndexRoute
+  AuthenticatedDashboardLeadGenerationAdminRoute: typeof AuthenticatedDashboardLeadGenerationAdminRoute
+  AuthenticatedDashboardLeadGenerationCampaignsRoute: typeof AuthenticatedDashboardLeadGenerationCampaignsRoute
+  AuthenticatedDashboardLeadGenerationRequestsRoute: typeof AuthenticatedDashboardLeadGenerationRequestsRoute
+  AuthenticatedDashboardLeadGenerationSavedRoute: typeof AuthenticatedDashboardLeadGenerationSavedRoute
   AuthenticatedDashboardLeadsLeadIdRoute: typeof AuthenticatedDashboardLeadsLeadIdRoute
+  AuthenticatedDashboardLeadGenerationIndexRoute: typeof AuthenticatedDashboardLeadGenerationIndexRoute
+  AuthenticatedDashboardLeadGenerationProvidersProviderIdRoute: typeof AuthenticatedDashboardLeadGenerationProvidersProviderIdRoute
 }
 
 const AuthenticatedDashboardRouteChildren: AuthenticatedDashboardRouteChildren =
@@ -1202,8 +1307,6 @@ const AuthenticatedDashboardRouteChildren: AuthenticatedDashboardRouteChildren =
       AuthenticatedDashboardIntegrationsRoute,
     AuthenticatedDashboardJobProfitRoute: AuthenticatedDashboardJobProfitRoute,
     AuthenticatedDashboardJobsRoute: AuthenticatedDashboardJobsRoute,
-    AuthenticatedDashboardLeadGenerationRoute:
-      AuthenticatedDashboardLeadGenerationRoute,
     AuthenticatedDashboardLeadsRoute: AuthenticatedDashboardLeadsRoute,
     AuthenticatedDashboardLendersRoute: AuthenticatedDashboardLendersRoute,
     AuthenticatedDashboardMarketplaceRoute:
@@ -1226,8 +1329,20 @@ const AuthenticatedDashboardRouteChildren: AuthenticatedDashboardRouteChildren =
       AuthenticatedDashboardTradeConnectRoute,
     AuthenticatedDashboardVendorsRoute: AuthenticatedDashboardVendorsRoute,
     AuthenticatedDashboardIndexRoute: AuthenticatedDashboardIndexRoute,
+    AuthenticatedDashboardLeadGenerationAdminRoute:
+      AuthenticatedDashboardLeadGenerationAdminRoute,
+    AuthenticatedDashboardLeadGenerationCampaignsRoute:
+      AuthenticatedDashboardLeadGenerationCampaignsRoute,
+    AuthenticatedDashboardLeadGenerationRequestsRoute:
+      AuthenticatedDashboardLeadGenerationRequestsRoute,
+    AuthenticatedDashboardLeadGenerationSavedRoute:
+      AuthenticatedDashboardLeadGenerationSavedRoute,
     AuthenticatedDashboardLeadsLeadIdRoute:
       AuthenticatedDashboardLeadsLeadIdRoute,
+    AuthenticatedDashboardLeadGenerationIndexRoute:
+      AuthenticatedDashboardLeadGenerationIndexRoute,
+    AuthenticatedDashboardLeadGenerationProvidersProviderIdRoute:
+      AuthenticatedDashboardLeadGenerationProvidersProviderIdRoute,
   }
 
 const AuthenticatedDashboardRouteWithChildren =

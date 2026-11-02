@@ -183,6 +183,20 @@
       "when": 1793591805585,
       "tag": "0025_contractor_tax_center",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1793596940508,
+      "tag": "0026_native_lead_generation_activity",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1793597347083,
+      "tag": "0027_leadgen_review_identity_guard",
+      "breakpoints": true
     }
   ]
 }
