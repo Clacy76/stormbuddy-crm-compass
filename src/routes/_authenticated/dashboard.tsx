@@ -91,8 +91,8 @@ function Workspace() {
                   <linearGradient id="sbNavyTop" x1="0" y1="0" x2="1" y2="1"><stop offset="0" className="sb-stop-navy-deep" /><stop offset="1" className="sb-stop-navy" /></linearGradient>
                   <linearGradient id="sbOrangeTop" x1="0" y1="0" x2="1" y2="0"><stop offset="0" className="sb-stop-orange-glow" /><stop offset="0.55" className="sb-stop-orange" /><stop offset="1" className="sb-stop-orange-deep" /></linearGradient>
                 </defs>
-                <path fill="url(#sbNavyTop)" d="M0,0 H256 C190,4 110,14 0,24 Z" />
-                <path fill="url(#sbOrangeTop)" d="M0,24 C110,14 190,4 256,0 L256,4 C190,8 110,18 0,28 Z" />
+                <path fill="url(#sbNavyTop)" d="M0,0 H256 C190,0 110,14 0,24 Z" />
+                <path fill="url(#sbOrangeTop)" d="M0,24 C110,14 190,0 256,0 L256,4 C190,4 110,18 0,28 Z" />
               </svg>
             </SidebarHeader>
             <SidebarContent>
