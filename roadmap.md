@@ -38,3 +38,4 @@ Approved plan: .lovable/plan/storm-buddy-platform-optimization-plan-2026-11-01.m
 - [ ] Visual color refresh (navy sidebar/toolbar, orange selection, #F0F4F9 canvas, colored KPI cards) — Command Center preview first, owner approval, then sweep other pages
 - [x] Dashboard color palettes users can switch (toolbar palette button)
 - [ ] Native BuddyScope inside StormBuddy (measure → estimate → proposal on the job, no embed/second login) — audit delivered, waiting on owner approval + usage-limit decision; keep current BuddyScope embed until native passes end-to-end
+- [ ] Native Macy AI Supplements in StormBuddy ($125/supplement, job carry-over, adjuster email, writer directory) — audit delivered, waiting on owner approval + mailbox/payment decisions
