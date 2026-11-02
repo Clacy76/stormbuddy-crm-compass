@@ -40,3 +40,10 @@ describe("latestSaleDate", () => {
     expect(latestSaleDate([])).toBeNull();
   });
 });
+
+import { daysLeftInMonth, goalKey } from "./pay-bar";
+describe("monthly goal countdown", () => {
+  it("Nov 2 has 28 days left", () => expect(daysLeftInMonth(new Date(2026, 10, 2))).toBe(28));
+  it("last day has 0 left", () => expect(daysLeftInMonth(new Date(2026, 10, 30))).toBe(0));
+  it("goal resets each month", () => expect(goalKey(new Date(2026, 10, 2))).toBe("sb-goal-2026-11"));
+});

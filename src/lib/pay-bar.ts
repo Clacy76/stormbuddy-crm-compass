@@ -28,3 +28,11 @@ export function latestSaleDate(deals: RepDeal[]): string | null {
   const sold = deals.filter((d) => d.status !== "Pending" && d.paidOn).map((d) => d.paidOn as string);
   return sold.sort().at(-1) ?? null;
 }
+
+/** Days left in the month after `now` (end-of-month day itself counts as 0). */
+export function daysLeftInMonth(now: Date = new Date()): number {
+  const last = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+  return last - now.getDate();
+}
+/** Storage key for a monthly goal, e.g. "sb-goal-2026-11". */
+export const goalKey = (now: Date = new Date()) => `sb-goal-${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
