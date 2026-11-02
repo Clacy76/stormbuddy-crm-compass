@@ -62,3 +62,4 @@ Approved plan: .lovable/plan/storm-buddy-platform-optimization-plan-2026-11-01.m
 - [ ] Paid preferred-vendor entitlement management and checkout: awaiting source-side admin connection and owner-selected price/billing cadence; no charges enabled.
 - [ ] Sidebar visual redesign (mockup): navy logo header, light nav body, orange active item, decorative roofer-on-roof art at bottom with diagonal orange/navy divider; must not block nav, keep collapse + mobile working
 - [ ] Push sidebar visually much closer to Curtis's mock-up: bigger roofer photo, cloud/bolt watermark in nav, white text on the orange active pill, taller navy brand header
+- [ ] Sidebar roofer photo as a faded background watermark with the menu text over it (mock-up style), not a solid block at the bottom
