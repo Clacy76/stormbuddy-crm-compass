@@ -26,6 +26,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { jobStages, usd, type Lead, type LeadStatus } from "@/lib/demo-data";
+import { PROPERTY_TYPES, propertyTypeLabel, type PropertyType } from "@/lib/lead-address";
 
 /** Panels on the lead page the user can reorder. "map", "who" and "activity" share a row when adjacent. */
 const LEAD_WIDGETS = ["roof", "roadmap", "map", "who", "activity", "rooms", "portal"] as const;
@@ -271,6 +272,16 @@ function LeadWorkspace() {
             <p className="text-xs text-muted-foreground">{lead.id}{job ? ` · Job ${job.id}` : ""} · {lead.source} · created {lead.created}</p>
             <h1 className="font-display text-2xl font-bold text-ink">{lead.name}</h1>
             <p className="mt-1 flex items-center gap-1 text-sm text-muted-foreground"><MapPin className="h-4 w-4 shrink-0" />{lead.address}</p>
+            {canEdit ? (
+              <select aria-label="Property type" className="mt-1.5 h-7 rounded-md border border-input bg-background px-1.5 text-xs font-medium" value={lead.propertyType ?? ""} onChange={(e) => { if (!e.target.value) return; update({ propertyType: e.target.value as PropertyType }); toast.success(`Property type: ${e.target.value}`); }}>
+                {!lead.propertyType && <option value="">Property type</option>}
+                {PROPERTY_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
+              </select>
+            ) : lead.propertyType ? (
+              <Badge className="mt-1.5" variant={lead.propertyType === "Commercial" ? "secondary" : "info"}>{lead.propertyType}</Badge>
+            ) : (
+              <p className="mt-1.5 text-xs text-muted-foreground">{propertyTypeLabel(lead.propertyType)}</p>
+            )}
             {editContact ? (
               <div className="mt-2 flex flex-wrap items-center gap-2">
                 <Input aria-label="Phone" className="h-8 w-44" placeholder="Phone" defaultValue={lead.phone ?? ""} onBlur={(e) => e.target.value !== (lead.phone ?? "") && update({ phone: e.target.value.trim() })} />
