@@ -17,6 +17,7 @@ import { SupportWidget } from "@/components/app/SupportWidget";
 import { Stormy } from "@/components/app/Stormy";
 import { CreateMenu, GlobalSearch, PinnedSection, RecentSection, usePins, useRecentPages } from "@/components/app/GlobalNav";
 import logoMark from "@/assets/stormbuddy-logo-cropped.png";
+import rooferArt from "@/assets/roofer-sidebar-mockup.jpg";
 import { ThemeToggle } from "@/components/site/ThemeToggle";
 import { StormWatchProvider, StormBell } from "@/components/app/StormWatch";
 import { CrmScreenshot } from "@/components/app/CrmScreenshot";
@@ -76,23 +77,37 @@ function Workspace() {
       <SidebarProvider>
         <div className="crm-workspace flex min-h-screen w-full">
           <Sidebar collapsible="icon">
-            <SidebarHeader>
-              <Link to="/dashboard" className="flex items-center gap-3 px-1 py-2">
-                <img src={logoMark} alt="" aria-hidden="true" width={224} height={233} className="h-11 w-auto shrink-0" />
-                <span translate="no" className="font-display text-lg font-extrabold text-sidebar-accent-foreground group-data-[collapsible=icon]:hidden">Storm<span className="text-sidebar-primary">Buddy</span></span>
+            {/* Decorative watermark: the roofer fades into the rail behind the menu. */}
+            <div className="sb-bg" aria-hidden="true">
+              <img src={rooferArt} alt="" loading="lazy" width={500} height={800} className="sb-bg-img" />
+            </div>
+            <SidebarHeader className="gap-0 p-0">
+              <Link to="/dashboard" className="sb-brand-bar flex items-center gap-3 px-3 py-4 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
+                <img src={logoMark} alt="" aria-hidden="true" width={224} height={233} className="h-11 w-auto shrink-0 group-data-[collapsible=icon]:h-9 group-data-[collapsible=icon]:w-9 group-data-[collapsible=icon]:object-contain" />
+                <span translate="no" className="font-display text-lg font-extrabold group-data-[collapsible=icon]:hidden">Storm<span className="sb-brand-accent">Buddy</span></span>
               </Link>
+              <svg viewBox="0 0 256 36" preserveAspectRatio="none" aria-hidden="true" className="sb-cut group-data-[collapsible=icon]:hidden">
+                <path className="sb-cut-navy" d="M0,0 H256 V30 Q140,26 0,12 Z" />
+                <path className="sb-cut-orange" d="M0,12 Q140,26 256,30 L256,40 Q140,36 0,22 Z" />
+              </svg>
             </SidebarHeader>
             <SidebarContent>
               <PinnedSection items={nav} pins={pins} path={path} />
               {shown.map(group => { const active = group.items.some((n) => n.to === path); return <Collapsible key={group.label} defaultOpen={active || group.label === "Dashboard"} className="group/collapsible">
                 <SidebarGroup className="py-1">
-                  <SidebarGroupLabel asChild><CollapsibleTrigger className={`flex w-full items-center gap-2 text-sm font-semibold ${active ? "text-sidebar-primary" : "text-sidebar-foreground"}`}><group.icon className="h-4 w-4" /><span className="flex-1 text-left">{group.label}</span><ChevronDown className="h-4 w-4 transition-transform group-data-[state=open]/collapsible:rotate-180" /></CollapsibleTrigger></SidebarGroupLabel>
+                  <SidebarGroupLabel asChild><CollapsibleTrigger className="flex w-full items-center gap-2 text-sm font-semibold text-sidebar-foreground"><group.icon className="h-4 w-4" /><span className="flex-1 text-left">{group.label}</span><ChevronDown className="h-4 w-4 transition-transform group-data-[state=open]/collapsible:rotate-180" /></CollapsibleTrigger></SidebarGroupLabel>
                   <CollapsibleContent><SidebarGroupContent><SidebarMenu>{group.items.map(n => <SidebarMenuItem key={n.to}><SidebarMenuButton asChild isActive={path === n.to} tooltip={n.label}><Link to={n.to}><n.icon /><span>{n.label}</span></Link></SidebarMenuButton><SidebarMenuAction aria-label={pins.includes(n.to) ? `Unpin ${n.label}` : `Pin ${n.label}`} onClick={() => toggle(n.to)}><Star className={pins.includes(n.to) ? "fill-sidebar-primary text-sidebar-primary" : ""} /></SidebarMenuAction></SidebarMenuItem>)}</SidebarMenu></SidebarGroupContent></CollapsibleContent>
                 </SidebarGroup>
               </Collapsible>; })}
               <RecentSection items={nav} recent={recent} path={path} />
             </SidebarContent>
-                      </Sidebar>
+            <SidebarFooter className="sb-art gap-0 p-0 group-data-[collapsible=icon]:hidden" aria-hidden="true">
+              <svg viewBox="0 0 256 52" preserveAspectRatio="none" className="sb-cut sb-cut-art" aria-hidden="true">
+                <path className="sb-cut-orange" d="M0,32 Q128,8 256,4 L256,16 Q128,20 0,44 Z" />
+                <path className="sb-cut-navy" d="M0,44 Q128,20 256,16 L256,52 L0,52 Z" />
+              </svg>
+            </SidebarFooter>
+          </Sidebar>
           <div className="flex min-w-0 flex-1 flex-col">
             <header className="crm-topbar sticky top-0 z-30 flex h-14 items-center gap-3 border-b px-4 shadow-sm">
               <SidebarTrigger className="text-foreground hover:bg-accent" />

@@ -60,3 +60,9 @@ Approved plan: .lovable/plan/storm-buddy-platform-optimization-plan-2026-11-01.m
 - [ ] Pull existing lead-generation companies from Roof Lead Matchmaker: source must deploy the shared catalog contract in docs/roof-lead-matchmaker-handoff.md. Quotes/review publication, global administration and actual provider delivery remain blocked on its authenticated service; no copied directory or false delivery.
 - [x] Paid preferred-vendor space in Lead Generation: prominent sponsored placements ordered by source administrator rank; paid visibility disclosed, review ratings independent (display/rules built).
 - [ ] Paid preferred-vendor entitlement management and checkout: awaiting source-side admin connection and owner-selected price/billing cadence; no charges enabled.
+- [ ] Sidebar visual redesign (mockup): navy logo header, light nav body, orange active item, decorative roofer-on-roof art at bottom with diagonal orange/navy divider; must not block nav, keep collapse + mobile working
+- [ ] Push sidebar visually much closer to Curtis's mock-up: bigger roofer photo, cloud/bolt watermark in nav, white text on the orange active pill, taller navy brand header
+- [x] Sidebar roofer photo as a faded background watermark with the menu text over it (mock-up style), not a solid block at the bottom
+- [ ] Explain (and likely relabel/trim) the "Customer & property" phone/email fields on the lead page
+- [x] Use the roofer photo from Curtis's mock-up as-is (he dislikes the generated one)
+- [x] Fix the white line / unconnected seam at the top of the sidebar
