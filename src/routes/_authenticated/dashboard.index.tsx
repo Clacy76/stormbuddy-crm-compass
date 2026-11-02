@@ -19,7 +19,7 @@ import { markerFor, markerClass, repColorMap, repInitials, repRoster } from "@/l
 import { DemoNotice } from "@/components/app/CrmUi";
 import { jobStages, usd } from "@/lib/demo-data";
 import { layoutFor, nextActions, MAP_HEIGHT, ROLES, expandBlocks, applyOrder, moveUnit, SMALL_UNITS, UNIT_LABEL, type DashUnit, type DashBlock, type DashMode, type DashRole, type NextAction } from "@/lib/dashboard-layout";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { setDashRole, useDashRole, useActualRole } from "@/lib/dash-role";
 import { useCompany } from "@/lib/company";
 import { CURRENT_REP, people as staff, repDeals, repPay, totals as bookTotals, expenses as bookExpenses, invoices as bookInvoices, money } from "@/lib/finance-data";
@@ -54,6 +54,33 @@ function ActionLink({ a, className, children }: { a: NextAction; className: stri
   return <Link to={a.to} className={className}>{children}</Link>;
 }
 
+/**
+ * True for ~16s after hail returns (or first appears) so the map box can flash
+ * for attention. Remembers the last flashed hail so clicking it isn't nagged.
+ */
+function useHailReturn(loaded: boolean, sig: string) {
+  const [flash, setFlash] = useState(false);
+  const prev = useRef<string | null>(null);
+  useEffect(() => {
+    if (!loaded) return;
+    const before = prev.current;
+    prev.current = sig;
+    if (!sig || sig === before) return;
+    if (before !== null && before !== "") return;
+    let seen = "";
+    try { seen = sessionStorage.getItem("sb-hail-seen") ?? ""; } catch { /* ignore */ }
+    if (seen === sig) return;
+    setFlash(true);
+    const t = window.setTimeout(() => setFlash(false), 16000);
+    return () => window.clearTimeout(t);
+  }, [loaded, sig]);
+  const dismiss = () => {
+    setFlash(false);
+    try { sessionStorage.setItem("sb-hail-seen", sig); } catch { /* ignore */ }
+  };
+  return { flash, dismiss };
+}
+
 function Overview() {
   const { clients, leads, jobs, events, setEvents } = useCrm();
   const { hits: leadHits, home, liveHail } = useStormWatch();
@@ -83,6 +110,8 @@ function Overview() {
   const todayQ = useQuery({ queryKey: ["spc", "today"], queryFn: () => getStormReports({ data: { day: "today" } }), staleTime: 5 * 60_000 });
   const reports = useMemo(() => [...(todayQ.data?.reports ?? []), ...(hailQ.data?.reports ?? [])], [todayQ.data, hailQ.data]);
   const hail = reports.filter((r) => r.kind === "hail").sort((a, b) => Number(b.magnitude) - Number(a.magnitude));
+  const hailSig = hail.length ? `${hail.length}|${hail[0].location}|${hail[0].state}|${hail[0].magnitude}` : "";
+  const { flash: hailFlash, dismiss: clearHailFlash } = useHailReturn(!hailQ.isLoading && !todayQ.isLoading, hailSig);
   const repColors = useMemo(() => repColorMap(repRoster(leads)), [leads]);
   const pins = useMemo<LeadPin[]>(() => leads.filter((l) => l.lat != null && l.lng != null).map((l) => {
     const h = leadHits.find((x) => x.lead.id === l.id);
