@@ -37,7 +37,7 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
       const bases: Record<string, L.Layer> = { "Street": street, "Satellite": satellite, "Satellite + labels": hybrid, "Terrain": terrain, "Dark": dark, "Storm radar": storm };
       (bases[baseRef.current] ?? street).addTo(map);
       map.on("baselayerchange", (e) => { baseRef.current = e.name; });
-      L.control.layers(bases, { "Live radar overlay": radar }, { position: "bottomleft", collapsed: false }).addTo(map);
+      L.control.layers(bases, { "Live radar overlay": radar }, { position: "bottomleft", collapsed: true }).addTo(map);
       const css = getComputedStyle(element.current);
       const t = (n: string) => css.getPropertyValue(n).trim();
       const color = { hail: t("--warning"), wind: t("--primary"), tornado: t("--destructive"), success: t("--success") };

@@ -72,3 +72,5 @@ Approved plan: .lovable/plan/storm-buddy-platform-optimization-plan-2026-11-01.m
 - [x] Pay bar mood by last sale: green fresh → yellow after ~1 week with no sale → red glowing border after 2 weeks
 - [x] Make the My Pay bar shorter in width — Curtis: "doesn't need to be that long"
 - [x] Make the lead page's "Who & when" box make sense: drop the rep's own name, keep production/still needed, stop duplicating the road map
+- [x] Owner-only Templates space: upload Word/PDF, paste, AI-generate; used in Documents & Contracts
+- [x] Map street/satellite picker collapses to a small icon
