@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Bot, FileText, Mail, Plus, Printer, Search, ShieldCheck, Upload, Users, Check, X, AlertTriangle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -65,11 +65,13 @@ function Supplements() {
     void nav({ search: { id: data.id } });
   };
 
+  const startedFor = useRef<string | null>(null);
   // Opening from a job: reuse that job's open supplement or start one.
   useEffect(() => {
     if (!job || !listQ.data || !loaded) return;
     const existing = listQ.data.find((s) => s.job_rec_id === job && s.status !== "Closed");
-    if (existing) void nav({ search: { id: existing.id }, replace: true }); else void start(job);
+    if (existing) void nav({ search: { id: existing.id }, replace: true });
+    else if (startedFor.current !== job) { startedFor.current = job; void start(job); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [job, listQ.data, loaded]);
 
