@@ -267,9 +267,9 @@ function W9Dialog({ person, existing, onClose, onSaved }: { person: Person | nul
       <DialogContent className="max-w-lg">
         <DialogHeader><DialogTitle>W-9 · {person?.name}</DialogTitle></DialogHeader>
         <div className="grid gap-3 text-sm">
-          <div><Label>Legal name</Label><Input value={legalName} onChange={(e) => setLegalName(e.target.value)} /></div>
-          <div><Label>Business name (if different)</Label><Input value={businessName} onChange={(e) => setBusinessName(e.target.value)} /></div>
-          <div><Label>Address</Label><Input value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Street, city, state, ZIP" /></div>
+          <div><Label htmlFor="w9-legal">Legal name</Label><Input id="w9-legal" value={legalName} onChange={(e) => setLegalName(e.target.value)} /></div>
+          <div><Label htmlFor="w9-biz">Business name (if different)</Label><Input id="w9-biz" value={businessName} onChange={(e) => setBusinessName(e.target.value)} /></div>
+          <div><Label htmlFor="w9-address">Address</Label><Input id="w9-address" value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Street, city, state, ZIP" /></div>
           <div>
             <Label>Federal tax classification</Label>
             <Select value={classification} onValueChange={setClassification}>
@@ -285,7 +285,7 @@ function W9Dialog({ person, existing, onClose, onSaved }: { person: Person | nul
                 <SelectContent><SelectItem value="ssn">SSN</SelectItem><SelectItem value="ein">EIN</SelectItem></SelectContent>
               </Select>
             </div>
-            <div><Label>Tax ID (stored encrypted)</Label><Input value={tin} onChange={(e) => setTin(e.target.value)} placeholder={tinType === "ein" ? "12-3456789" : "123-45-6789"} /></div>
+            <div><Label htmlFor="w9-tin">Tax ID (stored encrypted)</Label><Input id="w9-tin" value={tin} onChange={(e) => setTin(e.target.value)} placeholder={tinType === "ein" ? "12-3456789" : "123-45-6789"} /></div>
           </div>
           <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />Contractor agreed to receive their 1099 electronically</label>
           {existing && (
