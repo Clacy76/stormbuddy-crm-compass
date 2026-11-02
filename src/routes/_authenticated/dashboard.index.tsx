@@ -23,6 +23,7 @@ import { useEffect, type ReactNode } from "react";
 import { setDashRole, useDashRole, useActualRole } from "@/lib/dash-role";
 import { useCompany } from "@/lib/company";
 import { CURRENT_REP, people as staff, repDeals, repPay, totals as bookTotals, expenses as bookExpenses, invoices as bookInvoices, money } from "@/lib/finance-data";
+import { latestSaleDate, payMood } from "@/lib/pay-bar";
 import { Zap, CheckSquare, ScanLine, ChevronRight, GripVertical, ArrowUp, ArrowDown, LayoutGrid, RotateCcw } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/dashboard/")({
