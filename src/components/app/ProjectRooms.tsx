@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { MessageSquare, Plus, UserPlus, X } from "lucide-react";
+import { Download, Mail, MessageSquare, Plus, Printer, UserPlus, X } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Badge } from "@/components/ui/badge";
@@ -141,6 +141,7 @@ export function ProjectRooms({ companyId, leadId, myName, canEdit }: { companyId
         {link && <p className="break-all rounded bg-muted p-2 text-xs">{link}</p>}
         <RoomChat key={room.id} roomId={room.id} companyId={companyId} side="contractor" myName={myName} />
       </>}
+      </div>
     </Card>
   );
 }
