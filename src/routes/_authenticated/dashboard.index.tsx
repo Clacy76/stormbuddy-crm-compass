@@ -1,4 +1,6 @@
 import { DailyBriefing } from "@/components/app/DailyBriefing";
+import { AppointmentEditor } from "@/components/app/AppointmentEditor";
+import type { CalendarEvent } from "@/lib/crm-demo";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { UserPlus, UserCheck, Briefcase, FileText, DollarSign, Plus, Hammer, CalendarDays, ShieldCheck, ArrowRight, Sun, CloudRain, Cloud, CloudLightning, X, MapPin, Package, Send, Megaphone } from "lucide-react";
 import { lazy, Suspense, useMemo, useState } from "react";
@@ -45,9 +47,10 @@ function Bars({ tone }: { tone: string }) {
 }
 
 function Overview() {
-  const { clients, leads, jobs, events } = useCrm();
+  const { clients, leads, jobs, events, setEvents } = useCrm();
   const { hits: leadHits, home, liveHail } = useStormWatch();
   const [alert, setAlert] = useState(true);
+  const [editEvent, setEditEvent] = useState<CalendarEvent | null>(null);
   const effectiveRole = useDashRole();
   const actualRole = useActualRole();
   const companyName = useCompany().active.name;
@@ -116,7 +119,7 @@ function Overview() {
       </section>
     </div>,
     schedule: <div className="grid gap-4 md:grid-cols-3">
-      <section className="rounded-xl border border-border bg-card p-4"><div className="flex items-center justify-between"><h3 className="text-sm font-bold">Upcoming appointments</h3><Link to="/dashboard/calendar" className="text-xs font-semibold text-ink-primary">See all</Link></div>{events.slice(0, 3).map((e) => <div key={e.id} className="mt-3 flex gap-2 text-sm"><CalendarDays className="mt-0.5 h-4 w-4 text-ink-primary" /><div><p className="font-semibold">{e.title}</p><p className="text-xs text-muted-foreground">{e.client} · {e.date} · {e.time}</p></div></div>)}</section>
+      <section className="rounded-xl border border-border bg-card p-4"><div className="flex items-center justify-between"><h3 className="text-sm font-bold">Upcoming appointments</h3><Link to="/dashboard/calendar" className="text-xs font-semibold text-ink-primary">See all</Link></div>{events.slice(0, 3).map((e) => <button key={e.id} onClick={() => setEditEvent(e)} className="group mt-2 flex w-full items-start gap-2 rounded-md px-1 py-1.5 text-left text-sm transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><CalendarDays className="mt-0.5 h-4 w-4 shrink-0 text-ink-primary" /><div className="min-w-0 flex-1"><p className="truncate font-semibold group-hover:text-ink-primary">{e.title}</p><p className="truncate text-xs text-muted-foreground">{e.client} · {e.date} · {e.time}</p></div><ChevronRight className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" /></button>)}</section>
       <section className="rounded-xl border border-border bg-card p-4"><div className="flex items-center justify-between"><h3 className="text-sm font-bold">Today's tasks</h3><span className="text-xs font-semibold text-ink-primary">{openTasks} open</span></div>{TASKS.map((t) => <label key={t} className={`mt-3 flex items-center gap-2 text-xs ${done[t] ? "text-muted-foreground line-through" : ""}`}><input type="checkbox" checked={!!done[t]} onChange={(e) => setDone((d) => ({ ...d, [t]: e.target.checked }))} />{t}</label>)}</section>
       <section className="rounded-xl border border-border bg-card p-4"><div className="flex items-center justify-between"><h3 className="text-sm font-bold">Recent activity</h3><Link to="/dashboard/leads" className="text-xs font-semibold text-ink-primary">See all</Link></div>{leads.slice(0, 4).map((l, i) => <Link key={l.id} to="/dashboard/leads/$leadId" params={{ leadId: l.id }} className="group mt-2 flex items-center gap-2 rounded-md px-1 py-1.5 text-xs transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{i % 2 ? <Hammer className="h-4 w-4 shrink-0 text-warning-ink" /> : <UserPlus className="h-4 w-4 shrink-0 text-success" />}<p className="truncate font-medium group-hover:text-ink-primary">{l.name}</p><ChevronRight className="ml-auto h-3.5 w-3.5 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" /></Link>)}</section>
           
@@ -196,6 +199,7 @@ function Overview() {
       </div>
     <DemoNotice>Clients, leads, jobs and dollar amounts are fictional sample data. Weather, hail reports and the forecast are real NOAA data.</DemoNotice></>}
     {rendered}
+    <AppointmentEditor event={editEvent} clients={clients.map((c) => c.name)} open={!!editEvent} onOpenChange={(o) => { if (!o) setEditEvent(null); }} onSave={(ev) => { setEvents((p) => p.map((x) => (x.id === ev.id ? ev : x))); setEditEvent(null); }} onDelete={(id) => { setEvents((p) => p.filter((x) => x.id !== id)); setEditEvent(null); }} />
     {mode === "simple" && <p className="text-center text-xs text-muted-foreground">Want revenue charts, the full pipeline and more? Switch to <button className="font-semibold text-ink-primary underline" onClick={() => pickMode("advanced")}>Advanced</button>.</p>}
   </div>;
 }
