@@ -71,7 +71,7 @@ function PayKpi({ label, value, note, tone, icon: Icon }: { label: string; value
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{label}</p>
-          <p className="mt-1 truncate font-display text-xl font-extrabold text-ink">{value}</p>
+          <p className="mt-1 font-display text-xl font-extrabold leading-snug text-ink">{value}</p>
           {note && <p className="mt-0.5 text-xs text-muted-foreground">{note}</p>}
         </div>
         <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg ${TONE_TILE[tone]}`}><Icon className="h-4.5 w-4.5" /></span>
