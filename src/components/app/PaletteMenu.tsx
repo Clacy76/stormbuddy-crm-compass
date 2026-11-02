@@ -14,6 +14,7 @@ export const PALETTES = [
   { id: "silver", label: "Navy & Silver", group: "Team colours", swatch: ["#001E42", "#85B9D8"] },
   { id: "steel", label: "Black & Gold", group: "Team colours", swatch: ["#101820", "#FEC400"] },
   { id: "bengal", label: "Black & Orange", group: "Team colours", swatch: ["#12171B", "#FB4F18"] },
+  { id: "raiders", label: "Black & Silver", group: "Team colours", swatch: ["#0E1116", "#B9BEC6"] },
   { id: "scarlet", label: "Scarlet & Gold", group: "Team colours", swatch: ["#59000E", "#BB0016"] },
   { id: "cardinal", label: "Cardinal & Black", group: "Team colours", swatch: ["#310C11", "#97233F"] },
   { id: "ember", label: "Burgundy & Gold", group: "Team colours", swatch: ["#39191C", "#F4A437"] },
