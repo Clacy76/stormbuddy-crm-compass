@@ -1,0 +1,137 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useState } from "react";
+import { BookOpen, Download, ExternalLink, FileText, Image } from "lucide-react";
+import { toast } from "sonner";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+
+export const Route = createFileRoute("/_authenticated/dashboard/guides")({
+  head: () => ({
+    meta: [
+      { title: "Guides & Downloads — StormBuddy" },
+      { name: "description", content: "Download the StormBuddy manual, feature list, diagnostic report and the illustrated screen guide." },
+      { property: "og:title", content: "Guides & Downloads — StormBuddy" },
+      { property: "og:description", content: "Download the StormBuddy manual, feature list, diagnostic report and the illustrated screen guide." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
+  component: Guides,
+});
+
+type Doc = {
+  file: string;
+  title: string;
+  blurb: string;
+  bullets: string[];
+  pages: string;
+  size: string;
+  icon: typeof BookOpen;
+};
+
+const DOCS: Doc[] = [
+  {
+    file: "StormBuddy_Manual_and_Diagnostic.pdf",
+    title: "Manual, Feature List & Diagnostic",
+    blurb: "The short how-to-use guide, every feature by area, and a health check of the whole app.",
+    bullets: [
+      "Part 1 — Getting started: signing in, roles, where things live",
+      "Part 2 — Full feature list by area, from Command Center to Admin",
+      "Part 3 — Diagnostic: automatic checks, pages opened, what still isn't finished",
+    ],
+    pages: "5 pages",
+    size: "62 KB",
+    icon: FileText,
+  },
+  {
+    file: "StormBuddy_Screen_Guide_and_Glossary.pdf",
+    title: "Screen Guide & Glossary",
+    blurb: "One page per screen: a screenshot, what the screen is for, how to use it, and what to watch out for.",
+    bullets: [
+      "37 screens, each with its own screenshot and explanation",
+      "Grouped by area: getting around, sales, jobs, communications, business management, homeowner side",
+      "Ends with a glossary of 34 terms — squares, pitch, claim window, supplement, W-9 and more",
+    ],
+    pages: "40 pages",
+    size: "3.7 MB",
+    icon: Image,
+  },
+];
+
+function Guides() {
+  const [busy, setBusy] = useState<string | null>(null);
+
+  const save = async (doc: Doc) => {
+    setBusy(doc.file);
+    try {
+      const res = await fetch(`/docs/${doc.file}`);
+      if (!res.ok) throw new Error(`Server said ${res.status}`);
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = doc.file;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      toast.success(`${doc.title} downloaded`, { description: "Check your browser's downloads bar or folder." });
+    } catch {
+      toast.error("This browser blocked the download", { description: "Use “Open in a new tab”, then save from there." });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="rounded-xl border border-border bg-card p-4">
+        <h1 className="flex items-center gap-2 font-display text-lg font-bold text-ink"><BookOpen className="h-5 w-5 text-ink-primary" />StormBuddy guides</h1>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Everything here is a plain PDF — download it once and it is yours to keep, print or hand to someone else.
+          If a download does not start, use <span className="font-semibold">Open in a new tab</span> and save from that page.
+        </p>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        {DOCS.map((d) => {
+          const Icon = d.icon;
+          return (
+            <Card key={d.file} className="overflow-hidden">
+              <CardHeader className="bg-storm text-navy-foreground">
+                <CardTitle className="flex items-center gap-2"><Icon className="h-5 w-5" />{d.title}</CardTitle>
+                <p className="text-xs text-navy-foreground/75">{d.blurb}</p>
+              </CardHeader>
+              <CardContent className="space-y-3 p-4">
+                <ul className="space-y-1.5 text-sm text-muted-foreground">
+                  {d.bullets.map((b) => <li key={b} className="flex gap-2"><span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />{b}</li>)}
+                </ul>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge variant="secondary">{d.pages}</Badge>
+                  <Badge variant="secondary">{d.size}</Badge>
+                </div>
+                <div className="flex flex-wrap gap-2 pt-1">
+                  <Button variant="hero" onClick={() => save(d)} disabled={busy === d.file}>
+                    <Download className="h-4 w-4" />{busy === d.file ? "Preparing…" : "Download"}
+                  </Button>
+                  <Button variant="outline" asChild>
+                    <a href={`/docs/${d.file}`} target="_blank" rel="noreferrer"><ExternalLink className="h-4 w-4" />Open in a new tab</a>
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          );
+        })}
+      </div>
+
+      <Card>
+        <CardHeader><CardTitle className="text-base">Handing these to someone else</CardTitle></CardHeader>
+        <CardContent className="space-y-2 text-sm text-muted-foreground">
+          <p>The screen guide is the bigger one at 3.7 MB, so on a slow connection give it a moment. If your browser asks whether to keep the file, choose keep.</p>
+          <p>Both guides say plainly which screens still show practice data, and which features are waiting on something — nothing here pretends to be finished that isn't.</p>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
