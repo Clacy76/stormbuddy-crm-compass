@@ -9,10 +9,14 @@ export const ProviderSchema = z.object({
   provider_claims: z.string().max(10000), source_url: z.string().url().refine((u) => u.startsWith("https://")).nullable(),
   website: z.string().url().refine((u) => u.startsWith("https://")).nullable(), based_in: z.string().max(200),
   avg: z.number().min(0).max(5), count: z.number().int().nonnegative(), demo: z.boolean(),
+  sponsored: z.boolean().default(false),
 });
 export type LeadProvider = z.infer<typeof ProviderSchema>;
 export const CatalogSchema = z.object({ version: z.literal(1), providers: z.array(ProviderSchema).max(3000) });
 export type ProviderFilters = { search: string; category: string; area: string; leadType: string; pricing: string; sort: string };
+export function preferredPlacements(providers: readonly LeadProvider[]) {
+  return providers.filter((p) => p.preferred && p.sponsored).sort((a, b) => (a.preferred_rank ?? 99) - (b.preferred_rank ?? 99));
+}
 export function priceLines(p: LeadProvider) {
   return [[p.price_per_lead, "lead"], [p.price_per_appointment, "appointment"], [p.price_monthly, "month"]].flatMap(([value, unit]) => typeof value === "number" ? [`From $${value.toLocaleString("en-US")}/${unit}`] : []);
 }

@@ -1,8 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { confirmedDelivery, filterProviders, QuoteInput, ReviewInput, type LeadProvider, type ProviderFilters } from "./lead-generation";
-const provider: LeadProvider = { id: "00000000-0000-4000-8000-000000000001", name: "Test provider", tagline: "Test", description: "Test record", category: "Inbound leads", lead_types: ["Replacement"], service_areas: ["Nationwide"], price_per_lead: 90, price_per_appointment: null, price_monthly: null, min_commitment: "None", exclusive: false, preferred: false, preferred_rank: null, provider_claims: "", source_url: null, website: null, based_in: "", avg: 0, count: 0, demo: true };
+import { confirmedDelivery, filterProviders, preferredPlacements, QuoteInput, ReviewInput, type LeadProvider, type ProviderFilters } from "./lead-generation";
+const provider: LeadProvider = { id: "00000000-0000-4000-8000-000000000001", name: "Test provider", tagline: "Test", description: "Test record", category: "Inbound leads", lead_types: ["Replacement"], service_areas: ["Nationwide"], price_per_lead: 90, price_per_appointment: null, price_monthly: null, min_commitment: "None", exclusive: false, preferred: false, preferred_rank: null, provider_claims: "", source_url: null, website: null, based_in: "", avg: 0, count: 0, demo: true, sponsored: false };
 const filters: ProviderFilters = { search: "", category: "", area: "", leadType: "", pricing: "", sort: "price" };
 describe("Native lead generation rules", () => {
+  it("places paid preferred vendors by administrative rank without altering reviews", () => {
+    const paid = { ...provider, preferred: true, sponsored: true, preferred_rank: 2, avg: 2.5 };
+    const first = { ...paid, preferred_rank: 1, avg: 1 };
+    expect(preferredPlacements([paid, provider, first])).toEqual([first, paid]);
+    expect(paid.avg).toBe(2.5);
+    expect(preferredPlacements([{ ...paid, sponsored: false }])).toHaveLength(0);
+  });
   it("matches nationwide providers to a state", () => expect(filterProviders([provider], { ...filters, area: "Texas" })).toHaveLength(1));
   it("preserves each of the four source categories", () => {
     for (const category of ["Inbound leads", "Appointments", "Canvassing & data", "Freelancers"] as const) expect(filterProviders([{ ...provider, category }], { ...filters, category })).toHaveLength(1);

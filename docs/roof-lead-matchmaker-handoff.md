@@ -11,6 +11,9 @@ Return JSON:
 ```
 Categories: Inbound leads, Appointments, Canvassing & data, Freelancers. Prices are nonnegative USD numbers or null; links HTTPS or null; ratings 0–5, counts nonnegative integers. Label synthetic seed providers `demo:true`. Do not invent categories, prices, provider claims or verification evidence. Audit the old `price_from` versus new nullable prices and National/Nationwide fields before filling real data.
 
+## Paid preferred-vendor placement
+The owner requested prominent space for paid vendors. Include `sponsored:boolean` in each catalog provider (defaults to false when omitted). StormBuddy's Preferred Vendors section shows providers with BOTH `preferred:true` and `sponsored:true`, ordered by `preferred_rank`. Preserve generic unpaid preferred listings separately. Admin-controlled paid placement must be labeled Sponsored / paid placement and must NEVER modify customer review averages or imply verification. Source administrators must verify sponsorship entitlement before setting sponsored status. No price, subscription interval, payment product or checkout is authorized yet; do not invent one.
+
 ## Second deliverable: authenticated shared operations
 Design and document a versioned server-to-server service for quote submission/status/follow-up, review publication/retrieval and explicitly authorized marketplace administration. Do NOT accept a StormBuddy browser token as your own session. Authenticate the calling service with a securely configured shared credential; requests must carry actor/company identifiers whose authority is verified by StormBuddy before dispatch. Restrict credentials to the required operations, validate payloads, preserve source IDs, audit administrative actions, and use idempotency keys for every write.
 
