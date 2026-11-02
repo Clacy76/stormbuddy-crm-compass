@@ -40,6 +40,8 @@ const TOOL_TITLES: Record<string, string> = {
   addLead: "Adding the lead",
   addJob: "Creating the job",
   openPage: "Opening that page",
+  addAppointment: "Putting it on the calendar",
+  companyReport: "Running the numbers",
   createProposal: "Writing the proposal",
   gatherProposalFacts: "Pulling the lead, photos and hail history",
 };
@@ -99,6 +101,48 @@ export function Stormy() {
       if (toolCall.toolName === "openPage") {
         navigate({ to: text(input.page) as "/dashboard" });
         done({ ok: true, opened: text(input.page) });
+        return;
+      }
+
+      if (toolCall.toolName === "addAppointment") {
+        const inp = input as { title?: string; client?: string; date?: string; time?: string; category?: string };
+        const title = text(inp.title);
+        const date = text(inp.date);
+        const time = text(inp.time);
+        if (!title || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !time) {
+          done({ ok: false, reason: "Need a title, a date (yyyy-mm-dd) and a time before I can put it on the calendar." });
+          return;
+        }
+        const id = `E-${Date.now().toString().slice(-6)}`;
+        crmRef.current.setEvents((prev) => [...prev, { id, title, date, time, category: text(inp.category) || "Appointment", client: text(inp.client) || "—" }]);
+        toast.success(`${title} added to the calendar for ${date} at ${time}`);
+        done({ ok: true, id, title, date, time });
+        return;
+      }
+
+      if (toolCall.toolName === "companyReport") {
+        const inp = input as { topic?: string; month?: string };
+        const month = text(inp.month) || new Date().toISOString().slice(0, 7);
+        const { leads: ls, jobs: js, events: ev } = crmRef.current;
+        const monthLeads = ls.filter((l) => l.created?.startsWith(month));
+        const activeJobs = js.filter((j) => j.stage < 5);
+        const doneJobs = js.filter((j) => j.stage === 5);
+        const monthEvents = ev.filter((e) => e.date.startsWith(month));
+        done({
+          ok: true,
+          topic: text(inp.topic) || "overview",
+          month,
+          newLeadsThisMonth: monthLeads.length,
+          totalLeads: ls.length,
+          leadsByStatus: ls.reduce<Record<string, number>>((m, l) => { m[l.status] = (m[l.status] ?? 0) + 1; return m; }, {}),
+          activeJobs: activeJobs.length,
+          completedJobs: doneJobs.length,
+          pipelineValue: activeJobs.reduce((s, j) => s + j.value, 0),
+          completedValue: doneJobs.reduce((s, j) => s + j.value, 0),
+          appointmentsThisMonth: monthEvents.length,
+          upcomingAppointments: ev.slice(0, 8).map((e) => ({ title: e.title, client: e.client, date: e.date, time: e.time })),
+          note: "Figures come from this company's current records.",
+        });
         return;
       }
 
