@@ -296,6 +296,77 @@ export type Database = {
           },
         ]
       }
+      contractor_tax: {
+        Row: {
+          address: string
+          audit: Json
+          business_name: string
+          company_id: string
+          contractor_key: string
+          contractor_name: string
+          created_at: string
+          created_by: string | null
+          deliveries: Json
+          electronic_consent: boolean
+          fed_classification: string
+          id: string
+          legal_name: string
+          tin_enc: string | null
+          tin_last4: string
+          tin_type: string
+          updated_at: string
+          w9_status: string
+        }
+        Insert: {
+          address?: string
+          audit?: Json
+          business_name?: string
+          company_id: string
+          contractor_key: string
+          contractor_name: string
+          created_at?: string
+          created_by?: string | null
+          deliveries?: Json
+          electronic_consent?: boolean
+          fed_classification?: string
+          id?: string
+          legal_name?: string
+          tin_enc?: string | null
+          tin_last4?: string
+          tin_type?: string
+          updated_at?: string
+          w9_status?: string
+        }
+        Update: {
+          address?: string
+          audit?: Json
+          business_name?: string
+          company_id?: string
+          contractor_key?: string
+          contractor_name?: string
+          created_at?: string
+          created_by?: string | null
+          deliveries?: Json
+          electronic_consent?: boolean
+          fed_classification?: string
+          id?: string
+          legal_name?: string
+          tin_enc?: string | null
+          tin_last4?: string
+          tin_type?: string
+          updated_at?: string
+          w9_status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contractor_tax_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       crew_access: {
         Row: {
           accepted_at: string | null
@@ -1842,6 +1913,8 @@ export type Database = {
         Returns: boolean
       }
       shares_company: { Args: { _other: string }; Returns: boolean }
+      tax_decrypt_tin: { Args: { _enc: string; _key: string }; Returns: string }
+      tax_encrypt_tin: { Args: { _key: string; _tin: string }; Returns: string }
       unclaimed_count: { Args: never; Returns: Json }
     }
     Enums: {
