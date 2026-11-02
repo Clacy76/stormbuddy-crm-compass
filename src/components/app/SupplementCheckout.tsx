@@ -11,7 +11,7 @@ const token = import.meta.env["VITE_PAYMENTS_CLIENT_TOKEN"] as string | undefine
 export function SupplementCheckout({ supplementId, paid }: { supplementId: string; paid: boolean }) {
   const [open, setOpen] = useState(false);
   const start = useServerFn(createSupplementCheckout);
-  if (paid) return <p className="text-xs font-semibold text-kpi-revenue">Paid. Thank you.</p>;
+  if (paid) return <p className="text-xs font-semibold text-kpi-green">Paid. Thank you.</p>;
   if (!token) return <p className="text-xs text-destructive">Payments aren't live yet for this site.</p>;
   if (!open) return (
     <div className="space-y-1">
