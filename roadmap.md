@@ -68,3 +68,4 @@ Approved plan: .lovable/plan/storm-buddy-platform-optimization-plan-2026-11-01.m
 - [x] Fix the white line / unconnected seam at the top of the sidebar
 - [x] More dashboard color palettes, NFL-team-colour themed (14 total, grouped menu)
 - [x] Drag-to-rearrange widgets on the Jobs page and the lead page (same as Command Center), so e.g. property/hail map can sit at the top
+- [ ] Shorten the "My Pay" bar on the dashboard — it's far too tall/long
