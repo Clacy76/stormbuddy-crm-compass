@@ -67,3 +67,32 @@ export const getMrmsHistory = createServerFn({ method: "POST" })
     const { data: days } = await context.supabase.from("hail_ingest").select("day").in("status", ["done", "v2"]).gte("day", since).limit(1000);
     return { events, loadedDays: (days ?? []).map((d) => d.day) };
   });
+
+/** "Show me where to knock": hail-hit neighborhoods near the company whose insurance claim window is about to close. */
+export const getKnockZones = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { lat: number; lng: number; miles?: number; claimMonths?: number; warnDays?: number }) => {
+    const lat = Number(input?.lat), lng = Number(input?.lng);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) throw new Error("Bad point");
+    const clamp = (v: unknown, lo: number, hi: number, d: number) => { const n = Number(v); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d; };
+    return { lat, lng, miles: clamp(input.miles, 5, 75, 30), claimMonths: clamp(input.claimMonths, 6, 24, 12), warnDays: clamp(input.warnDays, 14, 180, 120) };
+  })
+  .handler(async ({ data, context }) => {
+    const { knockZones, addMonths } = await import("@/lib/knock-zones");
+    const today = new Date().toISOString().slice(0, 10);
+    // Storm days whose deadline lands between today and today + warnDays.
+    const from = addMonths(today, -data.claimMonths);
+    const to = new Date(Date.parse(`${from}T12:00:00Z`) + data.warnDays * 86400_000).toISOString().slice(0, 10);
+    const byDay = new Map<string, HailCell[]>();
+    for (const t of tilesAround(data.lat, data.lng, data.miles)) {
+      const { data: rows, error } = await context.supabase.from("hail_tiles").select("day,cells").eq("tile_lat", t.lat).eq("tile_lon", t.lon).gte("day", from).lte("day", to).limit(1000);
+      if (error) { console.error(error); continue; }
+      for (const r of (rows ?? []) as { day: string; cells: unknown }[]) {
+        const list = byDay.get(r.day) ?? [];
+        for (const c of tileCells(t.lat, t.lon, fromHex(r.cells as string))) if (milesBetween(data.lat, data.lng, c.lat, c.lng) <= data.miles) list.push(c);
+        byDay.set(r.day, list);
+      }
+    }
+    const zones = knockZones([...byDay].map(([day, cells]) => ({ day, cells })), today, data.claimMonths, data.warnDays);
+    return { zones: zones.slice(0, 40), from, to, today };
+  });
