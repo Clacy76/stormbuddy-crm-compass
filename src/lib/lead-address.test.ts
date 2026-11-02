@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  addressPartsOf,
   composeAddress,
   normalizeState,
   propertyTypeLabel,
@@ -57,18 +56,6 @@ describe("splitAddress", () => {
 
   it("falls back to the whole string when nothing matches", () => {
     expect(splitAddress("Lot 14, off FM 2072").street).toBe("Lot 14, off FM 2072");
-  });
-});
-
-describe("addressPartsOf", () => {
-  it("prefers stored parts over guessing from the string", () => {
-    expect(addressPartsOf({ address: "123 Main St, Dallas TX 75201", city: "Dallas", state: "TX", zip: "75201" }))
-      .toEqual({ street: "123 Main St", city: "Dallas", state: "TX", zip: "75201" });
-  });
-
-  it("falls back to the address string for older leads", () => {
-    expect(addressPartsOf({ address: "77 Larkspur Ln, Frisco TX" }))
-      .toEqual({ street: "77 Larkspur Ln", city: "Frisco", state: "TX", zip: "" });
   });
 });
 

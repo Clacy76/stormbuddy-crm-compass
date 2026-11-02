@@ -7,7 +7,7 @@ export const PROPERTY_TYPES: PropertyType[] = ["Residential", "Commercial"];
 
 export type AddressParts = { street: string; city: string; state: string; zip: string };
 
-export const EMPTY_PARTS: AddressParts = { street: "", city: "", state: "", zip: "" };
+const EMPTY_PARTS: AddressParts = { street: "", city: "", state: "", zip: "" };
 
 /** US state / territory abbreviations with the names used in the picker. */
 export const US_STATES: { code: string; name: string }[] = [
@@ -73,14 +73,6 @@ export function splitAddress(address: string): AddressParts {
     state: normalizeState(m[3]),
     zip: m[4] ?? "",
   };
-}
-
-/** The parts to edit: stored parts when present, otherwise read from the address string. */
-export function addressPartsOf(lead: { address: string; city?: string; state?: string; zip?: string }): AddressParts {
-  if (lead.city || lead.state || lead.zip) {
-    return { street: lead.address.split(",")[0]?.trim() || lead.address.trim(), city: lead.city ?? "", state: lead.state ?? "", zip: lead.zip ?? "" };
-  }
-  return splitAddress(lead.address);
 }
 
 export function propertyTypeLabel(type?: PropertyType | ""): string {
