@@ -3,7 +3,10 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
 import { useCompany } from "@/lib/company";
 import { Link } from "@tanstack/react-router";
-import { Download, Flag } from "lucide-react";
+import {
+  Activity, BadgeCheck, Banknote, Calculator, CalendarCheck, CalendarRange, ChevronRight,
+  Download, DollarSign, FileSignature, Flag, Hourglass, ListTodo, Target, TrendingUp,
+} from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -15,7 +18,7 @@ import {
   type Commission,
 } from "@/lib/phase2";
 import { downloadPayCsv, downloadPayExcel, downloadPayPdf, type PayInfo } from "@/lib/pay-export";
-import { Kpi, Panel, pct } from "@/components/app/P2";
+import { pct } from "@/components/app/P2";
 
 type Row = Commission & { repUserId: string | null };
 
@@ -44,6 +47,53 @@ const ruleText = (c: Commission) =>
   c.rule.method === "fixed" ? `${money(c.rule.fixed ?? 0)} flat`
   : c.rule.method === "tiered" ? (c.rule.tiers ?? []).map((t) => `${t.rate}%${t.upTo ? ` to ${money(t.upTo)}` : " above"}`).join(", ")
   : `${c.rule.rate}% · ${METHOD_LABEL[c.rule.method]}`;
+
+type Tone = "green" | "blue" | "orange" | "purple";
+const TONE_TEXT: Record<Tone, string> = {
+  green: "text-kpi-green", blue: "text-kpi-blue", orange: "text-kpi-orange", purple: "text-kpi-purple",
+};
+const TONE_TILE: Record<Tone, string> = {
+  green: "bg-kpi-green/15 text-kpi-green", blue: "bg-kpi-blue/15 text-kpi-blue",
+  orange: "bg-kpi-orange/15 text-kpi-orange", purple: "bg-kpi-purple/15 text-kpi-purple",
+};
+const TONE_BAR: Record<Tone, string> = {
+  green: "from-kpi-green/25", blue: "from-kpi-blue/25", orange: "from-kpi-orange/25", purple: "from-kpi-purple/25",
+};
+
+/** Money stat card: colored icon tile, accent stripe, gentle lift on hover. */
+function PayKpi({ label, value, note, tone, icon: Icon }: { label: string; value: string; note?: string; tone: Tone; icon: React.ComponentType<{ className?: string }> }) {
+  return (
+    <div className={`relative overflow-hidden rounded-xl border border-border bg-card bg-gradient-to-br ${TONE_BAR[tone]} to-transparent p-4 transition hover:-translate-y-0.5 hover:shadow-lift`}>
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{label}</p>
+          <p className="mt-1 truncate font-display text-xl font-extrabold text-ink">{value}</p>
+          {note && <p className="mt-0.5 text-xs text-muted-foreground">{note}</p>}
+        </div>
+        <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg ${TONE_TILE[tone]}`}><Icon className="h-4.5 w-4.5" /></span>
+      </div>
+    </div>
+  );
+}
+
+/** Panel with a tinted header strip and icon so sections read at a glance. */
+function PayPanel({ title, sub, tone, icon: Icon, children, action }: { title: string; sub?: string; tone: Tone; icon: React.ComponentType<{ className?: string }>; children: React.ReactNode; action?: React.ReactNode }) {
+  return (
+    <section className="overflow-hidden rounded-xl border border-border bg-card">
+      <div className={`flex flex-wrap items-center justify-between gap-2 border-b border-border bg-gradient-to-r ${TONE_BAR[tone]} to-transparent px-4 py-3`}>
+        <div className="flex items-center gap-2.5">
+          <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg ${TONE_TILE[tone]}`}><Icon className="h-4 w-4" /></span>
+          <div>
+            <p className="font-display text-sm font-bold text-ink">{title}</p>
+            {sub && <p className="text-xs text-muted-foreground">{sub}</p>}
+          </div>
+        </div>
+        {action}
+      </div>
+      <div className="p-4">{children}</div>
+    </section>
+  );
+}
 
 export function EarningsCenter() {
   const { displayName } = useCompany();
@@ -81,6 +131,15 @@ export function EarningsCenter() {
     { text: "Knock doors in the Plano wind campaign", to: "/dashboard/campaigns" as const },
   ].filter(Boolean) as { text: string; to: "/dashboard/leads" | "/dashboard/proposals" | "/dashboard/campaigns" }[];
 
+  const activityStats = [
+    { label: "Assigned leads", value: REP_LEADS_ASSIGNED },
+    { label: "Follow-ups due", value: repActivity.followUpsDue },
+    { label: "Appointments", value: repActivity.appointments },
+    { label: "Inspections", value: repActivity.inspections },
+    { label: "Proposals sent", value: repActivity.proposalsSent },
+    { label: "Contracts", value: s.contracts },
+  ];
+
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -98,48 +157,66 @@ export function EarningsCenter() {
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-        <Kpi label="Paid" value={money(s.paid)} note="Money sent to you" />
-        <Kpi label="Approved" value={money(s.approved)} note="Approved, payment coming" />
-        <Kpi label="Earned" value={money(s.earned)} note="Sold, waiting on approval" />
-        <Kpi label="Projected" value={money(s.projected)} note="Only if deals close" />
-        <Kpi label="Year to date" value={money(s.ytd)} note="Paid this year" />
+        <PayKpi label="Paid" value={money(s.paid)} note="Money sent to you" tone="green" icon={Banknote} />
+        <PayKpi label="Approved" value={money(s.approved)} note="Approved, payment coming" tone="blue" icon={BadgeCheck} />
+        <PayKpi label="Earned" value={money(s.earned)} note="Sold, waiting on approval" tone="orange" icon={Hourglass} />
+        <PayKpi label="Projected" value={money(s.projected)} note="Only if deals close" tone="purple" icon={TrendingUp} />
+        <PayKpi label="Year to date" value={money(s.ytd)} note="Paid this year" tone="green" icon={CalendarRange} />
       </div>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-        <Kpi label="This month" value={money(s.thisMonth)} />
-        <Kpi label="Sales generated" value={money(s.totalSales)} />
-        <Kpi label="Contracts signed" value={String(s.contracts)} note={`Avg ${money(s.avgContract)}`} />
-        <Kpi label="Lead conversion" value={pct(s.conversion)} note={`${REP_LEADS_ASSIGNED} leads assigned`} />
-        <div className="rounded-lg border border-border bg-card p-4">
+        <PayKpi label="This month" value={money(s.thisMonth)} tone="green" icon={CalendarCheck} />
+        <PayKpi label="Sales generated" value={money(s.totalSales)} tone="blue" icon={DollarSign} />
+        <PayKpi label="Contracts signed" value={String(s.contracts)} note={`Avg ${money(s.avgContract)}`} tone="orange" icon={FileSignature} />
+        <PayKpi label="Lead conversion" value={pct(s.conversion)} note={`${REP_LEADS_ASSIGNED} leads assigned`} tone="purple" icon={Target} />
+        <div className="relative overflow-hidden rounded-xl border border-border bg-card bg-gradient-to-br from-kpi-green/25 to-transparent p-4 transition hover:-translate-y-0.5 hover:shadow-lift">
           <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Sales goal</p>
           <p className="mt-1 font-display text-xl font-extrabold text-ink">{s.goalProgress.toFixed(0)}%</p>
-          <div className="mt-2 h-2 rounded-full bg-muted"><div className="h-2 rounded-full bg-primary" style={{ width: `${s.goalProgress}%` }} /></div>
-          <p className="text-xs text-muted-foreground">of {money(REP_GOAL)}</p>
+          <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted">
+            <div className="h-2 rounded-full bg-gradient-to-r from-kpi-green to-kpi-blue transition-all" style={{ width: `${Math.min(s.goalProgress, 100)}%` }} />
+          </div>
+          <p className="mt-1 text-xs text-muted-foreground">of {money(REP_GOAL)}</p>
         </div>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
-        <Panel title="My next actions">
-          <ul className="flex flex-col gap-2 text-sm">{actions.map((a) => <li key={a.text}><Link to={a.to} className="text-ink-primary underline-offset-2 hover:underline">{a.text}</Link></li>)}</ul>
-        </Panel>
-        <Panel title="My activity">
+        <PayPanel title="My next actions" sub="Tap one to jump straight to it" tone="orange" icon={ListTodo}>
+          <ul className="flex flex-col gap-2 text-sm">
+            {actions.map((a, i) => (
+              <li key={a.text}>
+                <Link to={a.to} className="group flex items-center gap-2.5 rounded-lg border border-border/60 px-3 py-2 transition hover:border-primary/40 hover:bg-muted/40">
+                  <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-kpi-orange/15 text-[11px] font-bold text-kpi-orange">{i + 1}</span>
+                  <span className="flex-1 text-ink">{a.text}</span>
+                  <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground transition group-hover:translate-x-0.5 group-hover:text-primary" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </PayPanel>
+        <PayPanel title="My activity" sub="What you've been doing" tone="blue" icon={Activity}>
           <div className="grid grid-cols-2 gap-2 text-sm">
-            <span>Assigned leads: <b>{REP_LEADS_ASSIGNED}</b></span><span>Follow-ups due: <b>{repActivity.followUpsDue}</b></span>
-            <span>Appointments: <b>{repActivity.appointments}</b></span><span>Inspections: <b>{repActivity.inspections}</b></span>
-            <span>Proposals sent: <b>{repActivity.proposalsSent}</b></span><span>Contracts: <b>{s.contracts}</b></span>
+            {activityStats.map((a) => (
+              <div key={a.label} className="rounded-lg border border-border/60 bg-muted/30 px-3 py-2">
+                <p className="font-display text-lg font-extrabold text-ink">{a.value}</p>
+                <p className="text-xs text-muted-foreground">{a.label}</p>
+              </div>
+            ))}
           </div>
-        </Panel>
-        <Panel title="Pay calculator">
+        </PayPanel>
+        <PayPanel title="Pay calculator" sub={`Your rate is ${rep.rate}% of the contract`} tone="green" icon={Calculator}>
           <Input type="number" aria-label="Contract amount" placeholder="Contract amount" value={calc} onChange={(e) => setCalc(e.target.value)} />
-          <p className="mt-2 text-sm">At {rep.rate}% you earn <b>{money(calcCommission({ contract: Number(calc) || 0, grossProfit: 0, collected: 0, rule: { method: "pct_contract", rate: rep.rate } }))}</b></p>
-        </Panel>
+          <div className="mt-3 rounded-lg border border-kpi-green/30 bg-kpi-green/10 px-3 py-2.5">
+            <p className="text-xs text-muted-foreground">You would earn</p>
+            <p className="font-display text-xl font-extrabold text-kpi-green">{money(calcCommission({ contract: Number(calc) || 0, grossProfit: 0, collected: 0, rule: { method: "pct_contract", rate: rep.rate } }))}</p>
+          </div>
+        </PayPanel>
       </div>
 
-      <Panel title="My commissions">
+      <PayPanel title="My commissions" sub="Every job, how it's figured, and where the money stands" tone="purple" icon={Banknote}>
         <Table>
           <TableHeader><TableRow><TableHead>Job</TableHead><TableHead>Customer</TableHead><TableHead>Contract</TableHead><TableHead>How it's figured</TableHead><TableHead>Commission</TableHead><TableHead>Status</TableHead><TableHead>Review</TableHead></TableRow></TableHeader>
           <TableBody>
             {mine.map((c) => (
-              <TableRow key={c.id}>
+              <TableRow key={c.id} className="transition hover:bg-muted/40">
                 <TableCell className="font-medium">{c.jobId}<span className="block text-xs text-muted-foreground">{c.address}</span></TableCell>
                 <TableCell>{c.customer}</TableCell>
                 <TableCell>{money(c.contract)}</TableCell>
@@ -155,14 +232,14 @@ export function EarningsCenter() {
           </TableBody>
         </Table>
         {flagging && (
-          <div className="mt-3 flex flex-col gap-2 rounded-md border border-border p-3">
+          <div className="mt-3 flex flex-col gap-2 rounded-lg border border-kpi-purple/30 bg-kpi-purple/5 p-3">
             <p className="text-sm font-semibold">Flag {list.find((c) => c.id === flagging)?.jobId} for review</p>
             <Input aria-label="Dispute reason" placeholder="Reason (e.g. wrong contract amount)" value={reason} onChange={(e) => setReason(e.target.value)} />
             <Input aria-label="Supporting notes" placeholder="Supporting notes" value={notes} onChange={(e) => setNotes(e.target.value)} />
             <div className="flex gap-2"><Button size="sm" onClick={() => void submitDispute()}>Submit</Button><Button size="sm" variant="ghost" onClick={() => setFlagging(null)}>Cancel</Button></div>
           </div>
         )}
-      </Panel>
+      </PayPanel>
     </div>
   );
 }
@@ -194,12 +271,12 @@ export function CommissionReviews({ role }: { role: string }) {
     if (error) toast.error(error.message); else { toast.success("Rep assigned"); await reload(); }
   };
   return (
-    <Panel title="Commission approvals & reviews">
+    <PayPanel title="Commission approvals & reviews" sub="Approve pay, answer flags, link reps to their accounts" tone="blue" icon={BadgeCheck}>
       <Table>
         <TableHeader><TableRow><TableHead>Rep</TableHead><TableHead>Job</TableHead><TableHead>Commission</TableHead><TableHead>Status</TableHead><TableHead>Dispute</TableHead><TableHead>Action</TableHead></TableRow></TableHeader>
         <TableBody>
           {list.map((c) => (
-            <TableRow key={c.id}>
+            <TableRow key={c.id} className="transition hover:bg-muted/40">
               <TableCell>{c.rep}
                 <select aria-label={`Account for ${c.jobId}`} className="mt-1 block h-7 rounded border border-input bg-background px-1 text-xs" value={c.repUserId ?? ""} onChange={(e) => void assign(c.id, e.target.value)}>
                   <option value="">Not linked to an account</option>
@@ -227,6 +304,6 @@ export function CommissionReviews({ role }: { role: string }) {
           ))}
         </TableBody>
       </Table>
-    </Panel>
+    </PayPanel>
   );
 }
