@@ -70,3 +70,5 @@ Approved plan: .lovable/plan/storm-buddy-platform-optimization-plan-2026-11-01.m
 - [x] Drag-to-rearrange widgets on the Jobs page and the lead page (same as Command Center), so e.g. property/hail map can sit at the top
 - [x] Shorten the "My Pay" bar on the dashboard — it's far too tall/long, and make it stand out (money look: $ cues, stronger accent) since that's where the guy gets paid
 - [x] Pay bar mood by last sale: green fresh → yellow after ~1 week with no sale → red glowing border after 2 weeks
+- [x] Make the My Pay bar shorter in width — Curtis: "doesn't need to be that long"
+- [x] Make the lead page's "Who & when" box make sense: drop the rep's own name, keep production/still needed, stop duplicating the road map
