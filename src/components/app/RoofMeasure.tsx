@@ -84,7 +84,7 @@ export function RoofMeasure({ companyId, leadId, address, canEdit }: { companyId
         <div className="grid gap-4 lg:grid-cols-5">
           <div className="lg:col-span-3">
             <div className="relative overflow-hidden rounded-md border bg-muted" style={{ aspectRatio: `${IMG_W}/${IMG_H}` }}>
-              {canImg && m.lat && m.lng && imgOk[m.id] !== false
+              {canImg && KEY && m.lat && m.lng && imgOk[m.id] !== false
                 ? <img crossOrigin="anonymous" referrerPolicy="strict-origin-when-cross-origin" src={`https://maps.googleapis.com/maps/api/staticmap?center=${m.lat},${m.lng}&zoom=${IMG_ZOOM}&size=${IMG_W}x${IMG_H}&scale=2&maptype=satellite&key=${KEY}`} onError={() => setImgOk((p) => ({ ...p, [m.id]: false }))} alt={`Satellite view of ${m.address}`} className="absolute inset-0 h-full w-full" />
                 : <p className="absolute inset-0 grid place-items-center p-4 text-center text-sm text-muted-foreground">{canImg ? "Property image unavailable for this address." : "The property photo shows on the live preview and published site."}</p>}
               {m.lat && m.lng && planes.length > 0 && (
