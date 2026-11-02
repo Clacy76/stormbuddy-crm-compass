@@ -78,3 +78,4 @@ Approved plan: .lovable/plan/storm-buddy-platform-optimization-plan-2026-11-01.m
 - [x] Storm Intelligence copy: "free" dropped from the NOAA wording
 - [x] Lead proposal builder with 4 designs, starter scopes, print/PDF
 - [ ] Proposal access from inside a lead: opening a proposal must work and be one obvious click (owner report: "I am in the lead and I can't open the proposal", "make the path easier")
+- [ ] Lead page must stay put: opening a proposal (or any link) inside a lead should not bounce the user back to the dashboard
