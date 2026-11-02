@@ -52,16 +52,13 @@ const ruleText = (c: Commission) =>
   : c.rule.method === "tiered" ? (c.rule.tiers ?? []).map((t) => `${t.rate}%${t.upTo ? ` to ${money(t.upTo)}` : " above"}`).join(", ")
   : `${c.rule.rate}% · ${METHOD_LABEL[c.rule.method]}`;
 
-type Tone = "green" | "blue" | "orange" | "purple";
-const TONE_TEXT: Record<Tone, string> = {
-  green: "text-kpi-green", blue: "text-kpi-blue", orange: "text-kpi-orange", purple: "text-kpi-purple",
-};
+/** Tones follow the active dashboard palette (primary) so the page matches the chosen colors; green stays for money. */
+type Tone = "green" | "blue" | "neutral";
 const TONE_TILE: Record<Tone, string> = {
-  green: "bg-kpi-green/15 text-kpi-green", blue: "bg-kpi-blue/15 text-kpi-blue",
-  orange: "bg-kpi-orange/15 text-kpi-orange", purple: "bg-kpi-purple/15 text-kpi-purple",
+  green: "bg-kpi-green/15 text-kpi-green", blue: "bg-primary/15 text-primary", neutral: "bg-muted text-muted-foreground",
 };
 const TONE_BAR: Record<Tone, string> = {
-  green: "from-kpi-green/25", blue: "from-kpi-blue/25", orange: "from-kpi-orange/25", purple: "from-kpi-purple/25",
+  green: "from-kpi-green/25", blue: "from-primary/25", neutral: "from-muted",
 };
 
 /** Money stat card: colored icon tile, accent stripe, gentle lift on hover. */
