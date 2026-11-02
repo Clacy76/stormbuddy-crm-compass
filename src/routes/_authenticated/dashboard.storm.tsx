@@ -36,7 +36,13 @@ export const Route = createFileRoute("/_authenticated/dashboard/storm")({
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
   ] }),
-  validateSearch: (s: Record<string, unknown>): { address?: string } => (typeof s["address"] === "string" && s["address"] ? { address: s["address"] } : {}),
+  validateSearch: (s: Record<string, unknown>): { address?: string; lat?: number; lng?: number; zoom?: number } => {
+    const out: { address?: string; lat?: number; lng?: number; zoom?: number } = {};
+    if (typeof s["address"] === "string" && s["address"]) out.address = s["address"];
+    const lat = Number(s["lat"]); const lng = Number(s["lng"]); const zoom = Number(s["zoom"]);
+    if (Number.isFinite(lat) && Number.isFinite(lng)) { out.lat = lat; out.lng = lng; if (Number.isFinite(zoom)) out.zoom = zoom; }
+    return out;
+  },
   component: Storm,
 });
 
@@ -116,7 +122,7 @@ function Storm() {
   const go = (lat: number, lng: number, zoom = 9) => setFocus({ lat, lng, zoom, key: Date.now() });
   const windowLabel = day === "today" ? "today and yesterday" : day === "yesterday" ? "yesterday and today" : `${day}, plus today and yesterday`;
 
-  const { address: linkedAddress } = Route.useSearch();
+  const { address: linkedAddress, lat: linkedLat, lng: linkedLng, zoom: linkedZoom } = Route.useSearch();
   const linkedRan = useRef<string | null>(null);
   useEffect(() => {
     if (!linkedAddress || linkedRan.current === linkedAddress) return;
@@ -125,6 +131,17 @@ function Storm() {
     void lookup(linkedAddress);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [linkedAddress]);
+
+  // A hail alert can deep-link straight to its exact cell with lat/lng/zoom.
+  const focusRan = useRef<string | null>(null);
+  useEffect(() => {
+    if (linkedLat == null || linkedLng == null) return;
+    const k = `${linkedLat},${linkedLng},${linkedZoom ?? 12}`;
+    if (focusRan.current === k) return;
+    focusRan.current = k;
+    go(linkedLat, linkedLng, linkedZoom ?? 12);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [linkedLat, linkedLng, linkedZoom]);
 
   const runCheck = async (e: React.FormEvent) => {
     e.preventDefault();
