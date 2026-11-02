@@ -36,7 +36,8 @@ export const Route = createFileRoute("/_authenticated/dashboard/leads_/$leadId")
 });
 
 const statuses: LeadStatus[] = ["New", "Contacted", "Inspection", "Proposal", "Won", "Lost"];
-type Note = { notes?: string; phone?: string; email?: string; jobType?: JobType; claimFiled?: boolean };
+type NoteEntry = { at: string; text: string };
+type Note = { notes?: string; noteLog?: NoteEntry[]; phone?: string; email?: string; jobType?: JobType; claimFiled?: boolean };
 
 function LeadWorkspace() {
   const { leadId } = Route.useParams();
@@ -55,7 +56,7 @@ function LeadWorkspace() {
   const [section, setSection] = useState<Section>(() => defaultSection(role));
   const [mapOpen, setMapOpen] = useState(true);
 
-  useEffect(() => { setNotes(lead?.notes ?? ""); }, [lead?.id]);
+  useEffect(() => { setNotes(""); }, [lead?.id]);
   const [myPhotos, setMyPhotos] = useState(0);
   const [tick, setTick] = useState(0);
   useEffect(() => {
@@ -195,8 +196,12 @@ function LeadWorkspace() {
             <div className="mt-3 grid gap-2">
               <div><Label htmlFor="ph">Phone</Label><Input id="ph" disabled={!canEdit} defaultValue={lead.phone ?? ""} onBlur={(e) => e.target.value !== (lead.phone ?? "") && update({ phone: e.target.value })} /></div>
               <div><Label htmlFor="em">Email</Label><Input id="em" type="email" disabled={!canEdit} defaultValue={lead.email ?? ""} onBlur={(e) => e.target.value !== (lead.email ?? "") && update({ email: e.target.value })} /></div>
-              <div><Label htmlFor="nt">Notes</Label><Textarea id="nt" rows={4} disabled={!canEdit} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Gate code, insurance company, roof age…" /></div>
-              {canEdit && <Button size="sm" disabled={notes === (lead.notes ?? "")} onClick={() => { update({ notes }); toast.success("Notes saved"); }}>Save notes</Button>}
+              <div><Label htmlFor="nt">Notes</Label>
+                {(() => { const log: NoteEntry[] = [...(lead.noteLog ?? [])]; if (lead.notes && !log.length) log.push({ at: "", text: lead.notes }); return log.length ? (
+                  <ul className="mb-2 max-h-64 space-y-2 overflow-y-auto">{[...log].reverse().map((n, i) => (
+                    <li key={i} className="rounded-md border bg-muted/40 p-2 text-sm"><p className="text-xs text-muted-foreground">{n.at ? new Date(n.at).toLocaleString() : "Earlier note"}</p><p className="whitespace-pre-wrap text-ink">{n.text}</p></li>))}</ul>) : null; })()}
+                <Textarea id="nt" rows={3} disabled={!canEdit} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Add a new note — gate code, insurance company, roof age…" /></div>
+              {canEdit && <Button size="sm" disabled={!notes.trim()} onClick={() => { const prior = lead.noteLog ?? (lead.notes ? [{ at: "", text: lead.notes }] : []); update({ noteLog: [...prior, { at: new Date().toISOString(), text: notes.trim() }] }); setNotes(""); toast.success("Note saved"); }}>Save note</Button>}
             </div>
           </Card>
           <Card className="space-y-3 p-4 text-sm">
