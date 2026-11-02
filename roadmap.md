@@ -49,3 +49,5 @@ Approved plan: .lovable/plan/storm-buddy-platform-optimization-plan-2026-11-01.m
 - [ ] Contractor payments platform (Stripe Connect doc) — needs owner decision; built-in payments can't do Connect
 - [x] Measure roof button on every lead (200/company/day)
 - [x] Full roof measurement report (expand, full screen, PDF/print, history, waste)
+- [ ] Next-action cards on Command Center should open the lead itself (/dashboard/leads/$leadId), not the leads list
+- [ ] 1099 Contractor Tax Center (Accounting → 1099 tab): rules+tests done, table+encryption done; server fns done; UI tab + print + delivery + e-file placeholder in progress; IRS e-filing needs paid provider (owner approval)
