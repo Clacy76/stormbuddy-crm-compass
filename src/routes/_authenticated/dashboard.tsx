@@ -82,7 +82,7 @@ function Workspace() {
               <img src={rooferArt} alt="" loading="lazy" width={500} height={800} className="sb-bg-img" />
             </div>
             <SidebarHeader className="gap-0 p-0">
-              <Link to="/dashboard" className="sb-brand-bar flex items-center gap-3 px-3 py-4 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
+              <Link to="/dashboard" className="sb-brand-bar flex h-14 items-center gap-3 px-3 py-0 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
                 <img src={logoMark} alt="" aria-hidden="true" width={224} height={233} className="h-11 w-auto shrink-0 group-data-[collapsible=icon]:h-9 group-data-[collapsible=icon]:w-9 group-data-[collapsible=icon]:object-contain" />
                 <span translate="no" className="font-display text-lg font-extrabold group-data-[collapsible=icon]:hidden">Storm<span className="sb-brand-accent">Buddy</span></span>
               </Link>
@@ -91,8 +91,8 @@ function Workspace() {
                   <linearGradient id="sbNavyTop" x1="0" y1="0" x2="1" y2="1"><stop offset="0" className="sb-stop-navy-deep" /><stop offset="1" className="sb-stop-navy" /></linearGradient>
                   <linearGradient id="sbOrangeTop" x1="0" y1="0" x2="1" y2="0"><stop offset="0" className="sb-stop-orange-glow" /><stop offset="0.55" className="sb-stop-orange" /><stop offset="1" className="sb-stop-orange-deep" /></linearGradient>
                 </defs>
-                <path fill="url(#sbNavyTop)" d="M0,0 H256 V14 C190,16 110,22 0,30 Z" />
-                <path fill="url(#sbOrangeTop)" d="M0,30 C110,22 190,16 256,14 L256,19 C190,22 110,28 0,33 Z" />
+                <path fill="url(#sbNavyTop)" d="M0,0 H256 C190,4 110,14 0,24 Z" />
+                <path fill="url(#sbOrangeTop)" d="M0,24 C110,14 190,4 256,0 L256,5 C190,9 110,18 0,28 Z" />
               </svg>
             </SidebarHeader>
             <SidebarContent>
