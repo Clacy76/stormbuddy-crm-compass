@@ -7,6 +7,7 @@ import { CompanyProvider, useCompany } from "@/lib/company";
 import { LanguageProvider, LanguageToggle } from "@/components/app/Language";
 import { AccountMenu } from "@/components/app/AccountMenu";
 import type { DashRole } from "@/lib/dashboard-layout";
+import { PaletteMenu } from "@/components/app/PaletteMenu";
 import { Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarHeader, SidebarMenu, SidebarMenuAction, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarTrigger, SidebarFooter } from "@/components/ui/sidebar";
 import { Badge } from "@/components/ui/badge";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -105,6 +106,7 @@ function Workspace() {
                 <AccountMenu />
                 <StormBell />
                 <LanguageToggle />
+                <PaletteMenu />
                 <ThemeToggle />
               </div>
             </header>
