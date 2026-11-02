@@ -342,3 +342,9 @@
   #supplement-print, #supplement-print * { visibility: visible; }
   #supplement-print { position: absolute; inset: 0; padding: 24px; }
 }
+@media print {
+  body:has(#roof-report.printing) * { visibility: hidden; }
+  #roof-report.printing, #roof-report.printing * { visibility: visible; }
+  #roof-report.printing { position: absolute; inset: 0; padding: 24px; overflow: visible; }
+  #roof-report.printing .no-print { display: none !important; }
+}
