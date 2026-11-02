@@ -22,6 +22,9 @@ import { pct } from "@/components/app/P2";
 
 type Row = Commission & { repUserId: string | null };
 
+/** Guards the one-time demo seed so two mounts of this hook can't both insert it. */
+const seedingCompanies = new Set<string>();
+
 /** Commissions from the database. Reps only ever receive their own rows; managers get everyone's. */
 export function useCommissions() {
   const { active } = useCompany();
@@ -31,7 +34,8 @@ export function useCommissions() {
     const { data, error } = await supabase.from("commissions").select("id, rep_user_id, rep_name, data").eq("company_id", active.companyId).order("updated_at");
     if (error) { toast.error("Couldn't load commissions"); return; }
     let rows = data ?? [];
-    if (!rows.length && canAdjustPay(active.role)) {
+    if (!rows.length && canAdjustPay(active.role) && !seedingCompanies.has(active.companyId)) {
+      seedingCompanies.add(active.companyId);
       const seed = commissionSeed.map(({ id: _id, ...c }) => ({ company_id: active.companyId, rep_name: c.rep, data: c as unknown as Json }));
       const ins = await supabase.from("commissions").insert(seed).select("id, rep_user_id, rep_name, data");
       rows = ins.data ?? [];
