@@ -13,6 +13,7 @@ import { LeadPhotos } from "@/components/app/LeadPhotos";
 import { CustomerPortal } from "@/components/app/CustomerPortal";
 import { ProjectRooms } from "@/components/app/ProjectRooms";
 import { SalesWorkflow } from "@/components/app/SalesWorkflow";
+import { RoofMeasure } from "@/components/app/RoofMeasure";
 import { findLeadByAddress, normalizeAddress } from "@/lib/field-intake";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
