@@ -1,5 +1,7 @@
 // ALL DATA IN THIS FILE IS FICTIONAL DEMO DATA. Nothing here is imported from StormBuddy or any real customer.
 
+import type { PropertyType } from "./lead-address";
+
 export type LeadStatus = "New" | "Contacted" | "Inspection" | "Proposal" | "Won" | "Lost";
 export interface Lead {
   id: string;

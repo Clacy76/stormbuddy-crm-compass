@@ -117,15 +117,38 @@ function Leads() {
 
       <MeasurePrompt address={measure} onClose={() => setMeasure(null)} />
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent>
+        <DialogContent className="max-h-[90vh] overflow-y-auto">
           <DialogHeader><DialogTitle>Add lead</DialogTitle></DialogHeader>
           <form id="lead" className="grid gap-3" onSubmit={(e) => {
             e.preventDefault(); const f = new FormData(e.currentTarget);
-            const l: Lead = { id: `L-${Date.now()}`, name: String(f.get("name")), address: String(f.get("address")), source: String(f.get("source") || "Door knock"), status: "New", value: Number(f.get("value") || 0), rep: displayName || "You", created: new Date().toISOString().slice(0, 10) };
-            setRows((p) => [l, ...p]); setOpen(false); toast.success(`Lead ${l.id} added (demo)`); if (l.address.trim()) setMeasure(l.address);
+            const street = String(f.get("street") ?? "").trim(); const city = String(f.get("city") ?? "").trim(); const stateRaw = String(f.get("state") ?? ""); const zip = String(f.get("zip") ?? "").trim();
+            const state = normalizeState(stateRaw); const address = composeAddress({ street, city, state, zip });
+            const l: Lead = { id: `L-${Date.now()}`, name: String(f.get("name")).trim(), address, city, state, zip, propertyType: ptype, source: String(f.get("source") || "Door knock"), status: "New", value: Number(f.get("value") || 0), rep: displayName || "You", created: new Date().toISOString().slice(0, 10) };
+            setRows((p) => [l, ...p]); setOpen(false); toast.success(`Lead ${l.id} added (demo)`);
+            e.currentTarget.reset(); setPtype("Residential");
+            if (address) setMeasure(address);
           }}>
-            <div><Label htmlFor="n">Name</Label><Input id="n" name="name" required /></div>
-            <div><Label htmlFor="a">Address</Label><Input id="a" name="address" required /></div>
+            <div><Label htmlFor="n">Name</Label><Input id="n" name="name" required placeholder="Homeowner or business" /></div>
+            <div><Label htmlFor="a">Street address</Label><Input id="a" name="street" required placeholder="418 Cedar Ridge Dr" /></div>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-[minmax(0,1fr)_8.5rem_7rem]">
+              <div><Label htmlFor="city">City</Label><Input id="city" name="city" required placeholder="Plano" /></div>
+              <div><Label htmlFor="state">State</Label>
+                <select id="state" name="state" required defaultValue="TX" className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm">
+                  {US_STATES.map((s) => <option key={s.code} value={s.code}>{s.code} — {s.name}</option>)}
+                </select>
+              </div>
+              <div><Label htmlFor="zip">ZIP</Label><Input id="zip" name="zip" inputMode="numeric" placeholder="75024" /></div>
+            </div>
+            <div>
+              <Label id="ptype-label">Property type</Label>
+              <div className="mt-1.5 grid grid-cols-2 gap-2" role="group" aria-labelledby="ptype-label">
+                {PROPERTY_TYPES.map((t) => (
+                  <button key={t} type="button" aria-pressed={ptype === t} onClick={() => setPtype(t)} className={`inline-flex items-center justify-center gap-2 rounded-md border px-3 py-2 text-sm font-semibold transition-colors ${ptype === t ? "border-primary bg-primary text-primary-foreground" : "border-input bg-background text-muted-foreground hover:border-primary/50 hover:text-ink"}`}>
+                    {t === "Residential" ? <Home className="h-4 w-4" /> : <Building2 className="h-4 w-4" />}{t}
+                  </button>
+                ))}
+              </div>
+            </div>
             <div className="grid grid-cols-2 gap-3">
               <div><Label htmlFor="s">Source</Label><Input id="s" name="source" placeholder="Door knock" /></div>
               <div><Label htmlFor="v">Est. value ($)</Label><Input id="v" name="value" type="number" min={0} /></div>
