@@ -4,7 +4,12 @@ export type LeadStatus = "New" | "Contacted" | "Inspection" | "Proposal" | "Won"
 export interface Lead {
   id: string;
   name: string;
+  /** Full address as one string: "123 Main St, Dallas TX 75201". Everything that geocodes or matches by address reads this. */
   address: string;
+  city?: string;
+  state?: string;
+  zip?: string;
+  propertyType?: PropertyType;
   source: string;
   status: LeadStatus;
   value: number;
