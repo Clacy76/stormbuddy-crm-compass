@@ -44,7 +44,7 @@ export const measureRoof = createServerFn({ method: "POST" })
     const loc = gj.results?.[0]?.geometry.location;
     if (!loc) return save({ status: "not_found", message: "Google couldn't find that address." });
 
-    const s = await fetch(`${GW}/solar/v1/buildingInsights:findClosest?location.latitude=${loc.lat}&location.longitude=${loc.lng}&requiredQuality=LOW`, { headers });
+    const s = await fetch(`${GW}/solar/v1/buildingInsights:findClosest?location.latitude=${loc.lat}&location.longitude=${loc.lng}&requiredQuality=LOW&fields=imageryDate,solarPotential.wholeRoofStats.areaMeters2,solarPotential.roofSegmentStats(pitchDegrees,stats.areaMeters2)`, { headers });
     if (s.status === 404) return save({ status: "no_data", lat: loc.lat, lng: loc.lng, message: "Google has no roof data for this home yet (common for new builds and rural homes)." });
     if (!s.ok) throw new Error(`Roof data request failed [${s.status}]: ${(await s.text()).slice(0, 200)}`);
     const sj = await s.json() as { imageryDate?: { year: number; month: number; day: number }; solarPotential?: { wholeRoofStats?: { areaMeters2?: number }; roofSegmentStats?: { pitchDegrees?: number; stats?: { areaMeters2?: number } }[] } };
