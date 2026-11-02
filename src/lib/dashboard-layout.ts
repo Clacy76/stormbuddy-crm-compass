@@ -49,7 +49,7 @@ export function layoutFor(role: DashRole, mode: DashMode): { blocks: DashBlock[]
 
 export const MAP_HEIGHT: Record<MapSize, number> = { lg: 600, md: 440, sm: 300 };
 
-export interface NextAction { id: string; title: string; detail: string; to: "/dashboard/storm" | "/dashboard/leads" | "/dashboard/calendar" | "/dashboard/jobs"; urgency: "high" | "medium" | "low"; /** When set, the action opens that lead's own page instead of a list. */ leadId?: string }
+export interface NextAction { id: string; title: string; detail: string; to: "/dashboard/storm" | "/dashboard/leads" | "/dashboard/calendar" | "/dashboard/jobs"; urgency: "high" | "medium" | "low"; /** When set, the action opens that lead's own page instead of a list. */ leadId?: string | undefined }
 
 /** The contractor's most important next steps, most urgent first. Lead actions open the lead itself. */
 export function nextActions(input: { leads: Lead[]; hitLeadNames: string[]; eventsToday: { title: string; client: string; time: string }[]; role: DashRole }): NextAction[] {
