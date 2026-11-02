@@ -60,7 +60,7 @@ function LeadWorkspace() {
   const canEdit = perms("leads", "edit") !== "none";
   const lead = leads.find((l) => l.id === leadId) as (Lead & Note) | undefined;
   const [reports, setReports] = useState<{ id: string; date: string; condition: string; photos: string[] }[]>([]);
-  const [proposals, setProposals] = useState<{ id: number; summary: string; created_at: string }[]>([]);
+  const [proposals, setProposals] = useState<{ id: number; summary: string; created_at: string; customer: string; address: string; body: string; details: ProposalDetails | null }[]>([]);
   const [docs, setDocs] = useState<{ id: string; title: string; status: string; created_at: string }[]>([]);
   const [uploads, setUploads] = useState<{ id: string; source: string; photos: string[]; measurements: Record<string, unknown>; created_at: string }[]>([]);
   const [urls, setUrls] = useState<Record<string, string>>({});
