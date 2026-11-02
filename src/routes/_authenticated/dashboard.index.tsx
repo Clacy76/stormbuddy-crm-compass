@@ -139,7 +139,7 @@ function Overview() {
 
   const blocks: Record<DashUnit, ReactNode> = {
     kpis: <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-      {kpis.map((k, i) => <Link key={k.label} to={k.to} className="group relative flex items-center gap-3 overflow-hidden rounded-xl border border-border bg-card p-4 pt-5 shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lift focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><span className={`absolute inset-x-0 top-0 h-1 ${tones[i]}`} /><span className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl shadow-sm transition-transform group-hover:scale-105 ${soft[i]}`}><k.icon className="h-5 w-5" /></span><div className="min-w-0 flex-1"><p className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">{k.label}</p><p className="text-xl font-extrabold">{k.value}</p>{k.sub && <p className="truncate text-[10px] text-muted-foreground">{k.sub}</p>}</div>{mode === "advanced" && (i === 0 || i === 1 || i === 3) && <Bars tone={tones[i]!} />}<ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" /></Link>)}
+      {kpis.map((k, i) => <Link key={k.label} to={k.to} onClick={clearHailFlash} className={`group relative flex items-center gap-3 overflow-hidden rounded-xl border border-border bg-card p-4 pt-5 shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lift focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring${k.label === "Storm opportunities" && hailFlash ? " sb-hail-flash" : ""}`}><span className={`absolute inset-x-0 top-0 h-1 ${tones[i]}`} /><span className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl shadow-sm transition-transform group-hover:scale-105 ${soft[i]}`}><k.icon className="h-5 w-5" /></span><div className="min-w-0 flex-1"><p className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">{k.label}</p><p className="text-xl font-extrabold">{k.value}</p>{k.sub && <p className="truncate text-[10px] text-muted-foreground">{k.sub}</p>}</div>{mode === "advanced" && (i === 0 || i === 1 || i === 3) && <Bars tone={tones[i]!} />}<ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" /></Link>)}
     </div>,
     map: <div>
       <section className="relative isolate min-w-0 overflow-hidden rounded-xl">
@@ -152,18 +152,18 @@ function Overview() {
             <Link to="/dashboard/storm" className="font-semibold text-foreground hover:underline">Storm tracker →</Link>
           </div>
         ) : (
-        <div className="absolute left-14 top-3 z-[500] w-56 rounded-lg border border-border bg-card/85 p-3 text-xs shadow-md backdrop-blur-sm">
-          <p className="font-bold">Hail data · last 48 hrs</p>
+        <div className={`absolute left-14 top-3 z-[500] w-56 rounded-lg border border-border bg-card/85 p-3 text-xs shadow-md backdrop-blur-sm${hailFlash ? " sb-hail-flash" : ""}`}>
+          <p className="flex items-center justify-between gap-2 font-bold">Hail data · last 48 hrs{hailFlash && <span className="sb-hail-dot shrink-0 rounded-full bg-kpi-orange/25 px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wide text-kpi-orange">New</span>}</p>
           <div className="mt-2 max-h-40 space-y-1 overflow-y-auto">
             {hail.slice(0, 12).map((r, i) => <div key={i} className="flex justify-between gap-2 rounded bg-muted px-2 py-1"><span className="truncate">{r.location}, {r.state}</span><span className="shrink-0 font-semibold text-ink-primary">{formatMagnitude(r).replace(" hail", "")}</span></div>)}
           </div>
-          <Button asChild size="sm" variant="outline" className="mt-2 w-full"><Link to="/dashboard/storm">Open storm tracker</Link></Button>
+          <Button asChild size="sm" variant="outline" className="mt-2 w-full" onClick={clearHailFlash}><Link to="/dashboard/storm">Open storm tracker</Link></Button>
         </div>
         )}
-        {alert && hail[0] && <div className="absolute bottom-10 left-3 z-[500] w-56 rounded-lg border border-border bg-card p-3 text-xs shadow-md">
+        {alert && hail[0] && <div className={`absolute bottom-10 left-3 z-[500] w-56 rounded-lg border border-border bg-card p-3 text-xs shadow-md${hailFlash ? " sb-hail-flash" : ""}`}>
           <div className="flex justify-between"><p className="font-bold text-ink-primary">HAIL DETECTED</p><button aria-label="Close" onClick={() => setAlert(false)}><X className="h-3 w-3" /></button></div>
           <p className="mt-1">Largest hail detected in {hail[0].location}, {hail[0].state} ({formatMagnitude(hail[0]).replace(" hail", "")})</p>
-          <Button asChild size="sm" variant="hero" className="mt-2 w-full"><Link to="/dashboard/storm">View affected neighborhood</Link></Button>
+          <Button asChild size="sm" variant="hero" className="mt-2 w-full" onClick={clearHailFlash}><Link to="/dashboard/storm">View affected neighborhood</Link></Button>
         </div>}
         <span className="absolute right-3 top-3 z-[500] rounded-full bg-card px-2 py-1 text-[10px] font-bold text-destructive shadow">● Live NOAA storm reports</span>
         <span className="absolute bottom-3 right-3 z-[500] rounded-full bg-card/90 px-2 py-1 text-[10px] font-semibold text-muted-foreground shadow">Hold Ctrl + scroll to zoom</span>
