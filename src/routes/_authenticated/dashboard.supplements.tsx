@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Bot, FileText, Mail, Plus, Printer, Search, ShieldCheck, Upload, Users, Check, X, AlertTriangle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -263,4 +263,3 @@ function WritersPanel() {
     </CardContent></Card>;
 }
 
-export const _unused = useMemo;

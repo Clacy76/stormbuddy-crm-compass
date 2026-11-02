@@ -336,3 +336,9 @@
   --navy-deep: oklch(0.16 0.06 265);
   --ink-primary: oklch(0.78 0.13 250);
 }
+
+@media print {
+  body:has(#supplement-print) * { visibility: hidden; }
+  #supplement-print, #supplement-print * { visibility: visible; }
+  #supplement-print { position: absolute; inset: 0; padding: 24px; }
+}
