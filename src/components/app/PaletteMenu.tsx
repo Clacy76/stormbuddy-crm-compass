@@ -11,7 +11,7 @@ export const PALETTES = [
   { id: "storm", label: "Storm Navy", group: "Signature", swatch: ["#172C46", "#F97C3D"] },
   { id: "forest", label: "Forest Green & Gold", group: "Team colours", swatch: ["#143525", "#EDB345"] },
   { id: "action", label: "Navy & Action Green", group: "Team colours", swatch: ["#002244", "#6CBD2E"] },
-  { id: "silver", label: "Navy & Silver", group: "Team colours", swatch: ["#001E42", "#92BED9"] },
+  { id: "silver", label: "Navy & Silver", group: "Team colours", swatch: ["#001E42", "#85B9D8"] },
   { id: "steel", label: "Black & Gold", group: "Team colours", swatch: ["#101820", "#FEC400"] },
   { id: "bengal", label: "Black & Orange", group: "Team colours", swatch: ["#12171B", "#FB4F18"] },
   { id: "scarlet", label: "Scarlet & Gold", group: "Team colours", swatch: ["#59000E", "#BB0016"] },
@@ -20,7 +20,7 @@ export const PALETTES = [
   { id: "purple", label: "Purple & Gold", group: "Team colours", swatch: ["#401E6D", "#FEC421"] },
   { id: "royal", label: "Royal Blue & Yellow", group: "Team colours", swatch: ["#00308C", "#FEA300"] },
   { id: "aqua", label: "Aqua & Navy", group: "Team colours", swatch: ["#002E5D", "#00939A"] },
-  { id: "midnight", label: "Midnight Green & Silver", group: "Team colours", swatch: ["#004149", "#87CCCC"] },
+  { id: "midnight", label: "Midnight Green & Silver", group: "Team colours", swatch: ["#004149", "#76C8C7"] },
   { id: "slate", label: "Slate & Sky", group: "Team colours", swatch: ["#21242A", "#2EA2E5"] },
 ] as const;
 export type PaletteId = (typeof PALETTES)[number]["id"];
