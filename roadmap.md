@@ -31,3 +31,5 @@ Approved plan: .lovable/plan/storm-buddy-platform-optimization-plan-2026-11-01.m
 - [x] HarborShield 360 Phase 1 (homeowner portal /home, invites, roadmap, 2-way files) + Phase 2 chat (customer chat, group/internal rooms, guest invites) — 43/43 tests
 - [ ] HarborShield Phase 2 rest: signing from /home, email/push notifications (email domain not live) ; Phase 3: property profile, storm alerts, AI Concierge, marketplace links
 - [x] Direct lead messaging (Chat with customer on every lead, shared with HarborShield My Messages)
+- [ ] Connect StormBuddy to the old HarborShield 360 app (project e525c3b1): read its code, port what's missing, and decide how the two share data
+- [x] Homeowner roadmap collapsible on both sides (contractor panel + /home) so pages stay short
