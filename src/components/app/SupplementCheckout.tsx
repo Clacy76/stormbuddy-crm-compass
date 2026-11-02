@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { getStripe, getStripeEnvironment } from "@/lib/stripe";
 import { createSupplementCheckout } from "@/lib/payments.functions";
 
-const token = import.meta.env.VITE_PAYMENTS_CLIENT_TOKEN as string | undefined;
+const token = import.meta.env["VITE_PAYMENTS_CLIENT_TOKEN"] as string | undefined;
 
 export function SupplementCheckout({ supplementId, paid }: { supplementId: string; paid: boolean }) {
   const [open, setOpen] = useState(false);
