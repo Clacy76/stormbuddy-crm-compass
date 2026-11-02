@@ -475,3 +475,29 @@
 @media (prefers-reduced-motion: reduce) {
   .sb-pay-red { animation: none; box-shadow: 0 0 18px -4px color-mix(in oklab, var(--color-destructive) 70%, transparent); }
 }
+
+/* Hail returns: flash the map box, the HAIL DETECTED card and the storm KPI until noticed. */
+.sb-hail-flash {
+  border-color: color-mix(in oklab, var(--brand-orange) 70%, transparent) !important;
+  animation: sb-hail-flash 1.5s ease-in-out infinite;
+}
+@keyframes sb-hail-flash {
+  0%, 100% {
+    box-shadow: 0 0 0 1px color-mix(in oklab, var(--brand-orange) 45%, transparent),
+      0 0 10px -4px color-mix(in oklab, var(--brand-orange) 55%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--brand-orange) 90%, transparent),
+      0 0 28px 3px color-mix(in oklab, var(--brand-orange) 75%, transparent),
+      0 0 46px 10px color-mix(in oklab, var(--brand-orange) 30%, transparent);
+  }
+}
+.sb-hail-dot { animation: sb-hail-dot 1.5s ease-in-out infinite; }
+@keyframes sb-hail-dot {
+  0%, 100% { opacity: 0.45; transform: scale(0.88); }
+  50% { opacity: 1; transform: scale(1.12); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sb-hail-flash { animation: none; box-shadow: 0 0 20px -4px color-mix(in oklab, var(--brand-orange) 75%, transparent); }
+  .sb-hail-dot { animation: none; }
+}
