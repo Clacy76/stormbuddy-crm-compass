@@ -99,7 +99,7 @@ function Overview() {
       {kpis.map((k, i) => <Link key={k.label} to={k.to} className="flex items-center gap-3 rounded-xl border border-border bg-card p-4 shadow-sm transition hover:border-primary"><span className={`grid h-10 w-10 shrink-0 place-items-center rounded-lg ${soft[i]}`}><k.icon className="h-5 w-5" /></span><div className="min-w-0 flex-1"><p className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">{k.label}</p><p className="text-xl font-extrabold">{k.value}</p>{k.sub && <p className="truncate text-[10px] text-muted-foreground">{k.sub}</p>}</div>{mode === "advanced" && (i === 0 || i === 1 || i === 3) && <Bars tone={tones[i]!} />}</Link>)}
     </div>,
     map: <div>
-      <section className="relative min-w-0 overflow-hidden rounded-xl">
+      <section className="relative isolate min-w-0 overflow-hidden rounded-xl">
         <ClientOnly fallback={<div className="h-[300px] rounded-lg border border-border bg-muted" />}><Suspense fallback={<div className="h-[300px] rounded-lg border border-border bg-muted" />}>
           <StormMap reports={reports} alerts={[]} pins={pins} focus={null} home={home} liveHail={liveHail} height={MAP_HEIGHT[layout.mapSize]} />
         </Suspense></ClientOnly>
