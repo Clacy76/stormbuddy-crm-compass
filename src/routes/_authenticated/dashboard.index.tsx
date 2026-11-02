@@ -164,7 +164,7 @@ function Overview() {
         {alert && hail[0] && <div className={`absolute bottom-10 left-3 z-[500] w-56 rounded-lg border border-border bg-card p-3 text-xs shadow-md${hailFlash ? " sb-hail-flash" : ""}`}>
           <div className="flex justify-between"><p className="font-bold text-ink-primary">HAIL DETECTED</p><button aria-label="Close" onClick={() => setAlert(false)}><X className="h-3 w-3" /></button></div>
           <p className="mt-1">Largest hail detected in {hail[0].location}, {hail[0].state} ({formatMagnitude(hail[0]).replace(" hail", "")})</p>
-          <Button asChild size="sm" variant="hero" className="mt-2 w-full" onClick={clearHailFlash}><Link to="/dashboard/storm">View affected neighborhood</Link></Button>
+          <Button asChild size="sm" variant="hero" className="mt-2 w-full" onClick={clearHailFlash}><Link to="/dashboard/storm" search={{ lat: hail[0].lat, lng: hail[0].lng, zoom: 12 }}>View affected neighborhood</Link></Button>
         </div>}
         <span className="absolute right-3 top-3 z-[500] rounded-full bg-card px-2 py-1 text-[10px] font-bold text-destructive shadow">● Live NOAA storm reports</span>
         <span className="absolute bottom-3 right-3 z-[500] rounded-full bg-card/90 px-2 py-1 text-[10px] font-semibold text-muted-foreground shadow">Hold Ctrl + scroll to zoom</span>
