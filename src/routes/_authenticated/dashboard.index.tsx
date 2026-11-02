@@ -18,7 +18,7 @@ import type { MapPin as LeadPin } from "@/components/app/StormMap";
 import { markerFor, markerClass, repColorMap, repInitials, repRoster } from "@/lib/storm-watch";
 import { DemoNotice } from "@/components/app/CrmUi";
 import { jobStages, usd } from "@/lib/demo-data";
-import { layoutFor, nextActions, MAP_HEIGHT, ROLES, type DashBlock, type DashMode, type DashRole } from "@/lib/dashboard-layout";
+import { layoutFor, nextActions, MAP_HEIGHT, ROLES, type DashBlock, type DashMode, type DashRole, type NextAction } from "@/lib/dashboard-layout";
 import { useEffect, type ReactNode } from "react";
 import { setDashRole, useDashRole, useActualRole } from "@/lib/dash-role";
 import { useCompany } from "@/lib/company";
@@ -44,6 +44,12 @@ const stageTone = ["bg-primary/10", "bg-success/10", "bg-warning/15", "bg-cyan/1
 
 function Bars({ tone }: { tone: string }) {
   return <div className="flex h-8 items-end gap-0.5">{[40, 70, 55, 90, 65, 100].map((h, i) => <span key={i} className={`w-1.5 rounded-sm ${tone}`} style={{ height: `${h}%` }} />)}</div>;
+}
+
+/** Next-action links open the lead's own page when the action is about one lead. */
+function ActionLink({ a, className, children }: { a: NextAction; className: string; children: ReactNode }) {
+  if (a.leadId) return <Link to="/dashboard/leads/$leadId" params={{ leadId: a.leadId }} className={className}>{children}</Link>;
+  return <Link to={a.to} className={className}>{children}</Link>;
 }
 
 function Overview() {
