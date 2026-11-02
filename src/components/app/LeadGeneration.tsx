@@ -20,7 +20,7 @@ export type LeadGenView = "find" | "saved" | "requests" | "details" | "admin";
 export function LeadGeneration({ view, providerId }: { view: LeadGenView; providerId?: string }) {
   return <Suspense fallback={<p className="py-12 text-sm text-muted-foreground">Loading lead generation…</p>}><Workspace view={view} providerId={providerId} /></Suspense>;
 }
-function Workspace({ view, providerId }: { view: LeadGenView; providerId?: string }) {
+function Workspace({ view, providerId }: { view: LeadGenView; providerId?: string | undefined }) {
   const company = useCompany();
   const qc = useQueryClient();
   const options = leadGenerationQuery(company.active.companyId, company.userId);

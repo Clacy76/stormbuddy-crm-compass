@@ -20,7 +20,7 @@ export function lowestPrice(p: LeadProvider) {
   const prices = [p.price_per_lead, p.price_per_appointment, p.price_monthly].filter((n): n is number => n !== null);
   return prices.length ? Math.min(...prices) : Infinity;
 }
-export function filterProviders(providers: LeadProvider[], f: ProviderFilters) {
+export function filterProviders(providers: readonly LeadProvider[], f: ProviderFilters) {
   const q = f.search.trim().toLowerCase();
   return providers.filter((p) => (!f.category || p.category === f.category)
     && (!q || `${p.name} ${p.tagline} ${p.description}`.toLowerCase().includes(q))
