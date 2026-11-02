@@ -36,3 +36,4 @@ Approved plan: .lovable/plan/storm-buddy-platform-optimization-plan-2026-11-01.m
 - [x] HarborShield connection: use the new HarborShield built here (/home); old harborshield360.com site and old CRM retire — no link to the old app
 - [ ] Retire old site: point harborshield360.com at this app once owner approves; move any old customer data in (needs export from old project)
 - [ ] Visual color refresh (navy sidebar/toolbar, orange selection, #F0F4F9 canvas, colored KPI cards) — Command Center preview first, owner approval, then sweep other pages
+- [x] Dashboard color palettes users can switch (toolbar palette button)
