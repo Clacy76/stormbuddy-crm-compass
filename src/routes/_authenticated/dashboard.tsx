@@ -92,7 +92,7 @@ function Workspace() {
                   <linearGradient id="sbOrangeTop" x1="0" y1="0" x2="1" y2="0"><stop offset="0" className="sb-stop-orange-glow" /><stop offset="0.55" className="sb-stop-orange" /><stop offset="1" className="sb-stop-orange-deep" /></linearGradient>
                 </defs>
                 <path fill="url(#sbNavyTop)" d="M0,0 H256 C190,4 110,14 0,24 Z" />
-                <path fill="url(#sbOrangeTop)" d="M0,24 C110,14 190,4 256,0 L256,5 C190,9 110,18 0,28 Z" />
+                <path fill="url(#sbOrangeTop)" d="M0,24 C110,14 190,4 256,0 L256,4 C190,8 110,18 0,28 Z" />
               </svg>
             </SidebarHeader>
             <SidebarContent>
@@ -117,7 +117,7 @@ function Workspace() {
             </SidebarFooter>
           </Sidebar>
           <div className="flex min-w-0 flex-1 flex-col">
-            <header className="crm-topbar sticky top-0 z-30 flex h-14 items-center gap-3 border-b px-4 shadow-sm">
+            <header className="crm-topbar sticky top-0 z-30 flex h-14 items-center gap-3 px-4 shadow-sm">
               <SidebarTrigger className="text-foreground hover:bg-accent" />
               <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-sm">
                 <Link to="/dashboard" className="text-muted-foreground hover:text-foreground">Dashboard</Link>
