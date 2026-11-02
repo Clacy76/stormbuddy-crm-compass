@@ -74,5 +74,5 @@ Approved plan: .lovable/plan/storm-buddy-platform-optimization-plan-2026-11-01.m
 - [x] Make the lead page's "Who & when" box make sense: drop the rep's own name, keep production/still needed, stop duplicating the road map
 - [x] Owner-only Templates space: upload Word/PDF, paste, AI-generate; used in Documents & Contracts
 - [x] Map street/satellite picker collapses to a small icon
-- [ ] Storm Intelligence: clicking a map icon opens a side panel with the address + street-level view of the home
-- [ ] Storm Intelligence copy: drop "free" from the NOAA wording (owner: people may say they'd get it themselves)
+- [x] Storm Intelligence: clicking a map pin opens a side panel with the address + street-level view (embed shows on deployed hosts; local preview shows a link)
+- [x] Storm Intelligence copy: "free" dropped from the NOAA wording
