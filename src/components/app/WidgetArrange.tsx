@@ -13,8 +13,8 @@ type ArrangeCtx = {
 
 const Ctx = createContext<ArrangeCtx | null>(null);
 
-/** Panel order for one page, remembered on this device under `key`. */
-export function useWidgetOrder<K extends string>(key: string, units: readonly K[]) {
+/** Panel order for one page, remembered on this device under `key`. `visible` hides panels the current user can't see. */
+export function useWidgetOrder<K extends string>(key: string, units: readonly K[], visible?: (u: K) => boolean) {
   const [saved, setSaved] = useState<K[] | null>(null);
   const [arranging, setArranging] = useState(false);
   const [drag, setDrag] = useState<number | null>(null);
@@ -26,7 +26,7 @@ export function useWidgetOrder<K extends string>(key: string, units: readonly K[
     } catch { /* a broken save just means the default layout */ }
   }, [key]);
 
-  const order = applyOrder(units, saved);
+  const order = applyOrder(units, saved).filter((u) => !visible || visible(u));
   const save = (o: K[] | null) => {
     setSaved(o);
     if (o) localStorage.setItem(key, JSON.stringify(o));
