@@ -55,3 +55,4 @@ Approved plan: .lovable/plan/storm-buddy-platform-optimization-plan-2026-11-01.m
 - [ ] Tax1099 integration: selected by owner; roofing company pays fees. Blocked on confirmed API rates, per-company billing support, and provider onboarding; no live filings or charges authorized.
 - [x] Dashboard: rearrange boxes (drag or arrows, saved per device, Reset)
 - [x] Screenshot guide of every screen with explanations + glossary (PDF for Dave)
+- [x] Guides & Downloads page (/dashboard/guides) — both PDFs served from /docs/, Download buttons verified to save real files (62,244 and 3,687,614 bytes, %PDF- headers)
