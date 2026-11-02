@@ -16,6 +16,7 @@ import { CustomerPortal } from "@/components/app/CustomerPortal";
 import { ProjectRooms } from "@/components/app/ProjectRooms";
 import { SalesWorkflow } from "@/components/app/SalesWorkflow";
 import { RoofMeasure } from "@/components/app/RoofMeasure";
+import { ProposalBuilder } from "@/components/app/ProposalBuilder";
 import { ArrangeBar, ArrangeProvider, useWidgetOrder, WidgetFrame } from "@/components/app/WidgetArrange";
 import { findLeadByAddress, normalizeAddress } from "@/lib/field-intake";
 import { Badge } from "@/components/ui/badge";
@@ -146,7 +147,8 @@ function LeadWorkspace() {
     const label = <>{next?.label} <ChevronRight className="h-4 w-4" /></>;
     if (id === "inspection") return <Link className={cls} to="/dashboard/calendar">{label}</Link>;
     if (id === "report") return <Link className={cls} to="/dashboard/health-reports" search={{ lead: lead.id }}>{label}</Link>;
-    if (id === "measure" || id === "proposal") return <Link className={cls} to="/dashboard/buddyscope" search={{ address: lead.address }}>{label}</Link>;
+    if (id === "proposal") return <button type="button" className={cls} onClick={() => setSection("sales")}>{label}</button>;
+    if (id === "measure") return <Link className={cls} to="/dashboard/buddyscope" search={{ address: lead.address }}>{label}</Link>;
     if (id === "signature") return <Link className={cls} to="/dashboard/agreements">{label}</Link>;
     if (id === "materials") return <Link className={cls} to="/dashboard/purchasing">{label}</Link>;
     if (id === "crew" || id === "build") return <Link className={cls} to="/dashboard/production">{label}</Link>;
@@ -217,7 +219,7 @@ function LeadWorkspace() {
         <div className="rounded-lg border border-border/60 bg-muted/30 px-3 py-2"><p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Still needed</p>{outstanding.length ? <div className="mt-1 flex flex-wrap gap-1">{outstanding.map((o) => {
           const cls = "inline-flex items-center gap-1 rounded-full border border-primary/40 bg-primary/5 px-2 py-0.5 text-xs font-semibold text-primary hover:bg-primary/10";
           if (o === "Health report") return <Link key={o} to="/dashboard/health-reports" search={{ lead: lead.id }} className={cls}>{o}<ArrowRight className="h-3 w-3" /></Link>;
-          if (o === "Proposal") return <Link key={o} to="/dashboard/buddyscope" search={{ address: lead.address }} className={cls}>{o}<ArrowRight className="h-3 w-3" /></Link>;
+          if (o === "Proposal") return <button type="button" key={o} onClick={() => setSection("sales")} className={cls}>{o}<ArrowRight className="h-3 w-3" /></button>;
           if (o === "Signed contract") return <Link key={o} to="/dashboard/agreements" className={cls}>{o}<ArrowRight className="h-3 w-3" /></Link>;
           return <Badge key={o} variant="secondary">{o}</Badge>;
         })}</div> : <p className="flex items-center gap-1 font-semibold text-kpi-green"><Check className="h-3.5 w-3.5" />Nothing outstanding</p>}</div>
@@ -346,6 +348,7 @@ function LeadWorkspace() {
       {tab === "sales" && (
         <div className="space-y-4">
           <SalesWorkflow lead={lead} hasReport={reports.length > 0} hasProposal={proposals.length > 0} />
+          {canEdit && <ProposalBuilder leadId={lead.id} who={{ customer: lead.name, address: lead.address, ...(lead.phone ? { phone: lead.phone } : {}), ...(lead.email ? { email: lead.email } : {}) }} onSaved={() => setTick((t) => t + 1)} />}
           <div className="grid gap-4 md:grid-cols-2">
             <Panel icon={FileText} title="Proposals & estimates" empty="None yet" items={proposals.map((p) => `${new Date(p.created_at).toLocaleDateString()} · ${p.summary || "Proposal"}`)} action={<Link className="text-xs text-primary underline" to="/dashboard/proposals">Open proposals</Link>} />
             <Panel icon={FileSignature} title="Contracts & signatures" empty="None sent" items={docs.map((d) => `${d.title} · ${d.status}`)} action={<Link className="text-xs text-primary underline" to="/dashboard/agreements">Documents & contracts</Link>} />

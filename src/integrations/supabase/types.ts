@@ -1599,7 +1599,9 @@ export type Database = {
           created_at: string
           created_by: string | null
           customer: string
+          details: Json | null
           id: number
+          lead_rec_id: string | null
           photos: Json
           summary: string
         }
@@ -1610,7 +1612,9 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           customer?: string
+          details?: Json | null
           id?: never
+          lead_rec_id?: string | null
           photos?: Json
           summary?: string
         }
@@ -1621,7 +1625,9 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           customer?: string
+          details?: Json | null
           id?: never
+          lead_rec_id?: string | null
           photos?: Json
           summary?: string
         }

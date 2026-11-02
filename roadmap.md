@@ -76,3 +76,4 @@ Approved plan: .lovable/plan/storm-buddy-platform-optimization-plan-2026-11-01.m
 - [x] Map street/satellite picker collapses to a small icon
 - [x] Storm Intelligence: clicking a map pin opens a side panel with the address + street-level view (embed shows on deployed hosts; local preview shows a link)
 - [x] Storm Intelligence copy: "free" dropped from the NOAA wording
+- [x] Lead proposal builder with 4 designs, starter scopes, print/PDF

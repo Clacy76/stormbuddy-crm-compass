@@ -1,6 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { FileText, Trash2 } from "lucide-react";
+import { useState } from "react";
+import { Eye, FileText, Printer, Trash2 } from "lucide-react";
+import { ProposalDocument, printProposal } from "@/components/app/ProposalBuilder";
+import type { ProposalDetails } from "@/lib/proposal-builder";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useCompany } from "@/lib/company";
@@ -20,6 +23,7 @@ type Proposal = {
   summary: string;
   body: string;
   photos: unknown;
+  details: ProposalDetails | null;
   created_at: string;
 };
 
@@ -27,7 +31,9 @@ const photoNames = (p: Proposal) => (Array.isArray(p.photos) ? (p.photos as unkn
 
 function ProposalsPage() {
   const queryClient = useQueryClient();
-  const companyId = useCompany().active.companyId;
+  const { active } = useCompany();
+  const companyId = active.companyId;
+  const [open, setOpen] = useState<number | null>(null);
 
   const { data, isLoading, error } = useQuery({
     queryKey: ["proposals", companyId],
@@ -56,8 +62,7 @@ function ProposalsPage() {
         <div>
           <h2 className="font-display text-xl font-bold text-ink">Proposals</h2>
           <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-            Everything Stormy wrote for you. Ask Stormy in the chat to build one — it needs photos of the roof and
-            the damage first.
+            Every proposal for your company. Build a designed proposal from any lead (Sales & Contracts tab), or ask Stormy to write one from roof photos.
           </p>
         </div>
         <Badge variant="demo">{data?.length ?? 0} saved</Badge>
@@ -69,7 +74,7 @@ function ProposalsPage() {
       {!isLoading && !data?.length && (
         <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-border bg-card px-6 py-12 text-center">
           <FileText className="h-8 w-8 text-muted-foreground" />
-          <p className="text-sm text-muted-foreground">No proposals yet. Open Stormy and ask for one.</p>
+          <p className="text-sm text-muted-foreground">No proposals yet. Open a lead and use “Create a proposal”.</p>
         </div>
       )}
 
@@ -83,13 +88,17 @@ function ProposalsPage() {
                   {p.customer || "No customer named"} · {new Date(p.created_at).toLocaleString()}
                 </p>
               </div>
+              <div className="flex gap-1">
+              {p.details && <Button variant="outline" size="sm" onClick={() => setOpen(open === p.id ? null : p.id)}><Eye className="h-4 w-4" />{open === p.id ? "Hide" : "View"}</Button>}
+              {p.details && open === p.id && <Button variant="outline" size="sm" onClick={() => printProposal(`proposal-print-${p.id}`)}><Printer className="h-4 w-4" />Print / PDF</Button>}
               <Button variant="ghost" size="icon" onClick={() => remove.mutate(p.id)} aria-label={`Delete proposal for ${p.address}`}>
                 <Trash2 className="h-4 w-4" />
               </Button>
+              </div>
             </div>
 
             {p.summary && <p className="mt-2 text-sm font-medium text-ink-primary">{p.summary}</p>}
-            <p className="mt-2 whitespace-pre-wrap text-sm text-foreground/90">{p.body}</p>
+            {p.details && open === p.id ? <div id={`proposal-print-${p.id}`} className="mt-3"><ProposalDocument d={p.details} who={{ customer: p.customer, address: p.address }} company={active.name} date={new Date(p.created_at).toLocaleDateString()} /></div> : !p.details && <p className="mt-2 whitespace-pre-wrap text-sm text-foreground/90">{p.body}</p>}
 
             {photoNames(p).length > 0 && (
               <p className="mt-3 text-xs text-muted-foreground">
