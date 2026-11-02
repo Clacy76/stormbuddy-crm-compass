@@ -46,13 +46,28 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
         const c = a.event.includes("Tornado") ? color.tornado : a.event.includes("Flood") ? color.success : color.wind;
         for (const poly of a.polygons) if (poly.length > 2) L.polygon(poly, { color: c, weight: 2, fillOpacity: .12, dashArray: a.event.includes("Watch") ? "6 6" : undefined }).bindTooltip(a.event).addTo(map);
       }
-      // Live radar hail paths (NOAA MRMS, last 24h): small squares coloured by size.
-      if (liveHail.length) {
-        const hailLayer = L.layerGroup();
-        const sizeColor = (n: number) => n >= 2 ? color.tornado : n >= 1 ? color.wind : color.hail;
-        for (const c of liveHail) L.rectangle([[c.lat - 0.015, c.lng - 0.015], [c.lat + 0.015, c.lng + 0.015]], { stroke: false, fillColor: sizeColor(c.inches), fillOpacity: 0.45, interactive: true }).bindTooltip(`Radar hail ~${c.inches.toFixed(2)}" (last 24h)`).addTo(hailLayer);
-        hailLayer.addTo(map);
-      }
+      // Hail swath layer (NOAA MRMS, last 24h): squares on a light→dark scale by size.
+      const hailColor = (n: number) => t(`--hail-${hailBand(n)}`);
+      const hailLayer = L.layerGroup();
+      for (const c of liveHail) L.rectangle([[c.lat - 0.015, c.lng - 0.015], [c.lat + 0.015, c.lng + 0.015]], { stroke: false, fillColor: hailColor(c.inches), fillOpacity: 0.6, interactive: true }).bindTooltip(`Radar hail ~${c.inches.toFixed(2)}" (last 24h)`).addTo(hailLayer);
+      hailLayer.addTo(map);
+      L.control.layers(undefined, { "Hail swaths (size)": hailLayer }, { position: "bottomleft", collapsed: true }).addTo(map);
+      const legend = new L.Control({ position: "bottomright" });
+      legend.onAdd = () => {
+        const box = L.DomUtil.create("div");
+        box.style.cssText = "background:var(--card);color:var(--foreground);border:1px solid var(--border);border-radius:8px;padding:6px 8px;font-size:11px;line-height:1.2;box-shadow:var(--shadow-lift, 0 1px 3px rgb(0 0 0 / .15))";
+        const h = document.createElement("div"); h.style.cssText = "font-weight:600;margin-bottom:4px"; h.textContent = liveHail.length ? "Hail size (last 24h)" : "Hail size · none in last 24h"; box.appendChild(h);
+        const row = document.createElement("div"); row.style.cssText = "display:flex;gap:2px";
+        HAIL_SCALE.forEach((s, i) => {
+          const cell = document.createElement("div"); cell.style.cssText = "text-align:center;width:30px";
+          const sw = document.createElement("div"); sw.style.cssText = `height:10px;border-radius:2px;background:var(--hail-${i + 1})`;
+          const lb = document.createElement("div"); lb.style.cssText = "margin-top:2px;font-size:10px"; lb.textContent = s.label;
+          cell.append(sw, lb); row.appendChild(cell);
+        });
+        box.appendChild(row);
+        return box;
+      };
+      legend.addTo(map);
       for (const r of reports) {
         const radius = r.kind === "hail" ? Math.min(14, 4 + (Number(r.magnitude) || 100) / 40) : 6;
         const tip = document.createElement("div");
