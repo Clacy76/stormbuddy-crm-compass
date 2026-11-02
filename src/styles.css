@@ -273,7 +273,7 @@
 [data-sidebar="sidebar"] { position: relative; }
 [data-sidebar="sidebar"] > .sb-bg { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
 [data-sidebar="sidebar"] > :not(.sb-bg) { position: relative; z-index: 1; }
-.sb-bg-img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 62% 38%; opacity: 0.5; }
+.sb-bg-img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 42%; opacity: 0.5; }
 .sb-bg::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to bottom, color-mix(in oklab, var(--nav-wash) 97%, transparent) 0%, color-mix(in oklab, var(--nav-wash) 88%, transparent) 42%, color-mix(in oklab, var(--nav-wash) 62%, transparent) 100%); }
 .sb-cut { display: block; width: 100%; height: 36px; }
 .sb-cut-navy { fill: var(--brand-navy); }

@@ -17,7 +17,7 @@ import { SupportWidget } from "@/components/app/SupportWidget";
 import { Stormy } from "@/components/app/Stormy";
 import { CreateMenu, GlobalSearch, PinnedSection, RecentSection, usePins, useRecentPages } from "@/components/app/GlobalNav";
 import logoMark from "@/assets/stormbuddy-logo-cropped.png";
-import rooferArt from "@/assets/roofer-sidebar-art.jpg";
+import rooferArt from "@/assets/roofer-sidebar-tall.jpg";
 import { ThemeToggle } from "@/components/site/ThemeToggle";
 import { StormWatchProvider, StormBell } from "@/components/app/StormWatch";
 import { CrmScreenshot } from "@/components/app/CrmScreenshot";
@@ -79,7 +79,7 @@ function Workspace() {
           <Sidebar collapsible="icon">
             {/* Decorative watermark: the roofer fades into the rail behind the menu. */}
             <div className="sb-bg" aria-hidden="true">
-              <img src={rooferArt} alt="" loading="lazy" width={1024} height={640} className="sb-bg-img" />
+              <img src={rooferArt} alt="" loading="lazy" width={768} height={1280} className="sb-bg-img" />
             </div>
             <SidebarHeader className="p-0">
               <Link to="/dashboard" className="sb-brand-bar flex items-center gap-3 px-3 py-4 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
