@@ -1,0 +1,3 @@
+CREATE OR REPLACE FUNCTION public.leadgen_review_guard() RETURNS trigger LANGUAGE plpgsql SET search_path=public AS $$ BEGIN IF NEW.company_id IS DISTINCT FROM OLD.company_id OR NEW.user_id IS DISTINCT FROM OLD.user_id OR NEW.provider_id IS DISTINCT FROM OLD.provider_id OR NEW.id IS DISTINCT FROM OLD.id THEN RAISE EXCEPTION 'Review ownership and provider cannot be changed'; END IF; RETURN NEW; END $$;
+CREATE TRIGGER leadgen_review_identity BEFORE UPDATE ON public.leadgen_reviews FOR EACH ROW EXECUTE FUNCTION public.leadgen_review_guard();
+COMMENT ON FUNCTION public.leadgen_review_guard() IS 'Keeps company/user/provider identity immutable when editing marketplace reviews.';
