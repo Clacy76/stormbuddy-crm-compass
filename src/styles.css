@@ -240,6 +240,7 @@
 .crm-workspace {
   --brand-navy: oklch(0.29 0.055 255);       /* #172C47 */
   --brand-orange: oklch(0.72 0.17 45);       /* #FF783D */
+  --brand-navy-2: oklch(0.34 0.07 252);
   --sidebar: var(--brand-navy);
   --sidebar-foreground: oklch(0.9 0.03 245);
   --sidebar-primary: var(--brand-orange);
@@ -259,7 +260,7 @@
 .crm-workspace [data-active="true"]:not([data-sidebar] *) { background: var(--primary); color: var(--primary-foreground); }
 /* Top toolbar: navy gradient; re-map tokens inside so search, menus and buttons stay readable. */
 .crm-topbar {
-  background: linear-gradient(90deg, oklch(0.29 0.055 255), oklch(0.34 0.07 252));
+  background: linear-gradient(90deg, var(--brand-navy), var(--brand-navy-2));
   --foreground: oklch(0.97 0.01 240);
   --muted-foreground: oklch(0.82 0.03 245);
   --ink: oklch(0.99 0 0);
@@ -272,6 +273,11 @@
   border-color: oklch(0.24 0.05 255);
 }
 .crm-topbar [data-radix-popper-content-wrapper] { color: initial; }
+/* Switchable dashboard palettes (picked from the toolbar; saved per browser). */
+[data-palette="forest"] .crm-workspace { --brand-navy: oklch(0.3 0.05 160); --brand-navy-2: oklch(0.36 0.07 155); --brand-orange: oklch(0.8 0.14 80); --sidebar-accent: oklch(0.37 0.05 160); --sidebar-border: oklch(0.38 0.05 160); --primary: oklch(0.52 0.13 155); --ring: var(--primary); --ink-primary: oklch(0.45 0.12 155); --canvas: oklch(0.965 0.01 150); }
+[data-palette="slate"] .crm-workspace { --brand-navy: oklch(0.26 0.012 260); --brand-navy-2: oklch(0.32 0.02 255); --brand-orange: oklch(0.68 0.14 240); --sidebar-accent: oklch(0.34 0.015 260); --sidebar-border: oklch(0.36 0.015 260); --primary: oklch(0.56 0.15 245); --ring: var(--primary); --ink-primary: oklch(0.48 0.14 245); --canvas: oklch(0.965 0.004 260); }
+[data-palette="ember"] .crm-workspace { --brand-navy: oklch(0.26 0.05 15); --brand-navy-2: oklch(0.32 0.07 20); --brand-orange: oklch(0.78 0.15 70); --sidebar-accent: oklch(0.34 0.06 15); --sidebar-border: oklch(0.36 0.05 15); --primary: oklch(0.55 0.18 28); --ring: var(--primary); --ink-primary: oklch(0.48 0.17 28); --canvas: oklch(0.97 0.006 30); }
+[data-theme="dark"][data-palette] .crm-workspace { --canvas: oklch(0.18 0.02 250); }
 .crm-workspace .leaflet-container { background: var(--map-land); font-family: var(--font-sans); z-index: 0; }
 .map-town { color: var(--foreground); opacity: 0.85; font-size: 12px; font-weight: 600; white-space: nowrap; }
 .map-pin { display: grid; place-items: center; height: 32px; width: 28px; background: var(--primary); color: var(--primary-foreground); border: 2px solid var(--card); border-radius: 6px 6px 12px 12px; box-shadow: 0 2px 6px color-mix(in oklab,var(--navy) 20%,transparent); font-size: 19px; }
