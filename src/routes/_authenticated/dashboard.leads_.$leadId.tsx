@@ -291,8 +291,8 @@ function LeadWorkspace() {
         </Card>
       )}
 
-      {tab === "overview" && <CustomerPortal companyId={active.companyId} leadId={lead.id} label={lead.name} address={lead.address} {...(lead.email ? { email: lead.email } : {})} canEdit={canEdit} />}
       {tab === "overview" && <ProjectRooms companyId={active.companyId} leadId={lead.id} myName={displayName || "Contractor"} canEdit={canEdit} />}
+      {tab === "overview" && <CustomerPortal companyId={active.companyId} leadId={lead.id} label={lead.name} address={lead.address} {...(lead.email ? { email: lead.email } : {})} canEdit={canEdit} />}
 
       {tab === "documents" && (
         <Card className="p-4">
