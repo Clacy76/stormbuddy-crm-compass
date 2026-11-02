@@ -1321,6 +1321,77 @@ export type Database = {
           },
         ]
       }
+      roof_measurements: {
+        Row: {
+          address: string
+          company_id: string
+          created_at: string
+          created_by: string
+          facets: number | null
+          flat_pct: number | null
+          id: string
+          imagery_date: string | null
+          lat: number | null
+          lead_rec_id: string | null
+          lng: number | null
+          message: string | null
+          pitch_degrees: number | null
+          sqft: number | null
+          squares: number | null
+          squares_waste: number | null
+          status: string
+          waste_pct: number
+        }
+        Insert: {
+          address: string
+          company_id: string
+          created_at?: string
+          created_by?: string
+          facets?: number | null
+          flat_pct?: number | null
+          id?: string
+          imagery_date?: string | null
+          lat?: number | null
+          lead_rec_id?: string | null
+          lng?: number | null
+          message?: string | null
+          pitch_degrees?: number | null
+          sqft?: number | null
+          squares?: number | null
+          squares_waste?: number | null
+          status?: string
+          waste_pct?: number
+        }
+        Update: {
+          address?: string
+          company_id?: string
+          created_at?: string
+          created_by?: string
+          facets?: number | null
+          flat_pct?: number | null
+          id?: string
+          imagery_date?: string | null
+          lat?: number | null
+          lead_rec_id?: string | null
+          lng?: number | null
+          message?: string | null
+          pitch_degrees?: number | null
+          sqft?: number | null
+          squares?: number | null
+          squares_waste?: number | null
+          status?: string
+          waste_pct?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "roof_measurements_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       room_members: {
         Row: {
           company_id: string
