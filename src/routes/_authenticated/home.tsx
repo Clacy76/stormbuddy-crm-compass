@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Check, CloudSun, FileText, Home as HomeIcon, ImageIcon, LogOut, ShieldCheck, Upload } from "lucide-react";
+import { Check, ChevronDown, CloudSun, FileText, Home as HomeIcon, ImageIcon, LogOut, ShieldCheck, Upload } from "lucide-react";
 import { toast, Toaster } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -106,6 +106,7 @@ function ProjectView({ project }: { project: Project }) {
   const [items, setItems] = useState<Item[]>([]);
   const [category, setCategory] = useState(UPLOAD_TYPES[0]!);
   const [busy, setBusy] = useState(false);
+  const [showSteps, setShowSteps] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const { company_id: c, lead_rec_id: l } = project;
 
@@ -157,15 +158,21 @@ function ProjectView({ project }: { project: Project }) {
           <Badge variant="info">{current ? current.label : pct === 100 ? "Complete" : "Getting started"}</Badge>
         </div>
         <div className="mt-3 h-2 overflow-hidden rounded-full bg-muted"><div className="h-full bg-primary" style={{ width: `${pct}%` }} /></div>
-        <ol className="mt-4 space-y-2">
-          {stages.map((s) => (
-            <li key={s.id} className="flex items-center gap-3 text-sm">
-              <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border ${s.status === "done" ? "border-primary bg-primary text-primary-foreground" : s.status === "current" ? "border-primary text-ink-primary" : "border-border text-muted-foreground"}`}>{s.status === "done" ? <Check className="h-3 w-3" /> : ""}</span>
-              <span className={s.status === "current" ? "font-semibold" : s.status === "upcoming" ? "text-muted-foreground" : ""}>{s.label}</span>
-              {s.date && <span className="ml-auto text-xs text-muted-foreground">{s.date}</span>}
-            </li>
-          ))}
-        </ol>
+        <button type="button" aria-expanded={showSteps} onClick={() => setShowSteps((v) => !v)} className="mt-4 flex items-center gap-1 text-sm font-semibold text-ink-primary">
+          <ChevronDown className={`h-4 w-4 transition-transform ${showSteps ? "" : "-rotate-90"}`} />
+          {showSteps ? "Hide all steps" : `Show all ${stages.length} steps`}
+        </button>
+        {showSteps && (
+          <ol className="mt-2 space-y-2">
+            {stages.map((s) => (
+              <li key={s.id} className="flex items-center gap-3 text-sm">
+                <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border ${s.status === "done" ? "border-primary bg-primary text-primary-foreground" : s.status === "current" ? "border-primary text-ink-primary" : "border-border text-muted-foreground"}`}>{s.status === "done" ? <Check className="h-3 w-3" /> : ""}</span>
+                <span className={s.status === "current" ? "font-semibold" : s.status === "upcoming" ? "text-muted-foreground" : ""}>{s.label}</span>
+                {s.date && <span className="ml-auto text-xs text-muted-foreground">{s.date}</span>}
+              </li>
+            ))}
+          </ol>
+        )}
         {updates.length > 0 && <div className="mt-4 border-t border-border pt-3"><h3 className="text-sm font-semibold">Updates from your contractor</h3><ul className="mt-2 space-y-1 text-sm">{updates.slice(0, 8).map((u, i) => <li key={i}><span className="text-xs text-muted-foreground">{new Date(u.at).toLocaleDateString()}</span> · {u.text}</li>)}</ul></div>}
       </section>
 
