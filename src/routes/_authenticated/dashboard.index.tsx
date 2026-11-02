@@ -23,7 +23,8 @@ import { useEffect, type ReactNode } from "react";
 import { setDashRole, useDashRole, useActualRole } from "@/lib/dash-role";
 import { useCompany } from "@/lib/company";
 import { CURRENT_REP, people as staff, repDeals, repPay, totals as bookTotals, expenses as bookExpenses, invoices as bookInvoices, money } from "@/lib/finance-data";
-import { latestSaleDate, payMood } from "@/lib/pay-bar";
+import { latestSaleDate, payMood, daysLeftInMonth, goalKey } from "@/lib/pay-bar";
+import { Target } from "lucide-react";
 import { Zap, CheckSquare, ScanLine, ChevronRight, GripVertical, ArrowUp, ArrowDown, LayoutGrid, RotateCcw } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/dashboard/")({
@@ -246,4 +247,24 @@ function RoleStrip({ role }: { role: DashRole }) {
     return <Link to="/dashboard/accounting" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 shadow-sm hover:border-primary"><div><p className="text-[11px] font-bold uppercase tracking-widest text-ink-primary">The books</p><p className="text-sm text-muted-foreground">Accounting, payroll and projections</p></div><div className="flex gap-6 text-sm"><span>Revenue <b>{money(t.revenue)}</b></span><span>Profit <b>{money(t.profit)}</b></span><span>Outstanding <b>{money(t.outstanding)}</b></span></div><ChevronRight className="h-5 w-5 text-ink-primary" /></Link>;
   }
   return null;
+}
+
+function GoalBox() {
+  const [goal, setGoal] = useState<string>("");
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState("");
+  const [left, setLeft] = useState<number | null>(null);
+  useEffect(() => { setGoal(localStorage.getItem(goalKey()) ?? ""); setLeft(daysLeftInMonth()); }, []);
+  const save = () => { const v = draft.trim(); if (v) localStorage.setItem(goalKey(), v); else localStorage.removeItem(goalKey()); setGoal(v); setEditing(false); };
+  return <div className="inline-flex items-center gap-3 rounded-xl border-2 border-primary/40 bg-card px-4 py-2.5 shadow-sm">
+    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-primary/15 text-ink-primary"><Target className="h-5 w-5" /></span>
+    {editing ? <form className="flex items-center gap-2" onSubmit={(e) => { e.preventDefault(); save(); }}>
+      <input autoFocus aria-label="Goal for this month" value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="e.g. 25" className="w-24 rounded-md border border-input bg-background px-2 py-1 text-sm" />
+      <Button type="submit" size="sm">Save</Button><Button type="button" size="sm" variant="ghost" onClick={() => setEditing(false)}>Cancel</Button>
+    </form> : <button type="button" className="text-left" onClick={() => { setDraft(goal); setEditing(true); }}>
+      <p className="text-[11px] font-bold uppercase tracking-widest text-ink-primary">Goal for this month</p>
+      <p className="text-sm font-bold">{goal || <span className="font-normal text-muted-foreground">Tap to set your goal</span>}</p>
+      {left !== null && <p className="text-xs text-muted-foreground">{left === 0 ? "Last day of the month" : `${left} day${left === 1 ? "" : "s"} left this month`}</p>}
+    </button>}
+  </div>;
 }
