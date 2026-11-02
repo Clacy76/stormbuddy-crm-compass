@@ -17,10 +17,10 @@ interface Who { customer: string; address: string; phone?: string; email?: strin
 export function ProposalDocument({ d, who, company, date }: { d: ProposalDetails; who: Who; company: string; date: string }) {
   const t = totals(d);
   const head = {
-    classic: "bg-sidebar text-sidebar-foreground px-8 py-6",
+    classic: "bg-[var(--brand-navy)] text-primary-foreground px-8 py-6",
     modern: "border-b-4 border-primary px-8 py-6",
-    bold: "bg-gradient-to-r from-primary to-sidebar text-primary-foreground px-8 py-10",
-    insurance: "bg-sidebar text-sidebar-foreground px-8 py-6 border-b-4 border-primary",
+    bold: "bg-gradient-to-r from-primary to-[var(--brand-navy)] text-primary-foreground px-8 py-10",
+    insurance: "bg-[var(--brand-navy)] text-primary-foreground px-8 py-6 border-b-4 border-primary",
   }[d.design];
   return (
     <div className="mx-auto max-w-3xl overflow-hidden rounded-lg border border-border bg-card text-card-foreground shadow-sm">
@@ -168,10 +168,10 @@ export function ProposalBuilder({ leadId, who, onSaved }: { leadId: string; who:
 function DesignThumb({ id }: { id: DesignId }) {
   return (
     <div className="h-14 overflow-hidden rounded border border-border bg-card">
-      {id === "classic" && <div className="h-4 bg-sidebar" />}
+      {id === "classic" && <div className="h-4 bg-[var(--brand-navy)]" />}
       {id === "modern" && <div className="h-4 border-b-2 border-primary" />}
-      {id === "bold" && <div className="h-6 bg-gradient-to-r from-primary to-sidebar" />}
-      {id === "insurance" && <><div className="h-4 border-b-2 border-primary bg-sidebar" /><div className="ml-auto mr-1 mt-1 h-3 w-8 rounded-sm border border-primary/50 bg-primary/10" /></>}
+      {id === "bold" && <div className="h-6 bg-gradient-to-r from-primary to-[var(--brand-navy)]" />}
+      {id === "insurance" && <><div className="h-4 border-b-2 border-primary bg-[var(--brand-navy)]" /><div className="ml-auto mr-1 mt-1 h-3 w-8 rounded-sm border border-primary/50 bg-primary/10" /></>}
       <div className="mx-1.5 mt-1.5 space-y-1"><div className="h-1 w-3/4 rounded bg-muted" /><div className="h-1 w-1/2 rounded bg-muted" /></div>
     </div>
   );
