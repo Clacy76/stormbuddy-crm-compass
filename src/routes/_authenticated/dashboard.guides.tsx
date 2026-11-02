@@ -30,6 +30,33 @@ type Doc = {
 
 const DOCS: Doc[] = [
   {
+    file: "StormBuddy_Sales_Rep_Manual.pdf",
+    title: "Sales Rep Manual",
+    blurb: "How a salesperson works StormBuddy day to day, with screenshots.",
+    bullets: ["Daily workflow: find storm homes → lead → inspect → measure → propose → get paid", "Every sales screen explained step by step", "My Pay, goals and quick answers"],
+    pages: "10 pages",
+    size: "1.2 MB",
+    icon: BookOpen,
+  },
+  {
+    file: "StormBuddy_Owner_Manual.pdf",
+    title: "Owner Manual",
+    blurb: "How a roofing company owner sets up and runs the business in StormBuddy.",
+    bullets: ["Team, roles and permissions", "Sales, documents, jobs, supplements, money and customers", "What isn't finished yet"],
+    pages: "24 pages",
+    size: "3.7 MB",
+    icon: BookOpen,
+  },
+  {
+    file: "StormBuddy_Super_Admin_Manual.pdf",
+    title: "Super Admin Manual",
+    blurb: "For StormBuddy founders and partners: platform map, access rules, money flows and go-live checklist.",
+    bullets: ["How company data is kept separate", "Connected systems and roles", "Workflows, governance and open items"],
+    pages: "6 pages",
+    size: "0.4 MB",
+    icon: BookOpen,
+  },
+  {
     file: "StormBuddy_Manual_and_Diagnostic.pdf",
     title: "Manual, Feature List & Diagnostic",
     blurb: "The short how-to-use guide, every feature by area, and a health check of the whole app.",
