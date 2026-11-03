@@ -13,6 +13,7 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
   const element = useRef<HTMLDivElement>(null);
   const mapRef = useRef<LeafletMap | null>(null);
   const baseRef = useRef("Street");
+  const fittedRef = useRef(false);
   const pickRef = useRef(onPick); pickRef.current = onPick;
   const selectRef = useRef(onSelectPin); selectRef.current = onSelectPin;
   const viewRef = useRef<{ center: [number, number]; zoom: number }>(home ? { center: [home.lat, home.lng], zoom: 9 } : { center: [38.5, -96], zoom: 4 });
@@ -147,6 +148,12 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
       }
       map.on("click", (e) => pickRef.current?.(e.latlng.lat, e.latlng.lng));
       if (pickRef.current) element.current.style.cursor = "crosshair";
+      // First open: snap to the homes being monitored (unless a specific spot was requested).
+      if (!fittedRef.current && !focus && pins.length) {
+        fittedRef.current = true;
+        const b = L.latLngBounds(pins.map((p) => [p.lat, p.lng] as [number, number]));
+        if (pins.length === 1) map.setView(b.getCenter(), 13); else map.fitBounds(b, { padding: [40, 40], maxZoom: 14 });
+      }
       const resize = new ResizeObserver(() => map.invalidateSize()); resize.observe(element.current);
       teardown = () => { if (timer) window.clearInterval(timer); const ctr = map.getCenter(); viewRef.current = { center: [ctr.lat, ctr.lng], zoom: map.getZoom() }; element.current?.removeEventListener("wheel", onWheel); resize.disconnect(); map.remove(); mapRef.current = null; };
     });
