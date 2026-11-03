@@ -63,12 +63,21 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
         cv.width = Math.ceil((maxLng - minLng) * ppd); cv.height = Math.ceil((maxLat - minLat) * ppd);
         const ctx = cv.getContext("2d");
         if (ctx) {
-          ctx.filter = `blur(${Math.max(2, ppd * 0.012)}px)`;
-          for (const b of [...blobs].sort((a, z) => a.inches - z.inches)) {
-            ctx.fillStyle = hailColor(b.inches);
-            ctx.beginPath(); ctx.arc((b.lng - minLng) * ppd, (maxLat - b.lat) * ppd, b.r * ppd, 0, Math.PI * 2); ctx.fill();
+          // Graduated rings: each swath paints its smallest-hail band widest, then each bigger band
+          // smaller on top, so sizes read as distinct colored contours instead of one blended blob.
+          ctx.filter = `blur(${Math.max(1, ppd * 0.004)}px)`;
+          const bandsOf = (inch: number) => HAIL_SCALE.map((s, i) => ({ i, min: Math.max(s.min, 0.5) })).filter((s) => inch >= s.min || s.i === 0);
+          for (let level = 0; level < HAIL_SCALE.length; level++) {
+            for (const b of blobs) {
+              const bands = bandsOf(b.inches);
+              if (level >= bands.length) continue;
+              const frac = 1 - level / bands.length; // outer band = full radius, cores shrink
+              ctx.fillStyle = t(`--hail-${bands[level].i + 1}`);
+              ctx.beginPath(); ctx.arc((b.lng - minLng) * ppd, (maxLat - b.lat) * ppd, Math.max(2, b.r * ppd * frac), 0, Math.PI * 2); ctx.fill();
+            }
           }
-          L.imageOverlay(cv.toDataURL(), [[minLat, minLng], [maxLat, maxLng]], { opacity: 0.6, interactive: false }).addTo(hailLayer);
+          if (!map.getPane("swaths")) { const p = map.createPane("swaths"); p.style.zIndex = "350"; p.style.pointerEvents = "none"; }
+          L.imageOverlay(cv.toDataURL(), [[minLat, minLng], [maxLat, maxLng]], { opacity: 0.55, interactive: false, pane: "swaths" }).addTo(hailLayer);
         }
         // Invisible hover targets so the size is still readable on hover.
         for (const b of blobs) L.circle([b.lat, b.lng], { radius: b.r * 111000 * 0.8, stroke: false, fillOpacity: 0 }).bindTooltip(`Hail ~${b.inches.toFixed(2)}"`).addTo(hailLayer);
