@@ -57,51 +57,42 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
       const blobs: { lat: number; lng: number; inches: number; r: number }[] = liveHail.map((c) => ({ lat: c.lat, lng: c.lng, inches: c.inches, r: 0.14 }));
       for (const r of reports) if (r.kind === "hail") { const inch = (Number(r.magnitude) || 100) / 100; blobs.push({ lat: r.lat, lng: r.lng, inches: inch, r: 0.07 + inch * 0.05 }); }
       if (blobs.length) {
-        const pad = 0.5;
-        const minLat = Math.min(...blobs.map((b) => b.lat)) - pad, maxLat = Math.max(...blobs.map((b) => b.lat)) + pad;
-        const minLng = Math.min(...blobs.map((b) => b.lng)) - pad, maxLng = Math.max(...blobs.map((b) => b.lng)) + pad;
-        const ppd = Math.min(220, 2400 / Math.max(maxLat - minLat, maxLng - minLng)); // pixels per degree, capped canvas size
-        const cv = document.createElement("canvas");
-        cv.width = Math.ceil((maxLng - minLng) * ppd); cv.height = Math.ceil((maxLat - minLat) * ppd);
-        const ctx = cv.getContext("2d");
-        if (ctx) {
-          // Nested contour bands, crisp like a hail-map isopleth chart: every swath is an elongated
-          // pod along its storm track, its smallest-hail band widest, each bigger band nested inside
-          // it. Each size band is composited as one uniform-opacity layer, so overlapping storms
-          // merge into a single clean band instead of blending into a muddy blob.
-          const bandsOf = (inch: number) => HAIL_SCALE.map((s, i) => ({ i, min: Math.max(s.min, 0.5) })).filter((s) => inch >= s.min || s.i === 0);
-          const px = (b: { lat: number; lng: number }): [number, number] => [(b.lng - minLng) * ppd, (maxLat - b.lat) * ppd];
-          // Storm track: each pod points toward its nearest neighbouring cell, so bands stretch into
-          // corridors and pinch off into separate cores instead of stacking as plain circles.
-          const ang = blobs.map((b, i) => {
-            let best = -1, bd = Infinity;
-            blobs.forEach((o, j) => { if (i === j) return; const dx = o.lng - b.lng, dy = o.lat - b.lat, d = dx * dx + dy * dy; if (d < bd) { bd = d; best = j; } });
-            if (best < 0) return 0;
-            const [x, y] = px(b), [ox, oy] = px(blobs[best]!);
-            return Math.atan2(oy - y, ox - x);
-          });
-          for (let level = 0; level < HAIL_SCALE.length; level++) {
-            const hits = blobs.map((b, i) => ({ b, i, bands: bandsOf(b.inches) })).filter((h) => level < h.bands.length);
-            if (!hits.length) continue;
-            const tmp = document.createElement("canvas"); tmp.width = cv.width; tmp.height = cv.height;
-            const tc = tmp.getContext("2d"); if (!tc) continue;
-            for (const { b, i, bands } of hits) {
-              const frac = (bands.length - level) / bands.length; // outer band full size, each core shrinks
-              const r = Math.max(2, b.r * ppd * frac);
-              tc.fillStyle = t(`--hail-${bands[level]!.i + 1}`);
-              tc.beginPath();
-              tc.ellipse(px(b)[0], px(b)[1], r * 2.0, r * 0.66, ang[i] ?? 0, 0, Math.PI * 2);
-              tc.fill();
-            }
-            ctx.globalAlpha = Math.min(0.9, 0.45 + level * 0.14); // outer envelope faintest, cores strongest
-            ctx.drawImage(tmp, 0, 0);
+        // Nested contour bands drawn as vector polygons, so every band edge stays crisp at any zoom
+        // (a stretched raster overlay had turned them into soft gradients). Each swath is an
+        // elongated pod along its storm track: smallest-hail band widest, each bigger band inside it.
+        const bandsOf = (inch: number) => HAIL_SCALE.map((s, i) => ({ i, min: Math.max(s.min, 0.5) })).filter((s) => inch >= s.min || s.i === 0);
+        const cosLat = (lat: number) => Math.max(0.2, Math.cos((lat * Math.PI) / 180));
+        // Storm track: each pod points toward its nearest neighbouring cell, so bands stretch into
+        // corridors and pinch off into separate cores instead of stacking as plain circles.
+        const ang = blobs.map((b, i) => {
+          let best = -1, bd = Infinity;
+          blobs.forEach((o, j) => { if (i === j) return; const dx = (o.lng - b.lng) * cosLat(b.lat), dy = o.lat - b.lat, d = dx * dx + dy * dy; if (d < bd) { bd = d; best = j; } });
+          if (best < 0) return 0;
+          const o = blobs[best]!;
+          return Math.atan2(o.lat - b.lat, (o.lng - b.lng) * cosLat(b.lat));
+        });
+        const ring = (b: { lat: number; lng: number }, A: number, B: number, a: number): [number, number][] => {
+          const pts: [number, number][] = [];
+          for (let k = 0; k < 30; k++) {
+            const t2 = (k / 30) * Math.PI * 2;
+            const dx = A * Math.cos(t2) * Math.cos(a) - B * Math.sin(t2) * Math.sin(a);
+            const dy = A * Math.cos(t2) * Math.sin(a) + B * Math.sin(t2) * Math.cos(a);
+            pts.push([b.lat + dy, b.lng + dx / cosLat(b.lat)]);
           }
-          ctx.globalAlpha = 1;
-          if (!map.getPane("swaths")) { const p = map.createPane("swaths"); p.style.zIndex = "350"; p.style.pointerEvents = "none"; }
-          L.imageOverlay(cv.toDataURL(), [[minLat, minLng], [maxLat, maxLng]], { opacity: 0.9, interactive: false, pane: "swaths" }).addTo(hailLayer);
+          return pts;
+        };
+        for (let level = 0; level < HAIL_SCALE.length; level++) {
+          const hits = blobs.map((b, i) => ({ b, i, bands: bandsOf(b.inches) })).filter((h) => level < h.bands.length);
+          if (!hits.length) continue;
+          const alpha = Math.min(0.9, 0.45 + level * 0.14); // outer envelope faintest, cores strongest
+          for (const { b, i, bands } of hits) {
+            const frac = (bands.length - level) / bands.length; // outer band full size, each core shrinks
+            const r = b.r * frac;
+            L.polygon(ring(b, r * 2.0, r * 0.66, ang[i] ?? 0), { stroke: false, fillColor: t(`--hail-${bands[level]!.i + 1}`), fillOpacity: alpha, interactive: false }).addTo(hailLayer);
+          }
         }
         // Invisible hover targets so the size is still readable on hover.
-        for (const b of blobs) L.circle([b.lat, b.lng], { radius: b.r * 111000 * 0.8, stroke: false, fillOpacity: 0 }).bindTooltip(`Hail ~${b.inches.toFixed(2)}"`).addTo(hailLayer);
+        for (const b of blobs) L.circle([b.lat, b.lng], { radius: b.r * 111000 * 1.2, stroke: false, fillOpacity: 0 }).bindTooltip(`Hail ~${b.inches.toFixed(2)}"`).addTo(hailLayer);
       }
       hailLayer.addTo(map);
       L.control.layers(undefined, { "Hail swaths (size)": hailLayer }, { position: "bottomleft", collapsed: true }).addTo(map);
