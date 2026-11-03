@@ -24,7 +24,7 @@ import { setDashRole, useDashRole, useActualRole } from "@/lib/dash-role";
 import { useCompany } from "@/lib/company";
 import { CURRENT_REP, people as staff, repDeals, repPay, totals as bookTotals, expenses as bookExpenses, invoices as bookInvoices, money } from "@/lib/finance-data";
 import { latestSaleDate, payMood, daysLeftInMonth, goalKey } from "@/lib/pay-bar";
-import { Target } from "lucide-react";
+import { Target, ChevronDown, ChevronUp } from "lucide-react";
 import { Zap, CheckSquare, ScanLine, ChevronRight, GripVertical, ArrowUp, ArrowDown, LayoutGrid, RotateCcw } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/dashboard/")({
