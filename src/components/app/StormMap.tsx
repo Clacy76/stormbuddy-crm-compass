@@ -47,10 +47,31 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
         const c = a.event.includes("Tornado") ? color.tornado : a.event.includes("Flood") ? color.success : color.wind;
         for (const poly of a.polygons) if (poly.length > 2) L.polygon(poly, { color: c, weight: 2, fillOpacity: .12, dashArray: a.event.includes("Watch") ? "6 6" : undefined }).bindTooltip(a.event).addTo(map);
       }
-      // Hail swath layer (NOAA MRMS, last 24h): squares on a light→dark scale by size.
+      // Hail swath layer: radar cells (NOAA MRMS, last 24h) plus spotter hail reports painted as
+      // soft, blurred swath "clouds" — smallest hail first so bigger hail cores sit on top.
       const hailColor = (n: number) => t(`--hail-${hailBand(n)}`);
       const hailLayer = L.layerGroup();
-      for (const c of liveHail) L.rectangle([[c.lat - 0.015, c.lng - 0.015], [c.lat + 0.015, c.lng + 0.015]], { stroke: false, fillColor: hailColor(c.inches), fillOpacity: 0.6, interactive: true }).bindTooltip(`Radar hail ~${c.inches.toFixed(2)}" (last 24h)`).addTo(hailLayer);
+      const blobs: { lat: number; lng: number; inches: number; r: number }[] = liveHail.map((c) => ({ lat: c.lat, lng: c.lng, inches: c.inches, r: 0.028 }));
+      for (const r of reports) if (r.kind === "hail") { const inch = (Number(r.magnitude) || 100) / 100; blobs.push({ lat: r.lat, lng: r.lng, inches: inch, r: 0.05 + inch * 0.03 }); }
+      if (blobs.length) {
+        const pad = 0.2;
+        const minLat = Math.min(...blobs.map((b) => b.lat)) - pad, maxLat = Math.max(...blobs.map((b) => b.lat)) + pad;
+        const minLng = Math.min(...blobs.map((b) => b.lng)) - pad, maxLng = Math.max(...blobs.map((b) => b.lng)) + pad;
+        const ppd = Math.min(220, 2400 / Math.max(maxLat - minLat, maxLng - minLng)); // pixels per degree, capped canvas size
+        const cv = document.createElement("canvas");
+        cv.width = Math.ceil((maxLng - minLng) * ppd); cv.height = Math.ceil((maxLat - minLat) * ppd);
+        const ctx = cv.getContext("2d");
+        if (ctx) {
+          ctx.filter = `blur(${Math.max(2, ppd * 0.012)}px)`;
+          for (const b of [...blobs].sort((a, z) => a.inches - z.inches)) {
+            ctx.fillStyle = hailColor(b.inches);
+            ctx.beginPath(); ctx.arc((b.lng - minLng) * ppd, (maxLat - b.lat) * ppd, b.r * ppd, 0, Math.PI * 2); ctx.fill();
+          }
+          L.imageOverlay(cv.toDataURL(), [[minLat, minLng], [maxLat, maxLng]], { opacity: 0.6, interactive: false }).addTo(hailLayer);
+        }
+        // Invisible hover targets so the size is still readable on hover.
+        for (const b of blobs) L.circle([b.lat, b.lng], { radius: b.r * 111000 * 0.8, stroke: false, fillOpacity: 0 }).bindTooltip(`Hail ~${b.inches.toFixed(2)}"`).addTo(hailLayer);
+      }
       hailLayer.addTo(map);
       L.control.layers(undefined, { "Hail swaths (size)": hailLayer }, { position: "bottomleft", collapsed: true }).addTo(map);
       const legend = new L.Control({ position: "bottomright" });
