@@ -72,7 +72,7 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
               const bands = bandsOf(b.inches);
               if (level >= bands.length) continue;
               const frac = 1 - level / bands.length; // outer band = full radius, cores shrink
-              ctx.fillStyle = t(`--hail-${bands[level].i + 1}`);
+              ctx.fillStyle = t(`--hail-${bands[level]!.i + 1}`);
               ctx.beginPath(); ctx.arc((b.lng - minLng) * ppd, (maxLat - b.lat) * ppd, Math.max(2, b.r * ppd * frac), 0, Math.PI * 2); ctx.fill();
             }
           }
