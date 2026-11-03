@@ -98,7 +98,7 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
         let pill: HTMLDivElement | undefined;
         readout.onAdd = () => {
           pill = L.DomUtil.create("div");
-          pill.style.cssText = "display:none;align-items:center;gap:6px;background:var(--card);color:var(--foreground);border:1px solid var(--border);border-radius:999px;padding:4px 10px;font-size:12px;font-weight:600;box-shadow:var(--shadow-lift, 0 1px 3px rgb(0 0 0 / .2));pointer-events:none;white-space:nowrap";
+          pill.style.cssText = "display:none;align-items:center;gap:6px;background:var(--card);color:var(--foreground);border:1px solid var(--border);border-radius:999px;padding:4px 10px;font-size:12px;font-weight:600;box-shadow:var(--shadow-lift, 0 1px 3px rgb(0 0 0 / .2));pointer-events:none;white-space:nowrap;margin-left:52px";
           return pill;
         };
         readout.addTo(map);
