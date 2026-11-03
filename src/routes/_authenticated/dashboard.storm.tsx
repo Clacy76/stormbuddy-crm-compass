@@ -37,9 +37,10 @@ export const Route = createFileRoute("/_authenticated/dashboard/storm")({
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
   ] }),
-  validateSearch: (s: Record<string, unknown>): { address?: string; lat?: number; lng?: number; zoom?: number } => {
-    const out: { address?: string; lat?: number; lng?: number; zoom?: number } = {};
+  validateSearch: (s: Record<string, unknown>): { address?: string; lat?: number; lng?: number; zoom?: number; day?: string } => {
+    const out: { address?: string; lat?: number; lng?: number; zoom?: number; day?: string } = {};
     if (typeof s["address"] === "string" && s["address"]) out.address = s["address"];
+    if (s["day"] === "today" || s["day"] === "yesterday") out.day = s["day"];
     const lat = Number(s["lat"]); const lng = Number(s["lng"]); const zoom = Number(s["zoom"]);
     if (Number.isFinite(lat) && Number.isFinite(lng)) { out.lat = lat; out.lng = lng; if (Number.isFinite(zoom)) out.zoom = zoom; }
     return out;
