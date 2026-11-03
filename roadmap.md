@@ -83,5 +83,5 @@ Approved plan: .lovable/plan/storm-buddy-platform-optimization-plan-2026-11-01.m
 - [x] Dashboard "Hail detected" box: clicking it must open/zoom to the affected neighborhood (currently does nothing)
 - [x] Dashboard: merge 'Hail detected' card and map hail box into one
 
-- [ ] Dashboard map auto-fits to monitored homes on open
+- [x] Dashboard map auto-fits to monitored homes on open
 - [x] Storm playback (radar loop) on maps

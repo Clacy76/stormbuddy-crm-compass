@@ -165,7 +165,7 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
 
   // Re-center when the company location changes.
   useEffect(() => {
-    if (!home) return;
+    if (!home || fittedRef.current) return;
     viewRef.current = { center: [home.lat, home.lng], zoom: 9 };
     mapRef.current?.setView([home.lat, home.lng], 9);
   }, [home?.lat, home?.lng]);
