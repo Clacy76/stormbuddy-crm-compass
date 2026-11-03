@@ -12,7 +12,7 @@ export interface StormMapFocus { lat: number; lng: number; zoom: number; key: nu
 export function StormMap({ reports, alerts, pins, focus, home, height = 520, onPick, onSelectPin, liveHail = [] }: { onPick?: (lat: number, lng: number) => void; onSelectPin?: (pin: MapPin) => void; liveHail?: HailCell[]; reports: StormReport[]; alerts: WeatherAlert[]; pins: MapPin[]; focus: StormMapFocus | null; home?: { lat: number; lng: number; address: string }; height?: number | string }) {
   const element = useRef<HTMLDivElement>(null);
   const mapRef = useRef<LeafletMap | null>(null);
-  const baseRef = useRef("Street");
+  const baseRef = useRef("Light");
   const fittedRef = useRef(false);
   const pickRef = useRef(onPick); pickRef.current = onPick;
   const selectRef = useRef(onSelectPin); selectRef.current = onSelectPin;
@@ -29,6 +29,8 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
       element.current.addEventListener("wheel", onWheel, { passive: false });
       mapRef.current = map;
       const data = " · Data: NOAA SPC & NWS";
+      // Clean light basemap (pale land, county borders, road shields) to match a hail-map look.
+      const light = L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", { maxZoom: 19, attribution: "© OpenStreetMap, © CARTO" + data });
       const street = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 18, attribution: "© OpenStreetMap contributors" + data });
       const satellite = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, attribution: "Imagery © Esri, Maxar, Earthstar" + data });
       const hybridLabels = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19 });
@@ -37,7 +39,7 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
       const dark = L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", { maxZoom: 19, attribution: "© OpenStreetMap, © CARTO" + data });
       const radar = L.tileLayer("https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/{z}/{x}/{y}.png", { opacity: 0.6, maxNativeZoom: 8, className: "radar-smooth", attribution: "Radar: NEXRAD via Iowa Mesonet" });
       const storm = L.layerGroup([L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", { maxZoom: 19, attribution: "© CARTO" + data }), L.tileLayer("https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/{z}/{x}/{y}.png", { opacity: 0.7, maxNativeZoom: 8, className: "radar-smooth", attribution: "Radar: NEXRAD" })]);
-      const bases: Record<string, L.Layer> = { "Street": street, "Satellite": satellite, "Satellite + labels": hybrid, "Terrain": terrain, "Dark": dark, "Storm radar": storm };
+      const bases: Record<string, L.Layer> = { "Light": light, "Street": street, "Satellite": satellite, "Satellite + labels": hybrid, "Terrain": terrain, "Dark": dark, "Storm radar": storm };
       (bases[baseRef.current] ?? street).addTo(map);
       map.on("baselayerchange", (e) => { baseRef.current = e.name; });
       L.control.layers(bases, { "Live radar overlay": radar }, { position: "bottomleft", collapsed: true }).addTo(map);

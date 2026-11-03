@@ -85,3 +85,5 @@ Approved plan: .lovable/plan/storm-buddy-platform-optimization-plan-2026-11-01.m
 
 - [x] Dashboard map auto-fits to monitored homes on open
 - [x] Storm playback (radar loop) on maps
+- [x] Storm map swaths: crisp nested size bands (isopleth layers) along the storm track, not a blended blob (Curtis's reference screenshot)
+- [ ] Storm map basemap: replace the current map look with the clean light style from Curtis's reference (pale base, county borders, route shields)
