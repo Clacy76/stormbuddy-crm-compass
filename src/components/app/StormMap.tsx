@@ -30,7 +30,7 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
       mapRef.current = map;
       const data = " · Data: NOAA SPC & NWS";
       // Clean light basemap (pale land, county borders, road shields) to match a hail-map look.
-      const light = L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", { maxZoom: 19, attribution: "© OpenStreetMap, © CARTO" + data });
+      const light = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, attribution: "© Esri World Topo" + data });
       const street = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 18, attribution: "© OpenStreetMap contributors" + data });
       const satellite = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, attribution: "Imagery © Esri, Maxar, Earthstar" + data });
       const hybridLabels = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19 });
@@ -51,13 +51,13 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
         for (const poly of a.polygons) if (poly.length > 2) L.polygon(poly, { color: c, weight: 2, fillOpacity: .12, dashArray: a.event.includes("Watch") ? "6 6" : undefined }).bindTooltip(a.event).addTo(map);
       }
       // Hail swath layer: radar cells (NOAA MRMS, last 24h) plus spotter hail reports painted as
-      // soft, blurred swath "clouds" — smallest hail first so bigger hail cores sit on top.
+      // nested size bands along the storm track — pale wide envelope outside, darker cores inside.
       const hailColor = (n: number) => t(`--hail-${hailBand(n)}`);
       const hailLayer = L.layerGroup();
-      const blobs: { lat: number; lng: number; inches: number; r: number }[] = liveHail.map((c) => ({ lat: c.lat, lng: c.lng, inches: c.inches, r: 0.028 }));
-      for (const r of reports) if (r.kind === "hail") { const inch = (Number(r.magnitude) || 100) / 100; blobs.push({ lat: r.lat, lng: r.lng, inches: inch, r: 0.025 + inch * 0.015 }); }
+      const blobs: { lat: number; lng: number; inches: number; r: number }[] = liveHail.map((c) => ({ lat: c.lat, lng: c.lng, inches: c.inches, r: 0.14 }));
+      for (const r of reports) if (r.kind === "hail") { const inch = (Number(r.magnitude) || 100) / 100; blobs.push({ lat: r.lat, lng: r.lng, inches: inch, r: 0.07 + inch * 0.05 }); }
       if (blobs.length) {
-        const pad = 0.2;
+        const pad = 0.5;
         const minLat = Math.min(...blobs.map((b) => b.lat)) - pad, maxLat = Math.max(...blobs.map((b) => b.lat)) + pad;
         const minLng = Math.min(...blobs.map((b) => b.lng)) - pad, maxLng = Math.max(...blobs.map((b) => b.lng)) + pad;
         const ppd = Math.min(220, 2400 / Math.max(maxLat - minLat, maxLng - minLng)); // pixels per degree, capped canvas size
@@ -90,10 +90,10 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
               const r = Math.max(2, b.r * ppd * frac);
               tc.fillStyle = t(`--hail-${bands[level]!.i + 1}`);
               tc.beginPath();
-              tc.ellipse(px(b)[0], px(b)[1], r * 1.8, r * 0.62, ang[i] ?? 0, 0, Math.PI * 2);
+              tc.ellipse(px(b)[0], px(b)[1], r * 2.0, r * 0.66, ang[i] ?? 0, 0, Math.PI * 2);
               tc.fill();
             }
-            ctx.globalAlpha = Math.min(0.85, 0.38 + level * 0.12); // outer envelope faintest, cores strongest
+            ctx.globalAlpha = Math.min(0.9, 0.45 + level * 0.14); // outer envelope faintest, cores strongest
             ctx.drawImage(tmp, 0, 0);
           }
           ctx.globalAlpha = 1;
