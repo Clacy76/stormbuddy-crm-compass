@@ -53,7 +53,7 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
       const hailColor = (n: number) => t(`--hail-${hailBand(n)}`);
       const hailLayer = L.layerGroup();
       const blobs: { lat: number; lng: number; inches: number; r: number }[] = liveHail.map((c) => ({ lat: c.lat, lng: c.lng, inches: c.inches, r: 0.028 }));
-      for (const r of reports) if (r.kind === "hail") { const inch = (Number(r.magnitude) || 100) / 100; blobs.push({ lat: r.lat, lng: r.lng, inches: inch, r: 0.05 + inch * 0.03 }); }
+      for (const r of reports) if (r.kind === "hail") { const inch = (Number(r.magnitude) || 100) / 100; blobs.push({ lat: r.lat, lng: r.lng, inches: inch, r: 0.025 + inch * 0.015 }); }
       if (blobs.length) {
         const pad = 0.2;
         const minLat = Math.min(...blobs.map((b) => b.lat)) - pad, maxLat = Math.max(...blobs.map((b) => b.lat)) + pad;
@@ -163,7 +163,7 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
         const s = document.createElement("strong"); s.textContent = formatMagnitude(r);
         const p = document.createElement("div"); p.textContent = `${r.location}, ${r.county} Co., ${r.state} · ${formatReportTime(r.time)}`;
         tip.append(s, p);
-        L.circleMarker([r.lat, r.lng], { radius, color: color[r.kind], fillColor: color[r.kind], fillOpacity: .6, weight: 1 }).bindTooltip(tip).addTo(map);
+        L.circleMarker([r.lat, r.lng], { radius, color: "#fff", fillColor: color[r.kind], fillOpacity: 1, weight: 2 }).bindTooltip(tip).addTo(map);
       }
       for (const c of pins) {
         const hit = c.hit;
