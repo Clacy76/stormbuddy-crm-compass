@@ -86,6 +86,7 @@ function Overview() {
   const { hits: leadHits, home, liveHail, simulated } = useStormWatch();
   const [alert, setAlert] = useState(true);
   const [editEvent, setEditEvent] = useState<CalendarEvent | null>(null);
+  const [hailOpen, setHailOpen] = useState(false);
   const effectiveRole = useDashRole();
   const actualRole = useActualRole();
   const companyName = useCompany().active.name;
