@@ -513,6 +513,12 @@
   .printing[id^="proposal-print"], .printing[id^="proposal-print"] * { visibility: visible; }
   .printing[id^="proposal-print"] { position: absolute; inset: 0; padding: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+@media print {
+  body:has(#po-print) * { visibility: hidden; }
+  #po-print, #po-print * { visibility: visible; }
+  #po-print { position: absolute; inset: 0; padding: 24px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  #po-print .no-print { display: none !important; }
+}
 
 /* Radar is ~1km/pixel: upscale smoothly and soften edges so storms read as clouds, not blocks. */
 .radar-smooth img.leaflet-tile { image-rendering: auto; }
