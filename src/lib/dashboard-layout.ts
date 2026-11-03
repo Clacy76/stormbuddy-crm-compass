@@ -47,7 +47,7 @@ export function layoutFor(role: DashRole, mode: DashMode): { blocks: DashBlock[]
   return { blocks: order, mapSize: MAP_SIZE[mode][role] };
 }
 
-export const MAP_HEIGHT: Record<MapSize, number> = { lg: 600, md: 440, sm: 300 };
+export const MAP_HEIGHT: Record<MapSize, number> = { lg: 640, md: 480, sm: 340 };
 
 export interface NextAction { id: string; title: string; detail: string; to: "/dashboard/storm" | "/dashboard/leads" | "/dashboard/calendar" | "/dashboard/jobs"; urgency: "high" | "medium" | "low"; /** When set, the action opens that lead's own page instead of a list. */ leadId?: string | undefined }
 
