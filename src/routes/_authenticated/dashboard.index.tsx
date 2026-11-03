@@ -158,18 +158,23 @@ function Overview() {
             <span>{hailQ.isLoading ? "Loading hail…" : "No hail · last 48 hrs"}</span>
             <Link to="/dashboard/storm" className="font-semibold text-foreground hover:underline">Storm tracker →</Link>
           </div>
+        ) : !hailOpen ? (
+          <button type="button" onClick={() => setHailOpen(true)} className={`absolute left-14 top-3 z-[500] flex items-center gap-2 rounded-full border border-border bg-card/90 px-3 py-1 text-[11px] font-bold text-ink-primary shadow-md backdrop-blur-sm hover:bg-card${hailFlash ? " sb-hail-flash" : ""}`}>
+            Hail detected · {hail.length} spot{hail.length === 1 ? "" : "s"}{hail[0] && <span className="font-semibold text-foreground">· up to {formatMagnitude(hail[0]).replace(" hail", "")}</span>}
+            {hailFlash && <span className="sb-hail-dot rounded-full bg-kpi-orange/25 px-1.5 py-0.5 text-[9px] font-extrabold uppercase text-kpi-orange">New</span>}
+            <ChevronDown className="h-3.5 w-3.5" />
+          </button>
         ) : (
         <div className={`absolute left-14 top-3 z-[500] w-60 rounded-lg border border-border bg-card/90 p-3 text-xs shadow-md backdrop-blur-sm${hailFlash ? " sb-hail-flash" : ""}`}>
-          <p className="flex items-center justify-between gap-2 font-bold text-ink-primary">Hail detected · last 48 hrs{hailFlash && <span className="sb-hail-dot shrink-0 rounded-full bg-kpi-orange/25 px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wide text-kpi-orange">New</span>}</p>
+          <button type="button" onClick={() => setHailOpen(false)} className="flex w-full items-center justify-between gap-2 text-left font-bold text-ink-primary">Hail detected · last 48 hrs<ChevronUp className="h-3.5 w-3.5 shrink-0" /></button>
           {hail[0] && <p className="mt-1">Largest: <span className="font-semibold">{formatMagnitude(hail[0]).replace(" hail", "")}</span> in {hail[0].location}, {hail[0].state}</p>}
-          <div className="mt-2 max-h-32 space-y-1 overflow-y-auto">
+          <div className="mt-2 max-h-28 space-y-1 overflow-y-auto">
             {hail.slice(0, 12).map((r, i) => <Link key={i} to="/dashboard/storm" search={{ lat: r.lat, lng: r.lng, zoom: 12, day: r.day }} onClick={clearHailFlash} className="flex justify-between gap-2 rounded bg-muted px-2 py-1 hover:bg-accent"><span className="truncate">{r.location}, {r.state}</span><span className="shrink-0 font-semibold text-ink-primary">{formatMagnitude(r).replace(" hail", "")}</span></Link>)}
           </div>
           {hail[0] && <Button asChild size="sm" variant="hero" className="mt-2 w-full" onClick={clearHailFlash}><Link to="/dashboard/storm" search={{ lat: hail[0].lat, lng: hail[0].lng, zoom: 12, day: hail[0].day }}>View affected neighborhood</Link></Button>}
         </div>
         )}
-        <span className="absolute right-3 top-3 z-[500] rounded-full bg-card px-2 py-1 text-[10px] font-bold text-destructive shadow">● Live NOAA storm reports</span>
-        <span className="absolute bottom-3 right-3 z-[500] rounded-full bg-card/90 px-2 py-1 text-[10px] font-semibold text-muted-foreground shadow">Hold Ctrl + scroll to zoom</span>
+        <span className="pointer-events-none absolute bottom-3 left-1/2 z-[500] -translate-x-1/2 whitespace-nowrap rounded-full bg-card/90 px-2 py-1 text-[10px] font-semibold text-muted-foreground shadow"><span className="font-bold text-destructive">● Live NOAA</span> · Ctrl + scroll to zoom</span>
       </section>
     </div>,
     appointments: <section className="overflow-hidden rounded-xl border border-border bg-card shadow-sm"><div className="flex items-center justify-between border-b border-border bg-kpi-purple/8 px-4 py-3"><h3 className="flex items-center gap-2 text-sm font-bold"><span className="grid h-7 w-7 place-items-center rounded-lg bg-kpi-purple/15 text-kpi-purple"><CalendarDays className="h-4 w-4" /></span>Upcoming appointments</h3><Link to="/dashboard/calendar" className="text-xs font-semibold text-ink-primary">See all</Link></div><div className="space-y-2 p-3">{events.slice(0, 3).map((e) => <button key={e.id} onClick={() => setEditEvent(e)} className="group flex w-full items-start gap-3 rounded-lg border border-border/60 bg-muted/30 px-3 py-2.5 text-left text-sm transition hover:border-kpi-purple/40 hover:bg-card hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><span className="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-kpi-purple/12 text-kpi-purple"><CalendarDays className="h-4 w-4" /></span><div className="min-w-0 flex-1"><p className="truncate font-semibold group-hover:text-ink-primary">{e.title}</p><p className="truncate text-xs text-muted-foreground">{e.client} · {e.date} · {e.time}</p></div><ChevronRight className="mt-1 h-3.5 w-3.5 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" /></button>)}</div></section>,
