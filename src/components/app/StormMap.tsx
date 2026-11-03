@@ -91,6 +91,39 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
         return box;
       };
       legend.addTo(map);
+      // Cursor readout: while the mouse moves over a hail swath, a pill at the top of the map
+      // shows the hail size under the cursor (largest size when swaths overlap), like hail maps do.
+      if (blobs.length) {
+        const readout = new L.Control({ position: "topcenter" });
+        let pill: HTMLDivElement | undefined;
+        readout.onAdd = () => {
+          pill = L.DomUtil.create("div");
+          pill.style.cssText = "display:none;align-items:center;gap:6px;background:var(--card);color:var(--foreground);border:1px solid var(--border);border-radius:999px;padding:4px 10px;font-size:12px;font-weight:600;box-shadow:var(--shadow-lift, 0 1px 3px rgb(0 0 0 / .2));pointer-events:none;white-space:nowrap";
+          return pill;
+        };
+        readout.addTo(map);
+        map.on("mousemove", (e) => {
+          if (!pill) return;
+          const cosLat = Math.cos((e.latlng.lat * Math.PI) / 180);
+          let best = 0;
+          for (const b of blobs) {
+            if (b.inches <= best) continue;
+            const dLat = e.latlng.lat - b.lat, dLng = (e.latlng.lng - b.lng) * cosLat;
+            const reach = b.r * 1.3; // a little forgiving past the painted edge
+            if (dLat * dLat + dLng * dLng <= reach * reach) best = b.inches;
+          }
+          if (best > 0) {
+            pill.style.display = "flex";
+            pill.innerHTML = "";
+            const sw = document.createElement("span");
+            sw.style.cssText = `width:12px;height:12px;border-radius:3px;background:${hailColor(best)}`;
+            const tx = document.createElement("span");
+            tx.textContent = `Hail at cursor: ~${best.toFixed(2)}"`;
+            pill.append(sw, tx);
+          } else pill.style.display = "none";
+        });
+        map.on("mouseout", () => { if (pill) pill.style.display = "none"; });
+      }
       // Storm playback: NEXRAD radar frames from 50 minutes ago to now, looped like a weather app.
       const offsets = [50, 45, 40, 35, 30, 25, 20, 15, 10, 5, 0];
       const frames = offsets.map((m) => L.tileLayer(`https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913${m ? `-m${String(m).padStart(2, "0")}m` : ""}/{z}/{x}/{y}.png`, { opacity: 0, zIndex: 400, attribution: "Radar loop: NEXRAD via Iowa Mesonet" }));
