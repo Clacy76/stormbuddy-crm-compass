@@ -90,7 +90,7 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
               const r = Math.max(2, b.r * ppd * frac);
               tc.fillStyle = t(`--hail-${bands[level]!.i + 1}`);
               tc.beginPath();
-              tc.ellipse(px(b)[0], px(b)[1], r * 1.8, r * 0.62, ang[i], 0, Math.PI * 2);
+              tc.ellipse(px(b)[0], px(b)[1], r * 1.8, r * 0.62, ang[i] ?? 0, 0, Math.PI * 2);
               tc.fill();
             }
             ctx.globalAlpha = Math.min(0.85, 0.38 + level * 0.12); // outer envelope faintest, cores strongest
