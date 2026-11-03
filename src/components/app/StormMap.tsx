@@ -63,21 +63,40 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
         cv.width = Math.ceil((maxLng - minLng) * ppd); cv.height = Math.ceil((maxLat - minLat) * ppd);
         const ctx = cv.getContext("2d");
         if (ctx) {
-          // Graduated rings: each swath paints its smallest-hail band widest, then each bigger band
-          // smaller on top, so sizes read as distinct colored contours instead of one blended blob.
-          ctx.filter = `blur(${Math.max(1, ppd * 0.004)}px)`;
+          // Nested contour bands, crisp like a hail-map isopleth chart: every swath is an elongated
+          // pod along its storm track, its smallest-hail band widest, each bigger band nested inside
+          // it. Each size band is composited as one uniform-opacity layer, so overlapping storms
+          // merge into a single clean band instead of blending into a muddy blob.
           const bandsOf = (inch: number) => HAIL_SCALE.map((s, i) => ({ i, min: Math.max(s.min, 0.5) })).filter((s) => inch >= s.min || s.i === 0);
+          const px = (b: { lat: number; lng: number }): [number, number] => [(b.lng - minLng) * ppd, (maxLat - b.lat) * ppd];
+          // Storm track: each pod points toward its nearest neighbouring cell, so bands stretch into
+          // corridors and pinch off into separate cores instead of stacking as plain circles.
+          const ang = blobs.map((b, i) => {
+            let best = -1, bd = Infinity;
+            blobs.forEach((o, j) => { if (i === j) return; const dx = o.lng - b.lng, dy = o.lat - b.lat, d = dx * dx + dy * dy; if (d < bd) { bd = d; best = j; } });
+            if (best < 0) return 0;
+            const [x, y] = px(b), [ox, oy] = px(blobs[best]!);
+            return Math.atan2(oy - y, ox - x);
+          });
           for (let level = 0; level < HAIL_SCALE.length; level++) {
-            for (const b of blobs) {
-              const bands = bandsOf(b.inches);
-              if (level >= bands.length) continue;
-              const frac = 1 - level / bands.length; // outer band = full radius, cores shrink
-              ctx.fillStyle = t(`--hail-${bands[level]!.i + 1}`);
-              ctx.beginPath(); ctx.arc((b.lng - minLng) * ppd, (maxLat - b.lat) * ppd, Math.max(2, b.r * ppd * frac), 0, Math.PI * 2); ctx.fill();
+            const hits = blobs.map((b, i) => ({ b, i, bands: bandsOf(b.inches) })).filter((h) => level < h.bands.length);
+            if (!hits.length) continue;
+            const tmp = document.createElement("canvas"); tmp.width = cv.width; tmp.height = cv.height;
+            const tc = tmp.getContext("2d"); if (!tc) continue;
+            for (const { b, i, bands } of hits) {
+              const frac = (bands.length - level) / bands.length; // outer band full size, each core shrinks
+              const r = Math.max(2, b.r * ppd * frac);
+              tc.fillStyle = t(`--hail-${bands[level]!.i + 1}`);
+              tc.beginPath();
+              tc.ellipse(px(b)[0], px(b)[1], r * 1.8, r * 0.62, ang[i], 0, Math.PI * 2);
+              tc.fill();
             }
+            ctx.globalAlpha = Math.min(0.85, 0.38 + level * 0.12); // outer envelope faintest, cores strongest
+            ctx.drawImage(tmp, 0, 0);
           }
+          ctx.globalAlpha = 1;
           if (!map.getPane("swaths")) { const p = map.createPane("swaths"); p.style.zIndex = "350"; p.style.pointerEvents = "none"; }
-          L.imageOverlay(cv.toDataURL(), [[minLat, minLng], [maxLat, maxLng]], { opacity: 0.55, interactive: false, pane: "swaths" }).addTo(hailLayer);
+          L.imageOverlay(cv.toDataURL(), [[minLat, minLng], [maxLat, maxLng]], { opacity: 0.9, interactive: false, pane: "swaths" }).addTo(hailLayer);
         }
         // Invisible hover targets so the size is still readable on hover.
         for (const b of blobs) L.circle([b.lat, b.lng], { radius: b.r * 111000 * 0.8, stroke: false, fillOpacity: 0 }).bindTooltip(`Hail ~${b.inches.toFixed(2)}"`).addTo(hailLayer);
