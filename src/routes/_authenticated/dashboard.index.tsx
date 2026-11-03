@@ -109,7 +109,12 @@ function Overview() {
   const hailQ = useQuery({ queryKey: ["spc", "yesterday"], queryFn: () => getStormReports({ data: { day: "yesterday" } }), staleTime: 5 * 60_000 });
   const todayQ = useQuery({ queryKey: ["spc", "today"], queryFn: () => getStormReports({ data: { day: "today" } }), staleTime: 5 * 60_000 });
   const reports = useMemo(() => [...(todayQ.data?.reports ?? []), ...(hailQ.data?.reports ?? []), ...simulated], [todayQ.data, hailQ.data, simulated]);
-  const hail = reports.filter((r) => r.kind === "hail").sort((a, b) => Number(b.magnitude) - Number(a.magnitude));
+  // Tag each hail report with its source day so deep links can open the map on the right day.
+  const hail = useMemo(() => [
+    ...(todayQ.data?.reports ?? []).map((r) => ({ ...r, day: "today" })),
+    ...(hailQ.data?.reports ?? []).map((r) => ({ ...r, day: "yesterday" })),
+    ...simulated.map((r) => ({ ...r, day: "today" })),
+  ].filter((r) => r.kind === "hail").sort((a, b) => Number(b.magnitude) - Number(a.magnitude)), [todayQ.data, hailQ.data, simulated]);
   const hailTop = hail[0];
   const hailSig = hailTop ? `${hail.length}|${hailTop.location}|${hailTop.state}|${hailTop.magnitude}` : "";
   const { flash: hailFlash, dismiss: clearHailFlash } = useHailReturn(!hailQ.isLoading && !todayQ.isLoading, hailSig);
@@ -157,9 +162,9 @@ function Overview() {
           <p className="flex items-center justify-between gap-2 font-bold text-ink-primary">Hail detected · last 48 hrs{hailFlash && <span className="sb-hail-dot shrink-0 rounded-full bg-kpi-orange/25 px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wide text-kpi-orange">New</span>}</p>
           {hail[0] && <p className="mt-1">Largest: <span className="font-semibold">{formatMagnitude(hail[0]).replace(" hail", "")}</span> in {hail[0].location}, {hail[0].state}</p>}
           <div className="mt-2 max-h-32 space-y-1 overflow-y-auto">
-            {hail.slice(0, 12).map((r, i) => <Link key={i} to="/dashboard/storm" search={{ lat: r.lat, lng: r.lng, zoom: 12 }} onClick={clearHailFlash} className="flex justify-between gap-2 rounded bg-muted px-2 py-1 hover:bg-accent"><span className="truncate">{r.location}, {r.state}</span><span className="shrink-0 font-semibold text-ink-primary">{formatMagnitude(r).replace(" hail", "")}</span></Link>)}
+            {hail.slice(0, 12).map((r, i) => <Link key={i} to="/dashboard/storm" search={{ lat: r.lat, lng: r.lng, zoom: 12, day: r.day }} onClick={clearHailFlash} className="flex justify-between gap-2 rounded bg-muted px-2 py-1 hover:bg-accent"><span className="truncate">{r.location}, {r.state}</span><span className="shrink-0 font-semibold text-ink-primary">{formatMagnitude(r).replace(" hail", "")}</span></Link>)}
           </div>
-          {hail[0] && <Button asChild size="sm" variant="hero" className="mt-2 w-full" onClick={clearHailFlash}><Link to="/dashboard/storm" search={{ lat: hail[0].lat, lng: hail[0].lng, zoom: 12 }}>View affected neighborhood</Link></Button>}
+          {hail[0] && <Button asChild size="sm" variant="hero" className="mt-2 w-full" onClick={clearHailFlash}><Link to="/dashboard/storm" search={{ lat: hail[0].lat, lng: hail[0].lng, zoom: 12, day: hail[0].day }}>View affected neighborhood</Link></Button>}
         </div>
         )}
         <span className="absolute right-3 top-3 z-[500] rounded-full bg-card px-2 py-1 text-[10px] font-bold text-destructive shadow">● Live NOAA storm reports</span>

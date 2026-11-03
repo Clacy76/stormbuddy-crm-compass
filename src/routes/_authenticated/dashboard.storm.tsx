@@ -37,9 +37,10 @@ export const Route = createFileRoute("/_authenticated/dashboard/storm")({
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
   ] }),
-  validateSearch: (s: Record<string, unknown>): { address?: string; lat?: number; lng?: number; zoom?: number } => {
-    const out: { address?: string; lat?: number; lng?: number; zoom?: number } = {};
+  validateSearch: (s: Record<string, unknown>): { address?: string; lat?: number; lng?: number; zoom?: number; day?: string } => {
+    const out: { address?: string; lat?: number; lng?: number; zoom?: number; day?: string } = {};
     if (typeof s["address"] === "string" && s["address"]) out.address = s["address"];
+    if (s["day"] === "today" || s["day"] === "yesterday") out.day = s["day"];
     const lat = Number(s["lat"]); const lng = Number(s["lng"]); const zoom = Number(s["zoom"]);
     if (Number.isFinite(lat) && Number.isFinite(lng)) { out.lat = lat; out.lng = lng; if (Number.isFinite(zoom)) out.zoom = zoom; }
     return out;
@@ -123,7 +124,7 @@ function Storm() {
   const go = (lat: number, lng: number, zoom = 9) => setFocus({ lat, lng, zoom, key: Date.now() });
   const windowLabel = day === "today" ? "today and yesterday" : day === "yesterday" ? "yesterday and today" : `${day}, plus today and yesterday`;
 
-  const { address: linkedAddress, lat: linkedLat, lng: linkedLng, zoom: linkedZoom } = Route.useSearch();
+  const { address: linkedAddress, lat: linkedLat, lng: linkedLng, zoom: linkedZoom, day: linkedDay } = Route.useSearch();
   const linkedRan = useRef<string | null>(null);
   useEffect(() => {
     if (!linkedAddress || linkedRan.current === linkedAddress) return;
@@ -133,16 +134,17 @@ function Storm() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [linkedAddress]);
 
-  // A hail alert can deep-link straight to its exact cell with lat/lng/zoom.
+  // A hail alert can deep-link straight to its exact cell with lat/lng/zoom/day.
   const focusRan = useRef<string | null>(null);
   useEffect(() => {
     if (linkedLat == null || linkedLng == null) return;
-    const k = `${linkedLat},${linkedLng},${linkedZoom ?? 12}`;
+    const k = `${linkedLat},${linkedLng},${linkedZoom ?? 12},${linkedDay ?? ""}`;
     if (focusRan.current === k) return;
     focusRan.current = k;
+    if (linkedDay) setDay(linkedDay);
     go(linkedLat, linkedLng, linkedZoom ?? 12);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [linkedLat, linkedLng, linkedZoom]);
+  }, [linkedLat, linkedLng, linkedZoom, linkedDay]);
 
   const runCheck = async (e: React.FormEvent) => {
     e.preventDefault();
