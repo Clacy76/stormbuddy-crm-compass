@@ -53,7 +53,7 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
       const hailColor = (n: number) => t(`--hail-${hailBand(n)}`);
       const hailLayer = L.layerGroup();
       const blobs: { lat: number; lng: number; inches: number; r: number }[] = liveHail.map((c) => ({ lat: c.lat, lng: c.lng, inches: c.inches, r: 0.028 }));
-      for (const r of reports) if (r.kind === "hail") { const inch = (Number(r.magnitude) || 100) / 100; blobs.push({ lat: r.lat, lng: r.lng, inches: inch, r: 0.05 + inch * 0.03 }); }
+      for (const r of reports) if (r.kind === "hail") { const inch = (Number(r.magnitude) || 100) / 100; blobs.push({ lat: r.lat, lng: r.lng, inches: inch, r: 0.025 + inch * 0.015 }); }
       if (blobs.length) {
         const pad = 0.2;
         const minLat = Math.min(...blobs.map((b) => b.lat)) - pad, maxLat = Math.max(...blobs.map((b) => b.lat)) + pad;
@@ -63,12 +63,21 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
         cv.width = Math.ceil((maxLng - minLng) * ppd); cv.height = Math.ceil((maxLat - minLat) * ppd);
         const ctx = cv.getContext("2d");
         if (ctx) {
-          ctx.filter = `blur(${Math.max(2, ppd * 0.012)}px)`;
-          for (const b of [...blobs].sort((a, z) => a.inches - z.inches)) {
-            ctx.fillStyle = hailColor(b.inches);
-            ctx.beginPath(); ctx.arc((b.lng - minLng) * ppd, (maxLat - b.lat) * ppd, b.r * ppd, 0, Math.PI * 2); ctx.fill();
+          // Graduated rings: each swath paints its smallest-hail band widest, then each bigger band
+          // smaller on top, so sizes read as distinct colored contours instead of one blended blob.
+          ctx.filter = `blur(${Math.max(1, ppd * 0.004)}px)`;
+          const bandsOf = (inch: number) => HAIL_SCALE.map((s, i) => ({ i, min: Math.max(s.min, 0.5) })).filter((s) => inch >= s.min || s.i === 0);
+          for (let level = 0; level < HAIL_SCALE.length; level++) {
+            for (const b of blobs) {
+              const bands = bandsOf(b.inches);
+              if (level >= bands.length) continue;
+              const frac = 1 - level / bands.length; // outer band = full radius, cores shrink
+              ctx.fillStyle = t(`--hail-${bands[level]!.i + 1}`);
+              ctx.beginPath(); ctx.arc((b.lng - minLng) * ppd, (maxLat - b.lat) * ppd, Math.max(2, b.r * ppd * frac), 0, Math.PI * 2); ctx.fill();
+            }
           }
-          L.imageOverlay(cv.toDataURL(), [[minLat, minLng], [maxLat, maxLng]], { opacity: 0.6, interactive: false }).addTo(hailLayer);
+          if (!map.getPane("swaths")) { const p = map.createPane("swaths"); p.style.zIndex = "350"; p.style.pointerEvents = "none"; }
+          L.imageOverlay(cv.toDataURL(), [[minLat, minLng], [maxLat, maxLng]], { opacity: 0.55, interactive: false, pane: "swaths" }).addTo(hailLayer);
         }
         // Invisible hover targets so the size is still readable on hover.
         for (const b of blobs) L.circle([b.lat, b.lng], { radius: b.r * 111000 * 0.8, stroke: false, fillOpacity: 0 }).bindTooltip(`Hail ~${b.inches.toFixed(2)}"`).addTo(hailLayer);
@@ -154,7 +163,7 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
         const s = document.createElement("strong"); s.textContent = formatMagnitude(r);
         const p = document.createElement("div"); p.textContent = `${r.location}, ${r.county} Co., ${r.state} · ${formatReportTime(r.time)}`;
         tip.append(s, p);
-        L.circleMarker([r.lat, r.lng], { radius, color: color[r.kind], fillColor: color[r.kind], fillOpacity: .6, weight: 1 }).bindTooltip(tip).addTo(map);
+        L.circleMarker([r.lat, r.lng], { radius, color: "#fff", fillColor: color[r.kind], fillOpacity: 1, weight: 2 }).bindTooltip(tip).addTo(map);
       }
       for (const c of pins) {
         const hit = c.hit;
