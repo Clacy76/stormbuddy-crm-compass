@@ -12,7 +12,7 @@ export interface StormMapFocus { lat: number; lng: number; zoom: number; key: nu
 export function StormMap({ reports, alerts, pins, focus, home, height = 520, onPick, onSelectPin, liveHail = [] }: { onPick?: (lat: number, lng: number) => void; onSelectPin?: (pin: MapPin) => void; liveHail?: HailCell[]; reports: StormReport[]; alerts: WeatherAlert[]; pins: MapPin[]; focus: StormMapFocus | null; home?: { lat: number; lng: number; address: string }; height?: number | string }) {
   const element = useRef<HTMLDivElement>(null);
   const mapRef = useRef<LeafletMap | null>(null);
-  const baseRef = useRef("Street");
+  const baseRef = useRef("Light");
   const fittedRef = useRef(false);
   const pickRef = useRef(onPick); pickRef.current = onPick;
   const selectRef = useRef(onSelectPin); selectRef.current = onSelectPin;
@@ -29,6 +29,8 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
       element.current.addEventListener("wheel", onWheel, { passive: false });
       mapRef.current = map;
       const data = " · Data: NOAA SPC & NWS";
+      // Clean light basemap (pale land, county borders, road shields) to match a hail-map look.
+      const light = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, attribution: "© Esri World Topo" + data });
       const street = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 18, attribution: "© OpenStreetMap contributors" + data });
       const satellite = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, attribution: "Imagery © Esri, Maxar, Earthstar" + data });
       const hybridLabels = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19 });
@@ -37,7 +39,7 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
       const dark = L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", { maxZoom: 19, attribution: "© OpenStreetMap, © CARTO" + data });
       const radar = L.tileLayer("https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/{z}/{x}/{y}.png", { opacity: 0.6, maxNativeZoom: 8, className: "radar-smooth", attribution: "Radar: NEXRAD via Iowa Mesonet" });
       const storm = L.layerGroup([L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", { maxZoom: 19, attribution: "© CARTO" + data }), L.tileLayer("https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/{z}/{x}/{y}.png", { opacity: 0.7, maxNativeZoom: 8, className: "radar-smooth", attribution: "Radar: NEXRAD" })]);
-      const bases: Record<string, L.Layer> = { "Street": street, "Satellite": satellite, "Satellite + labels": hybrid, "Terrain": terrain, "Dark": dark, "Storm radar": storm };
+      const bases: Record<string, L.Layer> = { "Light": light, "Street": street, "Satellite": satellite, "Satellite + labels": hybrid, "Terrain": terrain, "Dark": dark, "Storm radar": storm };
       (bases[baseRef.current] ?? street).addTo(map);
       map.on("baselayerchange", (e) => { baseRef.current = e.name; });
       L.control.layers(bases, { "Live radar overlay": radar }, { position: "bottomleft", collapsed: true }).addTo(map);
@@ -49,38 +51,48 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
         for (const poly of a.polygons) if (poly.length > 2) L.polygon(poly, { color: c, weight: 2, fillOpacity: .12, dashArray: a.event.includes("Watch") ? "6 6" : undefined }).bindTooltip(a.event).addTo(map);
       }
       // Hail swath layer: radar cells (NOAA MRMS, last 24h) plus spotter hail reports painted as
-      // soft, blurred swath "clouds" — smallest hail first so bigger hail cores sit on top.
+      // nested size bands along the storm track — pale wide envelope outside, darker cores inside.
       const hailColor = (n: number) => t(`--hail-${hailBand(n)}`);
       const hailLayer = L.layerGroup();
-      const blobs: { lat: number; lng: number; inches: number; r: number }[] = liveHail.map((c) => ({ lat: c.lat, lng: c.lng, inches: c.inches, r: 0.028 }));
-      for (const r of reports) if (r.kind === "hail") { const inch = (Number(r.magnitude) || 100) / 100; blobs.push({ lat: r.lat, lng: r.lng, inches: inch, r: 0.025 + inch * 0.015 }); }
+      const blobs: { lat: number; lng: number; inches: number; r: number }[] = liveHail.map((c) => ({ lat: c.lat, lng: c.lng, inches: c.inches, r: 0.14 }));
+      for (const r of reports) if (r.kind === "hail") { const inch = (Number(r.magnitude) || 100) / 100; blobs.push({ lat: r.lat, lng: r.lng, inches: inch, r: 0.07 + inch * 0.05 }); }
       if (blobs.length) {
-        const pad = 0.2;
-        const minLat = Math.min(...blobs.map((b) => b.lat)) - pad, maxLat = Math.max(...blobs.map((b) => b.lat)) + pad;
-        const minLng = Math.min(...blobs.map((b) => b.lng)) - pad, maxLng = Math.max(...blobs.map((b) => b.lng)) + pad;
-        const ppd = Math.min(220, 2400 / Math.max(maxLat - minLat, maxLng - minLng)); // pixels per degree, capped canvas size
-        const cv = document.createElement("canvas");
-        cv.width = Math.ceil((maxLng - minLng) * ppd); cv.height = Math.ceil((maxLat - minLat) * ppd);
-        const ctx = cv.getContext("2d");
-        if (ctx) {
-          // Graduated rings: each swath paints its smallest-hail band widest, then each bigger band
-          // smaller on top, so sizes read as distinct colored contours instead of one blended blob.
-          ctx.filter = `blur(${Math.max(1, ppd * 0.004)}px)`;
-          const bandsOf = (inch: number) => HAIL_SCALE.map((s, i) => ({ i, min: Math.max(s.min, 0.5) })).filter((s) => inch >= s.min || s.i === 0);
-          for (let level = 0; level < HAIL_SCALE.length; level++) {
-            for (const b of blobs) {
-              const bands = bandsOf(b.inches);
-              if (level >= bands.length) continue;
-              const frac = 1 - level / bands.length; // outer band = full radius, cores shrink
-              ctx.fillStyle = t(`--hail-${bands[level]!.i + 1}`);
-              ctx.beginPath(); ctx.arc((b.lng - minLng) * ppd, (maxLat - b.lat) * ppd, Math.max(2, b.r * ppd * frac), 0, Math.PI * 2); ctx.fill();
-            }
+        // Nested contour bands drawn as vector polygons, so every band edge stays crisp at any zoom
+        // (a stretched raster overlay had turned them into soft gradients). Each swath is an
+        // elongated pod along its storm track: smallest-hail band widest, each bigger band inside it.
+        const bandsOf = (inch: number) => HAIL_SCALE.map((s, i) => ({ i, min: Math.max(s.min, 0.5) })).filter((s) => inch >= s.min || s.i === 0);
+        const cosLat = (lat: number) => Math.max(0.2, Math.cos((lat * Math.PI) / 180));
+        // Storm track: each pod points toward its nearest neighbouring cell, so bands stretch into
+        // corridors and pinch off into separate cores instead of stacking as plain circles.
+        const ang = blobs.map((b, i) => {
+          let best = -1, bd = Infinity;
+          blobs.forEach((o, j) => { if (i === j) return; const dx = (o.lng - b.lng) * cosLat(b.lat), dy = o.lat - b.lat, d = dx * dx + dy * dy; if (d < bd) { bd = d; best = j; } });
+          if (best < 0) return 0;
+          const o = blobs[best]!;
+          return Math.atan2(o.lat - b.lat, (o.lng - b.lng) * cosLat(b.lat));
+        });
+        const ring = (b: { lat: number; lng: number }, A: number, B: number, a: number): [number, number][] => {
+          const pts: [number, number][] = [];
+          for (let k = 0; k < 30; k++) {
+            const t2 = (k / 30) * Math.PI * 2;
+            const dx = A * Math.cos(t2) * Math.cos(a) - B * Math.sin(t2) * Math.sin(a);
+            const dy = A * Math.cos(t2) * Math.sin(a) + B * Math.sin(t2) * Math.cos(a);
+            pts.push([b.lat + dy, b.lng + dx / cosLat(b.lat)]);
           }
-          if (!map.getPane("swaths")) { const p = map.createPane("swaths"); p.style.zIndex = "350"; p.style.pointerEvents = "none"; }
-          L.imageOverlay(cv.toDataURL(), [[minLat, minLng], [maxLat, maxLng]], { opacity: 0.55, interactive: false, pane: "swaths" }).addTo(hailLayer);
+          return pts;
+        };
+        for (let level = 0; level < HAIL_SCALE.length; level++) {
+          const hits = blobs.map((b, i) => ({ b, i, bands: bandsOf(b.inches) })).filter((h) => level < h.bands.length);
+          if (!hits.length) continue;
+          const alpha = Math.min(0.9, 0.45 + level * 0.14); // outer envelope faintest, cores strongest
+          for (const { b, i, bands } of hits) {
+            const frac = (bands.length - level) / bands.length; // outer band full size, each core shrinks
+            const r = b.r * frac;
+            L.polygon(ring(b, r * 2.0, r * 0.66, ang[i] ?? 0), { stroke: false, fillColor: t(`--hail-${bands[level]!.i + 1}`), fillOpacity: alpha, interactive: false }).addTo(hailLayer);
+          }
         }
         // Invisible hover targets so the size is still readable on hover.
-        for (const b of blobs) L.circle([b.lat, b.lng], { radius: b.r * 111000 * 0.8, stroke: false, fillOpacity: 0 }).bindTooltip(`Hail ~${b.inches.toFixed(2)}"`).addTo(hailLayer);
+        for (const b of blobs) L.circle([b.lat, b.lng], { radius: b.r * 111000 * 1.2, stroke: false, fillOpacity: 0 }).bindTooltip(`Hail ~${b.inches.toFixed(2)}"`).addTo(hailLayer);
       }
       hailLayer.addTo(map);
       L.control.layers(undefined, { "Hail swaths (size)": hailLayer }, { position: "bottomleft", collapsed: true }).addTo(map);
