@@ -124,7 +124,7 @@ function Storm() {
   const go = (lat: number, lng: number, zoom = 9) => setFocus({ lat, lng, zoom, key: Date.now() });
   const windowLabel = day === "today" ? "today and yesterday" : day === "yesterday" ? "yesterday and today" : `${day}, plus today and yesterday`;
 
-  const { address: linkedAddress, lat: linkedLat, lng: linkedLng, zoom: linkedZoom } = Route.useSearch();
+  const { address: linkedAddress, lat: linkedLat, lng: linkedLng, zoom: linkedZoom, day: linkedDay } = Route.useSearch();
   const linkedRan = useRef<string | null>(null);
   useEffect(() => {
     if (!linkedAddress || linkedRan.current === linkedAddress) return;
@@ -134,16 +134,17 @@ function Storm() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [linkedAddress]);
 
-  // A hail alert can deep-link straight to its exact cell with lat/lng/zoom.
+  // A hail alert can deep-link straight to its exact cell with lat/lng/zoom/day.
   const focusRan = useRef<string | null>(null);
   useEffect(() => {
     if (linkedLat == null || linkedLng == null) return;
-    const k = `${linkedLat},${linkedLng},${linkedZoom ?? 12}`;
+    const k = `${linkedLat},${linkedLng},${linkedZoom ?? 12},${linkedDay ?? ""}`;
     if (focusRan.current === k) return;
     focusRan.current = k;
+    if (linkedDay) setDay(linkedDay);
     go(linkedLat, linkedLng, linkedZoom ?? 12);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [linkedLat, linkedLng, linkedZoom]);
+  }, [linkedLat, linkedLng, linkedZoom, linkedDay]);
 
   const runCheck = async (e: React.FormEvent) => {
     e.preventDefault();
