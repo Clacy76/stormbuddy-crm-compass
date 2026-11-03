@@ -90,6 +90,30 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
         return box;
       };
       legend.addTo(map);
+      // Storm playback: NEXRAD radar frames from 50 minutes ago to now, looped like a weather app.
+      const offsets = [50, 45, 40, 35, 30, 25, 20, 15, 10, 5, 0];
+      const frames = offsets.map((m) => L.tileLayer(`https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913${m ? `-m${String(m).padStart(2, "0")}m` : ""}/{z}/{x}/{y}.png`, { opacity: 0, zIndex: 400, attribution: "Radar loop: NEXRAD via Iowa Mesonet" }));
+      let timer: number | undefined; let idx = 0;
+      const player = new L.Control({ position: "topright" });
+      player.onAdd = () => {
+        const box = L.DomUtil.create("div");
+        L.DomEvent.disableClickPropagation(box);
+        box.style.cssText = "background:var(--card);color:var(--foreground);border:1px solid var(--border);border-radius:8px;padding:6px 8px;font-size:12px;display:flex;align-items:center;gap:8px;box-shadow:var(--shadow-lift, 0 1px 3px rgb(0 0 0 / .15))";
+        const btn = document.createElement("button"); btn.type = "button";
+        btn.style.cssText = "background:var(--primary);color:var(--primary-foreground);border-radius:6px;padding:4px 10px;font-weight:600;cursor:pointer";
+        const lbl = document.createElement("span"); lbl.style.cssText = "min-width:92px;font-variant-numeric:tabular-nums";
+        const idle = () => { btn.textContent = "▶ Play storm"; lbl.textContent = "Radar · last 50 min"; };
+        idle();
+        const show = () => { frames.forEach((f, i) => f.setOpacity(i === idx ? 0.75 : 0)); const m = offsets[idx]; lbl.textContent = m ? `${m} min ago` : "Now"; };
+        btn.onclick = () => {
+          if (timer) { window.clearInterval(timer); timer = undefined; frames.forEach((f) => f.remove()); idle(); return; }
+          frames.forEach((f) => f.addTo(map)); idx = 0; show(); btn.textContent = "■ Stop";
+          timer = window.setInterval(() => { idx = (idx + 1) % frames.length; show(); }, idx === frames.length - 1 ? 1500 : 700);
+        };
+        box.append(btn, lbl);
+        return box;
+      };
+      player.addTo(map);
       for (const r of reports) {
         const radius = r.kind === "hail" ? Math.min(14, 4 + (Number(r.magnitude) || 100) / 40) : 6;
         const tip = document.createElement("div");
@@ -124,7 +148,7 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
       map.on("click", (e) => pickRef.current?.(e.latlng.lat, e.latlng.lng));
       if (pickRef.current) element.current.style.cursor = "crosshair";
       const resize = new ResizeObserver(() => map.invalidateSize()); resize.observe(element.current);
-      teardown = () => { const ctr = map.getCenter(); viewRef.current = { center: [ctr.lat, ctr.lng], zoom: map.getZoom() }; element.current?.removeEventListener("wheel", onWheel); resize.disconnect(); map.remove(); mapRef.current = null; };
+      teardown = () => { if (timer) window.clearInterval(timer); const ctr = map.getCenter(); viewRef.current = { center: [ctr.lat, ctr.lng], zoom: map.getZoom() }; element.current?.removeEventListener("wheel", onWheel); resize.disconnect(); map.remove(); mapRef.current = null; };
     });
     void build();
     const observer = new MutationObserver(() => { teardown?.(); teardown = undefined; void build(); });
