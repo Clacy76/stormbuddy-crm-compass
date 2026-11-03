@@ -94,7 +94,7 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
       // Cursor readout: while the mouse moves over a hail swath, a pill at the top of the map
       // shows the hail size under the cursor (largest size when swaths overlap), like hail maps do.
       if (blobs.length) {
-        const readout = new L.Control({ position: "topcenter" });
+        const readout = new L.Control({ position: "topleft" });
         let pill: HTMLDivElement | undefined;
         readout.onAdd = () => {
           pill = L.DomUtil.create("div");
