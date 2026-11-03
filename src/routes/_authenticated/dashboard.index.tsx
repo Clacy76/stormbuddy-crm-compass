@@ -109,7 +109,12 @@ function Overview() {
   const hailQ = useQuery({ queryKey: ["spc", "yesterday"], queryFn: () => getStormReports({ data: { day: "yesterday" } }), staleTime: 5 * 60_000 });
   const todayQ = useQuery({ queryKey: ["spc", "today"], queryFn: () => getStormReports({ data: { day: "today" } }), staleTime: 5 * 60_000 });
   const reports = useMemo(() => [...(todayQ.data?.reports ?? []), ...(hailQ.data?.reports ?? []), ...simulated], [todayQ.data, hailQ.data, simulated]);
-  const hail = reports.filter((r) => r.kind === "hail").sort((a, b) => Number(b.magnitude) - Number(a.magnitude));
+  // Tag each hail report with its source day so deep links can open the map on the right day.
+  const hail = useMemo(() => [
+    ...(todayQ.data?.reports ?? []).map((r) => ({ ...r, day: "today" })),
+    ...(hailQ.data?.reports ?? []).map((r) => ({ ...r, day: "yesterday" })),
+    ...simulated.map((r) => ({ ...r, day: "today" })),
+  ].filter((r) => r.kind === "hail").sort((a, b) => Number(b.magnitude) - Number(a.magnitude)), [todayQ.data, hailQ.data, simulated]);
   const hailTop = hail[0];
   const hailSig = hailTop ? `${hail.length}|${hailTop.location}|${hailTop.state}|${hailTop.magnitude}` : "";
   const { flash: hailFlash, dismiss: clearHailFlash } = useHailReturn(!hailQ.isLoading && !todayQ.isLoading, hailSig);
