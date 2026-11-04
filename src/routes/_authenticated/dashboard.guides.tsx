@@ -4,6 +4,22 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 
+/** Fetch the PDF same-origin (works inside the preview frame and on the live site), then save or open it. */
+async function getPdf(file: string, open: boolean) {
+  const w = open ? window.open("", "_blank") : null;
+  try {
+    const res = await fetch(`/docs/${file}`);
+    if (!res.ok) throw new Error(String(res.status));
+    const url = URL.createObjectURL(new Blob([await res.blob()], { type: "application/pdf" }));
+    if (w) w.location.href = url;
+    else { const a = document.createElement("a"); a.href = url; a.download = file; document.body.appendChild(a); a.click(); a.remove(); }
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  } catch {
+    if (w) w.close();
+    window.location.href = `https://newlook.stormbuddy.co/docs/${file}`;
+  }
+}
+
 export const Route = createFileRoute("/_authenticated/dashboard/guides")({
   head: () => ({
     meta: [
@@ -114,10 +130,10 @@ function Guides() {
                 </div>
                 <div className="flex flex-wrap gap-2 pt-1">
                   <Button variant="hero" asChild>
-                    <a href={`/docs/${d.file}`} download><Download className="h-4 w-4" />Download</a>
+                    <a href={`/docs/${d.file}`} download onClick={(e) => { e.preventDefault(); void getPdf(d.file, false); }}><Download className="h-4 w-4" />Download</a>
                   </Button>
                   <Button variant="outline" asChild>
-                    <a href={`/docs/${d.file}`} target="_blank" rel="noreferrer"><ExternalLink className="h-4 w-4" />Open in a new tab</a>
+                    <a href={`/docs/${d.file}`} target="_blank" rel="noreferrer" onClick={(e) => { e.preventDefault(); void getPdf(d.file, true); }}><ExternalLink className="h-4 w-4" />Open in a new tab</a>
                   </Button>
                 </div>
               </CardContent>
