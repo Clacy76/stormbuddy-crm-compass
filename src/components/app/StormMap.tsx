@@ -56,6 +56,7 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
       const hailLayer = L.layerGroup();
       const blobs: { lat: number; lng: number; inches: number; r: number }[] = liveHail.map((c) => ({ lat: c.lat, lng: c.lng, inches: c.inches, r: 0.14 }));
       for (const r of reports) if (r.kind === "hail") { const inch = (Number(r.magnitude) || 100) / 100; blobs.push({ lat: r.lat, lng: r.lng, inches: inch, r: 0.07 + inch * 0.05 }); }
+      let sizeAt: (lat: number, lng: number) => number = () => 0;
       if (blobs.length) {
         // Nested contour bands drawn as vector polygons, so every band edge stays crisp at any zoom
         // (a stretched raster overlay had turned them into soft gradients). Each swath is an
@@ -91,8 +92,23 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
             L.polygon(ring(b, r * 2.0, r * 0.66, ang[i] ?? 0), { stroke: false, fillColor: t(`--hail-${bands[level]!.i + 1}`), fillOpacity: alpha, interactive: false }).addTo(hailLayer);
           }
         }
-        // Invisible hover targets so the size is still readable on hover.
-        for (const b of blobs) L.circle([b.lat, b.lng], { radius: b.r * 111000 * 1.2, stroke: false, fillOpacity: 0 }).bindTooltip(`Hail ~${b.inches.toFixed(2)}"`).addTo(hailLayer);
+        // Size under the cursor = the band actually painted there (same pod geometry as above):
+        // outer yellow reads the small size, only the core reads the storm's peak size.
+        sizeAt = (lat, lng) => {
+          let best = 0;
+          blobs.forEach((b, i) => {
+            const a = ang[i] ?? 0, c = cosLat(b.lat);
+            const dx = (lng - b.lng) * c, dy = lat - b.lat;
+            const u = dx * Math.cos(a) + dy * Math.sin(a), v = -dx * Math.sin(a) + dy * Math.cos(a);
+            const e = Math.hypot(u / (b.r * 2.0), v / (b.r * 0.66));
+            if (e > 1) return;
+            const bands = bandsOf(b.inches), n = bands.length;
+            const lvl = Math.min(n - 1, Math.floor(n - e * n));
+            const size = lvl === n - 1 ? b.inches : bands[lvl]!.min;
+            if (size > best) best = size;
+          });
+          return best;
+        };
       }
       hailLayer.addTo(map);
       L.control.layers(undefined, { "Hail swaths (size)": hailLayer }, { position: "bottomleft", collapsed: true }).addTo(map);
@@ -125,14 +141,7 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
         readout.addTo(map);
         map.on("mousemove", (e) => {
           if (!pill) return;
-          const cosLat = Math.cos((e.latlng.lat * Math.PI) / 180);
-          let best = 0;
-          for (const b of blobs) {
-            if (b.inches <= best) continue;
-            const dLat = e.latlng.lat - b.lat, dLng = (e.latlng.lng - b.lng) * cosLat;
-            const reach = b.r * 1.3; // a little forgiving past the painted edge
-            if (dLat * dLat + dLng * dLng <= reach * reach) best = b.inches;
-          }
+          const best = sizeAt(e.latlng.lat, e.latlng.lng);
           if (best > 0) {
             pill.style.display = "flex";
             pill.innerHTML = "";
