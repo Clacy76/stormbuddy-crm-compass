@@ -78,8 +78,8 @@ const DOCS: Doc[] = [
       "Grouped by area: getting around, sales, jobs, communications, business management, homeowner side",
       "Ends with what is still open and a glossary",
     ],
-    pages: "40 pages",
-    size: "3.7 MB",
+    pages: "38 pages",
+    size: "4.2 MB",
     icon: Image,
   },
 ];
