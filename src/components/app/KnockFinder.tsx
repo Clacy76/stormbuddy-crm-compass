@@ -1,13 +1,14 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { DoorOpen, Hourglass, BookmarkPlus, Check, Trash2, ListChecks } from "lucide-react";
+import { DoorOpen, Hourglass, BookmarkPlus, Check, Trash2, ListChecks, Search, MapPin } from "lucide-react";
+import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import { useCompany } from "@/lib/company";
 import { useCompanyRecord } from "@/lib/company-records";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getKnockZones } from "@/lib/hail.functions";
-import { reverseGeocode } from "@/lib/geocode.functions";
+import { reverseGeocode, geocodeAddress } from "@/lib/geocode.functions";
 import { daysBetween, type KnockZone } from "@/lib/knock-zones";
 
 export interface KnockList { id: string; place: string; lat: number; lng: number; day: string; inches: number; deadline: string; savedBy: string; savedAt: string; done: boolean }
@@ -115,7 +116,7 @@ export function KnockFinder({ home, onZones, onGo }: { home: { lat: number; lng:
         <p className="text-xs text-muted-foreground">Neighborhoods within {miles} miles of <strong>{center.address}</strong> hit by 1"+ hail, whose claim deadline is in the next {warnDays} days. Soonest deadline first. Claim windows vary by state and policy — check the homeowner's policy.</p>
         {q.isLoading ? <p className="text-muted-foreground">Searching past hail maps…</p>
           : q.error ? <p className="text-destructive">Couldn't load past hail right now.</p>
-          : !q.data?.zones.length ? <p className="text-muted-foreground">No 1"+ hail near you with a deadline in the next 4 months.</p>
+          : !q.data?.zones.length ? <p className="text-muted-foreground">No 1"+ hail in this area with a deadline in the next {warnDays} days. Try a wider distance, a longer deadline, or another area.</p>
           : <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{q.data.zones.map((z) => (
             <div key={z.id} className={`rounded-md border p-2 ${z.daysLeft <= 30 ? "border-destructive/50 bg-destructive/5" : "border-border"}`}>
               <button onClick={() => onGo(z.lat, z.lng)} className="block w-full text-left hover:underline">
