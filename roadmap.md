@@ -87,3 +87,4 @@ Approved plan: .lovable/plan/storm-buddy-platform-optimization-plan-2026-11-01.m
 - [x] Storm playback (radar loop) on maps
 - [x] Storm map swaths: crisp nested size bands (isopleth layers) along the storm track, not a blended blob (Curtis's reference screenshot)
 - [x] Storm map basemap: clean pale topographic style (Esri World Topo) with crisp nested hail bands drawn as vector polygons
+- [x] Refresh Guides & Downloads: new screenshots + full feature breakdown (colors, Spanish, everything)

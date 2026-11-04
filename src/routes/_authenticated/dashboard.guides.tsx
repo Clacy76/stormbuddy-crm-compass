@@ -71,15 +71,15 @@ const DOCS: Doc[] = [
   },
   {
     file: "StormBuddy_Screen_Guide_and_Glossary.pdf",
-    title: "Screen Guide & Glossary",
-    blurb: "One page per screen: a screenshot, what the screen is for, how to use it, and what to watch out for.",
+    title: "Complete Screen Guide & Feature Breakdown",
+    blurb: "Updated Nov 4, 2026 with fresh screenshots of every screen, plus the color themes and Spanish switch explained.",
     bullets: [
-      "37 screens, each with its own screenshot and explanation",
+      "36 fresh screenshots, including 14 color themes and Spanish mode",
       "Grouped by area: getting around, sales, jobs, communications, business management, homeowner side",
-      "Ends with a glossary of 34 terms — squares, pitch, claim window, supplement, W-9 and more",
+      "Ends with what is still open and a glossary",
     ],
-    pages: "40 pages",
-    size: "3.7 MB",
+    pages: "38 pages",
+    size: "4.2 MB",
     icon: Image,
   },
 ];
