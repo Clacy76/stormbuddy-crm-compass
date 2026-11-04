@@ -18,6 +18,11 @@ const fmtDay = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-
 export function KnockFinder({ home, onZones, onGo }: { home: { lat: number; lng: number; address: string }; onZones: (z: KnockZone[]) => void; onGo: (lat: number, lng: number) => void }) {
   const [on, setOn] = useState(false);
   const [claimMonths, setClaimMonths] = useState(12);
+  const [miles, setMiles] = useState(30);
+  const [warnDays, setWarnDays] = useState(120);
+  const [areaText, setAreaText] = useState("");
+  const [looking, setLooking] = useState(false);
+  const [center, setCenter] = useState(home);
   const { displayName } = useCompany();
   const [lists, setLists] = useCompanyRecord<KnockList[]>("knock_lists", []);
   const today = new Date().toISOString().slice(0, 10);
@@ -45,9 +50,9 @@ export function KnockFinder({ home, onZones, onGo }: { home: { lat: number; lng:
     </Card>
   );
   const q = useQuery({
-    queryKey: ["knock-zones", home.lat, home.lng, claimMonths], enabled: on, staleTime: 30 * 60_000,
+    queryKey: ["knock-zones", center.lat, center.lng, claimMonths, miles, warnDays], enabled: on, staleTime: 30 * 60_000,
     queryFn: async () => {
-      const r = await getKnockZones({ data: { lat: home.lat, lng: home.lng, miles: 30, claimMonths, warnDays: 120 } });
+      const r = await getKnockZones({ data: { lat: center.lat, lng: center.lng, miles, claimMonths, warnDays } });
       const top = r.zones.slice(0, 12);
       const names = await Promise.all(top.map((z) => reverseGeocode({ data: { lat: z.lat, lng: z.lng } }).catch(() => null)));
       const zones = top.map((z, i) => ({ ...z, place: names[i] ?? `${z.lat.toFixed(3)}, ${z.lng.toFixed(3)}` }));
@@ -55,6 +60,17 @@ export function KnockFinder({ home, onZones, onGo }: { home: { lat: number; lng:
       return { ...r, zones, total: r.zones.length };
     },
   });
+  const findArea = async () => {
+    const a = areaText.trim();
+    if (a.length < 2) { setCenter(home); return; }
+    setLooking(true);
+    const g = await geocodeAddress({ data: { address: a.length < 3 ? `${a} state` : a } }).catch(() => null);
+    setLooking(false);
+    if (!g) { toast.error(`Couldn't find "${a}"`, { description: "Try a city and state, a ZIP code, or a state name." }); return; }
+    setCenter({ lat: g.lat, lng: g.lng, address: a });
+    onGo(g.lat, g.lng);
+  };
+  const sel = "h-8 rounded-md border border-input bg-background px-1 text-xs";
 
   if (!on) return (
     <div className="space-y-3">
@@ -68,16 +84,35 @@ export function KnockFinder({ home, onZones, onGo }: { home: { lat: number; lng:
     <Card className="border-primary/40">
       <CardHeader className="pb-2">
         <CardTitle className="flex flex-wrap items-center gap-2 text-base"><Hourglass className="h-5 w-5 text-ink-primary" />Where to knock: claim time running out
-          <span className="ml-auto flex items-center gap-1 text-xs font-normal">Claim window
-            <select aria-label="Claim window" className="h-8 rounded-md border border-input bg-background px-1" value={claimMonths} onChange={(e) => setClaimMonths(Number(e.target.value))}>
+          <Button size="sm" variant="ghost" className="ml-auto" onClick={() => { setOn(false); onZones([]); }}>Hide</Button>
+        </CardTitle>
+        <form className="flex flex-wrap items-end gap-2 pt-2" onSubmit={(e) => { e.preventDefault(); void findArea(); }}>
+          <label className="flex min-w-[220px] flex-1 flex-col gap-1 text-xs font-medium">Area (city & state, ZIP, or state)
+            <span className="flex gap-1">
+              <Input value={areaText} onChange={(e) => setAreaText(e.target.value)} placeholder={`e.g. Tulsa, OK · 73099 · Texas`} className="h-8" />
+              <Button type="submit" size="sm" disabled={looking}><Search />{looking ? "Finding…" : "Search"}</Button>
+            </span>
+          </label>
+          <label className="flex flex-col gap-1 text-xs font-medium">Distance
+            <select aria-label="Distance" className={sel} value={miles} onChange={(e) => setMiles(Number(e.target.value))}>
+              {[10, 20, 30, 50, 75].map((m) => <option key={m} value={m}>{m} miles</option>)}
+            </select>
+          </label>
+          <label className="flex flex-col gap-1 text-xs font-medium">Claim window
+            <select aria-label="Claim window" className={sel} value={claimMonths} onChange={(e) => setClaimMonths(Number(e.target.value))}>
               {[6, 12, 18, 24].map((m) => <option key={m} value={m}>{m} months</option>)}
             </select>
-            <Button size="sm" variant="ghost" onClick={() => { setOn(false); onZones([]); }}>Hide</Button>
-          </span>
-        </CardTitle>
+          </label>
+          <label className="flex flex-col gap-1 text-xs font-medium">Deadline within
+            <select aria-label="Deadline within" className={sel} value={warnDays} onChange={(e) => setWarnDays(Number(e.target.value))}>
+              {[30, 60, 90, 120, 180].map((d) => <option key={d} value={d}>{d} days</option>)}
+            </select>
+          </label>
+          {center !== home && <Button type="button" size="sm" variant="outline" onClick={() => { setCenter(home); setAreaText(""); }}><MapPin />My area</Button>}
+        </form>
       </CardHeader>
       <CardContent className="space-y-2 text-sm">
-        <p className="text-xs text-muted-foreground">Neighborhoods within 30 miles of {home.address} hit by 1"+ hail, whose claim deadline is in the next 4 months. Soonest deadline first. Claim windows vary by state and policy — check the homeowner's policy.</p>
+        <p className="text-xs text-muted-foreground">Neighborhoods within {miles} miles of <strong>{center.address}</strong> hit by 1"+ hail, whose claim deadline is in the next {warnDays} days. Soonest deadline first. Claim windows vary by state and policy — check the homeowner's policy.</p>
         {q.isLoading ? <p className="text-muted-foreground">Searching past hail maps…</p>
           : q.error ? <p className="text-destructive">Couldn't load past hail right now.</p>
           : !q.data?.zones.length ? <p className="text-muted-foreground">No 1"+ hail near you with a deadline in the next 4 months.</p>
