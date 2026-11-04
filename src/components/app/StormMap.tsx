@@ -24,6 +24,9 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
     const build = () => import("leaflet").then((L) => {
       if (disposed || !element.current) return;
       const map = L.map(element.current, { center: viewRef.current.center, zoom: viewRef.current.zoom, scrollWheelZoom: false, preferCanvas: true });
+      // Radar data is ~1km; soften more as we zoom past its native detail so blocks never show.
+      const setBlur = () => { const z = map.getZoom(); map.getContainer().style.setProperty("--radar-blur", `${Math.min(28, Math.max(2, 2 * 2 ** (z - 9)))}px`); };
+      setBlur(); map.on("zoomend", setBlur);
       // Plain wheel scrolls the page; zoom only when Ctrl (or pinch, which arrives as ctrl+wheel) is held.
       const onWheel = (e: WheelEvent) => { if (!e.ctrlKey && !e.metaKey) return; e.preventDefault(); if (e.deltaY < 0) map.zoomIn(); else map.zoomOut(); };
       element.current.addEventListener("wheel", onWheel, { passive: false });
