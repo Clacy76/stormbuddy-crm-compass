@@ -24,6 +24,9 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
     const build = () => import("leaflet").then((L) => {
       if (disposed || !element.current) return;
       const map = L.map(element.current, { center: viewRef.current.center, zoom: viewRef.current.zoom, scrollWheelZoom: false, preferCanvas: true });
+      // Radar data is ~1km; soften more as we zoom past its native detail so blocks never show.
+      const setBlur = () => { const z = map.getZoom(); map.getContainer().style.setProperty("--radar-blur", `${Math.min(28, Math.max(2, 2 * 2 ** (z - 9)))}px`); };
+      setBlur(); map.on("zoomend", setBlur);
       // Plain wheel scrolls the page; zoom only when Ctrl (or pinch, which arrives as ctrl+wheel) is held.
       const onWheel = (e: WheelEvent) => { if (!e.ctrlKey && !e.metaKey) return; e.preventDefault(); if (e.deltaY < 0) map.zoomIn(); else map.zoomOut(); };
       element.current.addEventListener("wheel", onWheel, { passive: false });
@@ -37,8 +40,8 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
       const hybrid = L.layerGroup([L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, attribution: "Imagery © Esri" + data }), hybridLabels]);
       const terrain = L.tileLayer("https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png", { maxZoom: 17, attribution: "© OpenTopoMap, OpenStreetMap" + data });
       const dark = L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", { maxZoom: 19, attribution: "© OpenStreetMap, © CARTO" + data });
-      const radar = L.tileLayer("https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/{z}/{x}/{y}.png", { opacity: 0.6, maxNativeZoom: 8, className: "radar-smooth", attribution: "Radar: NEXRAD via Iowa Mesonet" });
-      const storm = L.layerGroup([L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", { maxZoom: 19, attribution: "© CARTO" + data }), L.tileLayer("https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/{z}/{x}/{y}.png", { opacity: 0.7, maxNativeZoom: 8, className: "radar-smooth", attribution: "Radar: NEXRAD" })]);
+      const radar = L.tileLayer("https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/{z}/{x}/{y}.png", { opacity: 0.6, maxNativeZoom: 10, className: "radar-smooth", attribution: "Radar: NEXRAD via Iowa Mesonet" });
+      const storm = L.layerGroup([L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", { maxZoom: 19, attribution: "© CARTO" + data }), L.tileLayer("https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/{z}/{x}/{y}.png", { opacity: 0.7, maxNativeZoom: 10, className: "radar-smooth", attribution: "Radar: NEXRAD" })]);
       const bases: Record<string, L.Layer> = { "Light": light, "Street": street, "Satellite": satellite, "Satellite + labels": hybrid, "Terrain": terrain, "Dark": dark, "Storm radar": storm };
       (bases[baseRef.current] ?? street).addTo(map);
       map.on("baselayerchange", (e) => { baseRef.current = e.name; });
@@ -156,7 +159,7 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
       }
       // Storm playback: NEXRAD radar frames from 50 minutes ago to now, looped like a weather app.
       const offsets = [50, 45, 40, 35, 30, 25, 20, 15, 10, 5, 0];
-      const frames = offsets.map((m) => L.tileLayer(`https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913${m ? `-m${String(m).padStart(2, "0")}m` : ""}/{z}/{x}/{y}.png`, { opacity: 0, zIndex: 400, maxNativeZoom: 8, className: "radar-smooth", attribution: "Radar loop: NEXRAD via Iowa Mesonet" }));
+      const frames = offsets.map((m) => L.tileLayer(`https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913${m ? `-m${String(m).padStart(2, "0")}m` : ""}/{z}/{x}/{y}.png`, { opacity: 0, zIndex: 400, maxNativeZoom: 10, className: "radar-smooth", attribution: "Radar loop: NEXRAD via Iowa Mesonet" }));
       let timer: number | undefined; let idx = 0;
       const player = new L.Control({ position: "topright" });
       player.onAdd = () => {
