@@ -141,14 +141,7 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
         readout.addTo(map);
         map.on("mousemove", (e) => {
           if (!pill) return;
-          const cosLat = Math.cos((e.latlng.lat * Math.PI) / 180);
-          let best = 0;
-          for (const b of blobs) {
-            if (b.inches <= best) continue;
-            const dLat = e.latlng.lat - b.lat, dLng = (e.latlng.lng - b.lng) * cosLat;
-            const reach = b.r * 1.3; // a little forgiving past the painted edge
-            if (dLat * dLat + dLng * dLng <= reach * reach) best = b.inches;
-          }
+          const best = sizeAt(e.latlng.lat, e.latlng.lng);
           if (best > 0) {
             pill.style.display = "flex";
             pill.innerHTML = "";
