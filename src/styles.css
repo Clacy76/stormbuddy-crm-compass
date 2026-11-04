@@ -522,4 +522,4 @@
 
 /* Radar is ~1km/pixel: upscale smoothly and soften edges so storms read as clouds, not blocks. */
 .radar-smooth img.leaflet-tile { image-rendering: auto; }
-.leaflet-layer.radar-smooth { filter: blur(3px) saturate(1.15); }
+.leaflet-layer.radar-smooth { filter: blur(var(--radar-blur, 3px)) saturate(1.15); }
