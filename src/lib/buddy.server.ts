@@ -361,7 +361,7 @@ const allTools = (auth: ChatAuth): Record<string, unknown> => ({ checkHail, stor
 /** Asks the database (as the user) which skill permissions they hold, then keeps only those tools. */
 export async function permittedTools(auth: ChatAuth): Promise<Set<string>> {
   const client = db(auth.token);
-  const needed = [...new Map(STORMY_SKILLS.flatMap((s) => (s.perm ? [[`${s.perm.area}:${s.perm.action}`, s.perm] as const] : []))).values()];
+  const needed = [...new Map(STORMY_SKILLS.flatMap((s) => [...(s.perm ? [s.perm] : []), ...Object.values(s.toolPerm ?? {})]).map((p) => [`${p.area}:${p.action}`, p] as const)).values()];
   const results = await Promise.all(needed.map(async (p) => {
     const { data } = await client.rpc("has_perm", { _company: auth.companyId, _area: p.area, _action: p.action });
     return [`${p.area}:${p.action}`, data === true] as const;
