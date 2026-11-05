@@ -19,6 +19,7 @@ export const CREATE_ACTIONS: { label: string; to: string }[] = [
   { label: "Create Invoice", to: "/dashboard/accounting" },
   { label: "Add Expense", to: "/dashboard/accounting" },
   { label: "Order Materials", to: "/dashboard/materials" },
+  { label: "QXO Ordering", to: "/dashboard/qxo" },
   { label: "Send Message", to: "/dashboard/chat" },
 ];
 
