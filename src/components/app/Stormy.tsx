@@ -22,6 +22,8 @@ import { PromptInput, PromptInputTextarea, PromptInputFooter, PromptInputSubmit,
 import { Shimmer } from "@/components/ai-elements/shimmer";
 import { Tool, ToolContent, ToolHeader, ToolInput, ToolOutput } from "@/components/ai-elements/tool";
 import buddyIcon from "@/assets/buddy-storm.png";
+import { WRITE_TOOLS } from "@/lib/stormy-skills";
+import { conflicts, validAppointment } from "@/lib/stormy-insights";
 
 /** Parts arrive as a wide union; this view only needs a few common fields. */
 type AnyPart = { type: string; text?: string; filename?: string; mediaType?: string; state?: string; input?: unknown; output?: unknown; errorText?: string; toolName?: string };
@@ -336,6 +338,16 @@ export function Stormy() {
           <ConversationScrollButton />
         </Conversation>
 
+        {pending && (
+          <div role="alertdialog" aria-label="Confirm Stormy action" className="border-t border-border bg-muted/50 p-3">
+            <p className="text-sm font-medium text-foreground">{pending.text}</p>
+            <p className="text-[11px] text-muted-foreground">Nothing changes until you confirm.</p>
+            <div className="mt-2 flex gap-2">
+              <button type="button" onClick={() => { pending.resolve(true); setPending(null); }} className="rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground">Confirm</button>
+              <button type="button" onClick={() => { pending.resolve(false); setPending(null); }} className="rounded-md border border-border px-3 py-1.5 text-xs">Cancel</button>
+            </div>
+          </div>
+        )}
         <Composer
           companyId={companyId}
           busy={busy}
