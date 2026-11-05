@@ -110,7 +110,7 @@ export function Stormy() {
         const { leads: ls, jobs: js } = crmRef.current;
         const job = q ? js.find((j) => `${j.id} ${j.customer} ${j.address}`.toLowerCase().includes(q)) : undefined;
         const lead = q && !job ? ls.find((l) => `${l.name} ${l.address}`.toLowerCase().includes(q)) : undefined;
-        navigate({ to: "/dashboard/supplements" });
+        navigate({ to: "/dashboard/supplements", search: job ? { job: job.id } : {} } as never);
         done({
           ok: true,
           opened: "Macy Supplements",
@@ -207,6 +207,17 @@ export function Stormy() {
       alive = false;
     };
   }, [setMessages, companyId]);
+
+  // Other screens (the Stormy page) can open the chat with a question ready to go.
+  useEffect(() => {
+    const onAsk = (e: Event) => {
+      const q = (e as CustomEvent<string>).detail;
+      setOpen(true);
+      if (typeof q === "string" && q.trim()) void sendMessage({ text: q.trim() });
+    };
+    window.addEventListener("stormy:ask", onAsk);
+    return () => window.removeEventListener("stormy:ask", onAsk);
+  }, [sendMessage]);
 
   const clearChat = async () => {
     setMessages([]);
