@@ -44,6 +44,7 @@ const TOOL_TITLES: Record<string, string> = {
   companyReport: "Running the numbers",
   createProposal: "Writing the proposal",
   gatherProposalFacts: "Pulling the lead, photos and hail history",
+  handoffToMacy: "Handing off to Macy Supplements",
 };
 
 const friendly = (name?: string) => (name && TOOL_TITLES[name]) || "Using a tool";
@@ -101,6 +102,21 @@ export function Stormy() {
       if (toolCall.toolName === "openPage") {
         navigate({ to: text(input.page) as "/dashboard" });
         done({ ok: true, opened: text(input.page) });
+        return;
+      }
+
+      if (toolCall.toolName === "handoffToMacy") {
+        const q = text((input as { query?: string }).query).toLowerCase();
+        const { leads: ls, jobs: js } = crmRef.current;
+        const job = q ? js.find((j) => `${j.id} ${j.customer} ${j.address}`.toLowerCase().includes(q)) : undefined;
+        const lead = q && !job ? ls.find((l) => `${l.name} ${l.address}`.toLowerCase().includes(q)) : undefined;
+        navigate({ to: "/dashboard/supplements" });
+        done({
+          ok: true,
+          opened: "Macy Supplements",
+          context: job ? { jobId: job.id, customer: job.customer, address: job.address } : lead ? { customer: lead.name, address: lead.address } : null,
+          note: "Macy page opened. A person reviews and submits any supplement there; nothing was submitted or sent to an adjuster.",
+        });
         return;
       }
 
