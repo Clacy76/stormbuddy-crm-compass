@@ -123,7 +123,7 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
     if (!m) return;
     setSaving(true);
     try {
-      const r = await saveAdj({ data: { companyId, leadRecId: leadId, sourceId: m.id, planes: draft.map((p) => ({ pitchDegrees: p.pitchDegrees, azimuthDegrees: p.azimuthDegrees, sw: p.sw, ne: p.ne, base: p.base })) } });
+      const r = await saveAdj({ data: { companyId, leadRecId: leadId, sourceId: m.id, planes: draft.map((p) => ({ pitchDegrees: p.pitchDegrees, azimuthDegrees: p.azimuthDegrees, sw: p.sw, ne: p.ne, ...(p.base ? { base: p.base } : {}) })) } });
       setList((p) => [r, ...p]); setSel(r.id); setEditing(false);
       toast.success("Adjusted report saved · original scan kept in history");
     } catch (e) { toast.error(e instanceof Error ? e.message : "Couldn't save adjustment"); }
