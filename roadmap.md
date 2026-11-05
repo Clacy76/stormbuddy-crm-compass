@@ -88,4 +88,4 @@ Approved plan: .lovable/plan/storm-buddy-platform-optimization-plan-2026-11-01.m
 - [x] Storm map swaths: crisp nested size bands (isopleth layers) along the storm track, not a blended blob (Curtis's reference screenshot)
 - [x] Storm map basemap: clean pale topographic style (Esri World Topo) with crisp nested hail bands drawn as vector polygons
 - [x] Refresh Guides & Downloads: new screenshots + full feature breakdown (colors, Spanish, everything)
-- [ ] QXO connection + live account/branch/pricing: reuse existing ordering screen; blocked on confirmed QXO authentication endpoint/flow, API partner credentials and company account authorization. Website login alone is not verified API access; keep submission disabled.
+- [ ] QXO connection + live account/branch/pricing: inspect Material Order → QXO → Connect redirect and return flow described by Curtis, reuse it where present, then verify account/branch/prices. Keep submission disabled until verified; no production orders or publishing.
