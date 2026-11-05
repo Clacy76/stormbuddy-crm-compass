@@ -67,7 +67,7 @@ export const measureRoof = createServerFn({ method: "POST" })
     });
   });
 
-type BoxIn = { pitchDegrees: number; azimuthDegrees?: number; sw: { lat: number; lng: number }; ne: { lat: number; lng: number } };
+type BoxIn = { pitchDegrees: number; azimuthDegrees?: number; sw: { lat: number; lng: number }; ne: { lat: number; lng: number }; base?: { pitchDegrees: number; areaM2: number; groundAreaM2: number; sw: { lat: number; lng: number }; ne: { lat: number; lng: number } } };
 
 /** Saves a hand-adjusted copy of a scan (boxes dragged/added/removed). No Google call, so it doesn't count against the daily limit. */
 export const saveAdjustedRoof = createServerFn({ method: "POST" })

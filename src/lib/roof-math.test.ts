@@ -66,4 +66,24 @@ describe("hand-adjusted box planes", () => {
     expect(t.flatPct).toBe(47); // 100 flat of 211.8 sloped total
     expect(t.pitchDegrees).toBeCloseTo(26.565 * (100 * pitchMultiplier(6)) / (100 * pitchMultiplier(6) + 100), 3);
   });
+  it("an untouched box keeps Google's measured area exactly", () => {
+    const base = { pitchDegrees: riseToDegrees(6), areaM2: 47.246426, groundAreaM2: 39.51, sw, ne };
+    const t = planeTotals([{ pitchDegrees: riseToDegrees(6), sw, ne, base }]);
+    expect(t.rows[0]!.areaM2).toBeCloseTo(47.246426, 6);
+    expect(t.rows[0]!.groundAreaM2).toBeCloseTo(39.51, 6);
+    expect(t.sqft).toBeCloseTo(47.246426 * 10.7639, 4);
+  });
+  it("doubling a box doubles that plane's area; deleting removes it", () => {
+    const base = { pitchDegrees: riseToDegrees(6), areaM2: 100, groundAreaM2: 90, sw, ne };
+    const same = planeTotals([{ pitchDegrees: riseToDegrees(6), sw, ne, base }]);
+    const doubled = planeTotals([{ pitchDegrees: riseToDegrees(6), sw, ne: { lat: 2 * d, lng: 2 * d }, base }]);
+    expect(doubled.rows[0]!.areaM2).toBeCloseTo(400, 3); // box 2× in both directions = 4× footprint
+    expect(same.sqft).toBeCloseTo(1076.39, 3);
+    expect(doubled.sqft).toBeCloseTo(400 * 10.7639, 3);
+  });
+  it("raising pitch on a Google plane scales area by the multiplier ratio", () => {
+    const base = { pitchDegrees: riseToDegrees(6), areaM2: 100, groundAreaM2: 90, sw, ne };
+    const t = planeTotals([{ pitchDegrees: riseToDegrees(12), sw, ne, base }]);
+    expect(t.rows[0]!.areaM2).toBeCloseTo(100 * pitchMultiplier(12) / pitchMultiplier(6), 4);
+  });
 });
