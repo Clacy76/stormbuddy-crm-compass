@@ -64,7 +64,7 @@ export const qxoSubmit = createServerFn({ method: "POST" }).middleware([requireS
     if (!canSubmit(o.qxo_state as QxoState)) return { state: o.qxo_state, message: "This order was already sent or is being checked. It won't be sent twice." };
     const items = (o.items as { sku: string; qty: number; unit: string; name?: string }[]) ?? [];
     const uuid = crypto.randomUUID();
-    const built = buildSubmitPayload({ apiSiteId: auth.apiSiteId, accountId: c.account_id, uuid, po: o.po, jobNumber: c.job_number ?? undefined, method: o.method === "Pickup" ? "Pickup" : "Delivery", branch: c.branch_id ?? "", notes: o.notes || undefined, pickupDate: o.delivery_date ?? undefined, lines: items.map((l) => ({ itemNumber: l.sku, quantity: l.qty, uom: l.unit, description: l.name })) });
+    const built = buildSubmitPayload({ apiSiteId: auth.apiSiteId, accountId: c.account_id, uuid, po: o.po, jobNumber: c.job_number ?? undefined, method: o.method === "Pickup" ? "Pickup" : "Delivery", branch: c.branch_id ?? "", notes: o.notes || undefined, pickupDate: o.delivery_date ?? undefined, lines: items.map((l) => ({ itemNumber: l.sku, quantity: l.qty, uom: l.unit, ...(l.name ? { description: l.name } : {}) })) });
     if (!built.ok) return { state: o.qxo_state, message: built.errors.join(". ") };
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     // Claim the order atomically so a double click can't send it twice.
