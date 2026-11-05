@@ -9,9 +9,9 @@
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
 
-- The app is a standalone, in-memory CRM demo under /dashboard (/ redirects there); demo state lives in React context, no backend — keep it self-contained.
-- CRM records (leads, jobs, clients, calendar, vendors, messages) persist as one JSON row in crm_state, loaded on open and debounced-saved; why: keeps screens unchanged while making data durable.
-- Phase 2 business rules (commissions, briefing, job profit, scheduling conflicts, campaigns, customer view, purchasing) live as pure functions in src/lib/phase2.ts with tests; why: keeps money math testable and pages thin. Phase 2 page edits persist in browser storage via useStored, not crm_state.
+- The app is a multi-tenant CRM under /dashboard (/ redirects there), backed by Supabase; CRM state lives in CrmContext and persists to the database.
+- CRM records (leads, jobs, clients, calendar, vendors, messages) persist as individual crm_records rows (crm_state is only checked before seeding a new company), loaded on open and debounced-saved; why: keeps screens unchanged while making data durable.
+- Phase 2 business rules (commissions, briefing, job profit, scheduling conflicts, campaigns, customer view, purchasing) live as pure functions in src/lib/phase2.ts with tests; why: keeps money math testable and pages thin. Phase 2 page edits persist via useCompanyRecord (company_records); useStored browser storage is used only for per-user UI state such as DailyBriefing.
 - Accounts: /dashboard lives under src/routes/_authenticated (client-only gate → /auth). Each user belongs to companies via company_members (role per company); CompanyProvider loads them and the "Preview as" picker is owner-only and display-only. Why: access must come from the database, never the browser.
 - Permissions: roles get default scopes from SQL default_scope() (mirrored in src/lib/permissions.ts) plus owner overrides in role_permissions; RLS uses row_allowed()/has_perm(). CRM leads/jobs/customers/appointments/vendors/messages/health_reports are individual crm_records rows with owner_id + assignees (crm_state bundle kept only as backup). Why: per-record own/assigned/team access must be enforced by the database.
 - Data isolation: every private table carries company_id and RLS via is_member/has_company_role/can_record; Phase 2 shared records use useCompanyRecord (company_records by kind), commissions are rows readable only by owner/office or the linked rep. Why: tenant isolation and pay privacy are enforced server-side.
