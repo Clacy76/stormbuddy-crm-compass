@@ -99,9 +99,9 @@ export function buildSubmitPayload(i: QxoOrderInput): { ok: true; body: Record<s
     },
     lineItems: i.lines.map((l) => ({ itemNumber: l.itemNumber, quantity: l.quantity, unitOfMeasure: l.uom, ...(l.description ? { description: l.description.slice(0, 128) } : {}) })),
   };
-  if (i.jobName || i.jobNumber) body.job = { ...(i.jobName ? { jobName: i.jobName } : {}), ...(i.jobNumber ? { jobNumber: i.jobNumber } : {}) };
-  if (i.notes) body.specialInstruction = i.notes;
-  if (i.pickupDate) body.pickupDate = i.pickupDate;
-  if (i.pickupTime) body.pickupTime = i.pickupTime;
+  if (i.jobName || i.jobNumber) body["job"] = { ...(i.jobName ? { jobName: i.jobName } : {}), ...(i.jobNumber ? { jobNumber: i.jobNumber } : {}) };
+  if (i.notes) body["specialInstruction"] = i.notes;
+  if (i.pickupDate) body["pickupDate"] = i.pickupDate;
+  if (i.pickupTime) body["pickupTime"] = i.pickupTime;
   return { ok: true, body };
 }

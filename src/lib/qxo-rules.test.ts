@@ -22,7 +22,7 @@ describe("qxo rules", () => {
   });
   it("parses account pricing per UOM", () => {
     const r = parsePricing({ result: { priceInfo: { "413335": { BDL: 56.17 }, "39596": { EA: 0 } }, unavailableSkuList: ["39596"] } });
-    expect(r.prices["413335"].BDL).toBe(56.17);
+    expect(r.prices["413335"]?.["BDL"]).toBe(56.17);
     expect(r.unavailable).toEqual(["39596"]);
     expect(skuQuery([{ itemNumber: "253729", uom: "BDL" }, { itemNumber: "253737" }])).toBe("253729:BDL,253737");
   });
@@ -31,6 +31,6 @@ describe("qxo rules", () => {
     expect(bad.ok).toBe(false);
     expect(buildSubmitPayload({ ...base, method: "Delivery" }).ok).toBe(false);
     const ok = buildSubmitPayload(base);
-    expect(ok.ok && (ok.body.shipping as { shippingMethod: string }).shippingMethod).toBe("P");
+    expect(ok.ok && (ok.body["shipping"] as { shippingMethod: string }).shippingMethod).toBe("P");
   });
 });
