@@ -1,5 +1,7 @@
 # Storm Buddy optimization roadmap
 
+- [ ] Fix and verify Stormy manual/page links: trusted in-app destinations open directly; external links retain review.
+
 - [x] Roof adjustment: per-box rotation handles/angle controls plus zoom in/out/reset and pan. Signed-in Avery report: rotation buttons/drag and zoom/reset verified; 22 tests pass, build OK. Satellite image unavailable in sandbox; photo alignment and saving rotated reports not visually verified. No scan, report save, or publishing in testing.
 
 Approved plan: .lovable/plan/storm-buddy-platform-optimization-plan-2026-11-01.md
