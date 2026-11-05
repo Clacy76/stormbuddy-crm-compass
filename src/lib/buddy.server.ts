@@ -242,13 +242,6 @@ const addAppointment = tool({
   }),
 });
 
-const companyReport = tool({
-  description: "Answer report questions about the business — how many sales this month, new leads, active jobs, pipeline value, upcoming appointments. Always call this before answering any 'how many' or 'how much' question about the company.",
-  inputSchema: z.object({
-    topic: z.enum(["sales", "leads", "jobs", "pipeline", "appointments", "overview"]).describe("What the report is about"),
-    month: z.string().describe("Which month, yyyy-mm; defaults to the current month").optional(),
-  }),
-});
 
 const createProposal = tool({
   description:
