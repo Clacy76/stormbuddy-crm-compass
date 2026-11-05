@@ -67,3 +67,44 @@ export const measureRoof = createServerFn({ method: "POST" })
     });
   });
 
+type BoxIn = { pitchDegrees: number; azimuthDegrees?: number; sw: { lat: number; lng: number }; ne: { lat: number; lng: number } };
+
+/** Saves a hand-adjusted copy of a scan (boxes dragged/added/removed). No Google call, so it doesn't count against the daily limit. */
+export const saveAdjustedRoof = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { companyId: string; leadRecId: string; sourceId: string; planes: BoxIn[] }) => {
+    if (!/^[0-9a-f-]{36}$/i.test(d.companyId)) throw new Error("Invalid company");
+    if (!/^[0-9a-f-]{36}$/i.test(d.sourceId)) throw new Error("Invalid source report");
+    const planes = (Array.isArray(d.planes) ? d.planes : []).slice(0, 60);
+    if (!planes.length) throw new Error("Keep at least one roof plane");
+    for (const p of planes) {
+      const nums = [p.sw?.lat, p.sw?.lng, p.ne?.lat, p.ne?.lng];
+      if (!nums.every((n) => Number.isFinite(n)) || Math.abs(p.sw.lat) > 85 || Math.abs(p.ne.lat) > 85 || Math.abs(p.sw.lng) > 180 || Math.abs(p.ne.lng) > 180) throw new Error("A plane sits outside the map");
+      if (p.ne.lat <= p.sw.lat || p.ne.lng <= p.sw.lng) throw new Error("A plane box is inside out");
+      if (!Number.isFinite(p.pitchDegrees) || p.pitchDegrees < 0 || p.pitchDegrees > 60) throw new Error("Pitch must be between 0/12 and 20/12");
+    }
+    return { companyId: d.companyId, leadRecId: String(d.leadRecId ?? "").slice(0, 80), sourceId: d.sourceId, planes };
+  })
+  .handler(async ({ data, context }) => {
+    const { data: ok } = await context.supabase.rpc("has_perm", { _company: data.companyId, _area: "leads", _action: "edit" });
+    if (!ok) throw new Error("You don't have permission to adjust measurements");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: src } = await supabaseAdmin.from("roof_measurements").select("*").eq("id", data.sourceId).eq("company_id", data.companyId).single();
+    if (!src || src.status !== "done" || typeof src.lat !== "number" || typeof src.lng !== "number") throw new Error("Original scan not found");
+    for (const p of data.planes) {
+      if (Math.abs(p.sw.lat - src.lat) > 0.02 || Math.abs(p.ne.lat - src.lat) > 0.02 || Math.abs(p.sw.lng - src.lng) > 0.02 || Math.abs(p.ne.lng - src.lng) > 0.02) throw new Error("Planes must stay on the scanned property");
+    }
+    const t = planeTotals(data.planes.map((p) => ({ pitchDegrees: p.pitchDegrees, sw: p.sw, ne: p.ne })));
+    const segments = t.rows.map((r, i) => ({ pitchDegrees: r.pitchDegrees, azimuthDegrees: data.planes[i]!.azimuthDegrees ?? 0, areaM2: r.areaM2, groundAreaM2: r.groundAreaM2, sw: r.sw, ne: r.ne }));
+    const { data: saved, error } = await supabaseAdmin.from("roof_measurements").insert({
+      company_id: data.companyId, lead_rec_id: data.leadRecId, address: src.address, created_by: context.userId,
+      status: "done", lat: src.lat, lng: src.lng, sqft: t.sqft, squares: squares(t.sqft), squares_waste: squaresWithWaste(t.sqft, DEFAULT_WASTE), waste_pct: DEFAULT_WASTE,
+      pitch_degrees: t.pitchDegrees, facets: segments.length, flat_pct: t.flatPct, segments, ground_sqft: t.groundSqft,
+      imagery_quality: src.imagery_quality, formatted_address: src.formatted_address, imagery_date: src.imagery_date,
+      provider: "Hand-adjusted from Google Solar API scan",
+      message: `Boxes adjusted by hand from report ${String(src.id).slice(0, 8).toUpperCase()}. Verify on site before ordering.`,
+    }).select("*").single();
+    if (error) throw new Error(error.message);
+    return saved;
+  });
+
