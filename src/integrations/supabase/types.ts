@@ -1447,6 +1447,13 @@ export type Database = {
           method: string
           notes: string
           po: string
+          qxo_account_id: string | null
+          qxo_environment: string | null
+          qxo_message: string | null
+          qxo_order_id: string | null
+          qxo_state: string | null
+          qxo_submitted_at: string | null
+          qxo_uuid: string | null
           status: string
           supplier: string
           updated_at: string
@@ -1465,6 +1472,13 @@ export type Database = {
           method?: string
           notes?: string
           po?: string
+          qxo_account_id?: string | null
+          qxo_environment?: string | null
+          qxo_message?: string | null
+          qxo_order_id?: string | null
+          qxo_state?: string | null
+          qxo_submitted_at?: string | null
+          qxo_uuid?: string | null
           status?: string
           supplier?: string
           updated_at?: string
@@ -1483,6 +1497,13 @@ export type Database = {
           method?: string
           notes?: string
           po?: string
+          qxo_account_id?: string | null
+          qxo_environment?: string | null
+          qxo_message?: string | null
+          qxo_order_id?: string | null
+          qxo_state?: string | null
+          qxo_submitted_at?: string | null
+          qxo_uuid?: string | null
           status?: string
           supplier?: string
           updated_at?: string
@@ -1640,6 +1661,48 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      qxo_connections: {
+        Row: {
+          account_id: string | null
+          account_name: string | null
+          branch_id: string | null
+          branch_name: string | null
+          company_id: string
+          environment: string
+          job_number: string | null
+          submit_enabled: boolean
+          updated_at: string
+          updated_by: string | null
+          verified_at: string | null
+        }
+        Insert: {
+          account_id?: string | null
+          account_name?: string | null
+          branch_id?: string | null
+          branch_name?: string | null
+          company_id: string
+          environment?: string
+          job_number?: string | null
+          submit_enabled?: boolean
+          updated_at?: string
+          updated_by?: string | null
+          verified_at?: string | null
+        }
+        Update: {
+          account_id?: string | null
+          account_name?: string | null
+          branch_id?: string | null
+          branch_name?: string | null
+          company_id?: string
+          environment?: string
+          job_number?: string | null
+          submit_enabled?: boolean
+          updated_at?: string
+          updated_by?: string | null
+          verified_at?: string | null
+        }
+        Relationships: []
       }
       role_permissions: {
         Row: {
