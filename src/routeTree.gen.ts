@@ -34,6 +34,7 @@ import { Route as AuthenticatedDashboardCalendarRouteImport } from './routes/_au
 import { Route as AuthenticatedDashboardCampaignsRouteImport } from './routes/_authenticated/dashboard.campaigns'
 import { Route as AuthenticatedDashboardCanvassingRouteImport } from './routes/_authenticated/dashboard.canvassing'
 import { Route as AuthenticatedDashboardChatRouteImport } from './routes/_authenticated/dashboard.chat'
+import { Route as AuthenticatedDashboardCommercialRouteImport } from './routes/_authenticated/dashboard.commercial'
 import { Route as AuthenticatedDashboardCrewsRouteImport } from './routes/_authenticated/dashboard.crews'
 import { Route as AuthenticatedDashboardCustomerProgressRouteImport } from './routes/_authenticated/dashboard.customer-progress'
 import { Route as AuthenticatedDashboardEmailRouteImport } from './routes/_authenticated/dashboard.email'
@@ -60,6 +61,7 @@ import { Route as AuthenticatedDashboardTeamRouteImport } from './routes/_authen
 import { Route as AuthenticatedDashboardTemplatesRouteImport } from './routes/_authenticated/dashboard.templates'
 import { Route as AuthenticatedDashboardTradeConnectRouteImport } from './routes/_authenticated/dashboard.trade-connect'
 import { Route as AuthenticatedDashboardVendorsRouteImport } from './routes/_authenticated/dashboard.vendors'
+import { Route as AuthenticatedDashboardCommercialPropertyIdRouteImport } from './routes/_authenticated/dashboard.commercial_.$propertyId'
 import { Route as AuthenticatedDashboardLeadGenerationIndexRouteImport } from './routes/_authenticated/dashboard.lead-generation.index'
 import { Route as AuthenticatedDashboardLeadGenerationAdminRouteImport } from './routes/_authenticated/dashboard.lead-generation.admin'
 import { Route as AuthenticatedDashboardLeadGenerationCampaignsRouteImport } from './routes/_authenticated/dashboard.lead-generation.campaigns'
@@ -207,6 +209,12 @@ const AuthenticatedDashboardChatRoute =
   AuthenticatedDashboardChatRouteImport.update({
     id: '/chat',
     path: '/chat',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
+const AuthenticatedDashboardCommercialRoute =
+  AuthenticatedDashboardCommercialRouteImport.update({
+    id: '/commercial',
+    path: '/commercial',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
 const AuthenticatedDashboardCrewsRoute =
@@ -365,6 +373,12 @@ const AuthenticatedDashboardVendorsRoute =
     path: '/vendors',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
+const AuthenticatedDashboardCommercialPropertyIdRoute =
+  AuthenticatedDashboardCommercialPropertyIdRouteImport.update({
+    id: '/commercial_/$propertyId',
+    path: '/commercial/$propertyId',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
 const AuthenticatedDashboardLeadGenerationIndexRoute =
   AuthenticatedDashboardLeadGenerationIndexRouteImport.update({
     id: '/lead-generation/',
@@ -455,6 +469,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/campaigns': typeof AuthenticatedDashboardCampaignsRoute
   '/dashboard/canvassing': typeof AuthenticatedDashboardCanvassingRoute
   '/dashboard/chat': typeof AuthenticatedDashboardChatRoute
+  '/dashboard/commercial': typeof AuthenticatedDashboardCommercialRoute
   '/dashboard/crews': typeof AuthenticatedDashboardCrewsRoute
   '/dashboard/customer-progress': typeof AuthenticatedDashboardCustomerProgressRoute
   '/dashboard/email': typeof AuthenticatedDashboardEmailRoute
@@ -482,6 +497,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/trade-connect': typeof AuthenticatedDashboardTradeConnectRoute
   '/dashboard/vendors': typeof AuthenticatedDashboardVendorsRoute
   '/dashboard/': typeof AuthenticatedDashboardIndexRoute
+  '/dashboard/commercial/$propertyId': typeof AuthenticatedDashboardCommercialPropertyIdRoute
   '/dashboard/lead-generation/admin': typeof AuthenticatedDashboardLeadGenerationAdminRoute
   '/dashboard/lead-generation/campaigns': typeof AuthenticatedDashboardLeadGenerationCampaignsRoute
   '/dashboard/lead-generation/requests': typeof AuthenticatedDashboardLeadGenerationRequestsRoute
@@ -517,6 +533,7 @@ export interface FileRoutesByTo {
   '/dashboard/campaigns': typeof AuthenticatedDashboardCampaignsRoute
   '/dashboard/canvassing': typeof AuthenticatedDashboardCanvassingRoute
   '/dashboard/chat': typeof AuthenticatedDashboardChatRoute
+  '/dashboard/commercial': typeof AuthenticatedDashboardCommercialRoute
   '/dashboard/crews': typeof AuthenticatedDashboardCrewsRoute
   '/dashboard/customer-progress': typeof AuthenticatedDashboardCustomerProgressRoute
   '/dashboard/email': typeof AuthenticatedDashboardEmailRoute
@@ -544,6 +561,7 @@ export interface FileRoutesByTo {
   '/dashboard/trade-connect': typeof AuthenticatedDashboardTradeConnectRoute
   '/dashboard/vendors': typeof AuthenticatedDashboardVendorsRoute
   '/dashboard': typeof AuthenticatedDashboardIndexRoute
+  '/dashboard/commercial/$propertyId': typeof AuthenticatedDashboardCommercialPropertyIdRoute
   '/dashboard/lead-generation/admin': typeof AuthenticatedDashboardLeadGenerationAdminRoute
   '/dashboard/lead-generation/campaigns': typeof AuthenticatedDashboardLeadGenerationCampaignsRoute
   '/dashboard/lead-generation/requests': typeof AuthenticatedDashboardLeadGenerationRequestsRoute
@@ -582,6 +600,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/campaigns': typeof AuthenticatedDashboardCampaignsRoute
   '/_authenticated/dashboard/canvassing': typeof AuthenticatedDashboardCanvassingRoute
   '/_authenticated/dashboard/chat': typeof AuthenticatedDashboardChatRoute
+  '/_authenticated/dashboard/commercial': typeof AuthenticatedDashboardCommercialRoute
   '/_authenticated/dashboard/crews': typeof AuthenticatedDashboardCrewsRoute
   '/_authenticated/dashboard/customer-progress': typeof AuthenticatedDashboardCustomerProgressRoute
   '/_authenticated/dashboard/email': typeof AuthenticatedDashboardEmailRoute
@@ -609,6 +628,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/trade-connect': typeof AuthenticatedDashboardTradeConnectRoute
   '/_authenticated/dashboard/vendors': typeof AuthenticatedDashboardVendorsRoute
   '/_authenticated/dashboard/': typeof AuthenticatedDashboardIndexRoute
+  '/_authenticated/dashboard/commercial_/$propertyId': typeof AuthenticatedDashboardCommercialPropertyIdRoute
   '/_authenticated/dashboard/lead-generation/admin': typeof AuthenticatedDashboardLeadGenerationAdminRoute
   '/_authenticated/dashboard/lead-generation/campaigns': typeof AuthenticatedDashboardLeadGenerationCampaignsRoute
   '/_authenticated/dashboard/lead-generation/requests': typeof AuthenticatedDashboardLeadGenerationRequestsRoute
@@ -647,6 +667,7 @@ export interface FileRouteTypes {
     | '/dashboard/campaigns'
     | '/dashboard/canvassing'
     | '/dashboard/chat'
+    | '/dashboard/commercial'
     | '/dashboard/crews'
     | '/dashboard/customer-progress'
     | '/dashboard/email'
@@ -674,6 +695,7 @@ export interface FileRouteTypes {
     | '/dashboard/trade-connect'
     | '/dashboard/vendors'
     | '/dashboard/'
+    | '/dashboard/commercial/$propertyId'
     | '/dashboard/lead-generation/admin'
     | '/dashboard/lead-generation/campaigns'
     | '/dashboard/lead-generation/requests'
@@ -709,6 +731,7 @@ export interface FileRouteTypes {
     | '/dashboard/campaigns'
     | '/dashboard/canvassing'
     | '/dashboard/chat'
+    | '/dashboard/commercial'
     | '/dashboard/crews'
     | '/dashboard/customer-progress'
     | '/dashboard/email'
@@ -736,6 +759,7 @@ export interface FileRouteTypes {
     | '/dashboard/trade-connect'
     | '/dashboard/vendors'
     | '/dashboard'
+    | '/dashboard/commercial/$propertyId'
     | '/dashboard/lead-generation/admin'
     | '/dashboard/lead-generation/campaigns'
     | '/dashboard/lead-generation/requests'
@@ -773,6 +797,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard/campaigns'
     | '/_authenticated/dashboard/canvassing'
     | '/_authenticated/dashboard/chat'
+    | '/_authenticated/dashboard/commercial'
     | '/_authenticated/dashboard/crews'
     | '/_authenticated/dashboard/customer-progress'
     | '/_authenticated/dashboard/email'
@@ -800,6 +825,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard/trade-connect'
     | '/_authenticated/dashboard/vendors'
     | '/_authenticated/dashboard/'
+    | '/_authenticated/dashboard/commercial_/$propertyId'
     | '/_authenticated/dashboard/lead-generation/admin'
     | '/_authenticated/dashboard/lead-generation/campaigns'
     | '/_authenticated/dashboard/lead-generation/requests'
@@ -1007,6 +1033,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardChatRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
     }
+    '/_authenticated/dashboard/commercial': {
+      id: '/_authenticated/dashboard/commercial'
+      path: '/commercial'
+      fullPath: '/dashboard/commercial'
+      preLoaderRoute: typeof AuthenticatedDashboardCommercialRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
     '/_authenticated/dashboard/crews': {
       id: '/_authenticated/dashboard/crews'
       path: '/crews'
@@ -1189,6 +1222,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardVendorsRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
     }
+    '/_authenticated/dashboard/commercial_/$propertyId': {
+      id: '/_authenticated/dashboard/commercial_/$propertyId'
+      path: '/commercial/$propertyId'
+      fullPath: '/dashboard/commercial/$propertyId'
+      preLoaderRoute: typeof AuthenticatedDashboardCommercialPropertyIdRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
     '/_authenticated/dashboard/lead-generation/': {
       id: '/_authenticated/dashboard/lead-generation/'
       path: '/lead-generation'
@@ -1282,6 +1322,7 @@ interface AuthenticatedDashboardRouteChildren {
   AuthenticatedDashboardCampaignsRoute: typeof AuthenticatedDashboardCampaignsRoute
   AuthenticatedDashboardCanvassingRoute: typeof AuthenticatedDashboardCanvassingRoute
   AuthenticatedDashboardChatRoute: typeof AuthenticatedDashboardChatRoute
+  AuthenticatedDashboardCommercialRoute: typeof AuthenticatedDashboardCommercialRoute
   AuthenticatedDashboardCrewsRoute: typeof AuthenticatedDashboardCrewsRoute
   AuthenticatedDashboardCustomerProgressRoute: typeof AuthenticatedDashboardCustomerProgressRoute
   AuthenticatedDashboardEmailRoute: typeof AuthenticatedDashboardEmailRoute
@@ -1309,6 +1350,7 @@ interface AuthenticatedDashboardRouteChildren {
   AuthenticatedDashboardTradeConnectRoute: typeof AuthenticatedDashboardTradeConnectRoute
   AuthenticatedDashboardVendorsRoute: typeof AuthenticatedDashboardVendorsRoute
   AuthenticatedDashboardIndexRoute: typeof AuthenticatedDashboardIndexRoute
+  AuthenticatedDashboardCommercialPropertyIdRoute: typeof AuthenticatedDashboardCommercialPropertyIdRoute
   AuthenticatedDashboardLeadGenerationAdminRoute: typeof AuthenticatedDashboardLeadGenerationAdminRoute
   AuthenticatedDashboardLeadGenerationCampaignsRoute: typeof AuthenticatedDashboardLeadGenerationCampaignsRoute
   AuthenticatedDashboardLeadGenerationRequestsRoute: typeof AuthenticatedDashboardLeadGenerationRequestsRoute
@@ -1336,6 +1378,8 @@ const AuthenticatedDashboardRouteChildren: AuthenticatedDashboardRouteChildren =
     AuthenticatedDashboardCanvassingRoute:
       AuthenticatedDashboardCanvassingRoute,
     AuthenticatedDashboardChatRoute: AuthenticatedDashboardChatRoute,
+    AuthenticatedDashboardCommercialRoute:
+      AuthenticatedDashboardCommercialRoute,
     AuthenticatedDashboardCrewsRoute: AuthenticatedDashboardCrewsRoute,
     AuthenticatedDashboardCustomerProgressRoute:
       AuthenticatedDashboardCustomerProgressRoute,
@@ -1373,6 +1417,8 @@ const AuthenticatedDashboardRouteChildren: AuthenticatedDashboardRouteChildren =
       AuthenticatedDashboardTradeConnectRoute,
     AuthenticatedDashboardVendorsRoute: AuthenticatedDashboardVendorsRoute,
     AuthenticatedDashboardIndexRoute: AuthenticatedDashboardIndexRoute,
+    AuthenticatedDashboardCommercialPropertyIdRoute:
+      AuthenticatedDashboardCommercialPropertyIdRoute,
     AuthenticatedDashboardLeadGenerationAdminRoute:
       AuthenticatedDashboardLeadGenerationAdminRoute,
     AuthenticatedDashboardLeadGenerationCampaignsRoute:

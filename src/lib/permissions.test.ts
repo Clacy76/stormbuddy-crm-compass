@@ -2,6 +2,10 @@ import { describe, expect, it } from "vitest";
 import { canSeePage, defaultScope, permsFor } from "./permissions";
 
 describe("role permission templates", () => {
+  it("commercial roofing follows job access", () => {
+    expect(canSeePage("/dashboard/commercial", permsFor("owner", []))).toBe(true);
+    expect(canSeePage("/dashboard/commercial/abc", permsFor("owner", []))).toBe(true);
+  });
   it("measurement lead selection follows existing lead access", () => {
     expect(canSeePage("/dashboard/measurements", permsFor("crew", []))).toBe(false);
     expect(canSeePage("/dashboard/measurements", permsFor("sales", []))).toBe(true);

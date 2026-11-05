@@ -105,6 +105,249 @@ export type Database = {
           },
         ]
       }
+      commercial_buildings: {
+        Row: {
+          company_id: string
+          created_at: string
+          id: string
+          name: string
+          notes: string
+          property_id: string
+          sort: number
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          id?: string
+          name: string
+          notes?: string
+          property_id: string
+          sort?: number
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          id?: string
+          name?: string
+          notes?: string
+          property_id?: string
+          sort?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "commercial_buildings_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "commercial_buildings_property_id_fkey"
+            columns: ["property_id"]
+            isOneToOne: false
+            referencedRelation: "commercial_properties"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      commercial_properties: {
+        Row: {
+          address: string
+          company_id: string
+          created_at: string
+          created_by: string | null
+          id: string
+          lead_rec_id: string | null
+          name: string
+          notes: string
+          owner_contact: string
+          updated_at: string
+        }
+        Insert: {
+          address?: string
+          company_id: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          lead_rec_id?: string | null
+          name: string
+          notes?: string
+          owner_contact?: string
+          updated_at?: string
+        }
+        Update: {
+          address?: string
+          company_id?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          lead_rec_id?: string | null
+          name?: string
+          notes?: string
+          owner_contact?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "commercial_properties_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      commercial_proposals: {
+        Row: {
+          company_id: string
+          created_at: string
+          created_by: string | null
+          exclusions: string
+          id: string
+          lines: Json
+          property_id: string
+          scope_notes: string
+          status: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          created_by?: string | null
+          exclusions?: string
+          id?: string
+          lines?: Json
+          property_id: string
+          scope_notes?: string
+          status?: string
+          title?: string
+          updated_at?: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          created_by?: string | null
+          exclusions?: string
+          id?: string
+          lines?: Json
+          property_id?: string
+          scope_notes?: string
+          status?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "commercial_proposals_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "commercial_proposals_property_id_fkey"
+            columns: ["property_id"]
+            isOneToOne: false
+            referencedRelation: "commercial_properties"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      commercial_sections: {
+        Row: {
+          area_sqft: number
+          building_id: string
+          company_id: string
+          condition: string
+          cover_board: string
+          created_at: string
+          deck: string
+          drains: number
+          id: string
+          insulation: string
+          name: string
+          notes: string
+          penetrations: number
+          perimeter_lf: number
+          photos: string[]
+          property_id: string
+          roof_system: string
+          slope: string
+          takeoff: Json
+          updated_at: string
+          warranty: Json
+        }
+        Insert: {
+          area_sqft?: number
+          building_id: string
+          company_id: string
+          condition?: string
+          cover_board?: string
+          created_at?: string
+          deck?: string
+          drains?: number
+          id?: string
+          insulation?: string
+          name: string
+          notes?: string
+          penetrations?: number
+          perimeter_lf?: number
+          photos?: string[]
+          property_id: string
+          roof_system?: string
+          slope?: string
+          takeoff?: Json
+          updated_at?: string
+          warranty?: Json
+        }
+        Update: {
+          area_sqft?: number
+          building_id?: string
+          company_id?: string
+          condition?: string
+          cover_board?: string
+          created_at?: string
+          deck?: string
+          drains?: number
+          id?: string
+          insulation?: string
+          name?: string
+          notes?: string
+          penetrations?: number
+          perimeter_lf?: number
+          photos?: string[]
+          property_id?: string
+          roof_system?: string
+          slope?: string
+          takeoff?: Json
+          updated_at?: string
+          warranty?: Json
+        }
+        Relationships: [
+          {
+            foreignKeyName: "commercial_sections_building_id_fkey"
+            columns: ["building_id"]
+            isOneToOne: false
+            referencedRelation: "commercial_buildings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "commercial_sections_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "commercial_sections_property_id_fkey"
+            columns: ["property_id"]
+            isOneToOne: false
+            referencedRelation: "commercial_properties"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       commission_audit: {
         Row: {
           action: string
