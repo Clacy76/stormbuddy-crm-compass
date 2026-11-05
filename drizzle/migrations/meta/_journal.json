@@ -225,6 +225,13 @@
       "when": 1793907034455,
       "tag": "0031_commercial_roofing",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1793908525872,
+      "tag": "0032_restrict_hail_reads",
+      "breakpoints": true
     }
   ]
 }
