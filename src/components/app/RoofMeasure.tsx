@@ -25,7 +25,7 @@ function px(lat: number, lng: number, cLat: number, cLng: number) {
 }
 const compass = (az: number) => ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][Math.round(((az % 360) + 360) % 360 / 45) % 8];
 
-export function RoofMeasure({ companyId, leadId, address, canEdit }: { companyId: string; leadId: string; address: string; canEdit: boolean }) {
+export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport = false }: { companyId: string; leadId: string; address: string; canEdit: boolean; focusReport?: boolean }) {
   const [list, setList] = useState<M[]>([]);
   const [sel, setSel] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -34,6 +34,7 @@ export function RoofMeasure({ companyId, leadId, address, canEdit }: { companyId
   const [waste, setWaste] = useState(10);
   const [imgOk, setImgOk] = useState<Record<string, boolean>>({});
   const [canImg, setCanImg] = useState(false);
+  useEffect(() => { if (focusReport) setOpen(true); }, [focusReport, leadId]);
   useEffect(() => { setCanImg(!/-devserver-.*\.lovableproject\.com$/.test(window.location.hostname)); }, []);
   const run = useServerFn(measureRoof);
   useEffect(() => {
