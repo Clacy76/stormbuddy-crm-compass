@@ -64,6 +64,7 @@ export function flatPercent(segments: Segment[]): number {
 
 export interface BoxPlane {
   pitchDegrees: number;
+  rotationDegrees?: number;
   sw: LatLng;
   ne: LatLng;
   /** Original Google plane the box came from: areas scale with box size and pitch ratio, so an untouched box keeps Google's measured area. */
