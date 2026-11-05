@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AlertTriangle, ArrowLeft, ArrowRight, CalendarDays, Camera, Check, ChevronDown, ChevronRight, ClipboardCheck, DollarSign, FileSignature, FileText, FolderOpen, Hammer, LayoutDashboard, Mail, MapPin, Pencil, Phone, Printer, ScanLine, CloudLightning } from "lucide-react";
 import { AppointmentEditor } from "@/components/app/AppointmentEditor";
 import type { CalendarEvent } from "@/lib/crm-demo";
@@ -39,6 +39,10 @@ const LEAD_WIDGET_LABEL: Record<LeadWidget, string> = {
 const LEAD_PAIR: LeadWidget[] = ["map", "who", "activity"];
 
 export const Route = createFileRoute("/_authenticated/dashboard/leads_/$leadId")({
+  validateSearch: (s: Record<string, unknown>): { measurements?: boolean; measurementQuery?: string } => ({
+    ...(s.measurements === true || s.measurements === "true" ? { measurements: true } : {}),
+    ...(typeof s.measurementQuery === "string" ? { measurementQuery: s.measurementQuery } : {}),
+  }),
   head: () => ({ meta: [
     { title: "Lead workspace — StormBuddy" },
     { name: "description", content: "Everything for one lead: contact, sales steps, photos, reports, proposals, documents and job." },
@@ -56,6 +60,8 @@ type Note = { notes?: string; noteLog?: NoteEntry[]; phone?: string; email?: str
 
 function LeadWorkspace() {
   const { leadId } = Route.useParams();
+  const { measurements, measurementQuery } = Route.useSearch();
+  const roofRef = useRef<HTMLDivElement>(null);
   const { leads, setLeads, jobs, events, setEvents, clients, loaded } = useCrm();
   const { active, displayName } = useCompany();
   const perms = usePerms();
@@ -78,6 +84,9 @@ function LeadWorkspace() {
   useEffect(() => { setNotes(""); }, [lead?.id]);
   const [myPhotos, setMyPhotos] = useState(0);
   const [tick, setTick] = useState(0);
+  useEffect(() => {
+    if (measurements && lead) roofRef.current?.scrollIntoView({ block: "center" });
+  }, [measurements, lead?.id]);
   useEffect(() => {
     if (!lead) return;
     const c = active.companyId;
@@ -104,7 +113,7 @@ function LeadWorkspace() {
 
   if (!lead) return (
     <div className="space-y-3">
-      <Link to="/dashboard/leads" className="inline-flex items-center gap-1 text-sm text-primary underline"><ArrowLeft className="h-4 w-4" /> Back to leads</Link>
+      <Link to={measurements ? "/dashboard/measurements" : "/dashboard/leads"} search={measurements ? { q: measurementQuery ?? "" } : {}} className="inline-flex items-center gap-1 text-sm text-primary underline"><ArrowLeft className="h-4 w-4" />{measurements ? "Back to measurements" : "Back to leads"}</Link>
       <p className="text-sm text-muted-foreground">{loaded ? "This lead wasn't found, or you don't have access to it." : "Loading…"}</p>
     </div>
   );
@@ -152,7 +161,7 @@ function LeadWorkspace() {
     if (id === "inspection") return <Link className={cls} to="/dashboard/calendar">{label}</Link>;
     if (id === "report") return <Link className={cls} to="/dashboard/health-reports" search={{ lead: lead.id }}>{label}</Link>;
     if (id === "proposal") return <button type="button" className={cls} onClick={() => setSection("sales")}>{label}</button>;
-    if (id === "measure") return <Link className={cls} to="/dashboard/buddyscope" search={{ address: lead.address }}>{label}</Link>;
+    if (id === "measure") return <Button onClick={() => roofRef.current?.scrollIntoView({ block: "center" })}>{label}</Button>;
     if (id === "signature") return <Link className={cls} to="/dashboard/agreements">{label}</Link>;
     if (id === "materials") return <Link className={cls} to="/dashboard/purchasing">{label}</Link>;
     if (id === "crew" || id === "build") return <Link className={cls} to="/dashboard/production">{label}</Link>;
@@ -160,7 +169,7 @@ function LeadWorkspace() {
     return <button className={cls} onClick={() => setSection(next?.section ?? "overview")}>{label}</button>;
   };
 
-  const roofCard = <RoofMeasure companyId={active.companyId} leadId={lead.id} address={lead.address} canEdit={canEdit} />;
+  const roofCard = <div ref={roofRef} className="scroll-mt-20"><RoofMeasure companyId={active.companyId} leadId={lead.id} address={lead.address} canEdit={canEdit} focusReport={!!measurements} /></div>;
 
   const roadmapCard = (
     <Card className="p-4">
@@ -267,7 +276,7 @@ function LeadWorkspace() {
 
   return (
     <div className="space-y-4">
-      <Link to="/dashboard/leads" className="inline-flex items-center gap-1 text-sm text-primary underline"><ArrowLeft className="h-4 w-4" /> Back to leads</Link>
+      <Link to={measurements ? "/dashboard/measurements" : "/dashboard/leads"} search={measurements ? { q: measurementQuery ?? "" } : {}} className="inline-flex items-center gap-1 text-sm text-primary underline"><ArrowLeft className="h-4 w-4" />{measurements ? "Back to measurements" : "Back to leads"}</Link>
 
       <Card className="p-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -355,7 +364,7 @@ function LeadWorkspace() {
           <div className="grid gap-4 md:grid-cols-3">
             <Panel icon={CalendarDays} title="Appointments" empty="None scheduled" items={appts.map((a) => `${a.date} ${a.time} · ${a.title}`)} action={<Link className="text-xs text-primary underline" to="/dashboard/calendar">Schedule</Link>} />
             <Panel icon={ClipboardCheck} title="Health reports" empty="None yet" items={reports.map((r) => `${r.date} · ${r.condition}`)} action={<Link className="text-xs text-primary underline" to="/dashboard/health-reports" search={{ lead: lead.id }}>Create</Link>} />
-            <Panel icon={ScanLine} title="Measurements" empty="None yet" items={uploads.filter((u) => Object.keys(u.measurements).length).map((u) => Object.entries(u.measurements).slice(0, 3).map(([k, v]) => `${k}: ${String(v)}`).join(" · "))} action={<Link className="text-xs text-primary underline" to="/dashboard/buddyscope" search={{ address: lead.address }}>Buddy Scope</Link>} />
+            <Panel icon={ScanLine} title="Measurements" empty="None yet" items={uploads.filter((u) => Object.keys(u.measurements).length).map((u) => Object.entries(u.measurements).slice(0, 3).map(([k, v]) => `${k}: ${String(v)}`).join(" · "))} action={<Button variant="link" size="sm" onClick={() => roofRef.current?.scrollIntoView({ block: "center" })}>Roof measurement</Button>} />
           </div>
         </div>
       )}
