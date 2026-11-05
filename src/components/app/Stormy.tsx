@@ -24,6 +24,12 @@ import { Tool, ToolContent, ToolHeader, ToolInput, ToolOutput } from "@/componen
 import buddyIcon from "@/assets/buddy-storm.png";
 import { WRITE_TOOLS } from "@/lib/stormy-skills";
 import { conflicts, validAppointment } from "@/lib/stormy-insights";
+import { isTrustedStormyLink } from "@/lib/stormy-links";
+
+const stormyLinkSafety = {
+  enabled: true,
+  onLinkCheck: (href: string) => isTrustedStormyLink(href, window.location.origin),
+};
 
 /** Parts arrive as a wide union; this view only needs a few common fields. */
 type AnyPart = { type: string; text?: string; filename?: string; mediaType?: string; state?: string; input?: unknown; output?: unknown; errorText?: string; toolName?: string };
@@ -307,7 +313,7 @@ export function Stormy() {
                     const key = `${m.id}-${mi}-${i}`;
                     if (p.type === "text") {
                       if (!p.text) return null;
-                      return m.role === "assistant" ? <MessageResponse key={key}>{p.text}</MessageResponse> : <span key={key} className="whitespace-pre-wrap text-sm text-secondary-foreground">{p.text}</span>;
+                      return m.role === "assistant" ? <MessageResponse key={key} linkSafety={stormyLinkSafety}>{p.text}</MessageResponse> : <span key={key} className="whitespace-pre-wrap text-sm text-secondary-foreground">{p.text}</span>;
                     }
                     if (p.type === "reasoning") return <p key={key} className="text-[11px] italic text-muted-foreground">Thinking…</p>;
                     if (p.type === "file") return <span key={key} className="w-fit rounded bg-muted px-2 py-1 text-[11px] text-muted-foreground">📷 {p.filename ?? "photo"}</span>;

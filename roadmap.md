@@ -1,5 +1,7 @@
 # Storm Buddy optimization roadmap
 
+- [x] Fix Stormy manual/page links: Owner Manual opens directly from saved chat; Guides/Academy links and Owner PDF download verified signed-in; all six PDFs return valid files; 55 regression tests pass, build OK. External-link review retained; not published.
+
 - [x] Roof adjustment: per-box rotation handles/angle controls plus zoom in/out/reset and pan. Signed-in Avery report: rotation buttons/drag and zoom/reset verified; 22 tests pass, build OK. Satellite image unavailable in sandbox; photo alignment and saving rotated reports not visually verified. No scan, report save, or publishing in testing.
 
 Approved plan: .lovable/plan/storm-buddy-platform-optimization-plan-2026-11-01.md
