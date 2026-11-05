@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { measureRoof, saveAdjustedRoof, IMG_H, IMG_W, IMG_ZOOM } from "@/lib/measure.functions";
 import { avgPitchDegrees, boxGroundM2, fmtPitch, fmtSqft, fmtSquares, planeTotals, risePer12, riseToDegrees, squares, squaresWithWaste, sqftFromM2 } from "@/lib/roof-math";
 import { Button } from "@/components/ui/button";
+import { singleAdjustmentBox } from "@/lib/roof-adjustment";
 import { Card } from "@/components/ui/card";
 import type { Tables } from "@/integrations/supabase/types";
 
@@ -109,7 +110,7 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
     window.addEventListener("afterprint", done); window.print();
   };
 
-  const startEdit = () => { setDraft(planes.map((p) => ({ ...p, sw: { ...p.sw }, ne: { ...p.ne }, base: { pitchDegrees: p.pitchDegrees, areaM2: p.areaM2, groundAreaM2: p.groundAreaM2, sw: { ...p.sw }, ne: { ...p.ne } } }))); setEditing(true); };
+  const startEdit = () => { setDraft(singleAdjustmentBox(planes)); setEditing(true); };
   const addBox = () => {
     if (!m?.lat || !m?.lng) return;
     const cLat = m.lat, cLng = m.lng;
@@ -145,7 +146,7 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
           <div className="no-print flex flex-wrap gap-2">
             {canEdit && planes.length > 0 && !editing && <Button size="sm" variant="outline" onClick={startEdit}><Move className="h-4 w-4" /> Adjust boxes</Button>}
             {editing && <>
-              <Button size="sm" variant="outline" onClick={addBox}><Plus className="h-4 w-4" /> Add box</Button>
+              <Button size="sm" variant="outline" onClick={addBox} disabled={draft.length >= 60 || saving}><Plus className="h-4 w-4" /> Add box</Button>
               <Button size="sm" onClick={saveAdjustment} disabled={saving || draft.length === 0}><Check className="h-4 w-4" /> {saving ? "Saving…" : "Save as new report"}</Button>
               <Button size="sm" variant="ghost" onClick={() => setEditing(false)}><X className="h-4 w-4" /> Cancel</Button>
             </>}
@@ -178,7 +179,7 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
               )}
             </div>
             <p className="mt-1 text-xs text-muted-foreground">{editing
-              ? "Drag the white corner handles to fit each box to the roof. Add boxes for sections Google missed (shaded corners, garages), set each box's pitch in the table, then save — the original scan stays in history."
+              ? "Adjusted estimate · calibrated from the original scan; verify on site before ordering."
               : "Colored boxes show the area each numbered roof plane covers, from Google's roof data. They are plane extents, not traced edges."}</p>
           </div>
           <div className="space-y-3 lg:col-span-2">
@@ -186,7 +187,7 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
               <Stat k={editing ? "Adjusted roof area" : "Total roof area"} v={`${fmtSqft(shownSqft)} sq ft`} />
               <Stat k="Squares (measured)" v={fmtSquares(squares(shownSqft))} />
               <Stat k="Average pitch" v={fmtPitch(dt ? dt.pitchDegrees : Number(m.pitch_degrees))} />
-              <Stat k="Roof planes" v={String(editing ? draft.length : m.facets ?? planes.length)} />
+              <Stat k={editing ? "Adjustment boxes" : "Roof planes"} v={String(editing ? draft.length : m.facets ?? planes.length)} />
               <Stat k="Footprint" v={`${fmtSqft(dt ? dt.groundSqft : Number(m.ground_sqft ?? 0))} sq ft`} />
               <Stat k="Flat / low-slope" v={`${dt ? dt.flatPct : m.flat_pct ?? 0}%`} />
             </div>
@@ -201,23 +202,24 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
 
         <div className="overflow-x-auto rounded-md border">
           <table className="w-full text-sm">
-            <thead className="bg-muted text-left text-xs uppercase text-muted-foreground"><tr><th className="p-2">Plane</th><th className="p-2">Pitch</th><th className="p-2">Faces</th><th className="p-2 text-right">Area (sq ft)</th><th className="p-2 text-right">Squares</th><th className="p-2 text-right">Footprint (sq ft)</th>{editing && <th className="p-2 text-right">Remove</th>}</tr></thead>
+            <thead className="bg-muted text-left text-xs uppercase text-muted-foreground"><tr><th className="p-2">{editing ? "Box" : "Plane"}</th><th className="p-2">Pitch</th>{!editing && <th className="p-2">Faces</th>}<th className="p-2 text-right">Area (sq ft)</th><th className="p-2 text-right">Squares</th><th className="p-2 text-right">Footprint (sq ft)</th>{editing && <th className="p-2 text-right">Remove</th>}</tr></thead>
             <tbody>
               {shown.length === 0 && <tr><td colSpan={editing ? 7 : 6} className="p-2 text-muted-foreground">Plane details weren't saved for this older measurement. Press Measure again for the full breakdown.</td></tr>}
               {shown.map((p, i) => {
-                const a = dt ? sqftFromM2(dt.rows[i]!.areaM2) : sqftFromM2(p.areaM2);
-                const g = dt ? sqftFromM2(dt.rows[i]!.groundAreaM2) : p.groundAreaM2 ? sqftFromM2(p.groundAreaM2) : null;
+                const row = dt?.rows[i];
+                const a = sqftFromM2(row?.areaM2 ?? p.areaM2);
+                const g = row ? sqftFromM2(row.groundAreaM2) : p.groundAreaM2 ? sqftFromM2(p.groundAreaM2) : null;
                 return (
                   <tr key={i} className="border-t">
                     <td className="p-2"><span className="mr-2 inline-block h-3 w-3 rounded-sm align-middle" style={{ background: COLORS[i % COLORS.length] }} />{i + 1}</td>
                     <td className="p-2">{editing
                       ? <span className="inline-flex items-center gap-1"><input aria-label={`Plane ${i + 1} pitch, rise per 12`} type="number" min={0} max={20} step={1} className="h-8 w-16 rounded-md border border-input bg-background px-2 text-sm" value={Math.round(risePer12(p.pitchDegrees))} onChange={(e) => { const r = Math.min(20, Math.max(0, Number(e.target.value) || 0)); setDraft((d) => d.map((x, xi) => xi === i ? { ...x, pitchDegrees: riseToDegrees(r) } : x)); }} />/12</span>
                       : fmtPitch(p.pitchDegrees)}</td>
-                    <td className="p-2">{compass(p.azimuthDegrees)}</td>
+                    {!editing && <td className="p-2">{compass(p.azimuthDegrees)}</td>}
                     <td className="p-2 text-right">{fmtSqft(a)}</td>
                     <td className="p-2 text-right">{fmtSquares(squares(a))}</td>
                     <td className="p-2 text-right">{g === null ? NA : fmtSqft(g)}</td>
-                    {editing && <td className="p-2 text-right"><button aria-label={`Remove plane ${i + 1}`} disabled={draft.length < 2} className="text-destructive disabled:opacity-40" onClick={() => setDraft((d) => d.filter((_, xi) => xi !== i))}><Trash2 className="ml-auto h-4 w-4" /></button></td>}
+                    {editing && <td className="p-2 text-right"><Button size="icon" variant="ghost" aria-label={`Remove box ${i + 1}`} disabled={draft.length < 2 || saving} className="text-destructive" onClick={() => setDraft((d) => d.filter((_, xi) => xi !== i))}><Trash2 className="h-4 w-4" /></Button></td>}
                   </tr>
                 );
               })}
