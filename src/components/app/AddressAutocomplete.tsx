@@ -4,7 +4,7 @@ import { Input } from "@/components/ui/input";
 import { suggestAddresses, type AddressSuggestion } from "@/lib/geocode.functions";
 
 // Text box with an address dropdown; picking a suggestion hands back its coordinates.
-export function AddressAutocomplete({ value, onChange, onPick, near, placeholder, className }: { value: string; onChange: (v: string) => void; onPick: (s: AddressSuggestion) => void; near?: { lat: number; lng: number } | undefined; placeholder?: string; className?: string }) {
+export function AddressAutocomplete({ value, onChange, onPick, near, placeholder, className, id, required }: { value: string; onChange: (v: string) => void; onPick: (s: AddressSuggestion) => void; near?: { lat: number; lng: number } | undefined; placeholder?: string; className?: string; id?: string; required?: boolean }) {
   const suggest = useServerFn(suggestAddresses);
   const [items, setItems] = useState<AddressSuggestion[]>([]);
   const [open, setOpen] = useState(false);
@@ -26,7 +26,7 @@ export function AddressAutocomplete({ value, onChange, onPick, near, placeholder
 
   return (
     <div className="relative flex-1">
-      <Input className={className} placeholder={placeholder} value={value} autoComplete="off" role="combobox" aria-expanded={open && items.length > 0}
+      <Input id={id} required={required} className={className} placeholder={placeholder} value={value} autoComplete="off" role="combobox" aria-expanded={open && items.length > 0}
         onChange={(e) => { typed.current = true; onChange(e.target.value); }}
         onBlur={() => setTimeout(() => setOpen(false), 150)}
         onFocus={() => items.length && setOpen(true)}
@@ -34,7 +34,7 @@ export function AddressAutocomplete({ value, onChange, onPick, near, placeholder
           if (!open || !items.length) return;
           if (e.key === "ArrowDown") { e.preventDefault(); setActive((a) => Math.min(items.length - 1, a + 1)); }
           else if (e.key === "ArrowUp") { e.preventDefault(); setActive((a) => Math.max(0, a - 1)); }
-          else if (e.key === "Enter" && active >= 0) { e.preventDefault(); pick(items[active]!); }
+          else if (e.key === "Enter" && active >= 0) { const selected = items[active]; if (selected) { e.preventDefault(); pick(selected); } }
           else if (e.key === "Escape") setOpen(false);
         }} />
       {open && items.length > 0 && (
