@@ -95,7 +95,7 @@ export const saveAdjustedRoof = createServerFn({ method: "POST" })
       if (Math.abs(p.sw.lat - src.lat) > 0.02 || Math.abs(p.ne.lat - src.lat) > 0.02 || Math.abs(p.sw.lng - src.lng) > 0.02 || Math.abs(p.ne.lng - src.lng) > 0.02) throw new Error("Planes must stay on the scanned property");
     }
     const t = planeTotals(data.planes.map((p) => ({ pitchDegrees: p.pitchDegrees, sw: p.sw, ne: p.ne })));
-    const segments = t.rows.map((r, i) => ({ pitchDegrees: r.pitchDegrees, azimuthDegrees: data.planes[i]!.azimuthDegrees ?? 0, areaM2: r.areaM2, groundAreaM2: r.groundAreaM2, sw: r.sw, ne: r.ne }));
+    const segments = t.rows.map((r, i) => ({ pitchDegrees: r.pitchDegrees, azimuthDegrees: data.planes[i]!.azimuthDegrees ?? 0, areaM2: r.areaM2, groundAreaM2: r.groundAreaM2, sw: { lat: r.sw.lat, lng: r.sw.lng }, ne: { lat: r.ne.lat, lng: r.ne.lng } }));
     const { data: saved, error } = await supabaseAdmin.from("roof_measurements").insert({
       company_id: data.companyId, lead_rec_id: data.leadRecId, address: src.address, created_by: context.userId,
       status: "done", lat: src.lat, lng: src.lng, sqft: t.sqft, squares: squares(t.sqft), squares_waste: squaresWithWaste(t.sqft, DEFAULT_WASTE), waste_pct: DEFAULT_WASTE,
