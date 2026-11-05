@@ -1,17 +1,18 @@
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { Check, ChevronDown, Maximize2, Minimize2, Move, Plus, Printer, Ruler, Download, Trash2, X } from "lucide-react";
+import { Check, ChevronDown, Maximize2, Minimize2, Move, Plus, RotateCcw, RotateCw, ZoomIn, ZoomOut, Scan, Printer, Ruler, Download, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { measureRoof, saveAdjustedRoof, IMG_H, IMG_W, IMG_ZOOM } from "@/lib/measure.functions";
 import { avgPitchDegrees, boxGroundM2, fmtPitch, fmtSqft, fmtSquares, planeTotals, risePer12, riseToDegrees, squares, squaresWithWaste, sqftFromM2 } from "@/lib/roof-math";
 import { Button } from "@/components/ui/button";
-import { singleAdjustmentBox } from "@/lib/roof-adjustment";
+import { TransformComponent, TransformWrapper } from "react-zoom-pan-pinch";
+import { normalizeBoxRotation, rotateBoxPoint, singleAdjustmentBox } from "@/lib/roof-adjustment";
 import { Card } from "@/components/ui/card";
 import type { Tables } from "@/integrations/supabase/types";
 
 type M = Tables<"roof_measurements">;
-type Plane = { pitchDegrees: number; azimuthDegrees: number; areaM2: number; groundAreaM2: number; sw: { lat: number; lng: number }; ne: { lat: number; lng: number }; base?: { pitchDegrees: number; areaM2: number; groundAreaM2: number; sw: { lat: number; lng: number }; ne: { lat: number; lng: number } } };
+type Plane = { rotationDegrees?: number; pitchDegrees: number; azimuthDegrees: number; areaM2: number; groundAreaM2: number; sw: { lat: number; lng: number }; ne: { lat: number; lng: number }; base?: { pitchDegrees: number; areaM2: number; groundAreaM2: number; sw: { lat: number; lng: number }; ne: { lat: number; lng: number } } };
 const WASTES = [0, 5, 10, 15, 20];
 const COLORS = ["#FF783D", "#3B82F6", "#22C55E", "#A855F7", "#EAB308", "#EC4899", "#14B8A6", "#F97316"];
 const NA = "Not available";
@@ -49,6 +50,7 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
   const [draft, setDraft] = useState<Plane[]>([]);
   const [saving, setSaving] = useState(false);
   const [drag, setDrag] = useState<{ i: number; corner: number } | null>(null);
+  const [zoom, setZoom] = useState(1);
   const svgRef = useRef<SVGSVGElement>(null);
   useEffect(() => { if (focusReport) setOpen(true); }, [focusReport, leadId]);
   useEffect(() => { setCanImg(!/-devserver-.*\.lovableproject\.com$/.test(window.location.hostname)); }, []);
@@ -76,11 +78,16 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
     const cLat = m.lat, cLng = m.lng;
     const move = (e: PointerEvent) => {
       const svg = svgRef.current; if (!svg) return;
-      const r = svg.getBoundingClientRect();
-      const p = ll(((e.clientX - r.left) / r.width) * IMG_W, ((e.clientY - r.top) / r.height) * IMG_H, cLat, cLng);
+      const matrix = svg.getScreenCTM(); if (!matrix) return;
+      const screenPoint = new DOMPoint(e.clientX, e.clientY).matrixTransform(matrix.inverse());
       const EPS = 0.00002;
       setDraft((d) => d.map((pl, idx) => {
         if (idx !== drag.i) return pl;
+        const a = px(pl.ne.lat, pl.sw.lng, cLat, cLng), b = px(pl.sw.lat, pl.ne.lng, cLat, cLng);
+        const center = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+        if (drag.corner === -1) return { ...pl, rotationDegrees: normalizeBoxRotation(Math.atan2(screenPoint.y - center.y, screenPoint.x - center.x) * 180 / Math.PI + 90) };
+        const local = rotateBoxPoint(screenPoint, center, -(pl.rotationDegrees ?? 0));
+        const p = ll(local.x, local.y, cLat, cLng);
         const sw = { ...pl.sw }, ne = { ...pl.ne };
         if (drag.corner === 0) { ne.lat = Math.max(p.lat, sw.lat + EPS); sw.lng = Math.min(p.lng, ne.lng - EPS); }
         else if (drag.corner === 1) { ne.lat = Math.max(p.lat, sw.lat + EPS); ne.lng = Math.max(p.lng, sw.lng + EPS); }
@@ -110,7 +117,7 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
     window.addEventListener("afterprint", done); window.print();
   };
 
-  const startEdit = () => { setDraft(singleAdjustmentBox(planes)); setEditing(true); };
+  const startEdit = () => { setDraft(m?.provider === "Hand-adjusted from Google Solar API scan" ? planes : singleAdjustmentBox(planes)); setEditing(true); };
   const addBox = () => {
     if (!m?.lat || !m?.lng) return;
     const cLat = m.lat, cLng = m.lng;
@@ -124,7 +131,7 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
     if (!m) return;
     setSaving(true);
     try {
-      const r = await saveAdj({ data: { companyId, leadRecId: leadId, sourceId: m.id, planes: draft.map((p) => ({ pitchDegrees: p.pitchDegrees, azimuthDegrees: p.azimuthDegrees, sw: p.sw, ne: p.ne, ...(p.base ? { base: p.base } : {}) })) } });
+      const r = await saveAdj({ data: { companyId, leadRecId: leadId, sourceId: m.id, planes: draft.map((p) => ({ rotationDegrees: p.rotationDegrees ?? 0, pitchDegrees: p.pitchDegrees, azimuthDegrees: p.azimuthDegrees, sw: p.sw, ne: p.ne, ...(p.base ? { base: p.base } : {}) })) } });
       setList((p) => [r, ...p]); setSel(r.id); setEditing(false);
       toast.success("Adjusted report saved · original scan kept in history");
     } catch (e) { toast.error(e instanceof Error ? e.message : "Couldn't save adjustment"); }
@@ -158,26 +165,45 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
 
         <div className="grid gap-4 lg:grid-cols-5">
           <div className="lg:col-span-3">
-            <div className="relative overflow-hidden rounded-md border bg-muted" style={{ aspectRatio: `${IMG_W}/${IMG_H}` }}>
-              {canImg && KEY && m.lat && m.lng && imgOk[m.id] !== false
-                ? <img crossOrigin="anonymous" referrerPolicy="strict-origin-when-cross-origin" src={`https://maps.googleapis.com/maps/api/staticmap?center=${m.lat},${m.lng}&zoom=${IMG_ZOOM}&size=${IMG_W}x${IMG_H}&scale=2&maptype=satellite&key=${KEY}`} onError={() => setImgOk((p) => ({ ...p, [m.id]: false }))} alt={`Satellite view of ${m.address}`} className="absolute inset-0 h-full w-full" />
-                : <p className="absolute inset-0 grid place-items-center p-4 text-center text-sm text-muted-foreground">{canImg ? "Property image unavailable for this address." : "The property photo shows on the live preview and published site."}</p>}
-              {m.lat && m.lng && shown.length > 0 && (
-                <svg ref={svgRef} viewBox={`0 0 ${IMG_W} ${IMG_H}`} className="absolute inset-0 h-full w-full" style={editing ? { touchAction: "none" } : undefined}>
-                  {shown.map((p, i) => {
-                    const a = px(p.ne.lat, p.sw.lng, m.lat!, m.lng!), b = px(p.sw.lat, p.ne.lng, m.lat!, m.lng!);
-                    const c = COLORS[i % COLORS.length];
-                    return <g key={i}><rect x={a.x} y={a.y} width={Math.max(1, b.x - a.x)} height={Math.max(1, b.y - a.y)} fill={c} fillOpacity={editing ? 0.1 : 0.18} stroke={c} strokeWidth={editing ? 2.5 : 1.5} strokeDasharray={editing ? "5 3" : undefined} />
-                      <text x={(a.x + b.x) / 2} y={(a.y + b.y) / 2} textAnchor="middle" dominantBaseline="middle" fontSize={11} fontWeight={700} fill="#fff" stroke="#000" strokeWidth={2.5} paintOrder="stroke">{i + 1}</text></g>;
-                  })}
-                  {editing && draft.map((p, i) => {
-                    const c = COLORS[i % COLORS.length];
-                    const corners = [px(p.ne.lat, p.sw.lng, m.lat!, m.lng!), px(p.ne.lat, p.ne.lng, m.lat!, m.lng!), px(p.sw.lat, p.ne.lng, m.lat!, m.lng!), px(p.sw.lat, p.sw.lng, m.lat!, m.lng!)];
-                    return corners.map((pt, ci) => <circle key={`h${i}-${ci}`} cx={pt.x} cy={pt.y} r={7} fill="#fff" stroke={c} strokeWidth={2.5} style={{ cursor: ci % 2 === 0 ? "nwse-resize" : "nesw-resize", touchAction: "none" }} onPointerDown={(e) => { e.preventDefault(); setDrag({ i, corner: ci }); }} />);
-                  })}
-                </svg>
-              )}
-            </div>
+            <TransformWrapper key={m.id} minScale={1} maxScale={6} wheel={{ step: 0.08 }} panning={{ excluded: ["roof-handle"] }} doubleClick={{ disabled: true }} onTransformed={(_, state) => setZoom(state.scale)}>
+              {({ zoomIn, zoomOut, resetTransform }) => <>
+                <div className="no-print mb-2 flex items-center gap-1" role="toolbar" aria-label="Roof view zoom">
+                  <Button size="icon" variant="outline" title="Zoom in" aria-label="Zoom in roof" disabled={zoom >= 6} onClick={() => zoomIn()}><ZoomIn className="h-4 w-4" /></Button>
+                  <Button size="icon" variant="outline" title="Zoom out" aria-label="Zoom out roof" disabled={zoom <= 1} onClick={() => zoomOut()}><ZoomOut className="h-4 w-4" /></Button>
+                  <Button size="icon" variant="outline" title="Reset roof view" aria-label="Reset roof view" onClick={() => resetTransform()}><Scan className="h-4 w-4" /></Button>
+                  <span className="ml-2 text-xs tabular-nums text-muted-foreground" aria-label="Roof zoom level">{Math.round(zoom * 100)}%</span>
+                </div>
+                <div className="overflow-hidden rounded-md border bg-muted" aria-label="Roof image viewport">
+                  <TransformComponent wrapperStyle={{ width: "100%", aspectRatio: `${IMG_W}/${IMG_H}` }} contentStyle={{ width: "100%", height: "100%" }}>
+                    <div className="relative h-full w-full">
+                      {canImg && KEY && m.lat && m.lng && imgOk[m.id] !== false
+                        ? <img draggable={false} crossOrigin="anonymous" referrerPolicy="strict-origin-when-cross-origin" src={`https://maps.googleapis.com/maps/api/staticmap?center=${m.lat},${m.lng}&zoom=${IMG_ZOOM}&size=${IMG_W}x${IMG_H}&scale=2&maptype=satellite&key=${KEY}`} onError={() => setImgOk((p) => ({ ...p, [m.id]: false }))} alt={`Satellite view of ${m.address}`} className="absolute inset-0 h-full w-full" />
+                        : <p className="absolute inset-0 grid place-items-center p-4 text-center text-sm text-muted-foreground">{canImg ? "Property image unavailable for this address." : "The property photo shows on the live preview and published site."}</p>}
+                      {typeof m.lat === "number" && typeof m.lng === "number" && shown.length > 0 && (
+                        <svg ref={svgRef} viewBox={`0 0 ${IMG_W} ${IMG_H}`} className="absolute inset-0 h-full w-full touch-none">
+                          {shown.map((p, i) => {
+                            if (typeof m.lat !== "number" || typeof m.lng !== "number") return null;
+                            const a = px(p.ne.lat, p.sw.lng, m.lat, m.lng), b = px(p.sw.lat, p.ne.lng, m.lat, m.lng);
+                            const cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2;
+                            const corners = [a, { x: b.x, y: a.y }, b, { x: a.x, y: b.y }];
+                            const c = COLORS[i % COLORS.length];
+                            return <g key={i} data-roof-box={i + 1} transform={`rotate(${p.rotationDegrees ?? 0} ${cx} ${cy})`}>
+                              <rect x={a.x} y={a.y} width={Math.max(1, b.x - a.x)} height={Math.max(1, b.y - a.y)} fill={c} fillOpacity={editing ? 0.1 : 0.18} stroke={c} strokeWidth={editing ? 2.5 : 1.5} strokeDasharray={editing ? "5 3" : undefined} />
+                              <text x={cx} y={cy} textAnchor="middle" dominantBaseline="middle" fontSize={11} fontWeight={700} className="fill-background stroke-foreground" strokeWidth={2.5} paintOrder="stroke">{i + 1}</text>
+                              {editing && <>
+                                {corners.map((pt, ci) => <circle key={ci} aria-label={`Resize box ${i + 1} corner ${ci + 1}`} cx={pt.x} cy={pt.y} r={7 / Math.sqrt(zoom)} className="roof-handle fill-background stroke-primary cursor-move" strokeWidth={2.5 / zoom} onPointerDown={(e) => { e.preventDefault(); e.stopPropagation(); setDrag({ i, corner: ci }); }} />)}
+                                <line x1={cx} y1={a.y} x2={cx} y2={a.y - 24 / Math.sqrt(zoom)} className="stroke-primary" strokeWidth={2 / zoom} />
+                                <circle aria-label={`Drag to rotate box ${i + 1}`} cx={cx} cy={a.y - 24 / Math.sqrt(zoom)} r={8 / Math.sqrt(zoom)} className="roof-handle fill-background stroke-primary cursor-grab" strokeWidth={2.5 / zoom} onPointerDown={(e) => { e.preventDefault(); e.stopPropagation(); setDrag({ i, corner: -1 }); }}><title>Rotate box {i + 1}</title></circle>
+                              </>}
+                            </g>;
+                          })}
+                        </svg>
+                      )}
+                    </div>
+                  </TransformComponent>
+                </div>
+              </>}
+            </TransformWrapper>
             <p className="mt-1 text-xs text-muted-foreground">{editing
               ? "Adjusted estimate · calibrated from the original scan; verify on site before ordering."
               : "Colored boxes show the area each numbered roof plane covers, from Google's roof data. They are plane extents, not traced edges."}</p>
@@ -202,7 +228,7 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
 
         <div className="overflow-x-auto rounded-md border">
           <table className="w-full text-sm">
-            <thead className="bg-muted text-left text-xs uppercase text-muted-foreground"><tr><th className="p-2">{editing ? "Box" : "Plane"}</th><th className="p-2">Pitch</th>{!editing && <th className="p-2">Faces</th>}<th className="p-2 text-right">Area (sq ft)</th><th className="p-2 text-right">Squares</th><th className="p-2 text-right">Footprint (sq ft)</th>{editing && <th className="p-2 text-right">Remove</th>}</tr></thead>
+            <thead className="bg-muted text-left text-xs uppercase text-muted-foreground"><tr><th className="p-2">{editing ? "Box" : "Plane"}</th><th className="p-2">Pitch</th>{editing ? <th className="p-2">Rotation</th> : <th className="p-2">Faces</th>}<th className="p-2 text-right">Area (sq ft)</th><th className="p-2 text-right">Squares</th><th className="p-2 text-right">Footprint (sq ft)</th>{editing && <th className="p-2 text-right">Remove</th>}</tr></thead>
             <tbody>
               {shown.length === 0 && <tr><td colSpan={editing ? 7 : 6} className="p-2 text-muted-foreground">Plane details weren't saved for this older measurement. Press Measure again for the full breakdown.</td></tr>}
               {shown.map((p, i) => {
@@ -215,7 +241,11 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
                     <td className="p-2">{editing
                       ? <span className="inline-flex items-center gap-1"><input aria-label={`Plane ${i + 1} pitch, rise per 12`} type="number" min={0} max={20} step={1} className="h-8 w-16 rounded-md border border-input bg-background px-2 text-sm" value={Math.round(risePer12(p.pitchDegrees))} onChange={(e) => { const r = Math.min(20, Math.max(0, Number(e.target.value) || 0)); setDraft((d) => d.map((x, xi) => xi === i ? { ...x, pitchDegrees: riseToDegrees(r) } : x)); }} />/12</span>
                       : fmtPitch(p.pitchDegrees)}</td>
-                    {!editing && <td className="p-2">{compass(p.azimuthDegrees)}</td>}
+                    {editing ? <td className="p-2"><div className="flex items-center gap-1">
+                      <Button size="icon" variant="outline" title={`Rotate box ${i + 1} left`} aria-label={`Rotate box ${i + 1} left`} onClick={() => setDraft((d) => d.map((x, xi) => xi === i ? { ...x, rotationDegrees: normalizeBoxRotation((x.rotationDegrees ?? 0) - 15) } : x))}><RotateCcw className="h-4 w-4" /></Button>
+                      <input aria-label={`Box ${i + 1} rotation degrees`} type="number" min={0} max={359} className="h-8 w-16 rounded-md border border-input bg-background px-2 text-sm" value={Math.round(p.rotationDegrees ?? 0) % 360} onChange={(e) => setDraft((d) => d.map((x, xi) => xi === i ? { ...x, rotationDegrees: normalizeBoxRotation(Number(e.target.value) || 0) } : x))} />°
+                      <Button size="icon" variant="outline" title={`Rotate box ${i + 1} right`} aria-label={`Rotate box ${i + 1} right`} onClick={() => setDraft((d) => d.map((x, xi) => xi === i ? { ...x, rotationDegrees: normalizeBoxRotation((x.rotationDegrees ?? 0) + 15) } : x))}><RotateCw className="h-4 w-4" /></Button>
+                    </div></td> : <td className="p-2">{compass(p.azimuthDegrees)}</td>}
                     <td className="p-2 text-right">{fmtSqft(a)}</td>
                     <td className="p-2 text-right">{fmtSquares(squares(a))}</td>
                     <td className="p-2 text-right">{g === null ? NA : fmtSqft(g)}</td>
