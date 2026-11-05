@@ -94,3 +94,6 @@ Approved plan: .lovable/plan/storm-buddy-platform-optimization-plan-2026-11-01.m
 - [x] Measurements navigation: sidebar selects a lead, opens its built-in roof measurement, and returns with search preserved; measurement prompts/lead measurement links no longer go to Buddy Scope. Signed-in navigation verified; 18 tests pass. Existing shared mobile toolbar overflow remains outside this change.
 - [x] Adjustable measurement boxes: drag corners, add/remove boxes, per-box pitch, live totals, saves as new report (original kept); areas scale from Google's measured plane areas, recomputed server-side; 16 math tests pass, signed-in drag/save verified
 - [x] Simplify roof adjustment to one starting box plus optional additional boxes; 19 tests pass, signed-in drag/add/remove/cancel verified on Avery report, mobile report has no overflow; no report saved in testing. Satellite image unavailable in sandbox, so photo alignment remains unverified; not published.
+- [x] Commercial Roofing MVP: properties/buildings/sections, low-slope takeoff, draft proposal, QXO not-connected status
+- [ ] Commercial: change orders with e-sign approval (pending)
+- [ ] Commercial NOT READY: progress billing/retainage, RFIs/daily logs/punch lists, maintenance contracts, manufacturer warranty registration, QXO live ordering
