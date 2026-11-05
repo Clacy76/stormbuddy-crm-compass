@@ -34,7 +34,7 @@ export function jobSummary(j: JobRec) {
   };
 }
 
-export function summarizeJobs(jobs: JobRec[], f: { query?: string; status?: string; onlyBlocked?: boolean } = {}) {
+export function summarizeJobs(jobs: JobRec[], f: { query?: string | undefined; status?: string | undefined; onlyBlocked?: boolean | undefined } = {}) {
   const all = jobs.map(jobSummary);
   const list = all.filter((j) => matches(f.query ?? "", j.id, j.customer, j.address, j.crew) && (!f.status || lc(j.status) === lc(f.status)) && (!f.onlyBlocked || j.blockers.length > 0));
   const byStatus = Object.fromEntries(JOB_STAGES.map((s) => [s, all.filter((j) => j.status === s).length]));
@@ -51,7 +51,7 @@ export function upcoming(events: EventRec[], today: string, days = 14) {
     .sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`));
 }
 
-export function pipeline(d: { leads: LeadRec[]; jobs: JobRec[]; events: EventRec[]; proposals: ProposalRec[] }, today: string, f: { rep?: string; status?: string; followUpDays?: number } = {}) {
+export function pipeline(d: { leads: LeadRec[]; jobs: JobRec[]; events: EventRec[]; proposals: ProposalRec[] }, today: string, f: { rep?: string | undefined; status?: string | undefined; followUpDays?: number | undefined } = {}) {
   const leads = d.leads.filter((l) => matches(f.rep ?? "", l.rep));
   const byStage = Object.fromEntries(LEAD_STAGES.map((s) => [s, leads.filter((l) => l.status === s).length]));
   const stageList = f.status ? leads.filter((l) => lc(l.status) === lc(f.status)) : [];
