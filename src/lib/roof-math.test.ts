@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { avgPitchDegrees, flatPercent, fmtPitch, footprintM2, invoiceSquares, pitchMultiplier, risePer12, sqftFromM2, squares, squaresWithWaste } from "./roof-math";
+import { avgPitchDegrees, boxGroundM2, flatPercent, fmtPitch, footprintM2, invoiceSquares, pitchMultiplier, planeSlopedM2, planeTotals, risePer12, riseToDegrees, sqftFromM2, squares, squaresWithWaste } from "./roof-math";
 
 describe("roof math (matches Buddy Scope)", () => {
   it("converts m² to sq ft with 10.7639", () => {

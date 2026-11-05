@@ -62,6 +62,37 @@ export function flatPercent(segments: Segment[]): number {
   return Math.round((flat / total) * 100);
 }
 
+export interface BoxPlane { pitchDegrees: number; sw: LatLng; ne: LatLng }
+
+/** Rise/12 back to degrees (inverse of risePer12). */
+export const riseToDegrees = (rise: number) => (Math.atan(rise / 12) * 180) / Math.PI;
+
+/** Footprint m² of a plane's sw/ne bounding box. */
+export function boxGroundM2(sw: LatLng, ne: LatLng): number {
+  return footprintM2([
+    { lat: sw.lat, lng: sw.lng },
+    { lat: sw.lat, lng: ne.lng },
+    { lat: ne.lat, lng: ne.lng },
+    { lat: ne.lat, lng: sw.lng },
+  ]);
+}
+
+/** Sloped m² of one box plane at its pitch. */
+export const planeSlopedM2 = (sw: LatLng, ne: LatLng, pitchDegrees: number) =>
+  boxGroundM2(sw, ne) * pitchMultiplier(risePer12(pitchDegrees));
+
+/** Totals for hand-adjusted box planes, recomputed from box geometry (never trust client-sent areas). */
+export function planeTotals(planes: BoxPlane[]) {
+  const rows = planes.map((p) => {
+    const groundAreaM2 = boxGroundM2(p.sw, p.ne);
+    const areaM2 = planeSlopedM2(p.sw, p.ne, p.pitchDegrees);
+    return { ...p, groundAreaM2, areaM2 };
+  });
+  const sqft = rows.reduce((n, r) => n + sqftFromM2(r.areaM2), 0);
+  const groundSqft = rows.reduce((n, r) => n + sqftFromM2(r.groundAreaM2), 0);
+  return { rows, sqft, groundSqft, pitchDegrees: avgPitchDegrees(rows), flatPct: flatPercent(rows) };
+}
+
 /** Display helpers: sq ft 0 decimals, squares 2 decimals, pitch whole X/12. */
 export const fmtSqft = (sqft: number) => sqft.toLocaleString("en-US", { maximumFractionDigits: 0 });
 export const fmtSquares = (sq: number) => sq.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
