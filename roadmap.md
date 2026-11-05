@@ -99,3 +99,5 @@ Approved plan: .lovable/plan/storm-buddy-platform-optimization-plan-2026-11-01.m
 - [ ] Commercial NOT READY: progress billing/retainage, RFIs/daily logs/punch lists, maintenance contracts, manufacturer warranty registration, QXO live ordering
 - [x] Stormy-first AI consolidation (registry, router, permission-filtered tools, audit log, Macy hand-off, /dashboard/stormy)
 - [ ] Stormy: executive tasks skill (planned), social posting/outbound sending (needs connected accounts + confirm flow)
+- [x] Stormy real skills: job summaries, pipeline Q&A, reports with missing-data disclosure, scheduling with confirm, role-based training
+- [ ] Stormy material ordering skill (deferred by owner)
