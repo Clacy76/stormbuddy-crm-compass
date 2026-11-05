@@ -89,3 +89,4 @@ Approved plan: .lovable/plan/storm-buddy-platform-optimization-plan-2026-11-01.m
 - [x] Storm map basemap: clean pale topographic style (Esri World Topo) with crisp nested hail bands drawn as vector polygons
 - [x] Refresh Guides & Downloads: new screenshots + full feature breakdown (colors, Spanish, everything)
 - [ ] QXO connection + live account/branch/pricing: inspect Material Order → QXO → Connect redirect and return flow described by Curtis, reuse it where present, then verify account/branch/prices. Keep submission disabled until verified; no production orders or publishing.
+- [ ] Measurements navigation: remove Buddy Scope destination from CRM Measurements entry; select a lead, open its built-in roof measurement, and return to the lead selection space. Preserve existing in-lead measurement button.
