@@ -3,6 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import { createOpenAI } from "@ai-sdk/openai";
 import { convertToModelMessages, stepCountIs, streamText, tool, type ToolSet, type UIMessage } from "ai";
 import { z } from "zod";
+import { allowedTools, skillPrompt, STORMY_SKILLS } from "@/lib/stormy-skills";
 import { findLeadByAddress } from "@/lib/field-intake";
 import { mrmsDayBands } from "@/lib/hail-history";
 import { proposalHailSummary } from "@/lib/proposal-facts";
@@ -152,7 +153,8 @@ const APP_PAGES = [
   "/dashboard/buddyscope", "/dashboard/agreements", "/dashboard/proposals",
   "/dashboard/jobs", "/dashboard/calendar", "/dashboard/materials", "/dashboard/vendors", "/dashboard/trade-connect",
   "/dashboard/email", "/dashboard/analytics", "/dashboard/lenders", "/dashboard/academy", "/dashboard/marketplace",
-  "/dashboard/integrations",
+  "/dashboard/integrations", "/dashboard/stormy", "/dashboard/supplements", "/dashboard/commercial", "/dashboard/crew",
+  "/dashboard/qxo", "/dashboard/guides", "/dashboard/measurements",
 ] as const;
 
 /** Runs on the server: real geocoding + the storm reports on the map. */
@@ -291,10 +293,39 @@ function makeGatherProposalFacts(auth: ChatAuth) {
   });
 }
 
-const makeTools = (auth: ChatAuth) =>
-  ({ checkHail, stormSummary, listLeads, addLead, addJob, openPage, addAppointment, companyReport, createProposal, gatherProposalFacts: makeGatherProposalFacts(auth) }) as unknown as ToolSet;
+const handoffToMacy = tool({
+  description: "Hand a supplement request to Macy Supplements (the user may say Maisie). Opens the Macy page and shares the matching job/lead details this user can already see. Never submits a supplement, pays, or contacts an adjuster.",
+  inputSchema: z.object({ query: z.string().describe("Customer name, address or job id the supplement is for").optional() }),
+});
 
-const SYSTEM = `You are Stormy, the assistant inside StormBuddy, the CRM a roofing contractor runs their company from.
+/** Every tool Stormy has. The set actually offered is filtered by the user's permissions. */
+const allTools = (auth: ChatAuth): Record<string, unknown> => ({ checkHail, stormSummary, listLeads, addLead, addJob, openPage, addAppointment, companyReport, createProposal, handoffToMacy, gatherProposalFacts: makeGatherProposalFacts(auth) });
+
+/** Asks the database (as the user) which skill permissions they hold, then keeps only those tools. */
+export async function permittedTools(auth: ChatAuth): Promise<Set<string>> {
+  const client = db(auth.token);
+  const needed = [...new Map(STORMY_SKILLS.flatMap((s) => (s.perm ? [[`${s.perm.area}:${s.perm.action}`, s.perm] as const] : []))).values()];
+  const results = await Promise.all(needed.map(async (p) => {
+    const { data } = await client.rpc("has_perm", { _company: auth.companyId, _area: p.area, _action: p.action });
+    return [`${p.area}:${p.action}`, data === true] as const;
+  }));
+  const ok = new Map(results);
+  return allowedTools((area, action) => ok.get(`${area}:${action}`) === true);
+}
+
+const makeTools = (auth: ChatAuth, allowed: Set<string>) =>
+  Object.fromEntries(Object.entries(allTools(auth)).filter(([name]) => allowed.has(name))) as unknown as ToolSet;
+
+async function auditTools(auth: ChatAuth, names: string[]) {
+  if (!names.length) return;
+  try {
+    await db(auth.token).from("access_audit").insert(names.map((n) => ({ company_id: auth.companyId, actor: auth.userId, action: "stormy_tool", detail: n })));
+  } catch (error) {
+    console.error("buddy: audit write failed", error);
+  }
+}
+
+const BASE_SYSTEM = `You are Stormy, the single assistant inside StormBuddy, the CRM a roofing contractor runs their company from.
 You talk to owners, sales reps, project managers and office managers. Sound like a capable coworker on a job site: short, plain, practical. No marketing talk, no long preambles.
 
 Today is ${new Date().toDateString()}.
@@ -313,7 +344,10 @@ Rules:
 - Use your tools before answering anything factual about storms, leads or jobs. If a tool cannot find something, say so plainly and tell them what you need.
 - Keep replies to a few sentences unless asked for more. Use short lists for steps.
 - You are working with demo data in a prototype: never invent customer details, prices, or storm results.
-- If something is not in your tools, say you cannot do it yet and point at the page or button that can.`;
+- If something is not in your tools, say you cannot do it yet and point at the page or button that can.
+- Supplements belong to Macy Supplements (users may say "Maisie"). Call handoffToMacy; never write a supplement submission or adjuster email as if it were sent.
+- You never send messages, post to social media, place orders, spend money, approve anything, or do anything that cannot be undone. For those, write a draft or open the page and tell the person to review and do it themselves.
+- Social posts and follow-up texts/emails are drafts for the person to copy. Say "draft" plainly.`;
 
 // ---------------------------------------------------------------- request handler
 
@@ -346,11 +380,14 @@ export async function handleChat(request: Request, auth: ChatAuth) {
     fetch: runIdFetch.fetch,
   });
 
+  const allowed = await permittedTools(auth);
+  const instructions = `${BASE_SYSTEM}\n\nYour skills for this user (only claim what is listed as available):\n${skillPrompt(allowed)}`;
   const result = streamText({
     model: provider.responses(MODEL),
-    instructions: SYSTEM,
+    instructions,
     messages: modelMessages,
-    tools: makeTools(auth),
+    tools: makeTools(auth, allowed),
+    onStepFinish: ({ toolCalls }) => { void auditTools(auth, (toolCalls ?? []).map((c) => c.toolName)); },
     stopWhen: stepCountIs(50),
     abortSignal: request.signal,
     providerOptions: {

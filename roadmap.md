@@ -97,3 +97,5 @@ Approved plan: .lovable/plan/storm-buddy-platform-optimization-plan-2026-11-01.m
 - [x] Commercial Roofing MVP: properties/buildings/sections, low-slope takeoff, draft proposal, QXO not-connected status
 - [ ] Commercial: change orders with e-sign approval (pending)
 - [ ] Commercial NOT READY: progress billing/retainage, RFIs/daily logs/punch lists, maintenance contracts, manufacturer warranty registration, QXO live ordering
+- [x] Stormy-first AI consolidation (registry, router, permission-filtered tools, audit log, Macy hand-off, /dashboard/stormy)
+- [ ] Stormy: executive tasks skill (planned), social posting/outbound sending (needs connected accounts + confirm flow)
