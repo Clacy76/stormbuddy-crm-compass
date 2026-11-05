@@ -53,10 +53,10 @@ export function skuQuery(lines: { itemNumber: string; uom?: string }[]): string 
 export interface QxoLine { itemNumber: string; quantity: number; uom: string; description?: string }
 export interface QxoOrderInput {
   apiSiteId: string; accountId: string; uuid: string; po: string;
-  jobName?: string; jobNumber?: string;
+  jobName?: string | undefined; jobNumber?: string | undefined;
   method: "Delivery" | "Pickup"; branch: string;
   address?: { address1: string; city: string; state: string; postalCode: string };
-  pickupDate?: string; pickupTime?: string; notes?: string; lines: QxoLine[];
+  pickupDate?: string | undefined; pickupTime?: string | undefined; notes?: string | undefined; lines: QxoLine[];
 }
 
 const LIMITS: [string, (i: QxoOrderInput) => string | undefined, number][] = [
