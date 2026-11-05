@@ -22,15 +22,18 @@ import { PromptInput, PromptInputTextarea, PromptInputFooter, PromptInputSubmit,
 import { Shimmer } from "@/components/ai-elements/shimmer";
 import { Tool, ToolContent, ToolHeader, ToolInput, ToolOutput } from "@/components/ai-elements/tool";
 import buddyIcon from "@/assets/buddy-storm.png";
+import { WRITE_TOOLS } from "@/lib/stormy-skills";
+import { conflicts, validAppointment } from "@/lib/stormy-insights";
 
 /** Parts arrive as a wide union; this view only needs a few common fields. */
 type AnyPart = { type: string; text?: string; filename?: string; mediaType?: string; state?: string; input?: unknown; output?: unknown; errorText?: string; toolName?: string };
 
 const SUGGESTIONS = [
-  "Has 124 Parkhurst Lane, Plano TX been hit by hail?",
-  "How many sales do we have this month?",
-  "Set a roof inspection for Maria Delgado on 2026-11-06 at 09:00",
-  "Which leads should I call first?",
+  "Which jobs are blocked and what's the next step?",
+  "Which follow-ups are due this week?",
+  "How are we doing this month?",
+  "When am I free tomorrow for a 1-hour inspection?",
+  "What training should I start with?",
 ];
 
 const TOOL_TITLES: Record<string, string> = {
@@ -45,6 +48,12 @@ const TOOL_TITLES: Record<string, string> = {
   createProposal: "Writing the proposal",
   gatherProposalFacts: "Pulling the lead, photos and hail history",
   handoffToMacy: "Handing off to Macy Supplements",
+  jobSummaries: "Reading your jobs",
+  pipelineQuestion: "Counting your pipeline",
+  businessReport: "Running the numbers",
+  calendarAvailability: "Checking the calendar",
+  trainingPaths: "Finding the right training",
+  rescheduleAppointment: "Moving the appointment",
 };
 
 const friendly = (name?: string) => (name && TOOL_TITLES[name]) || "Using a tool";
@@ -65,6 +74,8 @@ export function Stormy() {
   const crm = useCrm();
   const companyId = useCompany().active.companyId;
   const crmRef = useRef(crm);
+  const [pending, setPending] = useState<{ text: string; resolve: (ok: boolean) => void } | null>(null);
+  const askConfirm = (text: string) => new Promise<boolean>((resolve) => { setOpen(true); setPending({ text, resolve }); });
   crmRef.current = crm;
 
   const { messages, sendMessage, status, error, stop, setMessages, addToolOutput } = useChat({
@@ -77,6 +88,19 @@ export function Stormy() {
       const text = (v?: string) => (typeof v === "string" ? v.trim() : "");
       const id = toolCall.toolCallId;
       const done = (output: unknown) => addToolOutput({ tool: toolCall.toolName, toolCallId: id, output });
+
+      // Anything that changes records waits for the person to press Confirm.
+      if (WRITE_TOOLS.has(toolCall.toolName)) {
+        const inp = input as Record<string, string | undefined>;
+        const ev = toolCall.toolName === "rescheduleAppointment" ? crmRef.current.events.find((e) => e.id === inp["id"]) : undefined;
+        const summary =
+          toolCall.toolName === "addAppointment" ? `Book "${text(inp["title"])}"${inp["client"] ? ` with ${text(inp["client"])}` : ""} on ${text(inp["date"])} at ${text(inp["time"])}?`
+          : toolCall.toolName === "rescheduleAppointment" ? `Move "${ev?.title ?? inp["id"]}" from ${ev ? `${ev.date} ${ev.time}` : "?"} to ${text(inp["date"])} at ${text(inp["time"])}?`
+          : toolCall.toolName === "addLead" ? `Add lead ${text(inp["name"])} at ${text(inp["address"])}?`
+          : toolCall.toolName === "addJob" ? `Create a job at ${text(inp["address"])}?`
+          : "Make this change?";
+        if (!(await askConfirm(summary))) { done({ ok: false, declined: true, reason: "The user declined. Nothing was changed." }); return; }
+      }
 
       if (toolCall.toolName === "listLeads") {
         done(crmRef.current.leads.map((l) => ({ name: l.name, address: l.address, status: l.status, rep: l.rep, value: l.value, marker: markerFor(l) })));
@@ -120,6 +144,19 @@ export function Stormy() {
         return;
       }
 
+      if (toolCall.toolName === "rescheduleAppointment") {
+        const inp = input as { id?: string; date?: string; time?: string };
+        const ev = crmRef.current.events.find((e) => e.id === text(inp.id));
+        const errs = validAppointment({ title: ev?.title ?? "", date: text(inp.date), time: text(inp.time) });
+        if (!ev) { done({ ok: false, reason: "I couldn't find that appointment, or you can't see it." }); return; }
+        if (errs.length) { done({ ok: false, reason: `Need a valid ${errs.join(", ")}.` }); return; }
+        const clash = conflicts(crmRef.current.events, text(inp.date), text(inp.time), 60, ev.id);
+        crmRef.current.setEvents((prev) => prev.map((e) => (e.id === ev.id ? { ...e, date: text(inp.date), time: text(inp.time) } : e)));
+        toast.success(`${ev.title} moved to ${text(inp.date)} at ${text(inp.time)}`);
+        done({ ok: true, id: ev.id, date: text(inp.date), time: text(inp.time), overlapsWith: clash.map((c) => c.title) });
+        return;
+      }
+
       if (toolCall.toolName === "addAppointment") {
         const inp = input as { title?: string; client?: string; date?: string; time?: string; category?: string };
         const title = text(inp.title);
@@ -129,10 +166,11 @@ export function Stormy() {
           done({ ok: false, reason: "Need a title, a date (yyyy-mm-dd) and a time before I can put it on the calendar." });
           return;
         }
+        const clash = conflicts(crmRef.current.events, date, time);
         const id = `E-${Date.now().toString().slice(-6)}`;
         crmRef.current.setEvents((prev) => [...prev, { id, title, date, time, category: text(inp.category) || "Appointment", client: text(inp.client) || "—" }]);
         toast.success(`${title} added to the calendar for ${date} at ${time}`);
-        done({ ok: true, id, title, date, time });
+        done({ ok: true, id, title, date, time, overlapsWith: clash.map((c) => c.title) });
         return;
       }
 
@@ -300,6 +338,16 @@ export function Stormy() {
           <ConversationScrollButton />
         </Conversation>
 
+        {pending && (
+          <div role="alertdialog" aria-label="Confirm Stormy action" className="border-t border-border bg-muted/50 p-3">
+            <p className="text-sm font-medium text-foreground">{pending.text}</p>
+            <p className="text-[11px] text-muted-foreground">Nothing changes until you confirm.</p>
+            <div className="mt-2 flex gap-2">
+              <button type="button" onClick={() => { pending.resolve(true); setPending(null); }} className="rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground">Confirm</button>
+              <button type="button" onClick={() => { pending.resolve(false); setPending(null); }} className="rounded-md border border-border px-3 py-1.5 text-xs">Cancel</button>
+            </div>
+          </div>
+        )}
         <Composer
           companyId={companyId}
           busy={busy}

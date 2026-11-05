@@ -22,7 +22,7 @@ describe("Stormy routing", () => {
 describe("Stormy authorization", () => {
   it("owners get every working tool", () => {
     const t = allowedTools(canFor("owner"));
-    for (const n of ["addLead", "createProposal", "addAppointment", "addJob", "handoffToMacy", "companyReport"]) expect(t.has(n)).toBe(true);
+    for (const n of ["addLead", "createProposal", "addAppointment", "addJob", "handoffToMacy", "businessReport", "jobSummaries", "rescheduleAppointment"]) expect(t.has(n)).toBe(true);
   });
   it("crews cannot add leads, write proposals or run reports", () => {
     const t = allowedTools(canFor("crew"));
