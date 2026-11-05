@@ -23,7 +23,8 @@ export function KnockFinder({ home, onZones, onGo }: { home: { lat: number; lng:
   const [warnDays, setWarnDays] = useState(120);
   const [areaText, setAreaText] = useState("");
   const [looking, setLooking] = useState(false);
-  const [center, setCenter] = useState(home);
+  const [manual, setManual] = useState<typeof home | null>(null);
+  const center = manual ?? home;
   const { displayName } = useCompany();
   const [lists, setLists] = useCompanyRecord<KnockList[]>("knock_lists", []);
   const today = new Date().toISOString().slice(0, 10);
@@ -63,12 +64,12 @@ export function KnockFinder({ home, onZones, onGo }: { home: { lat: number; lng:
   });
   const findArea = async () => {
     const a = areaText.trim();
-    if (a.length < 2) { setCenter(home); return; }
+    if (a.length < 2) { setManual(null); return; }
     setLooking(true);
     const g = await geocodeAddress({ data: { address: a.length < 3 ? `${a} state` : a } }).catch(() => null);
     setLooking(false);
     if (!g) { toast.error(`Couldn't find "${a}"`, { description: "Try a city and state, a ZIP code, or a state name." }); return; }
-    setCenter({ lat: g.lat, lng: g.lng, address: a });
+    setManual({ lat: g.lat, lng: g.lng, address: a });
     onGo(g.lat, g.lng);
   };
   const sel = "h-8 rounded-md border border-input bg-background px-1 text-xs";
@@ -109,7 +110,7 @@ export function KnockFinder({ home, onZones, onGo }: { home: { lat: number; lng:
               {[30, 60, 90, 120, 180].map((d) => <option key={d} value={d}>{d} days</option>)}
             </select>
           </label>
-          {center !== home && <Button type="button" size="sm" variant="outline" onClick={() => { setCenter(home); setAreaText(""); }}><MapPin />My area</Button>}
+          {manual !== null && <Button type="button" size="sm" variant="outline" onClick={() => { setManual(null); setAreaText(""); }}><MapPin />My area</Button>}
         </form>
       </CardHeader>
       <CardContent className="space-y-2 text-sm">
