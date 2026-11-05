@@ -75,13 +75,13 @@ function PropertyPage() {
   const addBuilding = async () => {
     const name = newBuilding.trim() || `Building ${String.fromCharCode(65 + buildings.length)}`;
     const { error } = await supabase.from("commercial_buildings").insert({ company_id: active.companyId, property_id: propertyId, name, sort: buildings.length });
-    if (error) return toast.error(error.message);
+    if (error) { toast.error(error.message); return; }
     setNewBuilding(""); reload();
   };
   const addSection = async (b: Building) => {
     const n = sections.filter((s) => s.building_id === b.id).length + 1;
     const { data, error } = await supabase.from("commercial_sections").insert({ company_id: active.companyId, property_id: propertyId, building_id: b.id, name: `Section ${n}` }).select("id").single();
-    if (error || !data) return toast.error(error?.message ?? "Could not add section.");
+    if (error || !data) { toast.error(error?.message ?? "Could not add section."); return; }
     setSelected(data.id); reload();
   };
 
@@ -188,7 +188,7 @@ function SectionEditor({ section, companyId, onSaved, onDeleted }: { section: Se
   useEffect(() => {
     if (!section.photos.length) return;
     supabase.storage.from("field-photos").createSignedUrls(section.photos, 600).then(({ data }) => {
-      setUrls(Object.fromEntries((data ?? []).filter((x) => x.signedUrl && x.path).map((x) => [x.path!, x.signedUrl])));
+      setUrls(Object.fromEntries((data ?? []).filter((x) => x.signedUrl && x.path).map((x) => [x.path!, x.signedUrl] as [string, string])));
     });
   }, [section.photos]);
 
@@ -201,7 +201,7 @@ function SectionEditor({ section, companyId, onSaved, onDeleted }: { section: Se
 
   const save = async () => {
     const errs = validateSection({ name: d.name, area_sqft: Number(d.area_sqft), perimeter_lf: Number(d.perimeter_lf), penetrations: Number(d.penetrations), drains: Number(d.drains) });
-    if (errs.length) return toast.error(errs[0]!);
+    if (errs.length) { toast.error(errs[0]!); return; }
     setBusy(true);
     const { error } = await supabase.from("commercial_sections").update({
       name: d.name.trim(), roof_system: d.roof_system, area_sqft: Number(d.area_sqft), slope: d.slope, deck: d.deck, insulation: d.insulation,
@@ -209,13 +209,13 @@ function SectionEditor({ section, companyId, onSaved, onDeleted }: { section: Se
       condition: d.condition, notes: d.notes, warranty: w as Json, takeoff: { assumptions: assume, overrides } as unknown as Json,
     }).eq("id", section.id);
     setBusy(false);
-    if (error) return toast.error(error.message);
+    if (error) { toast.error(error.message); return; }
     toast.success("Section saved"); onSaved();
   };
   const remove = async () => {
     if (!confirm(`Delete ${section.name}? This can't be undone.`)) return;
     const { error } = await supabase.from("commercial_sections").delete().eq("id", section.id);
-    if (error) return toast.error(error.message.includes("policy") ? "Only owners and office managers can delete sections." : error.message);
+    if (error) { toast.error(error.message.includes("policy") ? "Only owners and office managers can delete sections." : error.message); return; }
     onDeleted();
   };
   const upload = async (files: FileList | null) => {
@@ -229,7 +229,7 @@ function SectionEditor({ section, companyId, onSaved, onDeleted }: { section: Se
     }
     if (!paths.length) return;
     const { error } = await supabase.from("commercial_sections").update({ photos: [...section.photos, ...paths] }).eq("id", section.id);
-    if (error) return toast.error(error.message);
+    if (error) { toast.error(error.message); return; }
     toast.success(`${paths.length} file(s) attached`); onSaved();
   };
 
@@ -343,7 +343,7 @@ function ProposalPanel({ propertyName, address, buildings, sections, proposal, c
       const sec = `${bName(s.building_id)} · ${s.name} (${s.roof_system}, ${Number(s.area_sqft).toLocaleString("en-US")} sf)`;
       for (const l of takeoffFor(s).lines) out.push({ section: sec, label: l.label, qty: l.qty, unit: l.unit, price: prev.get(`${sec}|${l.label}`) ?? null });
     }
-    if (!out.length) return toast.error("Add roof sections with an area first.");
+    if (!out.length) { toast.error("Add roof sections with an area first."); return; }
     setLines(out); toast.success("Lines filled from roof sections — enter your prices.");
   };
   const save = async () => {
@@ -353,7 +353,7 @@ function ProposalPanel({ propertyName, address, buildings, sections, proposal, c
       ? await supabase.from("commercial_proposals").update(row).eq("id", proposal.id)
       : await supabase.from("commercial_proposals").insert({ ...row, company_id: companyId, property_id: propertyId, created_by: userId });
     setBusy(false);
-    if (error) return toast.error(error.message);
+    if (error) { toast.error(error.message); return; }
     toast.success("Draft proposal saved"); onSaved();
   };
   const print = () => {
@@ -367,7 +367,7 @@ function ProposalPanel({ propertyName, address, buildings, sections, proposal, c
       <p style="font-size:11px;color:#666">Quantities are planning estimates from field measurements and stated assumptions; they are not engineering or manufacturer-approved specifications.</p>
       <script>window.onload=()=>window.print()</script></body></html>`;
     const w = window.open("", "_blank");
-    if (!w) return toast.error("Allow pop-ups to print.");
+    if (!w) { toast.error("Allow pop-ups to print."); return; }
     w.document.write(html); w.document.close();
   };
   const setLine = (i: number, patch: Partial<ProposalLine>) => setLines(lines.map((l, j) => (j === i ? { ...l, ...patch } : l)));

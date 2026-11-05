@@ -36,10 +36,10 @@ function CommercialList() {
   } });
 
   const create = async () => {
-    if (!name.trim()) return toast.error("Give the property a name.");
+    if (!name.trim()) { toast.error("Give the property a name."); return; }
     setBusy(true);
     const { data, error } = await supabase.from("commercial_properties").insert({ company_id: active.companyId, name: name.trim(), address, created_by: userId }).select("id").single();
-    if (error || !data) { setBusy(false); return toast.error(error?.message ?? "Could not create the property."); }
+    if (error || !data) { setBusy(false); { toast.error(error?.message ?? "Could not create the property."); return; } }
     await supabase.from("commercial_buildings").insert({ company_id: active.companyId, property_id: data.id, name: "Building A" });
     setBusy(false);
     nav({ to: "/dashboard/commercial/$propertyId", params: { propertyId: data.id } });
