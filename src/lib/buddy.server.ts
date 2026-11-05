@@ -4,6 +4,8 @@ import { createOpenAI } from "@ai-sdk/openai";
 import { convertToModelMessages, stepCountIs, streamText, tool, type ToolSet, type UIMessage } from "ai";
 import { z } from "zod";
 import { allowedTools, skillPrompt, STORMY_SKILLS } from "@/lib/stormy-skills";
+import { conflicts, freeSlots, pipeline, report, summarizeJobs, trainingFor, upcoming, type EventRec, type JobRec, type LeadRec, type ProposalRec } from "@/lib/stormy-insights";
+import type { Role } from "@/lib/permissions";
 import { findLeadByAddress } from "@/lib/field-intake";
 import { mrmsDayBands } from "@/lib/hail-history";
 import { proposalHailSummary } from "@/lib/proposal-facts";
@@ -293,13 +295,75 @@ function makeGatherProposalFacts(auth: ChatAuth) {
   });
 }
 
+/** Leads, jobs, appointments and proposals this user may read — fetched as the user, so database rules decide. */
+export async function loadRecords(auth: ChatAuth) {
+  const client = db(auth.token);
+  const [{ data: rows }, { data: props }] = await Promise.all([
+    client.from("crm_records").select("kind, rec_id, data").eq("company_id", auth.companyId).in("kind", ["leads", "jobs", "appointments"]),
+    client.from("proposals").select("id, customer, address, created_at, lead_rec_id").eq("company_id", auth.companyId).limit(1000),
+  ]);
+  const of = <T>(k: string) => (rows ?? []).filter((r) => r.kind === k).map((r) => ({ id: r.rec_id, ...(r.data as object) }) as T);
+  return { leads: of<LeadRec>("leads"), jobs: of<JobRec>("jobs"), events: of<EventRec>("appointments"), proposals: (props ?? []) as ProposalRec[] };
+}
+const todayIso = () => new Date().toISOString().slice(0, 10);
+
+function makeReadTools(auth: ChatAuth) {
+  return {
+    jobSummaries: tool({
+      description: "Summarize jobs from the CRM: status, milestones done and next, assigned crew, start date, blockers and the next action. Filter by customer/address/job id/crew, by status, or only blocked jobs.",
+      inputSchema: z.object({ query: z.string().optional(), status: z.enum(["Sold", "Materials", "Scheduled", "In Progress", "Inspection", "Invoiced"]).optional(), onlyBlocked: z.boolean().optional() }),
+      execute: async (f) => {
+        const d = await loadRecords(auth);
+        const upcomingForJobs = upcoming(d.events, todayIso()).filter((e) => d.jobs.some((j) => j.customer && (e.client ?? "").toLowerCase().includes(j.customer.toLowerCase()))).slice(0, 10);
+        return { ...summarizeJobs(d.jobs, f), upcomingCalendarItemsForThesejobs: upcomingForJobs };
+      },
+    }),
+    pipelineQuestion: tool({
+      description: "Answer pipeline questions with exact counts: leads by stage, leads in a stage, upcoming appointments (next 14 days), saved proposals, sold jobs, follow-ups due. Optional rep filter.",
+      inputSchema: z.object({ rep: z.string().optional(), status: z.enum(["New", "Contacted", "Inspection", "Proposal", "Won", "Lost"]).optional(), followUpDays: z.number().int().min(1).max(60).optional() }),
+      execute: async (f) => pipeline(await loadRecords(auth), todayIso(), f),
+    }),
+    businessReport: tool({
+      description: "Business numbers for a month from real records. Always relay the notAvailable list when asked about money StormBuddy doesn't track.",
+      inputSchema: z.object({ month: z.string().regex(/^\d{4}-\d{2}$/).optional() }),
+      execute: async ({ month }) => report(await loadRecords(auth), month ?? todayIso().slice(0, 7)),
+    }),
+    calendarAvailability: tool({
+      description: "Read the calendar for one day: what's booked, open start times, and conflicts for a proposed time. Call before booking or moving anything.",
+      inputSchema: z.object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), time: z.string().optional(), durationMinutes: z.number().int().min(15).max(480).optional() }),
+      execute: async ({ date, time, durationMinutes }) => {
+        const { events } = await loadRecords(auth);
+        const dur = durationMinutes ?? 60;
+        return {
+          date, booked: events.filter((e) => e.date === date).sort((a, b) => (a.time ?? "").localeCompare(b.time ?? "")).map((e) => ({ id: e.id, title: e.title, client: e.client, time: e.time })),
+          openStartTimes: freeSlots(events, date, dur), conflictsForProposedTime: time ? conflicts(events, date, time, dur).map((e) => ({ id: e.id, title: e.title, time: e.time })) : undefined,
+          assumptions: `Appointments assumed ${dur} minutes; working hours 8:00–18:00. Only this company's shared calendar is checked.`,
+        };
+      },
+    }),
+    trainingPaths: tool({
+      description: "Recommend real StormBuddy training for the user's role: the Academy and the manuals that fit, optionally for a topic.",
+      inputSchema: z.object({ topic: z.string().optional() }),
+      execute: async ({ topic }) => {
+        const { data } = await db(auth.token).rpc("my_role", { _company: auth.companyId });
+        return trainingFor(((data as string) || "sales") as Role, topic ?? "");
+      },
+    }),
+  };
+}
+
+const rescheduleAppointment = tool({
+  description: "Move an existing appointment (id from calendarAvailability or pipelineQuestion) to a new date/time. The user is asked to confirm in the chat first.",
+  inputSchema: z.object({ id: z.string(), date: z.string(), time: z.string() }),
+});
+
 const handoffToMacy = tool({
   description: "Hand a supplement request to Macy Supplements (the user may say Maisie). Opens the Macy page and shares the matching job/lead details this user can already see. Never submits a supplement, pays, or contacts an adjuster.",
   inputSchema: z.object({ query: z.string().describe("Customer name, address or job id the supplement is for").optional() }),
 });
 
 /** Every tool Stormy has. The set actually offered is filtered by the user's permissions. */
-const allTools = (auth: ChatAuth): Record<string, unknown> => ({ checkHail, stormSummary, listLeads, addLead, addJob, openPage, addAppointment, companyReport, createProposal, handoffToMacy, gatherProposalFacts: makeGatherProposalFacts(auth) });
+const allTools = (auth: ChatAuth): Record<string, unknown> => ({ checkHail, stormSummary, listLeads, addLead, addJob, openPage, addAppointment, rescheduleAppointment, createProposal, handoffToMacy, gatherProposalFacts: makeGatherProposalFacts(auth), ...makeReadTools(auth) });
 
 /** Asks the database (as the user) which skill permissions they hold, then keeps only those tools. */
 export async function permittedTools(auth: ChatAuth): Promise<Set<string>> {
@@ -335,8 +399,11 @@ What you can do, and when to do it:
 - "What's the weather doing?" / "any storms lately?" -> call stormSummary.
 - Questions about leads, the pipeline, or a customer -> call listLeads first, then answer from what it returns.
 - A new customer with a name and address -> call addLead. A closed deal -> call addJob.
-- "Schedule / book / set an appointment" -> call addAppointment with the title, date and time. If they didn't give a date or time, ask for it before calling. Confirm what you put on the calendar.
-- "How many sales this month?" / "how are we doing?" / any numbers question about the business -> call companyReport, then answer from what it returns. Never make up numbers.
+- Job status, blockers, crews, "what's next" -> call jobSummaries.
+- Pipeline counts, stages, follow-ups, open proposals, sold jobs -> call pipelineQuestion. Give exact counts and say which filter you used.
+- "How are we doing?" / any numbers question -> call businessReport. If asked for something in notAvailable, say StormBuddy doesn't track it yet. Never estimate money.
+- Scheduling: call calendarAvailability for the day first, mention conflicts and suggest open times. Then call addAppointment or rescheduleAppointment; the chat shows the person a Confirm button and nothing changes until they press it. If they decline, say nothing was changed.
+- Training / "how do I" -> call trainingPaths and give the links; never claim to know their course progress.
 - "Show me / open / take me to" something -> call openPage with the matching page.
 - A proposal or estimate -> call gatherProposalFacts with the address first. Use the lead's customer name and contact info, its saved photos (and any chat photos), Buddy Scope measurements, and the hail history (impact dates, sizes at the roof) in the proposal. Only ask for photos if there are no saved photos AND none attached in the chat. Then call createProposal, passing leadId from gatherProposalFacts, with a proposal the homeowner would actually read: what is wrong, what you will install, materials and warranty, price, and the next step. Leave the price as a clearly marked placeholder if the roofer never gave you one.
 
