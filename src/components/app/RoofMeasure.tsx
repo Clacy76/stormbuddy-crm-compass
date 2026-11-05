@@ -165,7 +165,7 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
 
         <div className="grid gap-4 lg:grid-cols-5">
           <div className="lg:col-span-3">
-            <TransformWrapper key={m.id} minScale={1} maxScale={6} wheel={{ step: 0.08 }} panning={{ excluded: ["roof-handle"] }} doubleClick={{ disabled: true }} onTransformed={(_, state) => setZoom(state.scale)}>
+            <TransformWrapper key={m.id} minScale={1} maxScale={6} wheel={{ step: 0.08 }} panning={{ excluded: ["roof-handle"] }} doubleClick={{ disabled: true }} onTransform={(_, state) => setZoom(state.scale)}>
               {({ zoomIn, zoomOut, resetTransform }) => <>
                 <div className="no-print mb-2 flex items-center gap-1" role="toolbar" aria-label="Roof view zoom">
                   <Button size="icon" variant="outline" title="Zoom in" aria-label="Zoom in roof" disabled={zoom >= 6} onClick={() => zoomIn()}><ZoomIn className="h-4 w-4" /></Button>
