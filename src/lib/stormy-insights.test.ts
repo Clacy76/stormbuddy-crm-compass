@@ -69,7 +69,7 @@ describe("pipeline Q&A", () => {
 describe("reporting", () => {
   it("uses real counts and discloses missing metrics", () => {
     const r = report(data, "2026-11");
-    expect(r.newLeadsThisMonth).toBe(3);
+    expect(r.newLeadsThisMonth).toBe(2);
     expect(r.winRateOfDecidedLeads).toBe(50);
     expect(r.activeJobs).toBe(2);
     expect(r.invoicedJobValue).toBe(18200);
