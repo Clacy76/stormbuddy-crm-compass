@@ -1,5 +1,7 @@
 # Storm Buddy optimization roadmap
 
+- [ ] Roof adjustment: rotate each box and zoom/pan the roof image; verify controls without re-scanning.
+
 Approved plan: .lovable/plan/storm-buddy-platform-optimization-plan-2026-11-01.md
 
 - [x] Step 1 — Navigation & global UX: + Create menu, breadcrumbs, global search, pinned favorites, recent pages (verified in preview)
