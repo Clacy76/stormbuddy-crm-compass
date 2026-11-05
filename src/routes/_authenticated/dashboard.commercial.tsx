@@ -55,7 +55,7 @@ function CommercialList() {
         <CardHeader><CardTitle className="text-base">Start a commercial property</CardTitle></CardHeader>
         <CardContent className="grid gap-3 md:grid-cols-[1fr_1.4fr_auto] md:items-end">
           <div><Label htmlFor="cp-name">Property name</Label><Input id="cp-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Westfield Plaza" /></div>
-          <div><Label htmlFor="cp-addr">Address</Label><AddressAutocomplete id="cp-addr" value={address} onChange={setAddress} /></div>
+          <div><Label htmlFor="cp-addr">Address</Label><AddressAutocomplete id="cp-addr" value={address} onChange={setAddress} onPick={(s) => setAddress(s.label)} /></div>
           <Button onClick={create} disabled={busy}><Plus className="mr-1 h-4 w-4" />Create</Button>
         </CardContent>
       </Card>
