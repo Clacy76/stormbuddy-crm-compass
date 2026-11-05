@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { avgPitchDegrees, flatPercent, squares, squaresWithWaste, sqftFromM2, DEFAULT_WASTE, type Segment } from "@/lib/roof-math";
+import { avgPitchDegrees, flatPercent, planeTotals, squares, squaresWithWaste, sqftFromM2, DEFAULT_WASTE, type Segment } from "@/lib/roof-math";
 
 export const DAILY_MEASURE_LIMIT = 200;
 export const IMG_ZOOM = 20, IMG_W = 640, IMG_H = 400;
