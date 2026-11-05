@@ -1,0 +1,90 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { qxoGet, qxoPost, getQxoAuth, QXO_NOT_CONNECTED, type QxoEnv } from "./qxo.server";
+import { buildSubmitPayload, canSubmit, classifySubmit, parsePricing, skuQuery, type QxoState } from "./qxo-rules";
+
+type Ctx = { supabase: any; userId: string };
+
+async function requirePerm(ctx: Ctx, company: string, area: string, action: string) {
+  const { data } = await ctx.supabase.rpc("has_perm", { _company: company, _area: area, _action: action });
+  if (!data) throw new Error("Your role can't use QXO ordering for this company");
+}
+async function connection(ctx: Ctx, company: string) {
+  const { data } = await ctx.supabase.from("qxo_connections").select("*").eq("company_id", company).maybeSingle();
+  return data as { environment: QxoEnv; account_id: string | null; branch_id: string | null; job_number: string | null; submit_enabled: boolean; verified_at: string | null } | null;
+}
+const Company = z.object({ companyId: z.string().uuid() });
+
+export const qxoStatus = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
+  .inputValidator((d) => Company.parse(d))
+  .handler(async ({ data, context }) => {
+    await requirePerm(context, data.companyId, "purchasing", "view");
+    const c = await connection(context, data.companyId);
+    const env: QxoEnv = c?.environment === "production" ? "production" : "uat";
+    const authReady = !!(await getQxoAuth(env));
+    return { environment: env, authReady, verified: !!c?.verified_at, submitEnabled: !!(c?.submit_enabled && c.verified_at && authReady), message: authReady ? null : QXO_NOT_CONNECTED };
+  });
+
+export const qxoAccounts = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
+  .inputValidator((d) => Company.parse(d))
+  .handler(async ({ data, context }) => {
+    await requirePerm(context, data.companyId, "purchasing", "view");
+    const env = (await connection(context, data.companyId))?.environment ?? "uat";
+    const [acc, br] = await Promise.all([qxoGet(env, "/v1/rest/com/becn/accounts", {}), qxoGet(env, "/v3/rest/com/becn/branchData", { pageNo: 1, pageSize: 100 })]);
+    if (!acc.ok) return { ok: false as const, message: acc.message, accounts: [], branches: [] };
+    return { ok: true as const, message: null, accounts: listOf(acc.data).map((a) => ({ id: str(a, ["accountId", "accountNumber", "id"]), name: str(a, ["accountName", "name"]) })).filter((a) => a.id), branches: br.ok ? listOf(br.data).map((b) => ({ id: str(b, ["branchNumber", "branchId", "id"]), name: str(b, ["branchName", "name"]) })).filter((b) => b.id) : [] };
+  });
+
+export const qxoSearch = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
+  .inputValidator((d) => Company.extend({ q: z.string().trim().min(2).max(80) }).parse(d))
+  .handler(async ({ data, context }) => {
+    await requirePerm(context, data.companyId, "purchasing", "view");
+    const c = await connection(context, data.companyId);
+    if (!c?.account_id) return { ok: false as const, message: "Pick a QXO account first.", items: [] };
+    const r = await qxoGet(c.environment, "/v2/rest/com/becn/itemlist", { accountId: c.account_id, filter: data.q, showSkuList: "true", pageSize: 24, pageNo: 1 });
+    if (!r.ok) return { ok: false as const, message: r.message, items: [] };
+    const items = listOf(r.data).map((p) => ({ itemNumber: str(p, ["itemNumber", "skuId", "sku"]), name: str(p, ["productName", "itemName", "name", "displayName"]), uoms: arr(p, ["uoms", "uomList", "unitOfMeasure"]) })).filter((i) => i.itemNumber);
+    const pr = items.length ? await qxoGet(c.environment, "/v2/rest/com/becn/pricing", { accountId: c.account_id, jobNumber: c.job_number ?? undefined, skuIds: skuQuery(items) }) : null;
+    const { prices, unavailable } = pr?.ok ? parsePricing(pr.data) : { prices: {}, unavailable: [] as string[] };
+    return { ok: true as const, message: pr && !pr.ok ? "Prices could not be loaded; items shown without price." : null, items: items.map((i) => ({ ...i, prices: prices[i.itemNumber] ?? {}, unavailable: unavailable.includes(i.itemNumber) })) };
+  });
+
+export const qxoSubmit = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
+  .inputValidator((d) => Company.extend({ orderId: z.string().uuid(), confirmed: z.literal(true) }).parse(d))
+  .handler(async ({ data, context }) => {
+    await requirePerm(context, data.companyId, "purchasing", "edit");
+    const c = await connection(context, data.companyId);
+    const env: QxoEnv = c?.environment === "production" ? "production" : "uat";
+    const auth = await getQxoAuth(env);
+    if (!auth) return { state: null, message: QXO_NOT_CONNECTED };
+    if (!c?.submit_enabled || !c.verified_at || !c.account_id) return { state: null, message: "Sending to QXO is switched off until the connection is verified." };
+    const { data: o } = await context.supabase.from("material_orders").select("*").eq("id", data.orderId).eq("company_id", data.companyId).maybeSingle();
+    if (!o || o.supplier !== "QXO") return { state: null, message: "Order not found." };
+    if (!canSubmit(o.qxo_state as QxoState)) return { state: o.qxo_state, message: "This order was already sent or is being checked. It won't be sent twice." };
+    const items = (o.items as { sku: string; qty: number; unit: string; name?: string }[]) ?? [];
+    const uuid = crypto.randomUUID();
+    const built = buildSubmitPayload({ apiSiteId: auth.apiSiteId, accountId: c.account_id, uuid, po: o.po, jobNumber: c.job_number ?? undefined, method: o.method === "Pickup" ? "Pickup" : "Delivery", branch: c.branch_id ?? "", notes: o.notes || undefined, pickupDate: o.delivery_date ?? undefined, lines: items.map((l) => ({ itemNumber: l.sku, quantity: l.qty, uom: l.unit, description: l.name })) });
+    if (!built.ok) return { state: o.qxo_state, message: built.errors.join(". ") };
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    // Claim the order atomically so a double click can't send it twice.
+    const { data: claimed } = await supabaseAdmin.from("material_orders").update({ qxo_state: "submitting", qxo_uuid: uuid, qxo_account_id: c.account_id, qxo_environment: env, qxo_submitted_at: new Date().toISOString(), qxo_message: null }).eq("id", o.id).or("qxo_state.is.null,qxo_state.eq.draft,qxo_state.eq.rejected").select("id");
+    if (!claimed?.length) return { state: "submitting", message: "This order is already being sent." };
+    const r = await qxoPost(env, "/v2/rest/com/becn/submitOrder", built.body);
+    const result = classifySubmit(r.ok ? 200 : r.status === "not_connected" ? 401 : r.status, r.ok ? r.data : null);
+    const message = result.state === "confirmed" ? null : result.state === "rejected" ? "QXO did not accept this order. Nothing was placed." : "We couldn't confirm whether QXO received this order. It won't be resent automatically — check with QXO before trying again.";
+    await supabaseAdmin.from("material_orders").update({ qxo_state: result.state, qxo_order_id: result.orderId, qxo_message: message, ...(result.state === "confirmed" ? { status: "Ordered" } : {}) }).eq("id", o.id);
+    return { state: result.state, message, qxoOrderId: result.orderId };
+  });
+
+function listOf(b: unknown): Record<string, unknown>[] {
+  const r = (b as { result?: unknown })?.result ?? b;
+  if (Array.isArray(r)) return r as Record<string, unknown>[];
+  if (r && typeof r === "object") for (const v of Object.values(r)) if (Array.isArray(v)) return v as Record<string, unknown>[];
+  return [];
+}
+function str(o: Record<string, unknown>, keys: string[]) { for (const k of keys) if (o[k] != null && o[k] !== "") return String(o[k]); return ""; }
+function arr(o: Record<string, unknown>, keys: string[]): string[] {
+  for (const k of keys) { const v = o[k]; if (Array.isArray(v)) return v.map((x) => typeof x === "string" ? x : str(x as Record<string, unknown>, ["code", "uom", "name"])).filter(Boolean); if (typeof v === "string" && v) return [v]; }
+  return [];
+}
