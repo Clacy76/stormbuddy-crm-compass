@@ -80,7 +80,7 @@ export const PAGE_NEEDS: Partial<Record<string, Area>> = {
   "/dashboard/buddyscope": "leads", "/dashboard/measurements": "leads", "/dashboard/proposals": "proposals", "/dashboard/agreements": "proposals",
   "/dashboard/campaigns": "campaigns", "/dashboard/health-reports": "health_reports",
   "/dashboard/jobs": "jobs", "/dashboard/crews": "jobs", "/dashboard/production": "schedule", "/dashboard/materials": "purchasing",
-  "/dashboard/purchasing": "purchasing", "/dashboard/supplements": "jobs", "/dashboard/vendors": "vendors", "/dashboard/trade-connect": "vendors",
+  "/dashboard/purchasing": "purchasing", "/dashboard/supplements": "jobs", "/dashboard/commercial": "jobs", "/dashboard/vendors": "vendors", "/dashboard/trade-connect": "vendors",
   "/dashboard/chat": "messages", "/dashboard/email": "messages", "/dashboard/customer-progress": "customers",
   "/dashboard/job-profit": "job_costs", "/dashboard/lenders": "accounting", "/dashboard/harborshield": "customers",
   "/dashboard/integrations": "integrations", "/dashboard/audit": "admin", "/dashboard/templates": "admin", "/dashboard/admin": "admin",
