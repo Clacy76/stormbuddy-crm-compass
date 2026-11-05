@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { singleAdjustmentBox } from "./roof-adjustment";
+import { normalizeBoxRotation, rotateBoxPoint, singleAdjustmentBox } from "./roof-adjustment";
 import { planeTotals } from "./roof-math";
 
 const planes = [
@@ -8,6 +8,21 @@ const planes = [
 ];
 
 describe("simplified roof adjustment", () => {
+  it("rotates a box point 90 degrees and reverses rotation for resizing", () => {
+    const center = { x: 100, y: 100 };
+    const rotated = rotateBoxPoint({ x: 120, y: 100 }, center, 90);
+    expect(rotated.x).toBeCloseTo(100);
+    expect(rotated.y).toBeCloseTo(120);
+    expect(rotateBoxPoint(rotated, center, -90).x).toBeCloseTo(120);
+  });
+  it("keeps measured area unchanged when a box rotates", () => {
+    const boxes = singleAdjustmentBox(planes);
+    expect(planeTotals(boxes.map((p) => ({ ...p, rotationDegrees: 45 }))).sqft).toBe(planeTotals(boxes).sqft);
+  });
+  it("wraps rotation in both directions", () => {
+    expect(normalizeBoxRotation(-15)).toBe(345);
+    expect(normalizeBoxRotation(375)).toBe(15);
+  });
   it("starts with one box enclosing all roof planes", () => {
     const boxes = singleAdjustmentBox(planes);
     expect(boxes).toHaveLength(1);

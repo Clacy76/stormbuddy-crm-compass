@@ -2,6 +2,15 @@ import { avgPitchDegrees, type BoxPlane } from "./roof-math";
 
 type ScanPlane = BoxPlane & { areaM2: number; groundAreaM2: number; azimuthDegrees: number };
 
+/** Screen-coordinate rotation around a box center; does not change its area. */
+export function rotateBoxPoint(point: { x: number; y: number }, center: { x: number; y: number }, degrees: number) {
+  const angle = degrees * Math.PI / 180;
+  const x = point.x - center.x, y = point.y - center.y;
+  return { x: center.x + x * Math.cos(angle) - y * Math.sin(angle), y: center.y + x * Math.sin(angle) + y * Math.cos(angle) };
+}
+
+export const normalizeBoxRotation = (degrees: number) => ((degrees % 360) + 360) % 360;
+
 /** One editing envelope, calibrated to the scan rather than the bounding rectangle's area. */
 export function singleAdjustmentBox(planes: ScanPlane[]): ScanPlane[] {
   if (!planes.length) return [];
