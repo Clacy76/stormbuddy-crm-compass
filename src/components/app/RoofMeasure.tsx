@@ -10,7 +10,7 @@ import { Card } from "@/components/ui/card";
 import type { Tables } from "@/integrations/supabase/types";
 
 type M = Tables<"roof_measurements">;
-type Plane = { pitchDegrees: number; azimuthDegrees: number; areaM2: number; groundAreaM2: number; sw: { lat: number; lng: number }; ne: { lat: number; lng: number } };
+type Plane = { pitchDegrees: number; azimuthDegrees: number; areaM2: number; groundAreaM2: number; sw: { lat: number; lng: number }; ne: { lat: number; lng: number }; base?: { pitchDegrees: number; areaM2: number; groundAreaM2: number; sw: { lat: number; lng: number }; ne: { lat: number; lng: number } } };
 const WASTES = [0, 5, 10, 15, 20];
 const COLORS = ["#FF783D", "#3B82F6", "#22C55E", "#A855F7", "#EAB308", "#EC4899", "#14B8A6", "#F97316"];
 const NA = "Not available";
@@ -109,7 +109,7 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
     window.addEventListener("afterprint", done); window.print();
   };
 
-  const startEdit = () => { setDraft(planes.map((p) => ({ ...p, sw: { ...p.sw }, ne: { ...p.ne } }))); setEditing(true); };
+  const startEdit = () => { setDraft(planes.map((p) => ({ ...p, sw: { ...p.sw }, ne: { ...p.ne }, base: { pitchDegrees: p.pitchDegrees, areaM2: p.areaM2, groundAreaM2: p.groundAreaM2, sw: { ...p.sw }, ne: { ...p.ne } } }))); setEditing(true); };
   const addBox = () => {
     if (!m?.lat || !m?.lng) return;
     const cLat = m.lat, cLng = m.lng;
@@ -123,7 +123,7 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
     if (!m) return;
     setSaving(true);
     try {
-      const r = await saveAdj({ data: { companyId, leadRecId: leadId, sourceId: m.id, planes: draft.map((p) => ({ pitchDegrees: p.pitchDegrees, azimuthDegrees: p.azimuthDegrees, sw: p.sw, ne: p.ne })) } });
+      const r = await saveAdj({ data: { companyId, leadRecId: leadId, sourceId: m.id, planes: draft.map((p) => ({ pitchDegrees: p.pitchDegrees, azimuthDegrees: p.azimuthDegrees, sw: p.sw, ne: p.ne, base: p.base })) } });
       setList((p) => [r, ...p]); setSel(r.id); setEditing(false);
       toast.success("Adjusted report saved · original scan kept in history");
     } catch (e) { toast.error(e instanceof Error ? e.message : "Couldn't save adjustment"); }

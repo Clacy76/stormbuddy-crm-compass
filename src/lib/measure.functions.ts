@@ -82,6 +82,10 @@ export const saveAdjustedRoof = createServerFn({ method: "POST" })
       if (!nums.every((n) => Number.isFinite(n)) || Math.abs(p.sw.lat) > 85 || Math.abs(p.ne.lat) > 85 || Math.abs(p.sw.lng) > 180 || Math.abs(p.ne.lng) > 180) throw new Error("A plane sits outside the map");
       if (p.ne.lat <= p.sw.lat || p.ne.lng <= p.sw.lng) throw new Error("A plane box is inside out");
       if (!Number.isFinite(p.pitchDegrees) || p.pitchDegrees < 0 || p.pitchDegrees > 60) throw new Error("Pitch must be between 0/12 and 20/12");
+      if (p.base) {
+        const b = p.base;
+        if (![b.pitchDegrees, b.areaM2, b.groundAreaM2, b.sw?.lat, b.sw?.lng, b.ne?.lat, b.ne?.lng].every((n) => Number.isFinite(n)) || b.areaM2 <= 0 || b.areaM2 > 10000 || b.groundAreaM2 < 0 || b.pitchDegrees < 0 || b.pitchDegrees > 60) throw new Error("A plane's original scan data is invalid");
+      }
     }
     return { companyId: d.companyId, leadRecId: String(d.leadRecId ?? "").slice(0, 80), sourceId: d.sourceId, planes };
   })
@@ -94,7 +98,7 @@ export const saveAdjustedRoof = createServerFn({ method: "POST" })
     for (const p of data.planes) {
       if (Math.abs(p.sw.lat - src.lat) > 0.02 || Math.abs(p.ne.lat - src.lat) > 0.02 || Math.abs(p.sw.lng - src.lng) > 0.02 || Math.abs(p.ne.lng - src.lng) > 0.02) throw new Error("Planes must stay on the scanned property");
     }
-    const t = planeTotals(data.planes.map((p) => ({ pitchDegrees: p.pitchDegrees, sw: p.sw, ne: p.ne })));
+    const t = planeTotals(data.planes.map((p) => ({ pitchDegrees: p.pitchDegrees, sw: p.sw, ne: p.ne, base: p.base })));
     const segments = t.rows.map((r, i) => ({ pitchDegrees: r.pitchDegrees, azimuthDegrees: data.planes[i]!.azimuthDegrees ?? 0, areaM2: r.areaM2, groundAreaM2: r.groundAreaM2, sw: { lat: r.sw.lat, lng: r.sw.lng }, ne: { lat: r.ne.lat, lng: r.ne.lng } }));
     const { data: saved, error } = await supabaseAdmin.from("roof_measurements").insert({
       company_id: data.companyId, lead_rec_id: data.leadRecId, address: src.address, created_by: context.userId,
