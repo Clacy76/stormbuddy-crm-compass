@@ -61,6 +61,7 @@ import { Route as AuthenticatedDashboardTeamRouteImport } from './routes/_authen
 import { Route as AuthenticatedDashboardTemplatesRouteImport } from './routes/_authenticated/dashboard.templates'
 import { Route as AuthenticatedDashboardTradeConnectRouteImport } from './routes/_authenticated/dashboard.trade-connect'
 import { Route as AuthenticatedDashboardVendorsRouteImport } from './routes/_authenticated/dashboard.vendors'
+import { Route as AuthenticatedDashboardCommercialPropertyIdRouteImport } from './routes/_authenticated/dashboard.commercial_.$propertyId'
 import { Route as AuthenticatedDashboardLeadGenerationIndexRouteImport } from './routes/_authenticated/dashboard.lead-generation.index'
 import { Route as AuthenticatedDashboardLeadGenerationAdminRouteImport } from './routes/_authenticated/dashboard.lead-generation.admin'
 import { Route as AuthenticatedDashboardLeadGenerationCampaignsRouteImport } from './routes/_authenticated/dashboard.lead-generation.campaigns'
@@ -372,6 +373,12 @@ const AuthenticatedDashboardVendorsRoute =
     path: '/vendors',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
+const AuthenticatedDashboardCommercialPropertyIdRoute =
+  AuthenticatedDashboardCommercialPropertyIdRouteImport.update({
+    id: '/commercial_/$propertyId',
+    path: '/commercial/$propertyId',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
 const AuthenticatedDashboardLeadGenerationIndexRoute =
   AuthenticatedDashboardLeadGenerationIndexRouteImport.update({
     id: '/lead-generation/',
@@ -490,6 +497,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/trade-connect': typeof AuthenticatedDashboardTradeConnectRoute
   '/dashboard/vendors': typeof AuthenticatedDashboardVendorsRoute
   '/dashboard/': typeof AuthenticatedDashboardIndexRoute
+  '/dashboard/commercial/$propertyId': typeof AuthenticatedDashboardCommercialPropertyIdRoute
   '/dashboard/lead-generation/admin': typeof AuthenticatedDashboardLeadGenerationAdminRoute
   '/dashboard/lead-generation/campaigns': typeof AuthenticatedDashboardLeadGenerationCampaignsRoute
   '/dashboard/lead-generation/requests': typeof AuthenticatedDashboardLeadGenerationRequestsRoute
@@ -553,6 +561,7 @@ export interface FileRoutesByTo {
   '/dashboard/trade-connect': typeof AuthenticatedDashboardTradeConnectRoute
   '/dashboard/vendors': typeof AuthenticatedDashboardVendorsRoute
   '/dashboard': typeof AuthenticatedDashboardIndexRoute
+  '/dashboard/commercial/$propertyId': typeof AuthenticatedDashboardCommercialPropertyIdRoute
   '/dashboard/lead-generation/admin': typeof AuthenticatedDashboardLeadGenerationAdminRoute
   '/dashboard/lead-generation/campaigns': typeof AuthenticatedDashboardLeadGenerationCampaignsRoute
   '/dashboard/lead-generation/requests': typeof AuthenticatedDashboardLeadGenerationRequestsRoute
@@ -619,6 +628,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/trade-connect': typeof AuthenticatedDashboardTradeConnectRoute
   '/_authenticated/dashboard/vendors': typeof AuthenticatedDashboardVendorsRoute
   '/_authenticated/dashboard/': typeof AuthenticatedDashboardIndexRoute
+  '/_authenticated/dashboard/commercial_/$propertyId': typeof AuthenticatedDashboardCommercialPropertyIdRoute
   '/_authenticated/dashboard/lead-generation/admin': typeof AuthenticatedDashboardLeadGenerationAdminRoute
   '/_authenticated/dashboard/lead-generation/campaigns': typeof AuthenticatedDashboardLeadGenerationCampaignsRoute
   '/_authenticated/dashboard/lead-generation/requests': typeof AuthenticatedDashboardLeadGenerationRequestsRoute
@@ -685,6 +695,7 @@ export interface FileRouteTypes {
     | '/dashboard/trade-connect'
     | '/dashboard/vendors'
     | '/dashboard/'
+    | '/dashboard/commercial/$propertyId'
     | '/dashboard/lead-generation/admin'
     | '/dashboard/lead-generation/campaigns'
     | '/dashboard/lead-generation/requests'
@@ -748,6 +759,7 @@ export interface FileRouteTypes {
     | '/dashboard/trade-connect'
     | '/dashboard/vendors'
     | '/dashboard'
+    | '/dashboard/commercial/$propertyId'
     | '/dashboard/lead-generation/admin'
     | '/dashboard/lead-generation/campaigns'
     | '/dashboard/lead-generation/requests'
@@ -813,6 +825,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard/trade-connect'
     | '/_authenticated/dashboard/vendors'
     | '/_authenticated/dashboard/'
+    | '/_authenticated/dashboard/commercial_/$propertyId'
     | '/_authenticated/dashboard/lead-generation/admin'
     | '/_authenticated/dashboard/lead-generation/campaigns'
     | '/_authenticated/dashboard/lead-generation/requests'
@@ -1209,6 +1222,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardVendorsRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
     }
+    '/_authenticated/dashboard/commercial_/$propertyId': {
+      id: '/_authenticated/dashboard/commercial_/$propertyId'
+      path: '/commercial/$propertyId'
+      fullPath: '/dashboard/commercial/$propertyId'
+      preLoaderRoute: typeof AuthenticatedDashboardCommercialPropertyIdRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
     '/_authenticated/dashboard/lead-generation/': {
       id: '/_authenticated/dashboard/lead-generation/'
       path: '/lead-generation'
@@ -1330,6 +1350,7 @@ interface AuthenticatedDashboardRouteChildren {
   AuthenticatedDashboardTradeConnectRoute: typeof AuthenticatedDashboardTradeConnectRoute
   AuthenticatedDashboardVendorsRoute: typeof AuthenticatedDashboardVendorsRoute
   AuthenticatedDashboardIndexRoute: typeof AuthenticatedDashboardIndexRoute
+  AuthenticatedDashboardCommercialPropertyIdRoute: typeof AuthenticatedDashboardCommercialPropertyIdRoute
   AuthenticatedDashboardLeadGenerationAdminRoute: typeof AuthenticatedDashboardLeadGenerationAdminRoute
   AuthenticatedDashboardLeadGenerationCampaignsRoute: typeof AuthenticatedDashboardLeadGenerationCampaignsRoute
   AuthenticatedDashboardLeadGenerationRequestsRoute: typeof AuthenticatedDashboardLeadGenerationRequestsRoute
@@ -1396,6 +1417,8 @@ const AuthenticatedDashboardRouteChildren: AuthenticatedDashboardRouteChildren =
       AuthenticatedDashboardTradeConnectRoute,
     AuthenticatedDashboardVendorsRoute: AuthenticatedDashboardVendorsRoute,
     AuthenticatedDashboardIndexRoute: AuthenticatedDashboardIndexRoute,
+    AuthenticatedDashboardCommercialPropertyIdRoute:
+      AuthenticatedDashboardCommercialPropertyIdRoute,
     AuthenticatedDashboardLeadGenerationAdminRoute:
       AuthenticatedDashboardLeadGenerationAdminRoute,
     AuthenticatedDashboardLeadGenerationCampaignsRoute:
