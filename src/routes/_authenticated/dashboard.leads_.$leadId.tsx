@@ -40,8 +40,8 @@ const LEAD_PAIR: LeadWidget[] = ["map", "who", "activity"];
 
 export const Route = createFileRoute("/_authenticated/dashboard/leads_/$leadId")({
   validateSearch: (s: Record<string, unknown>): { measurements?: boolean; measurementQuery?: string } => ({
-    ...(s.measurements === true || s.measurements === "true" ? { measurements: true } : {}),
-    ...(typeof s.measurementQuery === "string" ? { measurementQuery: s.measurementQuery } : {}),
+    ...(s["measurements"] === true || s["measurements"] === "true" ? { measurements: true } : {}),
+    ...(typeof s["measurementQuery"] === "string" ? { measurementQuery: s["measurementQuery"] } : {}),
   }),
   head: () => ({ meta: [
     { title: "Lead workspace — StormBuddy" },
