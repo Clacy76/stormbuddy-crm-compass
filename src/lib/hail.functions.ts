@@ -22,14 +22,15 @@ export const getLiveHail = createServerFn({ method: "POST" })
     for (const t of tilesAround(data.center.lat, data.center.lng, 250)) keys.set(`${t.lat},${t.lon}`, t);
     for (const p of data.points) for (const t of tilesAround(p.lat, p.lng, AT_HOME_MILES)) keys.set(`${t.lat},${t.lon}`, t);
     const lats = [...new Set([...keys.values()].map((k) => k.lat))];
-    const { data: rows, error } = await context.supabase.from("hail_live").select("tile_lat,tile_lon,cells,valid_at").in("tile_lat", lats);
+    const lons = [...new Set([...keys.values()].map((k) => k.lon))];
+    const { data: rows, error } = await context.supabase.from("hail_live").select("tile_lat,tile_lon,cells,valid_at").in("tile_lat", lats).in("tile_lon", lons);
     if (error) { console.error(error); return { cells: [], hits: [], validAt: null, error: "Live hail unavailable." }; }
     const byTile = new Map<string, HailCell[]>();
     let validAt: string | null = null;
     for (const r of rows ?? []) {
       const k = `${r.tile_lat},${r.tile_lon}`; if (!keys.has(k)) continue;
       byTile.set(k, tileCells(r.tile_lat, r.tile_lon, fromHex(r.cells as unknown as string)));
-      validAt = r.valid_at;
+      if (!validAt || r.valid_at > validAt) validAt = r.valid_at;
     }
     const hits: { id: string; inches: number; miles: number }[] = [];
     for (const p of data.points) {

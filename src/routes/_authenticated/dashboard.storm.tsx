@@ -1,5 +1,5 @@
 import { createFileRoute, ClientOnly } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getStormHistory } from "@/lib/noaa.functions";
 import { getMrmsHistory } from "@/lib/hail.functions";
 import { historyTable, splitImpactRows } from "@/lib/storm-history";
@@ -53,6 +53,7 @@ const KINDS: { kind: ReportKind; label: string; icon: typeof CloudHail }[] = [
 ];
 
 function Storm() {
+  const queryClient = useQueryClient();
   const { leads, setLeads } = useCrm();
   const [shownMarkers, setShownMarkers] = useState<Record<string, boolean>>(Object.fromEntries(MARKER_TYPES.map((m) => [m, true])));
   const [hiddenReps, setHiddenReps] = useState<Record<string, boolean>>({});
@@ -192,7 +193,7 @@ function Storm() {
           <h2 className="text-3xl font-extrabold">Storm Intelligence & Canvassing Center</h2>
           <p className="mt-2 max-w-2xl text-muted-foreground">Live NOAA data: preliminary Storm Prediction Center reports and National Weather Service warnings across the U.S., checked against every lead address. When hail lands within {CLIENT_HAIL_RADIUS_MILES} miles, its pin turns red and shows the hail size. Hover a pin for details. Check any address, see where your reps are knocking, and manage monitored client homes below.</p>
         </div>
-        <Button variant="outline" onClick={() => { void reportsQ.refetch(); void alertsQ.refetch(); }}><RefreshCw className={reportsQ.isFetching ? "animate-spin" : ""} />Refresh</Button>
+        <Button variant="outline" onClick={() => { void reportsQ.refetch(); void alertsQ.refetch(); void queryClient.invalidateQueries({ queryKey: ["map-hail"] }); void queryClient.invalidateQueries({ queryKey: ["live-hail"] }); }}><RefreshCw className={reportsQ.isFetching ? "animate-spin" : ""} />Refresh</Button>
       </div>
 
       <KnockFinder home={home} onZones={setKnock} onGo={(lat, lng) => go(lat, lng, 12)} />
@@ -209,7 +210,7 @@ function Storm() {
             {[0, 1, 1.75, 2.5].map((v) => <option key={v} value={v}>{v ? `${v}"+` : "Any"}</option>)}
           </select>
         </label>
-        <span className="text-xs text-muted-foreground">Live radar hail: {liveHailAt ? `${liveHail.length} hail spots in the last 24h near you · updated ${new Date(liveHailAt).toLocaleTimeString()}` : "waiting for first NOAA update"}</span>
+        <span className="text-xs text-muted-foreground">Company-area radar: {liveHailAt ? `${liveHail.length} hail spots · refreshed ${new Date(liveHailAt).toLocaleTimeString()}` : "waiting for NOAA update"}. Map hail follows the viewed area · last 24h.</span>
       </CardContent></Card>
 
       {(reportsQ.data?.error || alertsQ.data?.error) && <p className="rounded-md border border-border bg-muted p-3 text-sm">{reportsQ.data?.error} {alertsQ.data?.error}</p>}
