@@ -40,6 +40,9 @@ export const createSupplementCheckout = createServerFn({ method: "POST" })
     return d;
   })
   .handler(async ({ data, context }): Promise<{ clientSecret: string } | { error: string }> => {
+    const {assertWebPurchase}=await import('./native-payments.server');assertWebPurchase();
+    const returnUrl=new URL(data.returnUrl);
+    if(returnUrl.origin!=='https://newlook.stormbuddy.co'||returnUrl.pathname!=='/dashboard/supplements')return {error:'Unsupported payment return URL'};
     const { data: sup } = await context.supabase.from("supplements").select("id, order_no, company_id, paid").eq("id", data.supplementId).maybeSingle();
     if (!sup) return { error: "Supplement not found" };
     if (sup.paid) return { error: "This supplement is already paid" };

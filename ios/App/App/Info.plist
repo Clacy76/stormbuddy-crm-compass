@@ -2,6 +2,11 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+    <key>WKAppBoundDomains</key><array><string>newlook.stormbuddy.co</string></array>
+    <key>NSCameraUsageDescription</key><string>Take inspection photos and upload them to a lead when you choose.</string>
+    <key>NSPhotoLibraryUsageDescription</key><string>Select inspection photos for an authorized CRM lead.</string>
+    <key>NSPhotoLibraryAddUsageDescription</key><string>Save a photo only when you explicitly choose to export it.</string>
+    <key>NSLocationWhenInUseUsageDescription</key><string>Locate nearby canvassing areas when you tap Use my location.</string>
   <key>CAPACITOR_DEBUG</key>
 	<string>$(CAPACITOR_DEBUG)</string>
 	<key>CFBundleDevelopmentRegion</key>

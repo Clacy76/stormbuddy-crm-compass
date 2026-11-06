@@ -5,12 +5,14 @@ import { CreditCard } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getStripe, getStripeEnvironment } from "@/lib/stripe";
 import { createSupplementCheckout } from "@/lib/payments.functions";
+import {isNative} from '@/lib/mobile';
 
 const token = import.meta.env["VITE_PAYMENTS_CLIENT_TOKEN"] as string | undefined;
 
 export function SupplementCheckout({ supplementId, paid }: { supplementId: string; paid: boolean }) {
   const [open, setOpen] = useState(false);
   const start = useServerFn(createSupplementCheckout);
+  if(isNative()&&!paid)return <p className="text-sm text-muted-foreground">Purchases are unavailable in this mobile app.</p>;
   if (paid) return <p className="text-xs font-semibold text-kpi-green">Paid. Thank you.</p>;
   if (!token) return <p className="text-xs text-destructive">Payments aren't live yet for this site.</p>;
   if (!open) return (

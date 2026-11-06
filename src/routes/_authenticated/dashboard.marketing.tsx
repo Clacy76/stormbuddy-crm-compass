@@ -11,6 +11,7 @@ import { demoPageMeta } from "@/lib/page-meta";
 import { Kpi, PageHead, Panel } from "@/components/app/P2";
 import { useCompany } from "@/lib/company";
 import { WEBSITE_PACKAGES, packagePriceLabel } from "@/lib/marketing";
+import {isNative} from '@/lib/mobile';
 import {
   audiencePreview, cancelCampaign, confirmAndSendCampaign,
   getMarketingState, importContacts, quoteCampaignPrice, saveBrand, saveCampaign,
@@ -166,6 +167,7 @@ function CampaignsTab({ companyId, data, canEdit, onChanged }: { companyId: stri
   };
 
   const createAndCheckout = async () => {
+    if(isNative()){toast.error('Purchases are unavailable in this mobile app.');return;}
     if (!name.trim() || !subject.trim() || !body.trim()) { toast.error("Name, subject and body are required"); return; }
     if (!preview || preview.count === 0) { toast.error("Run the audience preview first"); return; }
     setBusy(true);
@@ -228,7 +230,7 @@ function CampaignsTab({ companyId, data, canEdit, onChanged }: { companyId: stri
             : <span className="text-sm text-destructive">{quote.reason === "unconfigured" ? "Pricing not configured — checkout blocked" : quote.reason === "no_recipients" ? "No eligible recipients" : "Over monthly cap"}</span>)}
         </div>
         <div className="mt-3 flex flex-wrap gap-2">
-          <Button onClick={createAndCheckout} disabled={busy || !canEdit || !quote?.ok || !data.providerConfigured}>
+          <Button onClick={createAndCheckout} disabled={isNative() || busy || !canEdit || !quote?.ok || !data.providerConfigured}>
             <CreditCard className="mr-1 h-4 w-4" />Review & pay for campaign credit
           </Button>
           <p className="w-full text-xs text-muted-foreground">
