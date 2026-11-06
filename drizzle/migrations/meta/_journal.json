@@ -260,6 +260,13 @@
       "when": 1793935925278,
       "tag": "0036_harborshield_outreach_gate",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1793945470827,
+      "tag": "0037_billing_bridge_entitlements",
+      "breakpoints": true
     }
   ]
 }

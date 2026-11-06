@@ -1,0 +1,65 @@
+// Billing bridge: pure rules for the Stormbuddy 2.0 → StormBuddy CRM activation bridge.
+// The marketing site (Stormbuddy 2.0) is the system of record for payments; this CRM only
+// accepts signed entitlement events from it. No client-sent prices, no self-reported status.
+import { z } from "zod";
+
+export const billingEventSchema = z.object({
+  event_id: z.string().min(8).max(120),
+  environment: z.enum(["sandbox", "live"]),
+  kind: z.enum(["activated", "updated", "past_due", "canceled"]),
+  occurred_at: z.string().max(40).optional(),
+  customer: z.object({
+    email: z.string().email().max(200),
+    name: z.string().max(200).optional(),
+    external_user_id: z.string().max(120).optional(),
+  }),
+  company: z.object({
+    name: z.string().trim().min(1).max(200),
+    external_company_id: z.string().min(1).max(120),
+  }),
+  subscription: z.object({
+    id: z.string().min(3).max(120),
+    customer_id: z.string().max(120).optional(),
+    status: z.string().max(40),
+    product_key: z.string().max(120),
+    extra_seats: z.number().int().min(0).max(200).default(0),
+    agents: z.array(z.string().max(60)).max(20).default([]),
+    jackie: z.boolean().default(false),
+    billing_cycle: z.enum(["monthly", "yearly"]).default("monthly"),
+    current_period_end: z.string().max(40).nullable().optional(),
+  }),
+});
+export type BillingEvent = z.infer<typeof billingEventSchema>;
+
+export type ProductArea = "crm" | "buddyscope" | "unknown";
+
+// Maps the marketing site's Stripe lookup keys to the product they belong to.
+// BuddyScope is a separate app: its payments are acknowledged and recorded but never
+// create CRM company access. Unknown keys are rejected so a mislabeled product can
+// never silently activate the CRM.
+export function mapProduct(productKey: string): ProductArea {
+  const k = productKey.toLowerCase();
+  if (k.includes("buddyscope")) return "buddyscope";
+  if (k.includes("cip") || k.includes("crm") || k.includes("seat") || k.includes("agent") || k.includes("jackie")) return "crm";
+  return "unknown";
+}
+
+// Mirrors Stormbuddy 2.0's subscriptionAccess rule: active/trialing/past_due count while
+// the paid period is still running; canceled keeps access until the period already paid for
+// ends. past_due is a grace state — the processor retries automatically.
+export function hasAccess(status: string, periodEnd: string | null | undefined, now = Date.now()): boolean {
+  const future = periodEnd == null || Date.parse(periodEnd) > now;
+  if (["active", "trialing", "past_due"].includes(status)) return future;
+  return status === "canceled" && periodEnd != null && future;
+}
+
+// Base plan includes 1 user; extra seats add on top, capped by the marketing site's MAX_SEATS.
+export function seatLimit(extraSeats: number): number {
+  return 1 + Math.max(0, Math.min(200, Math.floor(extraSeats)));
+}
+
+// Sandbox entitlements provision accounts so the flow can be tested end to end, but they
+// must never count as live paid access.
+export function isLiveEntitlement(environment: string, status: string, periodEnd: string | null | undefined, now = Date.now()): boolean {
+  return environment === "live" && hasAccess(status, periodEnd, now);
+}

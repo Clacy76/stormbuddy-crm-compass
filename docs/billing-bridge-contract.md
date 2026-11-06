@@ -1,0 +1,67 @@
+# Billing Bridge Contract — Stormbuddy 2.0 → StormBuddy CRM Compass
+
+Version 1 · November 6, 2026 · Status: CRM receiver built; sender (Stormbuddy 2.0) not yet implemented; shared secret not yet configured.
+
+## Purpose
+
+Stormbuddy 2.0 (marketing/billing site, project `1ce03976-e93b-433c-b1b0-65ca53b93c20`) is the system of record for payments. When Stripe confirms a paid subscription there, it notifies this CRM so the roofer's company, owner login, seats and AI-agent entitlements are created automatically. The CRM never trusts client-sent prices or self-reported status — only signed server-to-server events.
+
+## Endpoint
+
+- Production (after publish): `https://project--57bab958-80ba-4682-a74a-cdec72e772d6.lovable.app/api/public/billing/entitlement`
+- Preview/testing: `https://project--57bab958-80ba-4682-a74a-cdec72e772d6-dev.lovable.app/api/public/billing/entitlement`
+- Method: `POST`, `Content-Type: application/json`
+
+## Authentication
+
+Shared-secret HMAC, same scheme as Stripe webhooks:
+
+- Header: `x-billing-signature: t=<unix_seconds>,v1=<hex_hmac_sha256>`
+- Signature payload: `<t>.<raw request body>`
+- Secret: `BILLING_BRIDGE_SECRET` — must be identical in both projects' Project Settings → Secrets. Create one strong random value (`openssl rand -hex 32`) and paste it into both. Until it is set here, the endpoint returns `503 bridge_not_configured` and provisions nothing.
+- Timestamp tolerance: 5 minutes.
+
+## Payload
+
+```json
+{
+  "event_id": "unique-per-event id (idempotency key, e.g. Stripe event id)",
+  "environment": "sandbox | live",
+  "kind": "activated | updated | past_due | canceled",
+  "customer": { "email": "owner@roofing.com", "name": "…", "external_user_id": "2.0 user id" },
+  "company": { "name": "Top Roofing", "external_company_id": "2.0 company_accounts id" },
+  "subscription": {
+    "id": "sub_…", "customer_id": "cus_…", "status": "active",
+    "product_key": "stormbuddy_cip_monthly",
+    "extra_seats": 3, "agents": ["stormy_sales"], "jackie": false,
+    "billing_cycle": "monthly", "current_period_end": "ISO-8601 or null"
+  }
+}
+```
+
+## CRM behavior
+
+- **Idempotency**: `event_id` is unique in `billing_events`; retries return `{received: true, duplicate: true}` without reprocessing.
+- **Product mapping**: `stormbuddy_cip_monthly` / seat / agent / jackie keys → CRM access. `buddyscope_*` keys are recorded for audit but never create CRM access (BuddyScope is a separate app). Unknown keys are rejected.
+- **Provisioning** (CRM products only): find-or-create the auth user by email (new users set their password via the sign-in page reset flow — no password crosses the bridge), find-or-create the company by `external_company_id`, upsert the owner membership, upsert the entitlement with seat limit (1 + extra seats, max 201), agents, Jackie flag and period end.
+- **Access rule** (mirrors 2.0's `subscriptionAccess`): `active`/`trialing`/`past_due` count while the paid period runs; `canceled` keeps access until `current_period_end`; `incomplete` never counts.
+- **Environment isolation**: `sandbox` events provision accounts so the flow can be tested end to end, but `environment='sandbox'` entitlements must never count as live paid access (`isLiveEntitlement` in `src/lib/billing-bridge.ts`).
+- **Tenant isolation**: entitlements are readable only by members of the linked company (`is_member` RLS); `billing_events` is service-role only.
+
+## What Stormbuddy 2.0 must implement (sender side)
+
+1. Add `BILLING_BRIDGE_SECRET` (same value) to its Secrets.
+2. In its Stripe webhook handler / `trackSubscription`, after a verified paid event, POST the payload above to the endpoint, signed as described. Send `activated` on first payment, `updated` on plan changes, `past_due` on failed renewal, `canceled` on cancellation. Use the Stripe event id as `event_id`.
+3. Treat any non-2xx as a failure and retry with backoff (the CRM dedupes).
+4. Set `paymentRules.crmActivationConnected` to `true` only after a sandbox end-to-end test passes.
+
+## Current blockers
+
+- `BILLING_BRIDGE_SECRET` not set in either project (owner must create and paste it).
+- Stormbuddy 2.0 sender code not yet written (must be done in that project's chat).
+- Live payments remain off in 2.0 (`crmActivationConnected: false`) until the sandbox test passes and the owner approves.
+- This CRM is not yet published with the endpoint; the production URL works only after publish.
+
+## Not enforced yet (needs owner decision)
+
+The CRM does not currently block sign-in for companies without a live entitlement — existing companies (including the owner's) must not be locked out. If hard enforcement is wanted later, gate on `billing_entitlements` with `environment='live'` and the access rule above, with an explicit exemption list.
