@@ -76,12 +76,15 @@ describe("campaign credits", () => {
   });
 });
 
-describe("website packages", () => {
+describe("Buddy Build website packages", () => {
+  it("offers the four Buddy Build paths matching the public offering", () => {
+    expect(WEBSITE_PACKAGES.map((p) => p.id)).toEqual(["new_site", "rebuild", "connect_existing", "update"]);
+  });
   it("shows Request a quote when no price is configured", () => {
     for (const p of WEBSITE_PACKAGES) expect(packagePriceLabel(p)).toBe("Request a quote");
   });
   it("formats a configured price", () => {
-    expect(packagePriceLabel({ id: "connect", label: "Connect", description: "", priceCents: 24900 })).toBe("$249.00");
+    expect(packagePriceLabel({ id: "new_site", label: "New site", description: "", priceCents: 24900 })).toBe("$249.00");
   });
 });
 

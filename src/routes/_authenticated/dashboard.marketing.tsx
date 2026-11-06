@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -12,7 +12,7 @@ import { Kpi, PageHead, Panel } from "@/components/app/P2";
 import { useCompany } from "@/lib/company";
 import { WEBSITE_PACKAGES, packagePriceLabel } from "@/lib/marketing";
 import {
-  audiencePreview, cancelCampaign, confirmAndSendCampaign, createWebsiteRequest,
+  audiencePreview, cancelCampaign, confirmAndSendCampaign,
   getMarketingState, importContacts, quoteCampaignPrice, saveBrand, saveCampaign,
   saveContentDraft, scheduleCampaign, startCampaignCheckout,
 } from "@/lib/marketing.functions";
@@ -65,7 +65,7 @@ function MarketingCenter() {
       {tab === "brand" && <BrandTab companyId={active.companyId} brand={data.brand} canEdit={canEdit} onSaved={refresh} />}
       {tab === "content" && <ContentTab companyId={active.companyId} content={data.content} canEdit={canEdit} onSaved={refresh} />}
       {tab === "campaigns" && <CampaignsTab companyId={active.companyId} data={data} canEdit={canEdit} onChanged={refresh} />}
-      {tab === "website" && <WebsiteTab companyId={active.companyId} requests={data.websiteRequests} canEdit={canEdit} onSaved={refresh} />}
+      {tab === "website" && <WebsiteTab requests={data.websiteRequests} />}
     </div>
   );
 }
