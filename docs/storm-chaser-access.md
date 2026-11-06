@@ -20,3 +20,16 @@ No reviewed provider supplied blanket commercial embed permission or approved em
 - Official-feed observations exclude simulations and MRMS estimates. Existing map, leads, radar, monitoring, history and canvassing remain.
 - Geographic filtering currently supports U.S. state codes, not provider chaser location or live GPS.
 - No database changes, new subscriptions, private credentials or publication.
+
+## A–J Development Report
+
+- **A — Changes:** Added LiveStormChasers.tsx and OfficialStormFeed.tsx inside dashboard.storm.tsx; chaser-providers.ts defines only official outbound destinations. storm-sources.ts adds pure state/hazard/hail filters and observed-time normalization. noaa.ts/noaa.functions.ts retain source timestamps, UGC state codes and explicit convective dates. Added two test files, compliance memory, AGENTS rule and roadmap entries.
+- **B — Reused:** Existing Storm Center, StormMap, NWS/SPC server functions, React Query keys, filters, map focus and design-system controls. No duplicate center or chaser database.
+- **C — Database:** No schema, rows, permissions or authentication changes.
+- **D — Integrations:** Existing official NOAA endpoints remain functional. Four provider destinations and permission references added; no commercial video/GPS ingestion enabled.
+- **E — Tests:** 33 tests passed across storm-sources, chaser-providers, storm-watch, storm-activity, storm-history, mrms and hail-colors. Signed-in desktop and 390px mobile checks passed: four official links, no provider iframes, Oklahoma state filter, real May 18 NOAA records (seven matching observations), full observation timestamps, report location action on existing map, all-hazards-off empty state. No runtime errors. Latest build OK.
+- **F — QC:** PASS for allowed weather/directory integration; NOT VERIFIED for unconnected video/GPS and nonempty current NWS alert rendering.
+- **G — Known limits:** NWS and current SPC returned successful empty responses during verification, not a fabricated active storm status. Alert state matching uses official UGC codes. Geographic filtering does not filter separate MRMS radar cells or provider websites. Historical SPC observations remain separate from current NWS warnings/radar. Provider playback/access can change independently.
+- **H — Risks:** Shared SPC function now uses explicit convective-day URLs, with tested UTC rollover; existing fields retained. NWS response includes additional optional fields. No destructive change.
+- **I — Readiness:** Allowed integrations implemented in preview only; not published. Commercial in-app video/GPS is not release-ready without provider licensing and documentation.
+- **J — Next action:** Review this CRM Storm Center. For video/GPS, request written provider approval and approved interface documentation; SevereStudios advertises a commercial integration path. Provider costs require owner approval before connection.
