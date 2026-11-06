@@ -246,6 +246,20 @@
       "when": 1793935405964,
       "tag": "0034_monitoring_invite_identity_guard",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1793935801768,
+      "tag": "0035_harborshield_partner_sync_foundation",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1793935925278,
+      "tag": "0036_harborshield_outreach_gate",
+      "breakpoints": true
     }
   ]
 }

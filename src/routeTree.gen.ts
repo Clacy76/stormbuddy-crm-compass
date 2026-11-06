@@ -70,6 +70,7 @@ import { Route as AuthenticatedDashboardLeadGenerationRequestsRouteImport } from
 import { Route as AuthenticatedDashboardLeadGenerationSavedRouteImport } from './routes/_authenticated/dashboard.lead-generation.saved'
 import { Route as AuthenticatedDashboardLeadsLeadIdRouteImport } from './routes/_authenticated/dashboard.leads_.$leadId'
 import { Route as ApiPublicBuddyscopeIntakeRouteImport } from './routes/api/public/buddyscope/intake'
+import { Route as ApiPublicHarborshieldEventsRouteImport } from './routes/api/public/harborshield/events'
 import { Route as ApiPublicJobsHailIngestRouteImport } from './routes/api/public/jobs/hail-ingest'
 import { Route as ApiPublicPaymentsWebhookRouteImport } from './routes/api/public/payments/webhook'
 import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
@@ -428,6 +429,12 @@ const ApiPublicBuddyscopeIntakeRoute =
     path: '/api/public/buddyscope/intake',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicHarborshieldEventsRoute =
+  ApiPublicHarborshieldEventsRouteImport.update({
+    id: '/api/public/harborshield/events',
+    path: '/api/public/harborshield/events',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicJobsHailIngestRoute = ApiPublicJobsHailIngestRouteImport.update({
   id: '/api/public/jobs/hail-ingest',
   path: '/api/public/jobs/hail-ingest',
@@ -512,6 +519,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/lead-generation/saved': typeof AuthenticatedDashboardLeadGenerationSavedRoute
   '/dashboard/leads/$leadId': typeof AuthenticatedDashboardLeadsLeadIdRoute
   '/api/public/buddyscope/intake': typeof ApiPublicBuddyscopeIntakeRoute
+  '/api/public/harborshield/events': typeof ApiPublicHarborshieldEventsRoute
   '/api/public/jobs/hail-ingest': typeof ApiPublicJobsHailIngestRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
@@ -577,6 +585,7 @@ export interface FileRoutesByTo {
   '/dashboard/lead-generation/saved': typeof AuthenticatedDashboardLeadGenerationSavedRoute
   '/dashboard/leads/$leadId': typeof AuthenticatedDashboardLeadsLeadIdRoute
   '/api/public/buddyscope/intake': typeof ApiPublicBuddyscopeIntakeRoute
+  '/api/public/harborshield/events': typeof ApiPublicHarborshieldEventsRoute
   '/api/public/jobs/hail-ingest': typeof ApiPublicJobsHailIngestRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
@@ -645,6 +654,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/lead-generation/saved': typeof AuthenticatedDashboardLeadGenerationSavedRoute
   '/_authenticated/dashboard/leads_/$leadId': typeof AuthenticatedDashboardLeadsLeadIdRoute
   '/api/public/buddyscope/intake': typeof ApiPublicBuddyscopeIntakeRoute
+  '/api/public/harborshield/events': typeof ApiPublicHarborshieldEventsRoute
   '/api/public/jobs/hail-ingest': typeof ApiPublicJobsHailIngestRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
@@ -713,6 +723,7 @@ export interface FileRouteTypes {
     | '/dashboard/lead-generation/saved'
     | '/dashboard/leads/$leadId'
     | '/api/public/buddyscope/intake'
+    | '/api/public/harborshield/events'
     | '/api/public/jobs/hail-ingest'
     | '/api/public/payments/webhook'
     | '/lovable/email/transactional/preview'
@@ -778,6 +789,7 @@ export interface FileRouteTypes {
     | '/dashboard/lead-generation/saved'
     | '/dashboard/leads/$leadId'
     | '/api/public/buddyscope/intake'
+    | '/api/public/harborshield/events'
     | '/api/public/jobs/hail-ingest'
     | '/api/public/payments/webhook'
     | '/lovable/email/transactional/preview'
@@ -845,6 +857,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard/lead-generation/saved'
     | '/_authenticated/dashboard/leads_/$leadId'
     | '/api/public/buddyscope/intake'
+    | '/api/public/harborshield/events'
     | '/api/public/jobs/hail-ingest'
     | '/api/public/payments/webhook'
     | '/lovable/email/transactional/preview'
@@ -864,6 +877,7 @@ export interface RootRouteChildren {
   JoinTokenRoute: typeof JoinTokenRoute
   SignTokenRoute: typeof SignTokenRoute
   ApiPublicBuddyscopeIntakeRoute: typeof ApiPublicBuddyscopeIntakeRoute
+  ApiPublicHarborshieldEventsRoute: typeof ApiPublicHarborshieldEventsRoute
   ApiPublicJobsHailIngestRoute: typeof ApiPublicJobsHailIngestRoute
   ApiPublicPaymentsWebhookRoute: typeof ApiPublicPaymentsWebhookRoute
   LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
@@ -1298,6 +1312,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicBuddyscopeIntakeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/harborshield/events': {
+      id: '/api/public/harborshield/events'
+      path: '/api/public/harborshield/events'
+      fullPath: '/api/public/harborshield/events'
+      preLoaderRoute: typeof ApiPublicHarborshieldEventsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/jobs/hail-ingest': {
       id: '/api/public/jobs/hail-ingest'
       path: '/api/public/jobs/hail-ingest'
@@ -1487,6 +1508,7 @@ const rootRouteChildren: RootRouteChildren = {
   JoinTokenRoute: JoinTokenRoute,
   SignTokenRoute: SignTokenRoute,
   ApiPublicBuddyscopeIntakeRoute: ApiPublicBuddyscopeIntakeRoute,
+  ApiPublicHarborshieldEventsRoute: ApiPublicHarborshieldEventsRoute,
   ApiPublicJobsHailIngestRoute: ApiPublicJobsHailIngestRoute,
   ApiPublicPaymentsWebhookRoute: ApiPublicPaymentsWebhookRoute,
   LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,

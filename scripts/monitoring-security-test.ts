@@ -8,7 +8,7 @@ const admin = client(secret);
 const statePath = '/tmp/browser/harbor-monitoring/fixture.json';
 if (process.argv.includes('--cleanup')) {
   const state = JSON.parse(readFileSync(statePath, 'utf8'));
-  for (const table of ['property_storm_events', 'property_monitoring_consents', 'monitored_properties', 'room_messages', 'room_members', 'project_rooms', 'shared_items', 'project_roadmaps', 'homeowner_links', 'access_audit', 'crm_records']) {
+  for (const table of ['harborshield_inbox','harborshield_outbox','harborshield_bindings','property_storm_events', 'property_monitoring_consents', 'monitored_properties', 'room_messages', 'room_members', 'project_rooms', 'shared_items', 'project_roadmaps', 'homeowner_links', 'access_audit', 'crm_records']) {
     const r = await admin.from(table).delete().eq(table === 'companies' ? 'id' : 'company_id', state.companyId); if (r.error) throw new Error(`Cleanup ${table}: ${r.error.code}`);
   }
   for (const id of state.users) { const result = await admin.auth.admin.deleteUser(id); if (result.error) throw new Error('Synthetic user cleanup failed'); }
@@ -44,7 +44,24 @@ if (process.argv.includes('--cleanup')) {
   assert(!sync1.error && sync2.data === 0, 'stored NOAA checks run and repeated sync does not duplicate');
   const audit = await owner.from('access_audit').select('action').eq('company_id', companyId);
   assert(audit.data?.some(a => a.action === 'monitoring_consent_changed') === true, 'consent audit persisted');
+  const localLink = (await owner.from('homeowner_links').select('id,email').eq('company_id',companyId).single()).data;
+  if (!localLink) throw new Error('No invitation fixture');
+  const binding = await owner.rpc('prepare_harborshield_binding',{_property:property.id,_link:localLink.id});
+  assert(Boolean(binding.data) && !binding.error,'tenant-scoped HarborShield binding prepared');
+  assert((await other.rpc('prepare_harborshield_binding',{_property:property.id,_link:localLink.id})).error !== null,'unrelated user cannot bind property');
+  const queueArgs={_binding:binding.data,_key:'fixture-v1',_type:'project.snapshot',_payload:{title:'Synthetic only'}};
+  const first=await owner.rpc('queue_harborshield_event',queueArgs); const again=await owner.rpc('queue_harborshield_event',queueArgs);
+  assert(Boolean(first.data) && first.data===again.data,'duplicate queue keys return one durable event');
+  const row=(await admin.from('harborshield_bindings').select('*').eq('id',binding.data).single()).data;
+  const callback={_event:crypto.randomUUID(),_company:companyId,_binding:binding.data,_property:property.id,_external_customer:row?.external_customer_id,_type:'enrollment.accepted',_version:1,_payload:{verified_email:localLink.email,remote_homeowner_id:crypto.randomUUID(),remote_property_id:crypto.randomUUID(),remote_enrollment_id:crypto.randomUUID()}};
+  assert((await owner.rpc('apply_harborshield_callback',callback)).error !== null,'browser caller cannot forge acceptance callback');
+  const applied=await admin.rpc('apply_harborshield_callback',callback); const repeat=await admin.rpc('apply_harborshield_callback',callback);
+  assert(applied.data?.applied===true && repeat.data?.duplicate===true,'verified service callback is atomic and replay-idempotent');
+  assert((await admin.rpc('apply_harborshield_callback',{...callback,_event:crypto.randomUUID(),_company:crypto.randomUUID()})).error !== null,'cross-tenant callback rejected');
+  const gate=await owner.rpc('harborshield_outreach_eligibility',{_binding:binding.data,_channel:'sms'});
+  assert(gate.data?.delivery_allowed===false && gate.data?.subscribed===false,'no add-on or delivery enabled by enrollment');
+  const ownerSession=(await owner.auth.getSession()).data.session;
   const session = (await home.auth.getSession()).data.session;
-  writeFileSync(statePath, JSON.stringify({ companyId, propertyId: property.id, users, session, storageKey: `sb-${new URL(url).hostname.split('.')[0]}-auth-token` }));
+  writeFileSync(statePath, JSON.stringify({ companyId, propertyId: property.id, users, session, ownerSession, storageKey: `sb-${new URL(url).hostname.split('.')[0]}-auth-token` }));
   console.log('Ready for homeowner UI validation; fixtures pending cleanup');
 }

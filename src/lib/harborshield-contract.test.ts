@@ -1,0 +1,14 @@
+import { describe, expect, it, vi } from 'vitest';
+import { callbackSchema, harborIds, harborSignature, signaturesEqual, validPartnerTimestamp, validPortalOrigin } from './harborshield-contract';
+import { sendRenquest } from './harborshield-adapter.server';
+const company = '11111111-1111-4111-8111-111111111111'; const property = '22222222-2222-4222-8222-222222222222'; const link = '33333333-3333-4333-8333-333333333333';
+describe('HarborShield integration contract', () => {
+  it('namespaces all IDs by tenant within provider limits', () => { const ids = harborIds(company, property, link); expect(ids.homeowner).toBe(`crm:${company}:h:${link}`); expect(Object.values(ids).every(v => v.length <= 128)).toBe(true); expect(harborIds(link, property, link).homeowner).not.toBe(ids.homeowner); });
+  it('rejects malformed IDs', () => expect(() => harborIds('wrong', property, link)).toThrow());
+  it('rejects NaN and stale timestamps', () => { expect(validPartnerTimestamp('NaN', 1793935800000)).toBe(false); expect(validPartnerTimestamp('1793935800000', 1793936100001)).toBe(false); expect(validPartnerTimestamp('1793935800000', 1793935800000)).toBe(true); });
+  it('requires HTTPS origin with no credentials or path', () => { expect(validPortalOrigin('http://example.com')).toBeNull(); expect(validPortalOrigin('https://user:pass@example.com')).toBeNull(); expect(validPortalOrigin('https://example.com/api')).toBeNull(); expect(validPortalOrigin('https://example.com')).toBe('https://example.com'); });
+  it('signature covers exact body and destination path', async () => { const a = await harborSignature('synthetic-test-key', '1793935800000', 'POST', '/events', '{}'); const b = await harborSignature('synthetic-test-key', '1793935800000', 'POST', '/other', '{}'); expect(signaturesEqual(a, a)).toBe(true); expect(signaturesEqual(a, b)).toBe(false); expect(signaturesEqual(a, 'bad')).toBe(false); });
+  it('rejects fabricated callback types and missing tenant scope', () => expect(callbackSchema.safeParse({ type: 'send.sms' }).success).toBe(false));
+  it('does not make requests without verified configuration', async () => { const fetcher = vi.fn(); expect((await sendRenquest({ syncEnabled: false, deployedAuthVerified: false }, 'invite', {}, fetcher)).state).toBe('held'); expect(fetcher).not.toHaveBeenCalled(); });
+  it('never retries ambiguous results', async () => { const fetcher = vi.fn().mockRejectedValue(new Error('timeout')); const result = await sendRenquest({ origin: 'https://example.com', secret: 'synthetic-only-test-secret-32-characters', syncEnabled: true, deployedAuthVerified: true }, 'project', {}, fetcher); expect(result.state).toBe('ambiguous'); expect(fetcher).toHaveBeenCalledTimes(1); });
+});
