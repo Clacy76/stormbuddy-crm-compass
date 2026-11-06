@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AccountPrivacyRouteImport } from './routes/account-privacy'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as QxoDemoRouteImport } from './routes/qxo-demo'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedHomeRouteImport } from './routes/_authenticated/home'
@@ -69,6 +70,7 @@ import { Route as AuthenticatedDashboardTemplatesRouteImport } from './routes/_a
 import { Route as AuthenticatedDashboardTradeConnectRouteImport } from './routes/_authenticated/dashboard.trade-connect'
 import { Route as AuthenticatedDashboardVendorsRouteImport } from './routes/_authenticated/dashboard.vendors'
 import { Route as AuthenticatedDashboardWishboxRouteImport } from './routes/_authenticated/dashboard.wishbox'
+import { Route as AuthenticatedSuperAdminSandboxRouteImport } from './routes/_authenticated/super-admin_.sandbox'
 import { Route as AuthenticatedSuperAdminWishboxRouteImport } from './routes/_authenticated/super-admin_.wishbox'
 import { Route as AuthenticatedDashboardCommercialPropertyIdRouteImport } from './routes/_authenticated/dashboard.commercial_.$propertyId'
 import { Route as AuthenticatedDashboardLeadGenerationIndexRouteImport } from './routes/_authenticated/dashboard.lead-generation.index'
@@ -106,6 +108,11 @@ const AccountPrivacyRoute = AccountPrivacyRouteImport.update({
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const QxoDemoRoute = QxoDemoRouteImport.update({
+  id: '/qxo-demo',
+  path: '/qxo-demo',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
@@ -434,6 +441,12 @@ const AuthenticatedDashboardWishboxRoute =
     path: '/wishbox',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
+const AuthenticatedSuperAdminSandboxRoute =
+  AuthenticatedSuperAdminSandboxRouteImport.update({
+    id: '/super-admin_/sandbox',
+    path: '/super-admin/sandbox',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedSuperAdminWishboxRoute =
   AuthenticatedSuperAdminWishboxRouteImport.update({
     id: '/super-admin_/wishbox',
@@ -550,6 +563,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/account-privacy': typeof AccountPrivacyRoute
   '/auth': typeof AuthRoute
+  '/qxo-demo': typeof QxoDemoRoute
   '/reset-password': typeof ResetPasswordRoute
   '/dashboard': typeof AuthenticatedDashboardRouteWithChildren
   '/home': typeof AuthenticatedHomeRoute
@@ -605,6 +619,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/trade-connect': typeof AuthenticatedDashboardTradeConnectRoute
   '/dashboard/vendors': typeof AuthenticatedDashboardVendorsRoute
   '/dashboard/wishbox': typeof AuthenticatedDashboardWishboxRoute
+  '/super-admin/sandbox': typeof AuthenticatedSuperAdminSandboxRoute
   '/super-admin/wishbox': typeof AuthenticatedSuperAdminWishboxRoute
   '/dashboard/': typeof AuthenticatedDashboardIndexRoute
   '/dashboard/commercial/$propertyId': typeof AuthenticatedDashboardCommercialPropertyIdRoute
@@ -630,6 +645,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/account-privacy': typeof AccountPrivacyRoute
   '/auth': typeof AuthRoute
+  '/qxo-demo': typeof QxoDemoRoute
   '/reset-password': typeof ResetPasswordRoute
   '/home': typeof AuthenticatedHomeRoute
   '/super-admin': typeof AuthenticatedSuperAdminRoute
@@ -684,6 +700,7 @@ export interface FileRoutesByTo {
   '/dashboard/trade-connect': typeof AuthenticatedDashboardTradeConnectRoute
   '/dashboard/vendors': typeof AuthenticatedDashboardVendorsRoute
   '/dashboard/wishbox': typeof AuthenticatedDashboardWishboxRoute
+  '/super-admin/sandbox': typeof AuthenticatedSuperAdminSandboxRoute
   '/super-admin/wishbox': typeof AuthenticatedSuperAdminWishboxRoute
   '/dashboard': typeof AuthenticatedDashboardIndexRoute
   '/dashboard/commercial/$propertyId': typeof AuthenticatedDashboardCommercialPropertyIdRoute
@@ -711,6 +728,7 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/account-privacy': typeof AccountPrivacyRoute
   '/auth': typeof AuthRoute
+  '/qxo-demo': typeof QxoDemoRoute
   '/reset-password': typeof ResetPasswordRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRouteWithChildren
   '/_authenticated/home': typeof AuthenticatedHomeRoute
@@ -766,6 +784,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/trade-connect': typeof AuthenticatedDashboardTradeConnectRoute
   '/_authenticated/dashboard/vendors': typeof AuthenticatedDashboardVendorsRoute
   '/_authenticated/dashboard/wishbox': typeof AuthenticatedDashboardWishboxRoute
+  '/_authenticated/super-admin_/sandbox': typeof AuthenticatedSuperAdminSandboxRoute
   '/_authenticated/super-admin_/wishbox': typeof AuthenticatedSuperAdminWishboxRoute
   '/_authenticated/dashboard/': typeof AuthenticatedDashboardIndexRoute
   '/_authenticated/dashboard/commercial_/$propertyId': typeof AuthenticatedDashboardCommercialPropertyIdRoute
@@ -793,6 +812,7 @@ export interface FileRouteTypes {
     | '/'
     | '/account-privacy'
     | '/auth'
+    | '/qxo-demo'
     | '/reset-password'
     | '/dashboard'
     | '/home'
@@ -848,6 +868,7 @@ export interface FileRouteTypes {
     | '/dashboard/trade-connect'
     | '/dashboard/vendors'
     | '/dashboard/wishbox'
+    | '/super-admin/sandbox'
     | '/super-admin/wishbox'
     | '/dashboard/'
     | '/dashboard/commercial/$propertyId'
@@ -873,6 +894,7 @@ export interface FileRouteTypes {
     | '/'
     | '/account-privacy'
     | '/auth'
+    | '/qxo-demo'
     | '/reset-password'
     | '/home'
     | '/super-admin'
@@ -927,6 +949,7 @@ export interface FileRouteTypes {
     | '/dashboard/trade-connect'
     | '/dashboard/vendors'
     | '/dashboard/wishbox'
+    | '/super-admin/sandbox'
     | '/super-admin/wishbox'
     | '/dashboard'
     | '/dashboard/commercial/$propertyId'
@@ -953,6 +976,7 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/account-privacy'
     | '/auth'
+    | '/qxo-demo'
     | '/reset-password'
     | '/_authenticated/dashboard'
     | '/_authenticated/home'
@@ -1008,6 +1032,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard/trade-connect'
     | '/_authenticated/dashboard/vendors'
     | '/_authenticated/dashboard/wishbox'
+    | '/_authenticated/super-admin_/sandbox'
     | '/_authenticated/super-admin_/wishbox'
     | '/_authenticated/dashboard/'
     | '/_authenticated/dashboard/commercial_/$propertyId'
@@ -1035,6 +1060,7 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AccountPrivacyRoute: typeof AccountPrivacyRoute
   AuthRoute: typeof AuthRoute
+  QxoDemoRoute: typeof QxoDemoRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   ApiChatRoute: typeof ApiChatRoute
   ApiTranscribeRoute: typeof ApiTranscribeRoute
@@ -1082,6 +1108,13 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/qxo-demo': {
+      id: '/qxo-demo'
+      path: '/qxo-demo'
+      fullPath: '/qxo-demo'
+      preLoaderRoute: typeof QxoDemoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/reset-password': {
@@ -1476,6 +1509,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardWishboxRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
     }
+    '/_authenticated/super-admin_/sandbox': {
+      id: '/_authenticated/super-admin_/sandbox'
+      path: '/super-admin/sandbox'
+      fullPath: '/super-admin/sandbox'
+      preLoaderRoute: typeof AuthenticatedSuperAdminSandboxRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/super-admin_/wishbox': {
       id: '/_authenticated/super-admin_/wishbox'
       path: '/super-admin/wishbox'
@@ -1761,6 +1801,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRouteWithChildren
   AuthenticatedHomeRoute: typeof AuthenticatedHomeRoute
   AuthenticatedSuperAdminRoute: typeof AuthenticatedSuperAdminRoute
+  AuthenticatedSuperAdminSandboxRoute: typeof AuthenticatedSuperAdminSandboxRoute
   AuthenticatedSuperAdminWishboxRoute: typeof AuthenticatedSuperAdminWishboxRoute
 }
 
@@ -1768,6 +1809,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedDashboardRoute: AuthenticatedDashboardRouteWithChildren,
   AuthenticatedHomeRoute: AuthenticatedHomeRoute,
   AuthenticatedSuperAdminRoute: AuthenticatedSuperAdminRoute,
+  AuthenticatedSuperAdminSandboxRoute: AuthenticatedSuperAdminSandboxRoute,
   AuthenticatedSuperAdminWishboxRoute: AuthenticatedSuperAdminWishboxRoute,
 }
 
@@ -1779,6 +1821,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AccountPrivacyRoute: AccountPrivacyRoute,
   AuthRoute: AuthRoute,
+  QxoDemoRoute: QxoDemoRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   ApiChatRoute: ApiChatRoute,
   ApiTranscribeRoute: ApiTranscribeRoute,

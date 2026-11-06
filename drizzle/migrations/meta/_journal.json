@@ -379,6 +379,13 @@
       "when": 1793983997514,
       "tag": "0053_wishbox_company_names",
       "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1793989259626,
+      "tag": "0054_qxo_partner_sandbox",
+      "breakpoints": true
     }
   ]
 }

@@ -63,7 +63,7 @@ const Input = z.object({
 export const runMacyOnSupplement = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) => Input.parse(d))
-  .handler(async ({ data, context }) => {
+  .handler(async ({ data, context }) => { await (await import("@/lib/sandbox.server")).denySandbox(context.userId, "runMacyOnSupplement");
     const { supabase } = context;
     const { data: sup, error } = await supabase.from("supplements").select("*").eq("id", data.supplementId).maybeSingle();
     if (error || !sup) throw new Error("Supplement not found.");

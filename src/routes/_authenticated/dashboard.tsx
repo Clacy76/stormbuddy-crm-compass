@@ -23,6 +23,7 @@ import { StormWatchProvider, StormBell } from "@/components/app/StormWatch";
 import { CrmScreenshot } from "@/components/app/CrmScreenshot";
 import { PlatformAdminLink } from "@/components/app/PlatformAdminLink";
 import { AccountOperationalGate } from '@/components/app/AccountOperationalGate';
+import { SandboxBanner } from '@/components/app/SandboxBanner';
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({
@@ -136,7 +137,7 @@ function Workspace() {
                 <ThemeToggle />
               </div>
             </header>
-            <main className="min-w-0 flex-1 p-4 md:p-5">{allowed ? <CrmScreenshot key={path} path={path}><Outlet /></CrmScreenshot> : <Restricted what={current?.label ?? "this page"} />}</main>
+            <main className="min-w-0 flex-1 p-4 md:p-5"><SandboxBanner />{allowed ? <CrmScreenshot key={path} path={path}><Outlet /></CrmScreenshot> : <Restricted what={current?.label ?? "this page"} />}</main>
           </div>
         </div>
         <SupportWidget />

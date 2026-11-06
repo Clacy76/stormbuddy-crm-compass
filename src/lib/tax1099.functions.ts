@@ -26,7 +26,7 @@ const tinKey = () => {
 
 export const listContractorTax = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
+  .handler(async ({ context }) => { await (await import("@/lib/sandbox.server")).denySandbox(context.userId, "listContractorTax");
     const ctx = context as Ctx;
     const companyId = await taxCompany(ctx, "view");
     const { data, error } = await ctx.supabase
@@ -52,7 +52,7 @@ const W9Input = z.object({
 export const saveW9 = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => W9Input.parse(input))
-  .handler(async ({ data, context }) => {
+  .handler(async ({ data, context }) => { await (await import("@/lib/sandbox.server")).denySandbox(context.userId, "saveW9");
     const ctx = context as Ctx;
     const companyId = await taxCompany(ctx, "edit");
     const tin = validateTin(data.tin, data.tinType);
@@ -94,7 +94,7 @@ const StatusInput = z.object({
 export const setW9Status = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => StatusInput.parse(input))
-  .handler(async ({ data, context }) => {
+  .handler(async ({ data, context }) => { await (await import("@/lib/sandbox.server")).denySandbox(context.userId, "setW9Status");
     const ctx = context as Ctx;
     const companyId = await taxCompany(ctx, "edit");
     const { data: existing } = await ctx.supabase
@@ -123,7 +123,7 @@ const DeliveryInput = z.object({
 export const recordDelivery = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => DeliveryInput.parse(input))
-  .handler(async ({ data, context }) => {
+  .handler(async ({ data, context }) => { await (await import("@/lib/sandbox.server")).denySandbox(context.userId, "recordDelivery");
     const ctx = context as Ctx;
     const companyId = await taxCompany(ctx, "edit");
     const { data: existing } = await ctx.supabase
@@ -149,7 +149,7 @@ export const recordDelivery = createServerFn({ method: "POST" })
 export const get1099FormData = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => z.object({ contractorKey: z.string().max(60) }).parse(input))
-  .handler(async ({ data, context }) => {
+  .handler(async ({ data, context }) => { await (await import("@/lib/sandbox.server")).denySandbox(context.userId, "get1099FormData");
     const ctx = context as Ctx;
     const companyId = await taxCompany(ctx, "view");
     const { data: row, error } = await ctx.supabase
