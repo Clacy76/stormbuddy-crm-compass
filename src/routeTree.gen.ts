@@ -76,6 +76,8 @@ import { Route as ApiPublicHarborshieldEventsRouteImport } from './routes/api/pu
 import { Route as ApiPublicHarborshieldResponseRouteImport } from './routes/api/public/harborshield/response'
 import { Route as ApiPublicJobsHailIngestRouteImport } from './routes/api/public/jobs/hail-ingest'
 import { Route as ApiPublicPaymentsWebhookRouteImport } from './routes/api/public/payments/webhook'
+import { Route as ApiPublicQboCallbackRouteImport } from './routes/api/public/qbo/callback'
+import { Route as ApiPublicQboWebhookRouteImport } from './routes/api/public/qbo/webhook'
 import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
 import { Route as AuthenticatedDashboardLeadGenerationProvidersProviderIdRouteImport } from './routes/_authenticated/dashboard.lead-generation.providers.$providerId'
 
@@ -467,6 +469,16 @@ const ApiPublicPaymentsWebhookRoute =
     path: '/api/public/payments/webhook',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicQboCallbackRoute = ApiPublicQboCallbackRouteImport.update({
+  id: '/api/public/qbo/callback',
+  path: '/api/public/qbo/callback',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicQboWebhookRoute = ApiPublicQboWebhookRouteImport.update({
+  id: '/api/public/qbo/webhook',
+  path: '/api/public/qbo/webhook',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LovableEmailTransactionalPreviewRoute =
   LovableEmailTransactionalPreviewRouteImport.update({
     id: '/lovable/email/transactional/preview',
@@ -546,6 +558,8 @@ export interface FileRoutesByFullPath {
   '/api/public/harborshield/response': typeof ApiPublicHarborshieldResponseRoute
   '/api/public/jobs/hail-ingest': typeof ApiPublicJobsHailIngestRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
+  '/api/public/qbo/callback': typeof ApiPublicQboCallbackRoute
+  '/api/public/qbo/webhook': typeof ApiPublicQboWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/dashboard/lead-generation/': typeof AuthenticatedDashboardLeadGenerationIndexRoute
   '/dashboard/lead-generation/providers/$providerId': typeof AuthenticatedDashboardLeadGenerationProvidersProviderIdRoute
@@ -615,6 +629,8 @@ export interface FileRoutesByTo {
   '/api/public/harborshield/response': typeof ApiPublicHarborshieldResponseRoute
   '/api/public/jobs/hail-ingest': typeof ApiPublicJobsHailIngestRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
+  '/api/public/qbo/callback': typeof ApiPublicQboCallbackRoute
+  '/api/public/qbo/webhook': typeof ApiPublicQboWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/dashboard/lead-generation': typeof AuthenticatedDashboardLeadGenerationIndexRoute
   '/dashboard/lead-generation/providers/$providerId': typeof AuthenticatedDashboardLeadGenerationProvidersProviderIdRoute
@@ -687,6 +703,8 @@ export interface FileRoutesById {
   '/api/public/harborshield/response': typeof ApiPublicHarborshieldResponseRoute
   '/api/public/jobs/hail-ingest': typeof ApiPublicJobsHailIngestRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
+  '/api/public/qbo/callback': typeof ApiPublicQboCallbackRoute
+  '/api/public/qbo/webhook': typeof ApiPublicQboWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/_authenticated/dashboard/lead-generation/': typeof AuthenticatedDashboardLeadGenerationIndexRoute
   '/_authenticated/dashboard/lead-generation/providers/$providerId': typeof AuthenticatedDashboardLeadGenerationProvidersProviderIdRoute
@@ -759,6 +777,8 @@ export interface FileRouteTypes {
     | '/api/public/harborshield/response'
     | '/api/public/jobs/hail-ingest'
     | '/api/public/payments/webhook'
+    | '/api/public/qbo/callback'
+    | '/api/public/qbo/webhook'
     | '/lovable/email/transactional/preview'
     | '/dashboard/lead-generation/'
     | '/dashboard/lead-generation/providers/$providerId'
@@ -828,6 +848,8 @@ export interface FileRouteTypes {
     | '/api/public/harborshield/response'
     | '/api/public/jobs/hail-ingest'
     | '/api/public/payments/webhook'
+    | '/api/public/qbo/callback'
+    | '/api/public/qbo/webhook'
     | '/lovable/email/transactional/preview'
     | '/dashboard/lead-generation'
     | '/dashboard/lead-generation/providers/$providerId'
@@ -899,6 +921,8 @@ export interface FileRouteTypes {
     | '/api/public/harborshield/response'
     | '/api/public/jobs/hail-ingest'
     | '/api/public/payments/webhook'
+    | '/api/public/qbo/callback'
+    | '/api/public/qbo/webhook'
     | '/lovable/email/transactional/preview'
     | '/_authenticated/dashboard/lead-generation/'
     | '/_authenticated/dashboard/lead-generation/providers/$providerId'
@@ -921,6 +945,8 @@ export interface RootRouteChildren {
   ApiPublicHarborshieldResponseRoute: typeof ApiPublicHarborshieldResponseRoute
   ApiPublicJobsHailIngestRoute: typeof ApiPublicJobsHailIngestRoute
   ApiPublicPaymentsWebhookRoute: typeof ApiPublicPaymentsWebhookRoute
+  ApiPublicQboCallbackRoute: typeof ApiPublicQboCallbackRoute
+  ApiPublicQboWebhookRoute: typeof ApiPublicQboWebhookRoute
   LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
 }
 
@@ -1395,6 +1421,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicPaymentsWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/qbo/callback': {
+      id: '/api/public/qbo/callback'
+      path: '/api/public/qbo/callback'
+      fullPath: '/api/public/qbo/callback'
+      preLoaderRoute: typeof ApiPublicQboCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/qbo/webhook': {
+      id: '/api/public/qbo/webhook'
+      path: '/api/public/qbo/webhook'
+      fullPath: '/api/public/qbo/webhook'
+      preLoaderRoute: typeof ApiPublicQboWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/lovable/email/transactional/preview': {
       id: '/lovable/email/transactional/preview'
       path: '/lovable/email/transactional/preview'
@@ -1578,6 +1618,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicHarborshieldResponseRoute: ApiPublicHarborshieldResponseRoute,
   ApiPublicJobsHailIngestRoute: ApiPublicJobsHailIngestRoute,
   ApiPublicPaymentsWebhookRoute: ApiPublicPaymentsWebhookRoute,
+  ApiPublicQboCallbackRoute: ApiPublicQboCallbackRoute,
+  ApiPublicQboWebhookRoute: ApiPublicQboWebhookRoute,
   LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,
 }
 export const routeTree = rootRouteImport
