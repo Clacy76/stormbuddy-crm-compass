@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { PageHead, Panel } from "@/components/app/P2";
+import { Panel } from "@/components/app/P2";
 import { useCompany } from "@/lib/company";
 import { STATUS_LABEL, WISH_DISCLAIMER, screenshotError, wishSchema, type WishStatus } from "@/lib/wishbox";
 
@@ -78,7 +78,7 @@ function WishBox() {
   return (
     <div className="mx-auto max-w-3xl space-y-5 p-4 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex items-start gap-3"><Lightbulb className="mt-1 h-6 w-6 text-primary" /><PageHead title="WishBox" sub="Help build the Storm Buddy you want." /></div>
+        <div className="flex items-start gap-3"><Lightbulb className="mt-1 h-6 w-6 text-primary" /><div><h2 className="font-display text-xl font-bold text-ink">WishBox</h2><p className="text-sm text-muted-foreground">Help build the Storm Buddy you want.</p></div></div>
         {admin.data && <Button asChild variant="outline" size="sm"><Link to="/super-admin/wishbox"><ShieldCheck />Review queue</Link></Button>}
       </div>
       <p className="rounded-md border border-border bg-muted/40 p-3 text-xs text-muted-foreground">{WISH_DISCLAIMER}</p>
