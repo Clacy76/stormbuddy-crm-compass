@@ -12,7 +12,6 @@ if(production){
  for(const key of ['appleTeamId','androidSigningReference','privacyPolicyUrl'])if(!r[key])failures.push(`${key} required (reference only, never private keys)`);
  for(const key of ['associatedDomainVerified','storePolicyReviewed','accountDeletionOperationsVerified'])if(!r[key])failures.push(`${key} must be verified`);
  if(r.environment!=='production')failures.push('Production environment required');
- if(r.iosBundleId!==r.androidApplicationId)failures.push('Different existing IDs require platform-specific generated config before sync');
 }
 if(failures.length){console.error(failures.join('\n'));process.exit(1)}
 console.log(production?'Production configuration validated':'Development configuration validated; NOT an existing-app release identity');

@@ -7,4 +7,6 @@ ios=ios.replace(/PRODUCT_BUNDLE_IDENTIFIER = [^;]+;/g,`PRODUCT_BUNDLE_IDENTIFIER
 fs.writeFileSync(config,ios);
 let android=fs.readFileSync('android/app/build.gradle','utf8').replace(/namespace = "[^"]+"/,`namespace = "${r.androidApplicationId}"`).replace(/applicationId "[^"]+"/,`applicationId "${r.androidApplicationId}"`).replace(/versionCode \d+/,`versionCode ${r.buildNumber}`).replace(/versionName "[^"]+"/,`versionName "${r.version}"`);
 fs.writeFileSync('android/app/build.gradle',android);
+const javaFiles=fs.readdirSync('android/app/src/main/java',{recursive:true}).filter(p=>String(p).endsWith('MainActivity.java'));
+for(const p of javaFiles){const full=`android/app/src/main/java/${p}`;const source=fs.readFileSync(full,'utf8').replace(/package [^;]+;/,`package ${r.androidApplicationId};`);const target=`android/app/src/main/java/${r.androidApplicationId.replaceAll('.','/')}/MainActivity.java`;fs.mkdirSync(target.substring(0,target.lastIndexOf('/')),{recursive:true});fs.writeFileSync(target,source);if(full!==target)fs.unlinkSync(full);}
 execFileSync('bunx',['cap','sync'],{stdio:'inherit'});

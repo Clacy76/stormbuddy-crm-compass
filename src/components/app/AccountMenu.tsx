@@ -24,12 +24,12 @@ export function AccountMenu() {
         <DropdownMenuSeparator />
         {companies.length > 1 && <>
           <DropdownMenuLabel className="text-xs text-muted-foreground">Switch company</DropdownMenuLabel>
-          {companies.map((c) => <DropdownMenuItem key={c.companyId} onClick={() => setActive(c.companyId)} className={c.companyId === active.companyId ? "font-semibold" : ""}>{c.name}</DropdownMenuItem>)}
+          {companies.map((c) => <DropdownMenuItem key={c.companyId} onClick={async()=>{const id=localStorage.getItem('native-installation');if(id){try{await revoke({data:{installationId:id}});}catch{toast.error('Reconnect to revoke device notifications before switching company.');return;}}setActive(c.companyId);}} className={c.companyId === active.companyId ? "font-semibold" : ""}>{c.name}</DropdownMenuItem>)}
           <DropdownMenuSeparator />
         </>}
         <DropdownMenuItem asChild><Link to="/dashboard/members"><UsersRound className="h-4 w-4" />Team & access</Link></DropdownMenuItem>
         <DropdownMenuItem asChild><Link to="/dashboard/mobile">Mobile & Privacy</Link></DropdownMenuItem>
-        <DropdownMenuItem onClick={async()=>{const id=sessionStorage.getItem('native-installation');if(id){try{await revoke({data:{installationId:id}});sessionStorage.removeItem('native-installation');}catch{toast.error('Device revocation failed. Reconnect before signing out.');return;}}await signOut();}}><LogOut className="h-4 w-4" />Sign out</DropdownMenuItem>
+        <DropdownMenuItem onClick={async()=>{const id=localStorage.getItem('native-installation');if(id){try{await revoke({data:{installationId:id}});localStorage.removeItem('native-installation');}catch{toast.error('Device revocation failed. Reconnect before signing out.');return;}}await signOut();}}><LogOut className="h-4 w-4" />Sign out</DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );
