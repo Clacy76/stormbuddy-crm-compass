@@ -44,6 +44,107 @@ export type Database = {
         }
         Relationships: []
       }
+      billing_entitlements: {
+        Row: {
+          agents: string[]
+          billing_cycle: string
+          company_id: string | null
+          created_at: string
+          current_period_end: string | null
+          environment: string
+          external_company_id: string
+          external_customer_id: string | null
+          external_source: string
+          external_subscription_id: string
+          external_user_id: string | null
+          id: string
+          jackie: boolean
+          owner_email: string
+          product_area: string
+          product_key: string
+          seat_limit: number
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          agents?: string[]
+          billing_cycle?: string
+          company_id?: string | null
+          created_at?: string
+          current_period_end?: string | null
+          environment?: string
+          external_company_id: string
+          external_customer_id?: string | null
+          external_source?: string
+          external_subscription_id: string
+          external_user_id?: string | null
+          id?: string
+          jackie?: boolean
+          owner_email: string
+          product_area?: string
+          product_key: string
+          seat_limit?: number
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          agents?: string[]
+          billing_cycle?: string
+          company_id?: string | null
+          created_at?: string
+          current_period_end?: string | null
+          environment?: string
+          external_company_id?: string
+          external_customer_id?: string | null
+          external_source?: string
+          external_subscription_id?: string
+          external_user_id?: string | null
+          id?: string
+          jackie?: boolean
+          owner_email?: string
+          product_area?: string
+          product_key?: string
+          seat_limit?: number
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "billing_entitlements_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      billing_events: {
+        Row: {
+          environment: string
+          event_id: string
+          id: string
+          kind: string
+          payload: Json
+          processed_at: string
+        }
+        Insert: {
+          environment: string
+          event_id: string
+          id?: string
+          kind: string
+          payload: Json
+          processed_at?: string
+        }
+        Update: {
+          environment?: string
+          event_id?: string
+          id?: string
+          kind?: string
+          payload?: Json
+          processed_at?: string
+        }
+        Relationships: []
+      }
       buddy_conversation: {
         Row: {
           company_id: string | null
