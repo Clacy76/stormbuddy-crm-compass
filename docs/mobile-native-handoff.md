@@ -31,6 +31,47 @@ bun run mobile:check:production
 ```
 Requirements: Node/Bun, Android Studio and JDK supported by Capacitor 8 for Android; macOS with Xcode for iOS. This sandbox has neither Xcode nor an Android SDK; no APK/AAB/IPA, emulator or device test was produced.
 
+Generated targets: iOS 15+, Android API 24+ with compile/target API 36. Match the current Capacitor 8 toolchain requirements before building. After restoring identity in `mobile/release.json`, prepare development projects first, verify generated IDs/version counters, then run production validation. Native Release tasks invoke the production validator automatically; placeholders cannot pass.
+
+Unsigned/signed build commands on a configured workstation:
+```bash
+# Android (JDK + Android SDK installed)
+bun run mobile:prepare
+./android/gradlew -p android assembleDebug
+# After identity, policy and signing prerequisites pass:
+bun run mobile:prepare:production
+./android/gradlew -p android bundleRelease
+# iOS, macOS/Xcode only; signing remains managed in Xcode/secure CI:
+xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator CODE_SIGNING_ALLOWED=NO build
+xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -archivePath /tmp/StormBuddy.xcarchive archive
+```
+Android release signing must be wired to the existing secure keystore outside the repo; `androidSigningReference` is a release prerequisite/reference, not an implemented secret loader. Apple Team ID must be selected in Xcode before archive. Upload only into the existing App Store Connect/Play Console app records, incrementing version/build counters above their last released values. Use TestFlight/internal testing before submission, supply working reviewer accounts, and review all screenshots for tenant privacy.
+
+## Auth, domain and privacy prerequisites
+The native shell has no standalone `capacitor://` API origin: hosted pages use the production HTTPS origin. Do not loosen CSRF or add `Access-Control-Allow-Origin: *` with credentials. Domain association files cannot be truthfully generated without the existing Apple Team ID/bundle ID and Android signing certificate SHA-256. Restore them from the existing store apps and configure association paths for CRM/app auth. No implicit token import from deep-link fragments; code-bearing OAuth links currently show an explicit unsupported state. Password-reset return is not yet verified on device.
+
+Filesystem privacy manifest declares file-timestamp reason C617.1 and UserDefaults reason CA92.1. The empty collected-data manifest list is only a skeleton, not a claim that CRM collects nothing: complete Apple privacy labels and Play Data safety for account/contact data, lead addresses, photos, location on request, push tokens, business documents, diagnostics and optional AI processing. No background location permission or analytics tracker was added. Configure retention/deletion deadlines and responsible operators before setting `accountDeletionOperationsVerified`.
+
+## Official policy references checked November 6, 2026
+- Apple App Review Guidelines, 3.1.3(c) enterprise services, 3.1 payments, 4.2 minimum functionality and 5.1.1(v) deletion: https://developer.apple.com/app-store/review/guidelines/
+- Google payments: https://support.google.com/googleplay/android-developer/answer/9858738?hl=en
+- Google payments interpretation: https://support.google.com/googleplay/android-developer/answer/10281818?hl=en
+- Google account deletion: https://support.google.com/googleplay/android-developer/answer/13327111?hl=en
+- Capacitor configuration/security: https://capacitorjs.com/docs/config and https://capacitorjs.com/docs/guides/security
+Apple organization-sold employee access may qualify for enterprise services; consumer/single-user sales are not automatically exempt. Google digital business software generally requires Play Billing when sold in-app. Native access-only design avoids new checkout but still needs store reviewer approval. Capacitor `server.url` is primarily documented for development/live reload: this hosted architecture requires explicit production security and App Review acceptance, not an assumption of approval.
+
+## Development report (A–J)
+A. Actual Capacitor config/projects, local failure pages, mobile adapters/settings/privacy, checkout guards and scripts/CI added.
+B. Existing hosted CRM/auth, company permissions, lead-photo storage, guide PDFs and canvassing reused; screenshot assets untouched.
+C. Migration 0051 added user/tenant-scoped native devices and own-account deletion requests with explicit grants/RLS. No customer rows deleted.
+D. Nine Capacitor plugins registered; APNs/FCM not connected, OAuth native return blocked rather than faked. No sends/charges.
+E. 19 mobile/control/permission tests pass; Capacitor sync succeeds for both platforms; plist files parse; production validator intentionally fails for missing identity/release prerequisites. Signed-in phone settings/error path, offline banner and privacy screen verified with no horizontal overflow.
+F. PASS for available web/config checks; native compilation/device behavior, push delivery and native session return NOT VERIFIED.
+G. Real store identity/signing/toolchains, native OAuth, push sender, deletion processing/privacy disclosures and brand assets block release. Universal shutdown audit from prior work remains separate.
+H. Native libraries load through platform-aware adapters; no static SSR export attempted. Hosted code must be deployed before native wrappers can receive these new features; current production was not changed.
+I. Development skeleton and preview code only; no signed IPA/AAB/APK, store submission or production deploy.
+J. Restore existing app IDs and signing lineage, configure verified auth/domain/privacy, and run physical-device acceptance tests before store updates.
+
 ## Release blockers
 1. Supply the exact existing App Store bundle ID, Apple Team ID, Google Play application ID and Android signing key reference from store accounts. Never commit private keys.
 2. Add Apple App Site Association and Android asset links on the production origin, verify them, then enable native OAuth return testing.

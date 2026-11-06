@@ -4,6 +4,9 @@ App/output
 App/App/public
 DerivedData
 xcuserdata
+*.p12
+*.mobileprovision
+App/App/GoogleService-Info.plist
 
 # Cordova plugins for Capacitor
 capacitor-cordova-ios-plugins
