@@ -2,14 +2,21 @@ import { createFileRoute } from "@tanstack/react-router";
 import { AlertTriangle, Plug, Puzzle, RefreshCw } from "lucide-react";
 import { DemoSection } from "@/components/app/DemoSection";
 import { demoPageMeta } from "@/lib/page-meta";
+import { SevereStreamingAccess } from "@/components/app/SevereStreamingAccess";
 
 export const Route = createFileRoute("/_authenticated/dashboard/integrations")({
-  head: () => demoPageMeta("Integrations", "Connect the tools you already use."),
+  head: () => ({ meta: [
+    { title: "Integrations & SevereStreaming Access — StormBuddy CRM" },
+    { name: "description", content: "Severe Studios provider access requirements and existing StormBuddy CRM integration previews." },
+    { property: "og:title", content: "Integrations & SevereStreaming Access — StormBuddy CRM" },
+    { property: "og:description", content: "Review SevereStreaming API licensing, documentation and credential requirements in StormBuddy CRM." },
+    { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" },
+  ] }),
   component: IntegrationsPage,
 });
 
 function IntegrationsPage() {
-  return <DemoSection title="Integrations" intro="Connect the tools you already use." action="Connect a tool" metrics={[
+  return <div className="space-y-6"><SevereStreamingAccess /><DemoSection title="Other integrations · demo" intro="Existing integration previews." action="Connect a tool" metrics={[
     { label: "Connected", value: "2", icon: Plug },
     { label: "Available", value: "9", icon: Puzzle },
     { label: "Syncs today", value: "14", icon: RefreshCw },
@@ -19,5 +26,5 @@ function IntegrationsPage() {
     { title: "Google Calendar", detail: "Appointments sync", status: "Connected" },
     { title: "CompanyCam", detail: "Job photos", status: "Not connected" },
     { title: "EagleView", detail: "Roof reports", status: "Not connected" },
-  ]} />;
+  ]} /></div>;
 }
