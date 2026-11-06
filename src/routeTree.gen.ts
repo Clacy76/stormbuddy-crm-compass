@@ -75,6 +75,7 @@ import { Route as ApiPublicBuddyscopeIntakeRouteImport } from './routes/api/publ
 import { Route as ApiPublicHarborshieldEventsRouteImport } from './routes/api/public/harborshield/events'
 import { Route as ApiPublicHarborshieldResponseRouteImport } from './routes/api/public/harborshield/response'
 import { Route as ApiPublicJobsHailIngestRouteImport } from './routes/api/public/jobs/hail-ingest'
+import { Route as ApiPublicMarketingProviderWebhookRouteImport } from './routes/api/public/marketing/provider-webhook'
 import { Route as ApiPublicPaymentsWebhookRouteImport } from './routes/api/public/payments/webhook'
 import { Route as ApiPublicQboCallbackRouteImport } from './routes/api/public/qbo/callback'
 import { Route as ApiPublicQboWebhookRouteImport } from './routes/api/public/qbo/webhook'
@@ -463,6 +464,12 @@ const ApiPublicJobsHailIngestRoute = ApiPublicJobsHailIngestRouteImport.update({
   path: '/api/public/jobs/hail-ingest',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicMarketingProviderWebhookRoute =
+  ApiPublicMarketingProviderWebhookRouteImport.update({
+    id: '/api/public/marketing/provider-webhook',
+    path: '/api/public/marketing/provider-webhook',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicPaymentsWebhookRoute =
   ApiPublicPaymentsWebhookRouteImport.update({
     id: '/api/public/payments/webhook',
@@ -557,6 +564,7 @@ export interface FileRoutesByFullPath {
   '/api/public/harborshield/events': typeof ApiPublicHarborshieldEventsRoute
   '/api/public/harborshield/response': typeof ApiPublicHarborshieldResponseRoute
   '/api/public/jobs/hail-ingest': typeof ApiPublicJobsHailIngestRoute
+  '/api/public/marketing/provider-webhook': typeof ApiPublicMarketingProviderWebhookRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
   '/api/public/qbo/callback': typeof ApiPublicQboCallbackRoute
   '/api/public/qbo/webhook': typeof ApiPublicQboWebhookRoute
@@ -628,6 +636,7 @@ export interface FileRoutesByTo {
   '/api/public/harborshield/events': typeof ApiPublicHarborshieldEventsRoute
   '/api/public/harborshield/response': typeof ApiPublicHarborshieldResponseRoute
   '/api/public/jobs/hail-ingest': typeof ApiPublicJobsHailIngestRoute
+  '/api/public/marketing/provider-webhook': typeof ApiPublicMarketingProviderWebhookRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
   '/api/public/qbo/callback': typeof ApiPublicQboCallbackRoute
   '/api/public/qbo/webhook': typeof ApiPublicQboWebhookRoute
@@ -702,6 +711,7 @@ export interface FileRoutesById {
   '/api/public/harborshield/events': typeof ApiPublicHarborshieldEventsRoute
   '/api/public/harborshield/response': typeof ApiPublicHarborshieldResponseRoute
   '/api/public/jobs/hail-ingest': typeof ApiPublicJobsHailIngestRoute
+  '/api/public/marketing/provider-webhook': typeof ApiPublicMarketingProviderWebhookRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
   '/api/public/qbo/callback': typeof ApiPublicQboCallbackRoute
   '/api/public/qbo/webhook': typeof ApiPublicQboWebhookRoute
@@ -776,6 +786,7 @@ export interface FileRouteTypes {
     | '/api/public/harborshield/events'
     | '/api/public/harborshield/response'
     | '/api/public/jobs/hail-ingest'
+    | '/api/public/marketing/provider-webhook'
     | '/api/public/payments/webhook'
     | '/api/public/qbo/callback'
     | '/api/public/qbo/webhook'
@@ -847,6 +858,7 @@ export interface FileRouteTypes {
     | '/api/public/harborshield/events'
     | '/api/public/harborshield/response'
     | '/api/public/jobs/hail-ingest'
+    | '/api/public/marketing/provider-webhook'
     | '/api/public/payments/webhook'
     | '/api/public/qbo/callback'
     | '/api/public/qbo/webhook'
@@ -920,6 +932,7 @@ export interface FileRouteTypes {
     | '/api/public/harborshield/events'
     | '/api/public/harborshield/response'
     | '/api/public/jobs/hail-ingest'
+    | '/api/public/marketing/provider-webhook'
     | '/api/public/payments/webhook'
     | '/api/public/qbo/callback'
     | '/api/public/qbo/webhook'
@@ -944,6 +957,7 @@ export interface RootRouteChildren {
   ApiPublicHarborshieldEventsRoute: typeof ApiPublicHarborshieldEventsRoute
   ApiPublicHarborshieldResponseRoute: typeof ApiPublicHarborshieldResponseRoute
   ApiPublicJobsHailIngestRoute: typeof ApiPublicJobsHailIngestRoute
+  ApiPublicMarketingProviderWebhookRoute: typeof ApiPublicMarketingProviderWebhookRoute
   ApiPublicPaymentsWebhookRoute: typeof ApiPublicPaymentsWebhookRoute
   ApiPublicQboCallbackRoute: typeof ApiPublicQboCallbackRoute
   ApiPublicQboWebhookRoute: typeof ApiPublicQboWebhookRoute
@@ -1414,6 +1428,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicJobsHailIngestRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/marketing/provider-webhook': {
+      id: '/api/public/marketing/provider-webhook'
+      path: '/api/public/marketing/provider-webhook'
+      fullPath: '/api/public/marketing/provider-webhook'
+      preLoaderRoute: typeof ApiPublicMarketingProviderWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/payments/webhook': {
       id: '/api/public/payments/webhook'
       path: '/api/public/payments/webhook'
@@ -1617,6 +1638,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicHarborshieldEventsRoute: ApiPublicHarborshieldEventsRoute,
   ApiPublicHarborshieldResponseRoute: ApiPublicHarborshieldResponseRoute,
   ApiPublicJobsHailIngestRoute: ApiPublicJobsHailIngestRoute,
+  ApiPublicMarketingProviderWebhookRoute:
+    ApiPublicMarketingProviderWebhookRoute,
   ApiPublicPaymentsWebhookRoute: ApiPublicPaymentsWebhookRoute,
   ApiPublicQboCallbackRoute: ApiPublicQboCallbackRoute,
   ApiPublicQboWebhookRoute: ApiPublicQboWebhookRoute,
