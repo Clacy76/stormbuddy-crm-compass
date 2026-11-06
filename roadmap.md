@@ -1,5 +1,8 @@
 # Storm Buddy optimization roadmap
 
+- [x] Live Storm Chasers in THIS CRM Storm Center: preserved map/NOAA; four official provider links, permission labels, official feed with observed/issued times, state/hazard/hail filters; 33 tests and signed-in desktop/mobile passed, real historical Oklahoma records and locate action verified, build OK. A–J report: docs/storm-chaser-access.md. Preview only, not published.
+- [ ] Chaser in-app video/GPS: blocked for all four providers pending written commercial approval, approved embed/API documentation and any provider-issued credentials; no scraping or invented live status. SevereStudios offers licensed integration; costs need owner approval.
+
 - [x] Storm tracker: radar-only hail triggers persistent glow, with separate spotter/cell labels; viewed-area hail legend also glows and radar starts visible. A changes: tracker/map; B reused: StormWatch, NOAA, existing glow; C DB: none; D integrations: existing MRMS/NEXRAD; E tests: 20 passed plus signed-in desktop/mobile, 17-second glow, neighborhood link and playback; F QC: PASS, build OK; G limits: 24h hail estimates aren't active-storm counts, upstream product timestamp remains unverified; H risks: radar default changes map appearance, SVG replaces canvas to avoid clearRect crash; I preview only, not published; J owner review. Oklahoma screenshot shows 47 viewed-area radar cells and storm precipitation; 21 stored tiles refreshed at 01:35 UTC.
 
 - [x] Capture CRM screens: 48 reviewed PNGs + indexed ZIP in Files collection (Nov 6); available page views plus lead detail and Oklahoma desktop/mobile. Empty commercial account/catalog blocks record-dependent detail; Google photos unverified.

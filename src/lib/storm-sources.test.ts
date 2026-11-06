@@ -1,0 +1,24 @@
+import { describe, expect, it } from "vitest";
+import { convectiveDay, reportObservedAt, filterOfficialReports, filterOfficialAlerts } from "./storm-sources";
+import type { StormReport, WeatherAlert } from "./noaa";
+
+describe("official storm sources", () => {
+  it("keeps Oklahoma evening reports in the November 5 convective day", () => {
+    expect(convectiveDay("today", new Date("2026-11-06T01:38:00Z"))).toBe("2026-11-05");
+    expect(reportObservedAt("0138", "2026-11-05")).toBe("2026-11-06T01:38:00.000Z");
+  });
+  it("rolls over at noon UTC and rejects invalid observed times", () => {
+    expect(convectiveDay("today", new Date("2026-11-06T12:00:00Z"))).toBe("2026-11-06");
+    expect(reportObservedAt("2561", "2026-11-05")).toBeNull();
+  });
+  it("filters report geography, hazard and hail size", () => {
+    const rows = [{ state: "OK", kind: "hail", magnitude: "175" }, { state: "TX", kind: "hail", magnitude: "250" }, { state: "OK", kind: "wind", magnitude: "60" }] as StormReport[];
+    expect(filterOfficialReports(rows, "OK", { hail: true, wind: false, tornado: false }, 1.5)).toEqual([rows[0]]);
+    expect(filterOfficialReports(rows, "OK", { hail: true, wind: false, tornado: false }, 2)).toEqual([]);
+  });
+  it("filters NWS alerts by official state codes and hazard", () => {
+    const rows = [{ event: "Tornado Warning", states: ["OK"] }, { event: "Severe Thunderstorm Warning", states: ["TX"] }] as WeatherAlert[];
+    expect(filterOfficialAlerts(rows, "OK", { hail: true, wind: true, tornado: true })).toEqual([rows[0]]);
+    expect(filterOfficialAlerts(rows, "OK", { hail: true, wind: true, tornado: false })).toEqual([]);
+  });
+});

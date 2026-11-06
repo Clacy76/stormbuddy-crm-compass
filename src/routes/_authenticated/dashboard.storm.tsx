@@ -25,15 +25,18 @@ import { KnockFinder } from "@/components/app/KnockFinder";
 import { useCompany } from "@/lib/company";
 import type { KnockZone } from "@/lib/knock-zones";
 import { PinSpotlight } from "@/components/app/PinSpotlight";
+import { LiveStormChasers } from "@/components/app/LiveStormChasers";
+import { OfficialStormFeed } from "@/components/app/OfficialStormFeed";
+import { convectiveDay, filterOfficialReports, filterOfficialAlerts, US_STATES } from "@/lib/storm-sources";
 
 const StormMap = lazy(() => import("@/components/app/StormMap").then((m) => ({ default: m.StormMap })));
 
 export const Route = createFileRoute("/_authenticated/dashboard/storm")({
   head: () => ({ meta: [
     { title: "Storm Intelligence & Canvassing Center — StormBuddy" },
-    { name: "description", content: "Track real NOAA hail, wind and tornado reports and active National Weather Service warnings across the U.S." },
+    { name: "description", content: "Track official NOAA storm reports, NWS warnings and chaser provider destinations in StormBuddy CRM's Storm Center." },
     { property: "og:title", content: "Storm Intelligence & Canvassing Center — StormBuddy" },
-    { property: "og:description", content: "Real NOAA hail reports and NWS warnings on one map, with sample clients flagged near hail." },
+    { property: "og:description", content: "Official weather alerts, observed storm reports and Live Storm Chasers provider access in the StormBuddy CRM." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
   ] }),
@@ -66,6 +69,7 @@ function Storm() {
   const [minHail, setMinHail] = useState(0);
   const [focus, setFocus] = useState<StormMapFocus | null>(null);
   const [selected, setSelected] = useState<MapPin | null>(null);
+  const [stateFilter, setStateFilter] = useState("");
 
   // Check-any-address lookup.
   const geocode = useServerFn(geocodeAddress);
@@ -84,19 +88,20 @@ function Storm() {
   const [showNearby, setShowNearby] = useState(false);
   const [knock, setKnock] = useState<KnockZone[]>([]);
 
-  const reportsQ = useQuery({ queryKey: ["spc", day], queryFn: () => getStormReports({ data: { day } }), staleTime: 5 * 60_000 });
-  const alertsQ = useQuery({ queryKey: ["nws-alerts"], queryFn: () => getActiveAlerts(), staleTime: 2 * 60_000 });
+  const reportsQ = useQuery({ queryKey: ["spc", day], queryFn: () => getStormReports({ data: { day } }), staleTime: 5 * 60_000, refetchInterval: 5 * 60_000 });
+  const alertsQ = useQuery({ queryKey: ["nws-alerts"], queryFn: () => getActiveAlerts(), staleTime: 2 * 60_000, refetchInterval: 2 * 60_000 });
 
   const all = useMemo(() => [...(reportsQ.data?.reports ?? []), ...simulated], [reportsQ.data, simulated]);
-  const reports = useMemo(() => all.filter((r) => show[r.kind] && (r.kind !== "hail" || (Number(r.magnitude) || 0) / 100 >= minHail)), [all, show, minHail]);
-  const alerts = showAlerts ? alertsQ.data?.alerts ?? [] : [];
+  const reports = useMemo(() => filterOfficialReports(all, stateFilter, show, minHail), [all, stateFilter, show, minHail]);
+  const officialReports = useMemo(() => filterOfficialReports(reportsQ.data?.reports ?? [], stateFilter, show, minHail), [reportsQ.data, stateFilter, show, minHail]);
+  const alerts = useMemo(() => showAlerts ? filterOfficialAlerts(alertsQ.data?.alerts ?? [], stateFilter, show) : [], [alertsQ.data, stateFilter, show, showAlerts]);
   const hits = useMemo(() => findLeadHits(leads, all), [leads, all]);
 
   // The lookup checks the day on screen plus the today/yesterday window the alerts watch.
   const checkPool = useMemo<StormReport[]>(() => {
     const seen = new Set<string>();
     return [...all, ...watchedReports].filter((r) => {
-      const k = `${r.kind}:${r.lat}:${r.lng}:${r.time}`;
+      const k = `${r.kind}:${r.lat}:${r.lng}:${r.observedAt ?? r.time}`;
       if (seen.has(k)) return false;
       seen.add(k);
       return true;
@@ -197,9 +202,11 @@ function Storm() {
       </div>
 
       <KnockFinder home={home} onZones={setKnock} onGo={(lat, lng) => go(lat, lng, 12)} />
+      <LiveStormChasers />
 
 
       <Card><CardContent className="flex flex-wrap items-center gap-3 p-4">
+        <label className="flex items-center gap-2 text-sm">Geography<select aria-label="Storm geography" className="h-9 rounded-md border border-input bg-background px-2" value={stateFilter} onChange={(e) => setStateFilter(e.target.value)}><option value="">Nationwide</option>{US_STATES.map((s) => <option key={s} value={s}>{s}</option>)}</select></label>
         {["today", "yesterday"].map((d) => <Button key={d} size="sm" variant={day === d ? "default" : "outline"} onClick={() => setDay(d)}>{d === "today" ? "Today" : "Yesterday"}</Button>)}
         <label className="flex items-center gap-2 text-sm">Past date<Input type="date" className="h-9 w-40" max={new Date().toISOString().slice(0, 10)} min="2004-01-01" value={/^\d/.test(day) ? day : ""} onChange={(e) => e.target.value && setDay(e.target.value)} /></label>
         <span className="mx-1 h-6 w-px bg-border" />
@@ -214,6 +221,7 @@ function Storm() {
       </CardContent></Card>
 
       {(reportsQ.data?.error || alertsQ.data?.error) && <p className="rounded-md border border-border bg-muted p-3 text-sm">{reportsQ.data?.error} {alertsQ.data?.error}</p>}
+      <OfficialStormFeed reports={officialReports} alerts={alerts} reportError={reportsQ.data?.error ?? null} alertError={alertsQ.data?.error ?? null} loading={reportsQ.isLoading || alertsQ.isLoading} checkedAt={Math.min(reportsQ.dataUpdatedAt, alertsQ.dataUpdatedAt)} day={convectiveDay(day)} onGo={(lat, lng) => go(lat, lng, 10)} />
 
       <div className="grid gap-4 lg:h-[calc(100vh-6rem)] lg:min-h-[560px] lg:grid-cols-[1fr_320px]">
         <div className="h-[520px] lg:sticky lg:top-2 lg:h-full lg:self-start"><ClientOnly fallback={<div className="h-[520px] rounded-lg border border-border bg-muted" />}>
@@ -346,7 +354,7 @@ function Storm() {
 
       <ClientMonitoring />
 
-      <p className="text-xs text-muted-foreground">Source: NOAA Storm Prediction Center preliminary local storm reports (convective day runs 7 a.m.–7 a.m. Central) and National Weather Service active alerts. Preliminary reports can be incomplete or revised; verify damage on site. Not for life-safety decisions — follow official NWS warnings.</p>
+      <p className="text-xs text-muted-foreground">Source: NOAA Storm Prediction Center preliminary local storm reports (convective day runs 12:00 UTC–12:00 UTC next day) and National Weather Service active alerts. Geography and hazard filters apply to official reports and alerts; radar remains a separate rolling 24-hour estimate. Provider links do not indicate verified live broadcasts. Preliminary reports can be incomplete or revised; verify damage on site. Not for life-safety decisions — follow official NWS warnings.</p>
       <Button asChild variant="hero" size="lg"><a href="https://app.stormbuddy.co/login"><LogIn />Open StormBuddy's full hail map with your real clients</a></Button>
     </div>
   );
