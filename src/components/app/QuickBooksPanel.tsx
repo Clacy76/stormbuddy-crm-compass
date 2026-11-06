@@ -23,10 +23,27 @@ import {
   qboStatus,
 } from "@/lib/qbo.functions";
 
-type Status = Awaited<ReturnType<typeof qboStatus>>;
-type Mappings = Awaited<ReturnType<typeof qboListMappings>>["mappings"];
-type RemoteLists = Awaited<ReturnType<typeof qboFetchRemoteLists>>;
-type ConflictList = Awaited<ReturnType<typeof qboListConflicts>>;
+interface ConnectionInfo {
+  realm_id: string;
+  environment: string;
+  status: string;
+  sync_mode: string;
+  sync_enabled: boolean;
+  last_success_at: string | null;
+  last_error: string | null;
+}
+interface Status {
+  configured: { configured: boolean; missing: string[] };
+  connection: ConnectionInfo | null;
+  queued: number;
+  failed: number;
+  openConflicts: number;
+}
+interface MappingRow { id: string; kind: string; local_key: string; qbo_id: string; qbo_name: string }
+interface RemoteItem { id: string; name: string }
+interface RemoteLists { customers: RemoteItem[]; items: RemoteItem[]; accounts: RemoteItem[]; taxCodes: RemoteItem[] }
+interface ConflictRow { id: string; entity: string; local_id: string; qbo_id: string | null; reason: string; status: string; created_at: string }
+interface EventRow { id: string; action: string; detail: string; created_at: string }
 
 const KIND_LABELS: Record<string, string> = { customer: "Customer", item: "Item", account: "Account", tax_code: "Tax code" };
 
