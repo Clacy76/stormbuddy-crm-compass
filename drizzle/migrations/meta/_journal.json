@@ -281,6 +281,13 @@
       "when": 1793946908346,
       "tag": "0039_contractor_storm_response_queue",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1793947107452,
+      "tag": "0040_storm_response_calendar_confirmation",
+      "breakpoints": true
     }
   ]
 }

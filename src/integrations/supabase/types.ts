@@ -2910,6 +2910,7 @@ export type Database = {
       }
       storm_response_receipts: {
         Row: {
+          calendar_rec_id: string | null
           company_id: string
           ends_at: string | null
           event_id: string
@@ -2923,6 +2924,7 @@ export type Database = {
           version: number
         }
         Insert: {
+          calendar_rec_id?: string | null
           company_id: string
           ends_at?: string | null
           event_id: string
@@ -2936,6 +2938,7 @@ export type Database = {
           version: number
         }
         Update: {
+          calendar_rec_id?: string | null
           company_id?: string
           ends_at?: string | null
           event_id?: string
@@ -3255,6 +3258,10 @@ export type Database = {
       confirm_monitoring_location: {
         Args: { _lat: number; _lng: number; _property: string }
         Returns: undefined
+      }
+      confirm_storm_response_appointment: {
+        Args: { _event: string }
+        Returns: string
       }
       create_company: { Args: { _name: string }; Returns: string }
       create_homeowner_invite: {
