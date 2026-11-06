@@ -30,7 +30,7 @@ function Review() {
     const [w, r, c] = await Promise.all([
       db.from("wishes").select("*").order("created_at", { ascending: false }).limit(500),
       db.from("wish_reviews").select("*"),
-      db.from("companies").select("id,name"),
+      db.rpc("wishbox_companies"),
     ]);
     if (w.error) throw w.error;
     const rev = new Map((r.data ?? []).map((x: any) => [x.wish_id, x])); const co = new Map((c.data ?? []).map((x: any) => [x.id, x.name]));
