@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { avgPitchDegrees, flatPercent, planeTotals, squares, squaresWithWaste, sqftFromM2, DEFAULT_WASTE, type Segment } from "@/lib/roof-math";
+import { traceFacetError, traceTotals, type TraceFacet } from "@/lib/roof-trace";
 
 export const DAILY_MEASURE_LIMIT = 200;
 export const IMG_ZOOM = 20, IMG_W = 640, IMG_H = 400;
@@ -111,6 +112,50 @@ export const saveAdjustedRoof = createServerFn({ method: "POST" })
       imagery_quality: src.imagery_quality, formatted_address: src.formatted_address, imagery_date: src.imagery_date,
       provider: "Hand-adjusted from Google Solar API scan",
       message: `Boxes adjusted by hand from report ${String(src.id).slice(0, 8).toUpperCase()}. Verify on site before ordering.`,
+    }).select("*").single();
+    if (error) throw new Error(error.message);
+    return saved;
+  });
+
+/** Saves a map-traced correction (facet polygons drawn over satellite imagery). Areas are recomputed server-side from lat/lng geometry; client-sent areas are ignored. No Google call, so it doesn't count against the daily limit. */
+export const saveTracedRoof = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { companyId: string; leadRecId?: string; sourceId: string; facets: TraceFacet[] }) => {
+    if (!/^[0-9a-f-]{36}$/i.test(d.companyId)) throw new Error("Invalid company");
+    if (!/^[0-9a-f-]{36}$/i.test(d.sourceId)) throw new Error("Invalid source report");
+    const facets = (Array.isArray(d.facets) ? d.facets : []).slice(0, 60).map((f) => ({
+      path: (Array.isArray(f?.path) ? f.path : []).slice(0, 40).map((p) => ({ lat: Number(p?.lat), lng: Number(p?.lng) })),
+      pitchDegrees: Number(f?.pitchDegrees),
+      source: f?.source,
+    })) as TraceFacet[];
+    const err = traceFacetError(facets);
+    if (err) throw new Error(err);
+    return { companyId: d.companyId, leadRecId: String(d.leadRecId ?? "").slice(0, 80), sourceId: d.sourceId, facets };
+  })
+  .handler(async ({ data, context }) => {
+    const { data: ok } = await context.supabase.rpc("has_perm", { _company: data.companyId, _area: "leads", _action: "edit" });
+    if (!ok) throw new Error("You don't have permission to adjust measurements");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: src } = await supabaseAdmin.from("roof_measurements").select("*").eq("id", data.sourceId).eq("company_id", data.companyId).single();
+    if (!src || src.status !== "done" || typeof src.lat !== "number" || typeof src.lng !== "number") throw new Error("Original scan not found");
+    for (const f of data.facets) {
+      for (const p of f.path) {
+        if (Math.abs(p.lat - src.lat) > 0.02 || Math.abs(p.lng - src.lng) > 0.02) throw new Error("Facets must stay on the scanned property");
+      }
+    }
+    const t = traceTotals(data.facets);
+    const segments = t.rows.map((r) => ({
+      pitchDegrees: r.pitchDegrees, azimuthDegrees: 0, areaM2: r.areaM2, groundAreaM2: r.groundAreaM2,
+      sw: { lat: r.sw.lat, lng: r.sw.lng }, ne: { lat: r.ne.lat, lng: r.ne.lng },
+      path: r.path, source: r.source,
+    }));
+    const { data: saved, error } = await supabaseAdmin.from("roof_measurements").insert({
+      company_id: data.companyId, lead_rec_id: data.leadRecId || null, address: src.address, created_by: context.userId,
+      status: "done", lat: src.lat, lng: src.lng, sqft: t.sqft, squares: squares(t.sqft), squares_waste: squaresWithWaste(t.sqft, DEFAULT_WASTE), waste_pct: DEFAULT_WASTE,
+      pitch_degrees: t.pitchDegrees, facets: segments.length, flat_pct: t.flatPct, segments, ground_sqft: t.groundSqft,
+      imagery_quality: src.imagery_quality, formatted_address: src.formatted_address, imagery_date: src.imagery_date,
+      provider: "Map-traced correction over Google satellite imagery",
+      message: `Facets traced by hand on the satellite photo from report ${String(src.id).slice(0, 8).toUpperCase()}. Areas come from the drawn outlines; ridge/valley/eave lengths stay unavailable. Verify on site before ordering.`,
     }).select("*").single();
     if (error) throw new Error(error.message);
     return saved;
