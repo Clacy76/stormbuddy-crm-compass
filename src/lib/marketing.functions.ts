@@ -394,7 +394,7 @@ export const getWebsiteRequests = createServerFn({ method: "POST" })
 
 export const createWebsiteRequest = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { companyId: string; kind: string; domain?: string; services?: string; serviceAreas?: string; leadRouting?: string; migrationNotes?: string; updateDetails?: string; galleryUrls?: string[]; packageId?: string }) => d)
+  .inputValidator((d: { companyId: string; kind: string; domain?: string | undefined; services?: string | undefined; serviceAreas?: string | undefined; leadRouting?: string | undefined; migrationNotes?: string | undefined; updateDetails?: string | undefined; galleryUrls?: string[] | undefined; packageId?: string | undefined }) => d)
   .handler(async ({ data, context }) => {
     const ctx = context as unknown as Ctx;
     await requireCampaigns(ctx, data.companyId, "edit");
