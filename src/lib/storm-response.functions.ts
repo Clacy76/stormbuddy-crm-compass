@@ -33,3 +33,8 @@ export const cancelStormResponse = createServerFn({ method: 'POST' }).middleware
   if (result.error) throw new Error('Could not cancel response');
   return { cancelled: true };
 });
+export const confirmResponseAppointment = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator((input: unknown) => z.object({ eventId: z.string().uuid() }).parse(input)).handler(async ({ data, context }) => {
+  const result = await context.supabase.rpc('confirm_storm_response_appointment', { _event: data.eventId });
+  if (result.error) throw new Error('Appointment not saved: check consent, permissions, latest request and calendar conflicts');
+  return { appointmentId: result.data, sync: 'held' };
+});
