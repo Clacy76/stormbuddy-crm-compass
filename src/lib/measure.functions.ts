@@ -6,10 +6,10 @@ export const DAILY_MEASURE_LIMIT = 200;
 export const IMG_ZOOM = 20, IMG_W = 640, IMG_H = 400;
 const GW = "https://connector-gateway.lovable.dev/google_maps";
 
-/** Measures one roof from Google's roof data and saves it to the company. Signed-in, leads-edit only, 200/company/day. */
+/** Measures one roof from Google's roof data and saves it to the company. Signed-in, leads-edit only, 200/company/day. leadRecId may be empty for a quick address-only measure. */
 export const measureRoof = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { companyId: string; leadRecId: string; address: string }) => {
+  .inputValidator((d: { companyId: string; leadRecId?: string; address: string }) => {
     if (!/^[0-9a-f-]{36}$/i.test(d.companyId)) throw new Error("Invalid company");
     const address = String(d.address ?? "").trim();
     if (address.length < 5 || address.length > 200) throw new Error("Enter a full street address");
@@ -20,9 +20,12 @@ export const measureRoof = createServerFn({ method: "POST" })
     if (!ok) throw new Error("You don't have permission to order measurements");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
-    // Double-click guard: reuse a measurement of the same lead from the last 2 minutes.
+    // Double-click guard: reuse a measurement of the same lead (or same quick-measure address) from the last 2 minutes.
     const since2 = new Date(Date.now() - 120_000).toISOString();
-    const { data: recent } = await supabaseAdmin.from("roof_measurements").select("*").eq("company_id", data.companyId).eq("lead_rec_id", data.leadRecId).gte("created_at", since2).limit(1);
+    const recentQ = supabaseAdmin.from("roof_measurements").select("*").eq("company_id", data.companyId).gte("created_at", since2).limit(1);
+    const { data: recent } = data.leadRecId
+      ? await recentQ.eq("lead_rec_id", data.leadRecId)
+      : await recentQ.is("lead_rec_id", null).ilike("address", data.address);
     if (recent?.[0]) return recent[0];
 
     const dayAgo = new Date(Date.now() - 86_400_000).toISOString();
@@ -34,7 +37,7 @@ export const measureRoof = createServerFn({ method: "POST" })
     const headers = { Authorization: `Bearer ${lk}`, "X-Connection-Api-Key": gk };
 
     const save = async (row: Record<string, unknown>) => {
-      const { data: saved, error } = await supabaseAdmin.from("roof_measurements").insert({ company_id: data.companyId, lead_rec_id: data.leadRecId, address: data.address, created_by: context.userId, ...row }).select("*").single();
+      const { data: saved, error } = await supabaseAdmin.from("roof_measurements").insert({ company_id: data.companyId, lead_rec_id: data.leadRecId || null, address: data.address, created_by: context.userId, ...row }).select("*").single();
       if (error) throw new Error(error.message);
       return saved;
     };
@@ -72,7 +75,7 @@ type BoxIn = { pitchDegrees: number; rotationDegrees?: number; azimuthDegrees?: 
 /** Saves a hand-adjusted copy of a scan (boxes dragged/added/removed). No Google call, so it doesn't count against the daily limit. */
 export const saveAdjustedRoof = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { companyId: string; leadRecId: string; sourceId: string; planes: BoxIn[] }) => {
+  .inputValidator((d: { companyId: string; leadRecId?: string; sourceId: string; planes: BoxIn[] }) => {
     if (!/^[0-9a-f-]{36}$/i.test(d.companyId)) throw new Error("Invalid company");
     if (!/^[0-9a-f-]{36}$/i.test(d.sourceId)) throw new Error("Invalid source report");
     const planes = (Array.isArray(d.planes) ? d.planes : []).slice(0, 60);
@@ -102,7 +105,7 @@ export const saveAdjustedRoof = createServerFn({ method: "POST" })
     const t = planeTotals(data.planes.map((p) => ({ pitchDegrees: p.pitchDegrees, rotationDegrees: p.rotationDegrees ?? 0, sw: p.sw, ne: p.ne, ...(p.base ? { base: p.base } : {}) })));
     const segments = t.rows.map((r, i) => ({ pitchDegrees: r.pitchDegrees, rotationDegrees: r.rotationDegrees ?? 0, azimuthDegrees: data.planes[i]?.azimuthDegrees ?? 0, areaM2: r.areaM2, groundAreaM2: r.groundAreaM2, sw: { lat: r.sw.lat, lng: r.sw.lng }, ne: { lat: r.ne.lat, lng: r.ne.lng }, ...(r.base ? { base: { ...r.base, sw: { lat: r.base.sw.lat, lng: r.base.sw.lng }, ne: { lat: r.base.ne.lat, lng: r.base.ne.lng } } } : {}) }));
     const { data: saved, error } = await supabaseAdmin.from("roof_measurements").insert({
-      company_id: data.companyId, lead_rec_id: data.leadRecId, address: src.address, created_by: context.userId,
+      company_id: data.companyId, lead_rec_id: data.leadRecId || null, address: src.address, created_by: context.userId,
       status: "done", lat: src.lat, lng: src.lng, sqft: t.sqft, squares: squares(t.sqft), squares_waste: squaresWithWaste(t.sqft, DEFAULT_WASTE), waste_pct: DEFAULT_WASTE,
       pitch_degrees: t.pitchDegrees, facets: segments.length, flat_pct: t.flatPct, segments, ground_sqft: t.groundSqft,
       imagery_quality: src.imagery_quality, formatted_address: src.formatted_address, imagery_date: src.imagery_date,
