@@ -17,6 +17,7 @@ describe("Stormy routing", () => {
     expect(routeIntent("send this to macy")?.id).toBe("supplements");
   });
   it("returns null when nothing matches", () => { expect(routeIntent("banana")).toBeNull(); });
+  it('routes coordinated storm response to safe read-only planner', () => expect(routeIntent('Prepare my First on the Door storm response')?.id).toBe('storm_response'));
 });
 
 describe("Stormy authorization", () => {
@@ -32,6 +33,7 @@ describe("Stormy authorization", () => {
     expect(t.has("checkHail")).toBe(true);
   });
   it("sales reps cannot create jobs", () => { expect(allowedTools(canFor("sales")).has("addJob")).toBe(false); });
+  it('contractor response planner is excluded for crews', () => { expect(allowedTools(canFor('crew')).has('stormResponsePlan')).toBe(false); expect(allowedTools(canFor('owner')).has('stormResponsePlan')).toBe(true); });
   it("the prompt marks skills the user lacks as not available", () => {
     expect(skillPrompt(allowedTools(canFor("crew")))).toMatch(/Proposals \[NOT AVAILABLE/);
   });

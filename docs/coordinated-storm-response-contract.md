@@ -1,0 +1,34 @@
+# Coordinated storm response v2 — contractor handoff
+
+## Authority and scope
+CRM 57bab958-80ba-4682-a74a-cdec72e772d6 is contractor authority; HarborShield e525c3b1-773f-4a1f-ae4e-6070c024443c is homeowner authority; KoreKlient 0a711309-b70b-4e42-a482-f4913cc7c3a0 is agency authority. Separate databases/auth. No cross-project code writes are possible from this chat; the other two projects must import this contract and implement their own receivers. KoreKlient snapshot 9631b5fd contains public audience/marketing pages, not an authenticated insurance-agency CRM or agency event receiver.
+
+Core $249 remains monitored property/roofer alerts, canvassing, storm intelligence and manual follow-up. Proposed $99 email/HarborShield, $199 SMS/two-way follow-up, $299 voice/booking/concierge tiers are NOT approved prices and never create checkout/catalog entries. Workflow selection is not subscription proof. Live signed billing proof may carry `subscription.first_on_door.tier: email|sms|voice`; omitted tier is unverified. Existing packages preserved.
+
+## Contractor UI and queue
+`/dashboard/first-on-the-door`: persisted owner workflow/provider branding/template/channel/purpose; existing property storm rows link to leads; confirmed preparation creates deduped held drafts. Queue shows eligibility snapshot and cancellation. Stormy's read-only `stormResponsePlan` returns scoped records and blockers; it never purchases/sends/books automatically. Existing manual confirmed Stormy appointments unchanged.
+
+Queue uniqueness: binding + storm event + channel + purpose. Property edit permission required. Draft preparation is allowed while blocked, but delivery is always disabled. Purpose/channel receipt with reviewed legal evidence and approved contact reference required, alongside active paid live subscription/tier, enrolled remote homeowner/property, consent, quiet hours and budget. Binding revocation or remote consent/version change cancels held items. Recheck every gate and atomically reserve budget at any future send time; the current code intentionally has no dispatcher or approved transport.
+
+## Shared schema
+Canonical strict schemas: `src/lib/storm-response.ts` (`responseEnvelopeSchema`, `responseReceiptSchema`). No arbitrary agent chat, raw documents, insurance policies, claim/coverage decisions, marketing purpose or private contact values allowed in these envelopes. Send contact reference, not contact payload. Stormy, HarborShield concierge, KoreKlient coordinator and Jackie have defined roles, not permission to exchange conversations. Contractor binding may not directly target agency project. Agency IDs are never treated as CRM companies.
+
+All messages use schema_version=2, source/target project, company_id, property_id, binding_id, response_id, provider kind/id/brand, structured type/channel/purpose and AI identity. CRM outbound `storm.response` or `appointment.snapshot` uses contractor provider; structured data is storm event ID and optionally calendar ID/date/time/timezone. No outbound call is implemented. Existing outbox keeps appointment snapshot held, using the existing project.snapshot transport kind until HarborShield implements v2 handling.
+
+## HarborShield → CRM receipt endpoint
+POST `/api/public/harborshield/response` on CRM deployed origin. Not deployed until owner publishes. Required existing settings: `HARBORSHIELD_CALLBACKS_VERIFIED=true`, shared `HARBORSHIELD_WEBHOOK_SECRET` at least 32 characters. Save shared secret separately in each project's Secrets, never chat. Uses existing signature protocol: x-renquest-partner=harborshield, x-renquest-timestamp milliseconds within five minutes, x-renquest-signature=HMAC-SHA256 hex of `timestamp.POST.path-with-query.raw-body` (period separators, exact bytes; canonical harborSignature implementation). Missing configuration returns 503; no settings were enabled.
+
+Example receipt (synthetic identifiers):
+```json
+{"schema_version":2,"event_id":"11111111-1111-4111-8111-111111111111","company_id":"22222222-2222-4222-8222-222222222222","property_id":"33333333-3333-4333-8333-333333333333","binding_id":"44444444-4444-4444-8444-444444444444","response_id":"55555555-5555-4555-8555-555555555555","external_customer_id":"crm:synthetic:homeowner","version":1,"provider_kind":"contractor","source_project_id":"e525c3b1-773f-4a1f-ae4e-6070c024443c","type":"message.status","payload":{"status":"received","remote_record_id":"remote-receipt"}}
+```
+Types: appointment.status, message.status, document.status. Status: requested/accepted/declined/cancelled/received/withdrawn. Appointment requested/accepted includes ISO offset starts_at/ends_at and IANA timezone. The receiver stores scoped receipts only; database enforces matching tenant/property/binding/customer/response, active enrollment, duplicate event IDs and monotonic versions. Authenticated clients cannot invoke privileged receipt function. Receipts are not a legal-consent ingestion mechanism.
+
+## Appointment synchronization
+Homeowner receipt is a request, never automatic booking. Contractor's explicit Confirm in calendar executes atomic `confirm_storm_response_appointment`: record edit + appointment create permission, active enrollment, latest future request, company calendar lock/conflict check, deterministic calendar ID, audit and held return snapshot. Existing calendar appointment duration assumed one hour in conflict checks; new interval retains precise start/end. Rescheduling existing linked appointments stays in CRM; remote moves/cancellations appear as status only and need human review. Portal receipt return proves storage, not outbound delivery. Existing CrmContext refresh is required before editing a newly received appointment.
+
+## Agency/privacy handoff
+KoreKlient must implement its own tenant/provider/property/book and scoped service-purpose consent. Homeowner controls separate grants to agency and contractor; agency insurance documents default agency/homeowner-only. Never reuse contractor legal channel evidence for agency marketing. Licensed agents provide coverage/claims guidance; AI must identify itself and refer to licensed review, not make a coverage decision. Document receipts expose status/reference only and no retrieval link; actual document sharing remains existing reviewed homeowner-controlled workflow.
+
+## Activation blockers
+No real sends, live billing, publishing or external project API calls. Need reviewed purpose/contact receipts, signed paid tier sender, verified portal deployment/sender and acceptance handshake, KoreKlient agency backend, approved usage units/budgets and channel providers. Billing bridge's previously reported dedupe-before-provision recovery/stale snapshot defects remain blockers to live billing. Positive signed three-project and automated voice flows cannot be verified until those are supplied. Do not enable automation merely because workflow saved successfully.

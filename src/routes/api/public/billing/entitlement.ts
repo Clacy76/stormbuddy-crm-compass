@@ -89,6 +89,7 @@ async function provision(event: BillingEvent): Promise<{ provisioned: boolean; r
         stripe_price_id: addon.stripe_price_id, stripe_invoice_id: addon.stripe_invoice_id,
         verified_at: new Date().toISOString(), valid_until: addon.paid_through,
         active: hasPaidFirstOnDoor(event),
+        tier: addon.tier ?? 'unverified',
       }, { onConflict: 'company_id' });
       if (error) throw new Error('Could not record verified premium entitlement');
     } else {

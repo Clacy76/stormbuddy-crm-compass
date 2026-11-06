@@ -38,7 +38,7 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
 });
 
 const groups = [
-  { label: "Dashboard", icon: LayoutDashboard, items: [{ to: "/dashboard", label: "Command Center", icon: LayoutDashboard }, { to: "/dashboard/storm", label: "Storm Intelligence & Canvassing", icon: CloudLightning }, { to: "/dashboard/calendar", label: "Calendar", icon: CalendarDays }, { to: "/dashboard/analytics", label: "System Analytics", icon: LineChart }] },
+  { label: "Dashboard", icon: LayoutDashboard, items: [{ to: "/dashboard", label: "Command Center", icon: LayoutDashboard }, { to: "/dashboard/storm", label: "Storm Intelligence & Canvassing", icon: CloudLightning }, { to: "/dashboard/first-on-the-door", label: "First on the Door", icon: ShieldCheck }, { to: "/dashboard/calendar", label: "Calendar", icon: CalendarDays }, { to: "/dashboard/analytics", label: "System Analytics", icon: LineChart }] },
   { label: "Sales & Leads", icon: Users, items: [{ to: "/dashboard/leads", label: "Leads", icon: Users }, { to: "/dashboard/lead-generation", label: "Lead Generation", icon: Megaphone }, { to: "/dashboard/health-reports", label: "Property Health Reports", icon: ClipboardCheck }, { to: "/dashboard/measurements", label: "Measurements", icon: ScanLine }, { to: "/dashboard/proposals", label: "Proposals", icon: FileText }, { to: "/dashboard/agreements", label: "Documents & Contracts", icon: FileSignature }, { to: "/dashboard/campaigns", label: "Storm Campaigns", icon: CloudLightning }] },
   { label: "Jobs & Operations", icon: Hammer, items: [{ to: "/dashboard/jobs", label: "Jobs", icon: Hammer }, { to: "/dashboard/commercial", label: "Commercial Roofing", icon: Building2 }, { to: "/dashboard/production", label: "Production Schedule", icon: CalendarDays }, { to: "/dashboard/materials", label: "Material Order", icon: Package }, { to: "/dashboard/purchasing", label: "Purchasing", icon: Package }, { to: "/dashboard/supplements", label: "Macy Supplements", icon: FileText }, { to: "/dashboard/crews", label: "Crew Portal", icon: HardHat }, { to: "/dashboard/vendors", label: "My Vendors", icon: Contact }, { to: "/dashboard/trade-connect", label: "Trade Connect", icon: Handshake }] },
   { label: "Communications", icon: MessageSquare, items: [{ to: "/dashboard/chat", label: "Chat", icon: MessageSquare }, { to: "/dashboard/email", label: "Email", icon: Mail }, { to: "/dashboard/customer-progress", label: "Customer Progress", icon: Users }, { to: "/dashboard/support", label: "Help Center", icon: Headset }] },
@@ -117,7 +117,7 @@ function Workspace() {
             </SidebarFooter>
           </Sidebar>
           <div className="flex min-w-0 flex-1 flex-col">
-            <header className="crm-topbar sticky top-0 z-30 flex h-14 items-center gap-3 px-4 shadow-sm">
+            <header className="crm-topbar sticky top-0 z-30 flex h-14 items-center gap-3 overflow-x-auto px-4 shadow-sm md:overflow-visible">
               <SidebarTrigger className="text-foreground hover:bg-accent" />
               <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-sm">
                 <Link to="/dashboard" className="text-muted-foreground hover:text-foreground">Dashboard</Link>

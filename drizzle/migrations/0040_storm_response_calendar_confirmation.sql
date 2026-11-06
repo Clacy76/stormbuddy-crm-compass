@@ -1,0 +1,20 @@
+ALTER TABLE public.storm_response_receipts ADD COLUMN calendar_rec_id text;
+CREATE OR REPLACE FUNCTION public.confirm_storm_response_appointment(_event uuid) RETURNS text LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$
+DECLARE r public.storm_response_receipts; q public.storm_response_queue; p public.monitored_properties; b public.harborshield_bindings; appointment_date text; appointment_time text; rid text;
+BEGIN SELECT * INTO r FROM public.storm_response_receipts WHERE event_id=_event FOR UPDATE; SELECT * INTO q FROM public.storm_response_queue WHERE id=r.response_id; SELECT * INTO p FROM public.monitored_properties WHERE id=q.property_id; SELECT * INTO b FROM public.harborshield_bindings WHERE id=q.binding_id;
+ IF r.event_id IS NULL OR r.event_type<>'appointment.status' OR r.status NOT IN('requested','accepted') OR r.starts_at IS NULL OR r.ends_at IS NULL OR r.starts_at<=now() OR q.state='cancelled' OR b.state<>'accepted' OR NOT EXISTS(SELECT 1 FROM public.homeowner_links WHERE id=b.homeowner_link_id AND revoked_at IS NULL) OR NOT public.can_monitor_lead(q.company_id,p.lead_rec_id,'edit') OR NOT public.has_perm(q.company_id,'appointments','create') THEN RAISE EXCEPTION 'Authorized valid appointment request required'; END IF;
+ IF r.calendar_rec_id IS NOT NULL THEN RETURN r.calendar_rec_id; END IF;
+ IF EXISTS(SELECT 1 FROM public.storm_response_receipts WHERE response_id=q.id AND event_type=r.event_type AND version>r.version) THEN RAISE EXCEPTION 'Stale appointment request'; END IF;
+ PERFORM pg_advisory_xact_lock(hashtext(q.company_id::text));
+ appointment_date:=to_char(r.starts_at AT TIME ZONE r.timezone,'YYYY-MM-DD'); appointment_time:=to_char(r.starts_at AT TIME ZONE r.timezone,'HH24:MI');
+ IF EXISTS(SELECT 1 FROM public.crm_records c WHERE c.company_id=q.company_id AND c.kind='appointments' AND c.data->>'date'=appointment_date AND c.data->>'time'~'^[0-2][0-9]:[0-5][0-9]$' AND ((c.data->>'date'||' '||c.data->>'time')::timestamp AT TIME ZONE r.timezone)<r.ends_at AND (((c.data->>'date'||' '||c.data->>'time')::timestamp AT TIME ZONE r.timezone)+interval '1 hour')>r.starts_at) THEN RAISE EXCEPTION 'Calendar conflict; review existing appointments'; END IF;
+ rid:='hs-response:'||q.id::text;
+ IF EXISTS(SELECT 1 FROM public.crm_records WHERE company_id=q.company_id AND kind='appointments' AND rec_id=rid) THEN RAISE EXCEPTION 'Existing linked appointment; reschedule in CRM'; END IF;
+ INSERT INTO public.crm_records(company_id,kind,rec_id,owner_id,assignees,data) VALUES(q.company_id,'appointments',rid,auth.uid(),ARRAY[auth.uid()],jsonb_build_object('id',rid,'title','Storm response inspection','date',appointment_date,'time',appointment_time,'category','Inspection','client',p.address,'leadId',p.lead_rec_id,'timezone',r.timezone,'starts_at',r.starts_at,'ends_at',r.ends_at,'response_id',q.id));
+ UPDATE public.storm_response_receipts SET calendar_rec_id=rid WHERE event_id=r.event_id;
+ PERFORM public.queue_harborshield_event(b.id,'appointment:'||r.event_id::text,'project.snapshot',jsonb_build_object('schema_version',2,'kind','appointment.snapshot','provider_kind','contractor','appointment_id',rid,'response_id',q.id,'starts_at',r.starts_at,'ends_at',r.ends_at,'timezone',r.timezone,'status','confirmed','delivery','held'));
+ INSERT INTO public.access_audit(company_id,lead_rec_id,actor,action,detail) VALUES(q.company_id,p.lead_rec_id,auth.uid(),'storm_appointment_confirmed',jsonb_build_object('receipt',r.event_id,'calendar',rid,'sync','held')::text);
+ RETURN rid;
+END $$;
+REVOKE ALL ON FUNCTION public.confirm_storm_response_appointment(uuid) FROM PUBLIC,anon; GRANT EXECUTE ON FUNCTION public.confirm_storm_response_appointment(uuid) TO authenticated;
+COMMENT ON FUNCTION public.confirm_storm_response_appointment(uuid) IS 'Explicit contractor confirmation only; not AI-triggered booking. Reuses CRM calendar and held HarborShield outbox; no outbound.';

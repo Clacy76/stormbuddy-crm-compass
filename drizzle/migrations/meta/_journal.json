@@ -274,6 +274,27 @@
       "when": 1793946480137,
       "tag": "0038_core_storm_premium_safeguards",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1793946908346,
+      "tag": "0039_contractor_storm_response_queue",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1793947107452,
+      "tag": "0040_storm_response_calendar_confirmation",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1793947299678,
+      "tag": "0041_storm_response_tier_snapshot_fail_closed",
+      "breakpoints": true
     }
   ]
 }

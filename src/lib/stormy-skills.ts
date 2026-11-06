@@ -13,7 +13,7 @@ import type { Action, Area } from "./permissions";
 export type SkillStatus = "working" | "draft" | "handoff" | "planned";
 export type SkillCategory =
   | "navigation" | "jobs" | "pipeline" | "lead_generation" | "sales_follow_up" | "proposals" | "appointments" | "storm"
-  | "operations" | "reports" | "social" | "executive" | "training" | "supplements";
+  | "operations" | "reports" | "social" | "executive" | "training" | "supplements" | "storm_response";
 
 /** Action kinds that always need a person's explicit approval; Stormy never does these itself. */
 export const CONFIRM_KINDS = ["outbound_message", "order", "spending", "approval", "supplement_submit", "adjuster_correspondence", "irreversible"] as const;
@@ -40,6 +40,7 @@ export interface StormySkill {
 }
 
 export const STORMY_SKILLS: StormySkill[] = [
+  { id: "storm_response", label: "First on the Door coordination", status: "working", summary: "Reads authorized monitored property alerts and held response drafts, highlights blockers and links to contractor review.", tools: ["stormResponsePlan"], perm: { area: "leads", action: "view" }, page: "/dashboard/first-on-the-door", needsPerson: ["outbound_message"], limits: "Never sends, books automatically, purchases tiers or exchanges private agent chats. Partner connection pending; prices are proposed only. Core roofer alerts remain included.", keywords: ["first on the door", "storm response", "harborshield coordination", "concierge coordination"] },
   { id: "navigation", label: "Find my way around", status: "working", summary: "Opens any StormBuddy screen you ask for.", tools: ["openPage"], perm: null, keywords: ["open", "take me", "show me", "go to", "where is", "navigate"] },
   { id: "storm", label: "Storm intelligence", status: "working", summary: "Checks if an address was hit by hail and summarizes recent hail reports.", tools: ["checkHail", "stormSummary"], perm: null, page: "/dashboard/storm", keywords: ["hail", "storm", "hit", "weather", "radar", "wind"] },
   { id: "lead_generation", label: "Lead generation", status: "working", summary: "Adds new leads you give it after you confirm. Buying leads stays on the Lead Generation page.", tools: ["addLead"], perm: { area: "leads", action: "create" }, writes: ["addLead"], page: "/dashboard/lead-generation", needsPerson: ["spending"], limits: "Cannot purchase leads or contact lead providers.", keywords: ["new lead", "add lead", "prospect", "lead gen", "lead generation", "buy leads", "canvass", "knock"] },
