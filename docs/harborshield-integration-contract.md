@@ -1,7 +1,7 @@
 # HarborShield ThreeSixty — verification contract (2026-11-06 UTC)
 
 ## Identity and currentness
-- **Verified production HarborShield URL: none.** No external connection was created or customer data sent.
+- **Confirmed main portal project: e525c3b1-773f-4a1f-ae4e-6070c024443c**, explicitly confirmed by Curtis at 03:28 UTC Nov 6. Deployed production URL/auth still not verified. No external customer data sent.
 - Local CRM homeowner experience exists at `https://newlook.stormbuddy.co/home`; source and signed-in preview are distinct from evidence that a separate production HarborShield deployment is approved.
 - Candidate workspace project `e525c3b1-773f-4a1f-ae4e-6070c024443c`, snapshot `9cc9fd9b`, began as Screenshot Match but now contains real property, weather and Renquest partner API code. This does NOT prove production identity, deployment configuration or permission to connect. No rejection based solely on its old description.
 - Kore Klient snapshot `9631b5fd` links to legacy `https://ap.tothshield.com/login`; that is not verified as the intended customer portal and was not connected.
@@ -32,7 +32,7 @@ Candidate API lacks property storm event endpoints, channel-consent receipts, ro
 - In-app local portal alerts reuse same event rows and existing job timeline on `/home`. No messages, calls, emails, push or external deliveries.
 - Optional `first_on_door_entitlements` is service-write-only and defaults to no subscription; no owner checkbox can fabricate a paid entitlement. No billing adapter/charge was created.
 
-## Proposed future cross-app contract (NOT deployed endpoints)
+## Cross-app contract and implemented CRM endpoint
 Identity handshake must establish owner-approved HTTPS origin, deployment/project identity, active partner and key ownership with a harmless signed challenge. Store verified configuration server-side; never accept caller-supplied destinations.
 
 External IDs MUST namespace company: `crm:<company_uuid>:homeowner:<link_uuid>`, property UUID and explicit tenant mapping. Never match customers by address/email alone across companies.
@@ -56,4 +56,43 @@ F. QC: local consent workflow PASS; external integration NOT VERIFIED. Build OK.
 G. Limits: no external identity, storm receiver, delivery receipts, live entitlement billing, legal channel language/contact verification or scheduled monitoring.
 H. Risks: new verified-email requirement may require existing unverified homeowners to verify; old invitations remain valid but require explicit acceptance. Legacy concepts remain visibly simulated. Manual coordinates can be wrong; location confirmation is not survey proof. Synthetic property/consent/events and test users removed; an empty test company is retained because the last-owner trigger prohibits tenant deletion. No production constraint was bypassed to remove it.
 I. Release: not published; not authorized for outbound outreach.
-J. Next: owner provides intended production identity, then provider-side fixes and signed isolated acceptance/tenant tests before connecting.
+J. Next: configure deployed URL/auth for the now-confirmed portal, align provider-side scope/consent fixes and run signed end-to-end tests before connecting.
+
+## Confirmed-project coordination update — 03:28 UTC onward
+Implemented `harborshield-contract.ts`, `harborshield-adapter.server.ts`, `harborshield-sync.functions.ts` and CRM callback route `/api/public/harborshield/events`.
+
+### Matching IDs (all provider external IDs under 128 characters)
+- contractor: `crm:<company_uuid>`
+- homeowner/customer link: `crm:<company_uuid>:h:<local_homeowner_link_uuid>` — isolated per invited property relationship, not global email
+- property: `crm:<company_uuid>:p:<property_uuid>`
+- project/job workspace: `crm:<company_uuid>:j:<property_uuid>` — current one-lead/property workspace, not a false distinct job association
+- storm: `crm:<company_uuid>:s:<property_storm_event_uuid>`
+- event delivery: outbox UUID, binding UUID and stable event key
+
+Database migrations 0035/0036 add binding/outbox/inbox and authoritative add-on/remote-enrollment/channel gate. Browser cannot apply remote acceptance. Signed callbacks validate exact company/binding/property/customer ID match; versions are monotonic under row lock, event UUIDs deduplicate, local revocation cancels held events and cannot be undone by remote acceptance. No cross-project JWT or shared database assumption.
+
+`Prepare portal sharing — no delivery` prepares property invitation, project roadmap, document metadata manifest, direct-chat room manifest and existing storm events. Payloads stay **held**, with audit entries; file paths, file bytes and private/internal chat bodies are not exported. External document transfer and chat sync are NOT implemented because reviewed HarborShield endpoints lack the required property-scoped contract. Existing local documents/chat continue working.
+
+Adapter knows only the reviewed invite/project endpoints, signs exact raw request paths/bodies and refuses redirects. Ambiguous results are not retried. It is NOT attached to a dispatcher. No emails/invite notifications are sent even when an invitation manifest is prepared. Invite payload must ultimately be assembled from the authorized link at dispatch, not arbitrary client data.
+
+### CRM receiver configuration to hand to HarborShield
+Endpoint: `https://newlook.stormbuddy.co/api/public/harborshield/events` after explicit publishing approval. It is preview-only code currently; do not claim deployed receiver availability.
+Headers: `x-renquest-partner: harborshield`, `x-renquest-timestamp` (13-digit UTC milliseconds), `x-renquest-signature` (64-char lowercase HMAC SHA256 hex).
+Signature: `${timestamp}.POST.${pathname+query}.${rawBody}`. Finite timestamp required, five-minute skew maximum, strict 64KB body bound, strict JSON schema.
+Envelope: `{schema_version:1,event_id,company_id,binding_id,property_id,external_customer_id,version,type,payload}`.
+Types accepted: `enrollment.accepted`, `enrollment.revoked`, `consent.changed`.
+Acceptance payload: verified_email + remote_homeowner_id + remote_property_id + remote_enrollment_id (UUIDs); receipt must come from verified homeowner acceptance on HarborShield, not registration alone. Consent payload: same remote_enrollment_id, disclosure_version, monitoring/email/sms/call booleans. Returns event_id and duplicate/applied/stale/revoked receipt. Tenant mismatch returns 409; invalid signature 401; malformed JSON 400; disabled connection 503.
+
+Secrets/config (not supplied): `HARBORSHIELD_API_URL` exact approved HTTPS origin; `RENQUEST_SECRET_STORMBUDDY` for CRM→portal; separate `HARBORSHIELD_WEBHOOK_SECRET` for portal→CRM, each at least 32 random characters; `HARBORSHIELD_CALLBACKS_VERIFIED=true` only after deployed sender tests. Future dispatcher must additionally require `HARBORSHIELD_DEPLOYED_AUTH_VERIFIED` and `HARBORSHIELD_SYNC_ENABLED`; no dispatcher reads these or sends yet. Add private values in Project Settings → Secrets in each appropriate project, never chat or VITE variables. HarborShield must activate the stormbuddy partner and implement the matching signed callbacks/property consent/revocation scope.
+
+### A–J current implementation report
+A. Confirmed identity reflected in CRM; secure adapter, ID contract, held sharing and callback receiver added.
+B. Reused local property/invitation/roadmap/documents/chat/storm history; no duplicated homeowner account.
+C. Additive 0035/0036 tables/functions/RLS; no production data auto-shared.
+D. Existing Renquest invite/project compatibility documented; no real calls, SMS, email or portal API requests.
+E. 17 unit tests passed; 19 isolated live checks passed, including cross-tenant denial, browser callback denial, durable queue dedup, service acceptance replay and disabled outreach without add-on.
+F. Build OK. Browser sharing workflow could not complete because test account remained on “Loading your account”; not claimed verified. External signed webhook round-trip remains unverified.
+G. Blocked: deployed portal origin/keys/auth, receiver coordination, document/chat property scope, storm receiver, legal contact validation, real subscription webhook and external sync dispatcher.
+H. Separate local vs remote consent maintained; remote acceptance does not create a local session. Synthetic test company retention follows existing last-owner safety.
+I. Not published; no outbound contact enabled.
+J. HarborShield project should implement this envelope and scope, then both projects run signed isolated acceptance/opt-out/tenant tests before activation.
