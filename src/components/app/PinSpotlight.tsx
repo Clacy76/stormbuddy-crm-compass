@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
+import { Link } from "@tanstack/react-router";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { ExternalLink, MapPin, X } from "lucide-react";
+import { ArrowRight, ExternalLink, MapPin, X } from "lucide-react";
 import type { MapPin as Pin } from "@/components/app/StormMap";
 import { formatMagnitude, formatReportTime } from "@/lib/noaa";
 
