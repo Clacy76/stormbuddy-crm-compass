@@ -37,7 +37,8 @@ function ll(x: number, y: number, cLat: number, cLng: number) {
 }
 const compass = (az: number) => ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][Math.round(((az % 360) + 360) % 360 / 45) % 8];
 
-export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport = false }: { companyId: string; leadId: string; address: string; canEdit: boolean; focusReport?: boolean }) {
+export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport = false }: { companyId: string; leadId?: string | null; address: string; canEdit: boolean; focusReport?: boolean }) {
+  const quick = !leadId;
   const [list, setList] = useState<M[]>([]);
   const [sel, setSel] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -57,9 +58,10 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
   const run = useServerFn(measureRoof);
   const saveAdj = useServerFn(saveAdjustedRoof);
   useEffect(() => {
-    supabase.from("roof_measurements").select("*").eq("company_id", companyId).eq("lead_rec_id", leadId).order("created_at", { ascending: false }).then(({ data }) => setList(data ?? []));
-  }, [companyId, leadId]);
-  const m = list.find((x) => x.id === sel) ?? list[0];
+    const q = supabase.from("roof_measurements").select("*").eq("company_id", companyId).order("created_at", { ascending: false });
+    (quick ? q.is("lead_rec_id", null) : q.eq("lead_rec_id", leadId)).then(({ data }) => setList(data ?? []));
+  }, [companyId, leadId, quick]);
+  const m = list.find((x) => x.id === sel) ?? (quick ? null : list[0]);
   useEffect(() => {
     if (!full) return;
     const k = (e: KeyboardEvent) => e.key === "Escape" && setFull(false);
@@ -105,7 +107,7 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
   const go = async () => {
     setBusy(true);
     try {
-      const r = await run({ data: { companyId, leadRecId: leadId, address } });
+      const r = await run({ data: { companyId, leadRecId: leadId ?? "", address } });
       setList((p) => [r, ...p.filter((x) => x.id !== r.id)]); setSel(r.id); setEditing(false);
       r.status === "done" ? toast.success("Roof measured · earlier reports kept in history") : toast.message(r.message ?? "No roof data");
     } catch (e) { toast.error(e instanceof Error ? e.message : "Measurement failed"); }
@@ -131,7 +133,7 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
     if (!m) return;
     setSaving(true);
     try {
-      const r = await saveAdj({ data: { companyId, leadRecId: leadId, sourceId: m.id, planes: draft.map((p) => ({ rotationDegrees: p.rotationDegrees ?? 0, pitchDegrees: p.pitchDegrees, azimuthDegrees: p.azimuthDegrees, sw: p.sw, ne: p.ne, ...(p.base ? { base: p.base } : {}) })) } });
+      const r = await saveAdj({ data: { companyId, leadRecId: leadId ?? "", sourceId: m.id, planes: draft.map((p) => ({ rotationDegrees: p.rotationDegrees ?? 0, pitchDegrees: p.pitchDegrees, azimuthDegrees: p.azimuthDegrees, sw: p.sw, ne: p.ne, ...(p.base ? { base: p.base } : {}) })) } });
       setList((p) => [r, ...p]); setSel(r.id); setEditing(false);
       toast.success("Adjusted report saved · original scan kept in history");
     } catch (e) { toast.error(e instanceof Error ? e.message : "Couldn't save adjustment"); }
@@ -273,13 +275,13 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="inline-flex items-center gap-2 font-display text-sm font-bold text-ink"><Ruler className="h-4 w-4" /> Roof measurement</h2>
         <div className="flex flex-wrap items-center gap-2">
-          {list.length > 1 && <select aria-label="Measurement history" className="h-9 rounded-md border border-input bg-background px-2 text-sm" value={m?.id} onChange={(e) => { setSel(e.target.value); setEditing(false); }}>
-            {list.map((x, i) => <option key={x.id} value={x.id}>{i === 0 ? "Latest · " : ""}{new Date(x.created_at).toLocaleDateString()}{x.status !== "done" ? " (no data)" : ""}</option>)}
+          {list.length > 1 && <select aria-label="Measurement history" className="h-9 max-w-64 rounded-md border border-input bg-background px-2 text-sm" value={m?.id} onChange={(e) => { setSel(e.target.value); setEditing(false); }}>
+            {list.map((x, i) => <option key={x.id} value={x.id}>{quick ? `${x.formatted_address ?? x.address} · ` : i === 0 ? "Latest · " : ""}{new Date(x.created_at).toLocaleDateString()}{x.status !== "done" ? " (no data)" : ""}</option>)}
           </select>}
           {canEdit && <Button size="sm" disabled={busy || !address} onClick={go}>{busy ? "Measuring…" : m ? "Measure again" : "Measure roof"}</Button>}
         </div>
       </div>
-      {!m && <p className="mt-2 text-sm text-muted-foreground">No measurement yet for {address || "this address"}.</p>}
+      {!m && <p className="mt-2 text-sm text-muted-foreground">{quick ? "Enter an address above, then press Measure roof. Nothing is tied to a customer until you save a lead." : `No measurement yet for ${address || "this address"}.`}</p>}
       {m && !ok && <p className="mt-2 text-sm text-muted-foreground">{m.message}</p>}
       {ok && m && (
         <>
