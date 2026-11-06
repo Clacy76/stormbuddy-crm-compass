@@ -7,6 +7,7 @@ import {
   buildAudience, canTransition, creditCovers, quoteCampaign, recipientKey,
   type CampaignStatus, type MarketingSettings,
 } from "./marketing";
+import { COMMERCIAL_TERMS_VERSION, reconcileCampaign } from "./commercial-terms";
 import { getProviderConfig, renderCampaignHtml, sendCampaignEmail } from "./marketing-mail.server";
 
 type Ctx = { supabase: any; userId: string };
@@ -159,6 +160,9 @@ export const saveCampaign = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const ctx = context as unknown as Ctx;
     await requireCampaigns(ctx, data.companyId, "edit");
+    const { data: settingsRow } = await ctx.supabase.from("marketing_settings").select("*").eq("id", 1).maybeSingle();
+    const settings = readSettings(settingsRow);
+    const quote = quoteCampaign(Math.floor(data.recipientCount), settings);
     const row = {
       company_id: data.companyId,
       name: data.name.slice(0, 200),
@@ -166,6 +170,14 @@ export const saveCampaign = createServerFn({ method: "POST" })
       body: data.body.slice(0, 50000),
       segment: data.segment,
       recipient_count: Math.floor(data.recipientCount),
+      // Lock the rate at quote time: later rate changes never apply retroactively.
+      rate_snapshot: {
+        version: COMMERCIAL_TERMS_VERSION,
+        rate_cents_per_recipient: settings.rateCentsPerRecipient,
+        minimum_cents: settings.minimumCents,
+        quoted_price_cents: quote.ok ? quote.priceCents : null,
+        quoted_at: new Date().toISOString(),
+      },
       updated_at: new Date().toISOString(),
     };
     if (data.id) {
@@ -347,9 +359,27 @@ export const confirmAndSendCampaign = createServerFn({ method: "POST" })
       }
     }
     const finalStatus = failed > 0 && sent === 0 ? "failed" : "sent";
-    await supabaseAdmin.from("marketing_campaigns").update({ status: finalStatus, sent_at: new Date().toISOString(), updated_at: new Date().toISOString() }).eq("id", data.campaignId);
-    await logEvent(ctx, data.companyId, "campaign_sent", "marketing_campaigns", data.campaignId, { sent, failed });
-    return { ok: true, sent, failed };
+
+    // Reconcile the reserved credit against actual provider-accepted sends:
+    // full release if nothing was accepted, otherwise the disclosed $5 minimum
+    // (500-recipient equivalent) stays and the unsent remainder is released.
+    const rec = reconcileCampaign(audience.recipients.length, sent, true);
+    if (rec.releasedRecipients > 0) {
+      const { data: fresh } = await supabaseAdmin.from("campaign_credits").select("recipients_used").eq("id", credit.id).single();
+      if (fresh) {
+        await supabaseAdmin.from("campaign_credits")
+          .update({ recipients_used: Math.max(0, fresh.recipients_used - rec.releasedRecipients), updated_at: new Date().toISOString() })
+          .eq("id", credit.id);
+      }
+    }
+    await supabaseAdmin.from("marketing_campaigns").update({
+      status: finalStatus, sent_at: new Date().toISOString(), updated_at: new Date().toISOString(),
+      actual_sent: sent, reconciled_at: new Date().toISOString(),
+    }).eq("id", data.campaignId);
+    await logEvent(ctx, data.companyId, "campaign_sent", "marketing_campaigns", data.campaignId, {
+      sent, failed, releasedRecipients: rec.releasedRecipients, chargedRecipients: rec.chargedRecipients, termsVersion: COMMERCIAL_TERMS_VERSION,
+    });
+    return { ok: true, sent, failed, releasedRecipients: rec.releasedRecipients };
   });
 
 /**

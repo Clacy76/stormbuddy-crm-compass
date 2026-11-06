@@ -2137,6 +2137,7 @@ export type Database = {
       }
       marketing_campaigns: {
         Row: {
+          actual_sent: number
           body: string
           company_id: string
           created_at: string
@@ -2145,7 +2146,9 @@ export type Database = {
           id: string
           name: string
           price_cents: number | null
+          rate_snapshot: Json | null
           recipient_count: number
+          reconciled_at: string | null
           scheduled_at: string | null
           segment: string
           sent_at: string | null
@@ -2156,6 +2159,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          actual_sent?: number
           body?: string
           company_id: string
           created_at?: string
@@ -2164,7 +2168,9 @@ export type Database = {
           id?: string
           name: string
           price_cents?: number | null
+          rate_snapshot?: Json | null
           recipient_count?: number
+          reconciled_at?: string | null
           scheduled_at?: string | null
           segment?: string
           sent_at?: string | null
@@ -2175,6 +2181,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          actual_sent?: number
           body?: string
           company_id?: string
           created_at?: string
@@ -2183,7 +2190,9 @@ export type Database = {
           id?: string
           name?: string
           price_cents?: number | null
+          rate_snapshot?: Json | null
           recipient_count?: number
+          reconciled_at?: string | null
           scheduled_at?: string | null
           segment?: string
           sent_at?: string | null
@@ -2351,6 +2360,8 @@ export type Database = {
           minimum_cents: number | null
           monthly_cap_cents: number | null
           rate_cents_per_recipient: number | null
+          terms: Json
+          terms_version: string
           tiers: Json
           updated_at: string
           updated_by: string | null
@@ -2360,6 +2371,8 @@ export type Database = {
           minimum_cents?: number | null
           monthly_cap_cents?: number | null
           rate_cents_per_recipient?: number | null
+          terms?: Json
+          terms_version?: string
           tiers?: Json
           updated_at?: string
           updated_by?: string | null
@@ -2369,6 +2382,8 @@ export type Database = {
           minimum_cents?: number | null
           monthly_cap_cents?: number | null
           rate_cents_per_recipient?: number | null
+          terms?: Json
+          terms_version?: string
           tiers?: Json
           updated_at?: string
           updated_by?: string | null
@@ -3914,6 +3929,88 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "ui_translations_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      voice_company_settings: {
+        Row: {
+          company_id: string
+          overage_cap_cents: number | null
+          overage_enabled: boolean
+          rate_approved_at: string | null
+          terms_version: string | null
+          updated_at: string
+        }
+        Insert: {
+          company_id: string
+          overage_cap_cents?: number | null
+          overage_enabled?: boolean
+          rate_approved_at?: string | null
+          terms_version?: string | null
+          updated_at?: string
+        }
+        Update: {
+          company_id?: string
+          overage_cap_cents?: number | null
+          overage_enabled?: boolean
+          rate_approved_at?: string | null
+          terms_version?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "voice_company_settings_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: true
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      voice_usage: {
+        Row: {
+          call_id: string
+          company_id: string
+          connected: boolean
+          connected_seconds: number
+          created_at: string
+          cycle_start: string
+          destination_country: string
+          id: string
+          is_retry: boolean
+          source: string
+        }
+        Insert: {
+          call_id: string
+          company_id: string
+          connected?: boolean
+          connected_seconds?: number
+          created_at?: string
+          cycle_start: string
+          destination_country?: string
+          id?: string
+          is_retry?: boolean
+          source?: string
+        }
+        Update: {
+          call_id?: string
+          company_id?: string
+          connected?: boolean
+          connected_seconds?: number
+          created_at?: string
+          cycle_start?: string
+          destination_country?: string
+          id?: string
+          is_retry?: boolean
+          source?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "voice_usage_company_id_fkey"
             columns: ["company_id"]
             isOneToOne: false
             referencedRelation: "companies"
