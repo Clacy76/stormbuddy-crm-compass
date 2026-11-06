@@ -47,7 +47,7 @@ A. Replaced both CARTO dark layers and made hail alerts/toasts navigate to repor
 B. Leaflet, radar, markers, swaths, layer picker and existing deep links reused.
 C. No database changes for map work.
 D. OpenFreeMap with Vite-configured MapLibre worker; no API key, paid provider or Google requests in this check.
-E. 24 focused tests passed; signed-in Dark and Storm radar each rendered one canvas, zero CARTO images, visible Oklahoma streets, radar and attribution. Direct alert deep link at zoom 12 verified. Actual notification-click flow and mobile warning-polygon fit still unverified.
+E. 24 focused tests passed; signed-in Dark and Storm radar each rendered one canvas, zero CARTO images, visible Oklahoma streets, radar and attribution. Actual dashboard hail click opened its report at 42.745/-73.855, zoom 12. Phone deep link rendered Oklahoma, with horizontal overflow found; grid minimum widths corrected, remaining shared header overflow requires separate review. Mobile warning-polygon fit remains unverified.
 F. PASS for dark map rendering; notification navigation coverage partial.
 G. Report points/radar estimates are not confirmed damage boundaries. Existing swath visualization unchanged.
 H. Added browser-only MapLibre dependency; original light/satellite map choices preserved.
