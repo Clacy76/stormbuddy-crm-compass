@@ -44,6 +44,30 @@ export type Database = {
         }
         Relationships: []
       }
+      account_deletion_requests: {
+        Row: {
+          id: string
+          requested_at: string
+          retention_note: string | null
+          status: string
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          requested_at?: string
+          retention_note?: string | null
+          status?: string
+          user_id: string
+        }
+        Update: {
+          id?: string
+          requested_at?: string
+          retention_note?: string | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       billing_entitlements: {
         Row: {
           agents: string[]
@@ -2539,6 +2563,47 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "monitored_properties_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      native_devices: {
+        Row: {
+          company_id: string
+          consent_at: string
+          id: string
+          installation_id: string
+          platform: string
+          token: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          company_id: string
+          consent_at?: string
+          id?: string
+          installation_id: string
+          platform: string
+          token: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          company_id?: string
+          consent_at?: string
+          id?: string
+          installation_id?: string
+          platform?: string
+          token?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "native_devices_company_id_fkey"
             columns: ["company_id"]
             isOneToOne: false
             referencedRelation: "companies"

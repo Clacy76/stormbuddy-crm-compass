@@ -1,0 +1,11 @@
+CREATE TABLE public.native_devices (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), company_id uuid NOT NULL REFERENCES public.companies(id), user_id uuid NOT NULL, installation_id uuid NOT NULL, platform text NOT NULL CHECK(platform IN ('ios','android')), token text NOT NULL CHECK(length(token) BETWEEN 16 AND 4096), consent_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(), UNIQUE(user_id,installation_id));
+GRANT SELECT,INSERT,UPDATE,DELETE ON public.native_devices TO authenticated;
+GRANT ALL ON public.native_devices TO service_role;
+ALTER TABLE public.native_devices ENABLE ROW LEVEL SECURITY;
+CREATE POLICY own_active_devices ON public.native_devices FOR ALL TO authenticated USING(user_id=auth.uid() AND public.is_member(company_id) AND public.account_operational(company_id)) WITH CHECK(user_id=auth.uid() AND public.is_member(company_id) AND public.account_operational(company_id));
+CREATE TABLE public.account_deletion_requests (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid NOT NULL UNIQUE, requested_at timestamptz NOT NULL DEFAULT now(), status text NOT NULL DEFAULT 'requested' CHECK(status IN ('requested','reviewing','completed')), retention_note text);
+GRANT SELECT,INSERT ON public.account_deletion_requests TO authenticated;
+GRANT ALL ON public.account_deletion_requests TO service_role;
+ALTER TABLE public.account_deletion_requests ENABLE ROW LEVEL SECURITY;
+CREATE POLICY own_deletion_read ON public.account_deletion_requests FOR SELECT TO authenticated USING(user_id=auth.uid());
+CREATE POLICY own_deletion_request ON public.account_deletion_requests FOR INSERT TO authenticated WITH CHECK(user_id=auth.uid() AND status='requested' AND retention_note IS NULL);
