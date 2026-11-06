@@ -107,13 +107,19 @@ export interface WebsitePackage {
 }
 
 /**
- * Website service packages. Prices are platform-admin configurable; with no
- * configured price every package shows "Request a quote" — never an invented number.
+ * Buddy Build website service choices. Prices are platform-admin configurable;
+ * with no configured price every choice shows "Request a quote" — never an
+ * invented number. IDs match the public Buddy Build offering on stormbuddy.co.
  */
 export const WEBSITE_PACKAGES: WebsitePackage[] = [
-  { id: "connect", label: "Connect my existing website", description: "Route your site's quote/contact forms into StormBuddy leads with attribution and duplicate protection.", priceCents: null },
-  { id: "build", label: "Build or rebuild my roofing website", description: "A branded roofing site with services, service areas, gallery, lead capture and Stormy appointment requests. Domain stays yours.", priceCents: null },
+  { id: "new_site", label: "New site", description: "No website yet, or starting fresh with a new brand. Branded domain, services, service areas, gallery and lead capture.", priceCents: null },
+  { id: "rebuild", label: "Rebuild my site", description: "Replace an outdated site. Includes a review of your existing URLs and SEO redirects so rankings are preserved.", priceCents: null },
+  { id: "connect_existing", label: "Connect my existing website", description: "Keep your site and route its quote/contact forms into StormBuddy leads with attribution and duplicate protection.", priceCents: null },
+  { id: "update", label: "Update my site", description: "Content, photo, service or service-area changes to a site Buddy Build manages for you.", priceCents: null },
 ];
+
+/** Public Buddy Build offering on the Storm Buddy marketing site (no private data). */
+export const BUDDY_BUILD_PUBLIC_URL = "https://stormbuddy.co/buddy-build";
 
 export function packagePriceLabel(p: WebsitePackage): string {
   return p.priceCents == null ? "Request a quote" : `$${(p.priceCents / 100).toFixed(2)}`;

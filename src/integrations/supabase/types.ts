@@ -3933,12 +3933,15 @@ export type Database = {
           id: string
           kind: string
           lead_routing: string | null
+          live_url: string | null
           migration_notes: string | null
           package: string | null
+          preview_url: string | null
           quoted_price_cents: number | null
           service_areas: string | null
           services: string | null
           status: string
+          update_details: string | null
           updated_at: string
         }
         Insert: {
@@ -3952,12 +3955,15 @@ export type Database = {
           id?: string
           kind: string
           lead_routing?: string | null
+          live_url?: string | null
           migration_notes?: string | null
           package?: string | null
+          preview_url?: string | null
           quoted_price_cents?: number | null
           service_areas?: string | null
           services?: string | null
           status?: string
+          update_details?: string | null
           updated_at?: string
         }
         Update: {
@@ -3971,12 +3977,15 @@ export type Database = {
           id?: string
           kind?: string
           lead_routing?: string | null
+          live_url?: string | null
           migration_notes?: string | null
           package?: string | null
+          preview_url?: string | null
           quoted_price_cents?: number | null
           service_areas?: string | null
           services?: string | null
           status?: string
+          update_details?: string | null
           updated_at?: string
         }
         Relationships: [
