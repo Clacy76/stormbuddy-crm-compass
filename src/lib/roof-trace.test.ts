@@ -78,7 +78,8 @@ describe("traceTotals", () => {
     const t = traceTotals(facets);
     const ground = polygonGroundM2(tenMeterSquare);
     expect(t.sqft).toBeCloseTo(sqftFromM2(ground * pitchMultiplier(8) + ground), 4);
-    expect(t.flatPct).toBe(50);
+    // Flat share is weighted by slope area: ground / (ground×1.2017 + ground) ≈ 45%.
+    expect(t.flatPct).toBe(45);
     expect(t.pitchDegrees).toBeGreaterThan(0);
   });
 });

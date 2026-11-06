@@ -147,8 +147,8 @@ export const saveTracedRoof = createServerFn({ method: "POST" })
     const segments = t.rows.map((r) => ({
       pitchDegrees: r.pitchDegrees, azimuthDegrees: 0, areaM2: r.areaM2, groundAreaM2: r.groundAreaM2,
       sw: { lat: r.sw.lat, lng: r.sw.lng }, ne: { lat: r.ne.lat, lng: r.ne.lng },
-      path: r.path, source: r.source,
-    }));
+      path: r.path.map((p) => ({ lat: p.lat, lng: p.lng })), source: r.source,
+    })) as Record<string, unknown>[];
     const { data: saved, error } = await supabaseAdmin.from("roof_measurements").insert({
       company_id: data.companyId, lead_rec_id: data.leadRecId || null, address: src.address, created_by: context.userId,
       status: "done", lat: src.lat, lng: src.lng, sqft: t.sqft, squares: squares(t.sqft), squares_waste: squaresWithWaste(t.sqft, DEFAULT_WASTE), waste_pct: DEFAULT_WASTE,
