@@ -11,7 +11,6 @@ import { DemoNotice } from "@/components/app/CrmUi";
 import { enrollHarborClient } from "@/lib/crm-demo";
 import { useCompany } from "@/lib/company";
 import { HarborShieldConnection } from "@/components/app/HarborShieldConnection";
-import { PropertyMonitoring } from "@/components/app/PropertyMonitoring";
 import { CustomerPortal } from "@/components/app/CustomerPortal";
 export const Route = createFileRoute("/_authenticated/dashboard/harborshield")({ head: () => ({ meta: [
   { title: "HarborShield Property Monitoring — StormBuddy CRM" },
@@ -29,8 +28,7 @@ function HarborShield() {
     <h2 className="text-lg font-semibold">Homeowner enrollment & property monitoring</h2>
     <select aria-label="Select monitoring lead" className="w-full rounded-md border border-input bg-background p-3 text-sm" value={selected} onChange={e => setSelected(e.target.value)}><option value="">Select a lead / property</option>{leads.map(l => <option key={l.id} value={l.id}>{l.name} — {l.address}</option>)}</select>
     {lead && <CustomerPortal key={`${active.companyId}:${lead.id}`} companyId={active.companyId} leadId={lead.id} label={lead.name} address={lead.address} canEdit={active.role === 'owner' || active.role === 'office' || active.role === 'sales' || active.role === 'sales_manager'} />}
-    {lead && <PropertyMonitoring key={`monitor:${active.companyId}:${lead.id}`} companyId={active.companyId} leadId={lead.id} />}
-    <details><summary className="cursor-pointer text-sm font-semibold">Earlier HarborShield concept preview · simulated</summary><LegacyHarborShield /></details>
+    <details><summary className="cursor-pointer break-words text-sm font-semibold">Earlier HarborShield concept preview · simulated</summary><LegacyHarborShield /></details>
   </div>;
 }
 function LegacyHarborShield() {

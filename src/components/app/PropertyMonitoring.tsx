@@ -36,7 +36,7 @@ export function PropertyMonitoring({ companyId, leadId, homeowner = false, canEd
   };
   const p = data?.property;
   return <section className="space-y-3 border-t border-border py-4">
-    <h3 className="flex items-center gap-2 font-semibold"><ShieldCheck className="h-4 w-4" />Property monitoring <Badge variant="secondary">{data?.consents.some(c => c.monitoring) ? p?.location_confirmed_at ? 'Ready for storm checks' : 'Location confirmation needed' : 'Not enrolled for monitoring'}</Badge></h3>
+    <h3 className="flex flex-wrap items-center gap-2 font-semibold"><ShieldCheck className="h-4 w-4" />Property monitoring <Badge variant="secondary">{data?.consents.some(c => c.monitoring) ? p?.location_confirmed_at ? 'Ready for storm checks' : 'Location confirmation needed' : 'Not enrolled for monitoring'}</Badge></h3>
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     {!data && !error && <p className="text-sm text-muted-foreground">Loading…</p>}
     {data && !p && <><p className="text-sm text-muted-foreground">No monitoring property registered. Invitations and consent are separate.</p>{canEdit && <Button disabled={busy} variant="outline" onClick={() => run(() => register({ data: { companyId, leadId } }), 'Property registered; monitoring remains off')}>Register property</Button>}</>}
