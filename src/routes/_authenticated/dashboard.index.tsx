@@ -1,7 +1,7 @@
 import { DailyBriefing } from "@/components/app/DailyBriefing";
 import { AppointmentEditor } from "@/components/app/AppointmentEditor";
 import type { CalendarEvent } from "@/lib/crm-demo";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { UserPlus, UserCheck, Briefcase, FileText, DollarSign, Plus, Hammer, CalendarDays, ShieldCheck, ArrowRight, Sun, CloudRain, Cloud, CloudLightning, X, MapPin, Package, Send, Megaphone } from "lucide-react";
 import { lazy, Suspense, useMemo, useState } from "react";
 import { ClientOnly } from "@tanstack/react-router";
@@ -88,6 +88,7 @@ function Overview() {
   const [alert, setAlert] = useState(true);
   const [editEvent, setEditEvent] = useState<CalendarEvent | null>(null);
   const [hailOpen, setHailOpen] = useState(false);
+  const navigate = useNavigate();
   const effectiveRole = useDashRole();
   const actualRole = useActualRole();
   const companyName = useCompany().active.name;
@@ -154,7 +155,7 @@ function Overview() {
     map: <div>
       <section className="relative isolate min-w-0 overflow-hidden rounded-xl">
         <ClientOnly fallback={<div className="h-[300px] rounded-lg border border-border bg-muted" />}><Suspense fallback={<div className="h-[300px] rounded-lg border border-border bg-muted" />}>
-          <StormMap reports={reports} alerts={[]} pins={pins} focus={null} home={home} liveHail={liveHail} height={MAP_HEIGHT[layout.mapSize]} />
+          <StormMap reports={reports} alerts={[]} pins={pins} focus={null} home={home} liveHail={liveHail} height={MAP_HEIGHT[layout.mapSize]} onSelectPin={(p) => void navigate({ to: "/dashboard/leads/$leadId", params: { leadId: p.id } })} />
         </Suspense></ClientOnly>
         {hailQ.isLoading || hail.length === 0 ? (
           <div className="absolute left-14 top-3 z-[500] flex items-center gap-2 rounded-full border border-border/60 bg-card/70 px-3 py-1 text-[11px] text-muted-foreground shadow-sm backdrop-blur-sm">
