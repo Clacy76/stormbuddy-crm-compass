@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { Check, ChevronDown, Maximize2, Minimize2, Move, Plus, RotateCcw, RotateCw, ZoomIn, ZoomOut, Scan, Printer, Ruler, Download, Trash2, X } from "lucide-react";
+import { Check, ChevronDown, Map, Maximize2, Minimize2, Move, Plus, RotateCcw, RotateCw, ZoomIn, ZoomOut, Scan, Printer, Ruler, Download, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { measureRoof, saveAdjustedRoof, IMG_H, IMG_W, IMG_ZOOM } from "@/lib/measure.functions";
@@ -8,6 +8,7 @@ import { avgPitchDegrees, boxGroundM2, fmtPitch, fmtSqft, fmtSquares, planeTotal
 import { Button } from "@/components/ui/button";
 import { TransformComponent, TransformWrapper } from "react-zoom-pan-pinch";
 import { normalizeBoxRotation, rotateBoxPoint, singleAdjustmentBox } from "@/lib/roof-adjustment";
+import { RoofTrace } from "@/components/app/RoofTrace";
 import { Card } from "@/components/ui/card";
 import type { Tables } from "@/integrations/supabase/types";
 
@@ -48,6 +49,7 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
   const [imgOk, setImgOk] = useState<Record<string, boolean>>({});
   const [canImg, setCanImg] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [tracing, setTracing] = useState(false);
   const [draft, setDraft] = useState<Plane[]>([]);
   const [saving, setSaving] = useState(false);
   const [drag, setDrag] = useState<{ i: number; corner: number } | null>(null);
@@ -159,6 +161,7 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
           </div>
           <div className="no-print flex flex-wrap gap-2">
             {canEdit && planes.length > 0 && !editing && <Button size="sm" variant="outline" onClick={startEdit}><Move className="h-4 w-4" /> Adjust boxes</Button>}
+            {canEdit && planes.length > 0 && !editing && typeof m.lat === "number" && typeof m.lng === "number" && <Button size="sm" variant="outline" onClick={() => setTracing(true)}><Map className="h-4 w-4" /> Trace on map</Button>}
             {editing && <>
               <Button size="sm" variant="outline" onClick={addBox} disabled={draft.length >= 60 || saving}><Plus className="h-4 w-4" /> Add box</Button>
               <Button size="sm" onClick={saveAdjustment} disabled={saving || draft.length === 0}><Check className="h-4 w-4" /> {saving ? "Saving…" : "Save as new report"}</Button>
@@ -288,6 +291,10 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
       </div>
       {!m && <p className="mt-2 text-sm text-muted-foreground">{quick ? "Enter an address above, then press Measure roof. Nothing is tied to a customer until you save a lead." : `No measurement yet for ${address || "this address"}.`}</p>}
       {m && !ok && <p className="mt-2 text-sm text-muted-foreground">{m.message}</p>}
+      {tracing && m && ok && (
+        <RoofTrace companyId={companyId} leadId={leadId} measurement={m} onClose={() => setTracing(false)}
+          onSaved={(r) => { setList((p) => [r, ...p]); setSel(r.id); setTracing(false); }} />
+      )}
       {ok && m && (
         <>
           <div className="mt-3 grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">

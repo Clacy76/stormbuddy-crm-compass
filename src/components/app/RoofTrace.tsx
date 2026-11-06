@@ -60,6 +60,8 @@ export function RoofTrace({ companyId, leadId, measurement, onSaved, onClose }: 
   const pendingLineRef = useRef<any>(null);
   const facetsRef = useRef(facets);
   facetsRef.current = facets;
+  const drawingRef = useRef(drawing);
+  drawingRef.current = drawing;
   const saveFn = useServerFn(saveTracedRoof);
 
   const totals = useMemo(() => traceTotals(facets), [facets]);
@@ -75,17 +77,14 @@ export function RoofTrace({ companyId, leadId, measurement, onSaved, onClose }: 
         disableDefaultUI: true, zoomControl: true, gestureHandling: "greedy",
       });
       mapRef.current.addListener("click", (e: any) => {
-        if (!e?.latLng) return;
-        setPending((p) => (facetsRef.current && drawingRef.current ? [...p, { lat: e.latLng.lat(), lng: e.latLng.lng() }] : p));
+        if (!e?.latLng || !drawingRef.current) return;
+        setPending((p) => [...p, { lat: e.latLng.lat(), lng: e.latLng.lng() }]);
       });
       setReady(true);
     }).catch((e) => setMapErr(e instanceof Error ? e.message : "Map failed to load"));
     return () => { dead = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  const drawingRef = useRef(drawing);
-  drawingRef.current = drawing;
 
   // Pending drawing polyline.
   useEffect(() => {
