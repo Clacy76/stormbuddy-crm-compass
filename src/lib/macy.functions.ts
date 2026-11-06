@@ -5,6 +5,7 @@ import { createOpenAI } from "@ai-sdk/openai";
 import { streamText, Output } from "ai";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { createLovableAiGatewayRunIdFetch } from "@/lib/run-id";
+import { assertOperational } from '@/lib/operational-controls.server';
 
 const MacyReport = z.object({
   jurisdiction: z.object({
@@ -66,6 +67,7 @@ export const runMacyOnSupplement = createServerFn({ method: "POST" })
     const { supabase } = context;
     const { data: sup, error } = await supabase.from("supplements").select("*").eq("id", data.supplementId).maybeSingle();
     if (error || !sup) throw new Error("Supplement not found.");
+    await assertOperational(supabase,sup.company_id,'ai');
     const { data: canEdit } = await supabase.rpc("has_perm", { _company: sup.company_id, _area: "jobs", _action: "edit" });
     if (!canEdit) throw new Error("You don't have permission to edit this supplement.");
     const apiKey = process.env["LOVABLE_API_KEY"];

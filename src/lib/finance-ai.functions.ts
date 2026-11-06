@@ -4,13 +4,19 @@ import { createOpenAI } from "@ai-sdk/openai";
 import { streamText } from "ai";
 import { EXPENSE_CATEGORIES, type ExpenseCategory } from "@/lib/finance-data";
 import { createLovableAiGatewayRunIdFetch } from "@/lib/run-id";
+import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
+import { assertOperational } from '@/lib/operational-controls.server';
 
 const MODEL = "openai/gpt-6-astra";
 const GATEWAY = "https://ai.gateway.lovable.dev/v1";
 
 export const suggestCategory = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((input: { description: string }) => input)
-  .handler(async ({ data }) => {
+  .handler(async ({ data,context }) => {
+    const memberships=await context.supabase.from('company_members').select('company_id').eq('user_id',context.userId);
+    if(memberships.error||!memberships.data?.length)throw new Error('Active company required');
+    for(const m of memberships.data)await assertOperational(context.supabase,m.company_id,'ai');
     const apiKey = process.env["LOVABLE_API_KEY"];
     if (!apiKey) throw new Error("AI is not set up for this workspace.");
     const description = data.description.trim();

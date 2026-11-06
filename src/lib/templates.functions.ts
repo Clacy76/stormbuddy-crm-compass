@@ -4,6 +4,7 @@ import { createOpenAI } from "@ai-sdk/openai";
 import { streamText } from "ai";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { createLovableAiGatewayRunIdFetch } from "@/lib/run-id";
+import { assertOperational } from '@/lib/operational-controls.server';
 
 const Input = z.object({
   companyId: z.string().uuid(),
@@ -23,6 +24,7 @@ export const draftTemplate = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) => Input.parse(d))
   .handler(async ({ data, context }) => {
+    await assertOperational(context.supabase,data.companyId,'ai');
     const { data: isOwner } = await context.supabase.rpc("has_company_role", { _company: data.companyId, _roles: ["owner"] });
     if (!isOwner) throw new Error("Only the company owner can generate templates.");
     const apiKey = process.env["LOVABLE_API_KEY"];

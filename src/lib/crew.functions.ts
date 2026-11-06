@@ -178,6 +178,8 @@ export const crewTranslate = createServerFn({ method: "POST" })
     const out: Record<string, string> = Object.fromEntries((cached ?? []).map((c) => [c.src, c.out]));
     const missing = data.texts.filter((t) => !(t in out));
     if (missing.length) {
+      const { assertOperational } = await import('@/lib/operational-controls.server');
+      await assertOperational(admin,company,'ai');
       const { aiTranslate } = await import("@/lib/translate.server");
       const got = await aiTranslate(missing, "es");
       if (got) {
