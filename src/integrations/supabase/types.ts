@@ -2353,6 +2353,300 @@ export type Database = {
           },
         ]
       }
+      qbo_conflicts: {
+        Row: {
+          company_id: string
+          created_at: string
+          entity: string
+          id: string
+          local_id: string
+          local_snapshot: Json
+          qbo_id: string | null
+          qbo_snapshot: Json
+          reason: string
+          resolution: string | null
+          resolved_at: string | null
+          resolved_by: string | null
+          status: string
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          entity: string
+          id?: string
+          local_id: string
+          local_snapshot?: Json
+          qbo_id?: string | null
+          qbo_snapshot?: Json
+          reason: string
+          resolution?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          status?: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          entity?: string
+          id?: string
+          local_id?: string
+          local_snapshot?: Json
+          qbo_id?: string | null
+          qbo_snapshot?: Json
+          reason?: string
+          resolution?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "qbo_conflicts_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      qbo_connections: {
+        Row: {
+          access_expires_at: string | null
+          access_token_enc: string | null
+          company_id: string
+          connected_by: string | null
+          created_at: string
+          environment: string
+          id: string
+          last_error: string | null
+          last_success_at: string | null
+          realm_id: string
+          refresh_expires_at: string | null
+          refresh_token_enc: string | null
+          status: string
+          sync_enabled: boolean
+          sync_mode: string
+          updated_at: string
+        }
+        Insert: {
+          access_expires_at?: string | null
+          access_token_enc?: string | null
+          company_id: string
+          connected_by?: string | null
+          created_at?: string
+          environment?: string
+          id?: string
+          last_error?: string | null
+          last_success_at?: string | null
+          realm_id: string
+          refresh_expires_at?: string | null
+          refresh_token_enc?: string | null
+          status?: string
+          sync_enabled?: boolean
+          sync_mode?: string
+          updated_at?: string
+        }
+        Update: {
+          access_expires_at?: string | null
+          access_token_enc?: string | null
+          company_id?: string
+          connected_by?: string | null
+          created_at?: string
+          environment?: string
+          id?: string
+          last_error?: string | null
+          last_success_at?: string | null
+          realm_id?: string
+          refresh_expires_at?: string | null
+          refresh_token_enc?: string | null
+          status?: string
+          sync_enabled?: boolean
+          sync_mode?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "qbo_connections_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: true
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      qbo_mappings: {
+        Row: {
+          company_id: string
+          created_at: string
+          id: string
+          kind: string
+          local_key: string
+          qbo_id: string
+          qbo_name: string
+          updated_at: string
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          id?: string
+          kind: string
+          local_key: string
+          qbo_id: string
+          qbo_name?: string
+          updated_at?: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          id?: string
+          kind?: string
+          local_key?: string
+          qbo_id?: string
+          qbo_name?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "qbo_mappings_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      qbo_oauth_states: {
+        Row: {
+          company_id: string
+          created_at: string
+          created_by: string
+          expires_at: string
+          id: string
+          state_hash: string
+          used_at: string | null
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          created_by: string
+          expires_at: string
+          id?: string
+          state_hash: string
+          used_at?: string | null
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          created_by?: string
+          expires_at?: string
+          id?: string
+          state_hash?: string
+          used_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "qbo_oauth_states_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      qbo_sync_events: {
+        Row: {
+          action: string
+          actor: string | null
+          company_id: string
+          created_at: string
+          detail: string
+          id: string
+        }
+        Insert: {
+          action: string
+          actor?: string | null
+          company_id: string
+          created_at?: string
+          detail?: string
+          id?: string
+        }
+        Update: {
+          action?: string
+          actor?: string | null
+          company_id?: string
+          created_at?: string
+          detail?: string
+          id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "qbo_sync_events_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      qbo_sync_queue: {
+        Row: {
+          attempts: number
+          company_id: string
+          created_at: string
+          dedupe_key: string
+          direction: string
+          entity: string
+          id: string
+          last_error: string | null
+          local_id: string
+          next_retry_at: string
+          payload: Json
+          qbo_id: string | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          attempts?: number
+          company_id: string
+          created_at?: string
+          dedupe_key: string
+          direction: string
+          entity: string
+          id?: string
+          last_error?: string | null
+          local_id: string
+          next_retry_at?: string
+          payload?: Json
+          qbo_id?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          attempts?: number
+          company_id?: string
+          created_at?: string
+          dedupe_key?: string
+          direction?: string
+          entity?: string
+          id?: string
+          last_error?: string | null
+          local_id?: string
+          next_retry_at?: string
+          payload?: Json
+          qbo_id?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "qbo_sync_queue_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       qxo_connections: {
         Row: {
           account_id: string | null
@@ -3322,6 +3616,15 @@ export type Database = {
         Returns: string
       }
       prepare_storm_response: { Args: { _storm: string }; Returns: Json }
+      qbo_create_oauth_state: { Args: { _company: string }; Returns: string }
+      qbo_decrypt_token: {
+        Args: { _enc: string; _key: string }
+        Returns: string
+      }
+      qbo_encrypt_token: {
+        Args: { _key: string; _token: string }
+        Returns: string
+      }
       queue_harborshield_event: {
         Args: { _binding: string; _key: string; _payload: Json; _type: string }
         Returns: string
