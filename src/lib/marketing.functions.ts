@@ -375,12 +375,30 @@ export const importContacts = createServerFn({ method: "POST" })
     return { imported: audience.recipients.length, skipped: audience.excluded.length };
   });
 
+const WEBSITE_KINDS = ["connect", "build", "website_review", "new_site", "rebuild", "connect_existing", "update"] as const;
+
+/** Buddy Build requests for one company — the CRM-side fulfillment workflow. */
+export const getWebsiteRequests = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { companyId: string }) => d)
+  .handler(async ({ data, context }) => {
+    const ctx = context as unknown as Ctx;
+    await requireCampaigns(ctx, data.companyId, "view");
+    const { data: rows } = await ctx.supabase
+      .from("website_requests")
+      .select("*")
+      .eq("company_id", data.companyId)
+      .order("created_at", { ascending: false });
+    return { requests: rows ?? [] };
+  });
+
 export const createWebsiteRequest = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { companyId: string; kind: "connect" | "build"; domain?: string; services?: string; serviceAreas?: string; leadRouting?: string; migrationNotes?: string; packageId?: string }) => d)
+  .inputValidator((d: { companyId: string; kind: string; domain?: string; services?: string; serviceAreas?: string; leadRouting?: string; migrationNotes?: string; updateDetails?: string; galleryUrls?: string[]; packageId?: string }) => d)
   .handler(async ({ data, context }) => {
     const ctx = context as unknown as Ctx;
     await requireCampaigns(ctx, data.companyId, "edit");
+    if (!WEBSITE_KINDS.includes(data.kind as (typeof WEBSITE_KINDS)[number])) throw new Error("Unknown request type");
     const { data: inserted, error } = await ctx.supabase.from("website_requests").insert({
       company_id: data.companyId,
       kind: data.kind,
@@ -389,10 +407,27 @@ export const createWebsiteRequest = createServerFn({ method: "POST" })
       service_areas: data.serviceAreas?.slice(0, 2000) || null,
       lead_routing: data.leadRouting?.slice(0, 2000) || null,
       migration_notes: data.migrationNotes?.slice(0, 5000) || null,
+      update_details: data.updateDetails?.slice(0, 5000) || null,
+      gallery_urls: (data.galleryUrls ?? []).slice(0, 20).map((u) => u.slice(0, 500)),
       package: data.packageId || null,
       created_by: ctx.userId,
     }).select("id").single();
     if (error) throw new Error(error.message);
     await logEvent(ctx, data.companyId, "website_requested", "website_requests", inserted.id, { kind: data.kind });
     return { id: inserted.id as string };
+  });
+
+/** Withdraw a request that hasn't entered fulfillment yet. */
+export const cancelWebsiteRequest = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { companyId: string; requestId: string }) => d)
+  .handler(async ({ data, context }) => {
+    const ctx = context as unknown as Ctx;
+    await requireCampaigns(ctx, data.companyId, "edit");
+    const { data: r } = await ctx.supabase.from("website_requests").select("status").eq("id", data.requestId).eq("company_id", data.companyId).maybeSingle();
+    if (!r || r.status !== "new") throw new Error("Only a request that hasn't started can be withdrawn");
+    const { error } = await ctx.supabase.from("website_requests").update({ status: "canceled", updated_at: new Date().toISOString() }).eq("id", data.requestId);
+    if (error) throw new Error(error.message);
+    await logEvent(ctx, data.companyId, "website_request_canceled", "website_requests", data.requestId);
+    return { ok: true };
   });
