@@ -30,6 +30,7 @@ export const billingEventSchema = z.object({
       paid_through: z.string().datetime({ offset: true }),
       stripe_price_id: z.string().min(3).max(120),
       stripe_invoice_id: z.string().min(3).max(120),
+      tier: z.enum(['email','sms','voice']).optional(),
     }).optional(),
     billing_cycle: z.enum(["monthly", "yearly"]).default("monthly"),
     current_period_end: z.string().max(40).nullable().optional(),

@@ -7,6 +7,13 @@ export const PROPOSED_RESPONSE_TIERS = [
   { key: 'voice', proposedMonthlyPrice: 299, channels: ['portal', 'email', 'sms', 'call'], booking: true },
 ] as const;
 export const responseChannel = z.enum(['email', 'sms', 'call', 'portal']);
+export const responseEnvelopeSchema = z.object({
+  schema_version: z.literal(2), source_project_id: z.literal(RESPONSE_PROJECTS.crm), target_project_id: z.literal(RESPONSE_PROJECTS.homeowner),
+  company_id: z.string().uuid(), property_id: z.string().uuid(), binding_id: z.string().uuid(), response_id: z.string().uuid(),
+  provider: z.object({ kind: z.literal('contractor'), id: z.string().uuid(), brand: z.string().min(1).max(160), coordinator: z.literal('Stormy'), ai_identified: z.literal(true) }).strict(),
+  type: z.enum(['storm.response', 'appointment.snapshot']), channel: z.enum(['email','sms','call','portal']), purpose: z.enum(['storm_safety','inspection_followup','appointment_coordination']),
+  data: z.object({ storm_event_id: z.string().uuid(), appointment_id: z.string().max(128).optional(), date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), time: z.string().regex(/^\d{2}:\d{2}$/).optional(), timezone: z.string().max(80).optional() }).strict(),
+}).strict();
 export const responsePurpose = z.enum(['storm_safety', 'inspection_followup', 'appointment_coordination']);
 export const workflowSchema = z.object({ companyId: z.string().uuid(), tier: z.enum(['email', 'sms', 'voice']), brand: z.string().trim().min(1).max(160), template: z.string().trim().min(1).max(2000), channels: z.array(responseChannel).min(1).max(4), purpose: responsePurpose }).strict();
 export function tierAllows(tier: string, channel: string, booking = false) {
