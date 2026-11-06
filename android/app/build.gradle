@@ -1,5 +1,13 @@
 apply plugin: 'com.android.application'
 
+tasks.register('validateStormBuddyRelease', Exec) {
+    workingDir rootProject.projectDir.parentFile
+    commandLine 'bun', 'scripts/mobile-check.mjs', '--production'
+}
+tasks.configureEach { task ->
+    if (task.name == 'preReleaseBuild') { task.dependsOn 'validateStormBuddyRelease' }
+}
+
 android {
     namespace = "dev.stormbuddy.placeholder"
     compileSdk = rootProject.ext.compileSdkVersion

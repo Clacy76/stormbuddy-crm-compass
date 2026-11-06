@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {devicePhoto,isNative,requireConnection,shareDocument} from '@/lib/mobile';
+import {devicePhoto,requireConnection,shareDocument} from '@/lib/mobile';
 
 interface Photo { id: string; path: string; name: string; folder: string; created_at: string }
 const DEFAULT_FOLDERS = ["General", "Before", "Damage", "During", "After"];
@@ -53,7 +53,7 @@ export function LeadPhotos({ companyId, leadId, canEdit, onCount }: { companyId:
       const { error } = await supabase.storage.from("field-photos").upload(path, file, { contentType: file.type });
       if (error) continue;
       const { error: e2 } = await supabase.from("lead_photos").insert({ company_id: companyId, lead_rec_id: leadId, path, folder: target, name: file.name.replace(/\.[^.]+$/, "") });
-      if (!e2) n++;
+      if (!e2) n++;else await supabase.storage.from('field-photos').remove([path]);
     }
     setBusy(false);
     n ? toast.success(`${n} photo${n > 1 ? "s" : ""} added to ${target}`) : toast.error("No photos were added");
