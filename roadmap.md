@@ -1,5 +1,8 @@
 # Storm Buddy optimization roadmap
 
+- [x] Capture CRM screens: 48 reviewed PNGs + indexed ZIP in Files collection (Nov 6); available page views plus lead detail and Oklahoma desktop/mobile. Empty commercial account/catalog blocks record-dependent detail; Google photos unverified.
+- [x] Oklahoma hail: ingestion fresh (125 cells in five Oklahoma tiles); map loaded only HQ radius while viewing elsewhere. StormMap now queries viewed center, constrains both tile axes, and Refresh reloads radar. Signed-in Oklahoma/refresh and mobile verified, 15 tests passed, build OK; not published.
+
 - [x] Fix Stormy manual/page links: Owner Manual opens directly from saved chat; Guides/Academy links and Owner PDF download verified signed-in; all six PDFs return valid files; 55 regression tests pass, build OK. External-link review retained; not published.
 
 - [x] Roof adjustment: per-box rotation handles/angle controls plus zoom in/out/reset and pan. Signed-in Avery report: rotation buttons/drag and zoom/reset verified; 22 tests pass, build OK. Satellite image unavailable in sandbox; photo alignment and saving rotated reports not visually verified. No scan, report save, or publishing in testing.

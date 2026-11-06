@@ -1,4 +1,8 @@
 import { useEffect, useRef } from "react";
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { getLiveHail } from "@/lib/hail.functions";
 import { HAIL_SCALE, hailBand } from "@/lib/hail-colors";
 import type { Map as LeafletMap } from "leaflet";
 import "leaflet/dist/leaflet.css";
@@ -17,6 +21,11 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
   const pickRef = useRef(onPick); pickRef.current = onPick;
   const selectRef = useRef(onSelectPin); selectRef.current = onSelectPin;
   const viewRef = useRef<{ center: [number, number]; zoom: number }>(home ? { center: [home.lat, home.lng], zoom: 9 } : { center: [38.5, -96], zoom: 4 });
+  // Fetch radar around the actual viewed location, not only the saved company HQ.
+  const [hailCenter, setHailCenter] = useState({ lat: viewRef.current.center[0], lng: viewRef.current.center[1] });
+  const fetchHail = useServerFn(getLiveHail);
+  const mapHail = useQuery({ queryKey: ["map-hail", hailCenter.lat, hailCenter.lng], queryFn: () => fetchHail({ data: { center: hailCenter, points: [] } }), staleTime: 4 * 60_000, refetchInterval: 5 * 60_000 });
+  const visibleHail = mapHail.data?.error ? liveHail : mapHail.data?.cells ?? liveHail;
 
   useEffect(() => {
     let disposed = false;
@@ -31,6 +40,12 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
       const onWheel = (e: WheelEvent) => { if (!e.ctrlKey && !e.metaKey) return; e.preventDefault(); if (e.deltaY < 0) map.zoomIn(); else map.zoomOut(); };
       element.current.addEventListener("wheel", onWheel, { passive: false });
       mapRef.current = map;
+      const updateHailCenter = () => {
+        const center = map.getCenter();
+        const lat = Math.round(center.lat * 2) / 2, lng = Math.round(center.lng * 2) / 2;
+        setHailCenter((previous) => previous.lat === lat && previous.lng === lng ? previous : { lat, lng });
+      };
+      map.on("moveend", updateHailCenter);
       const data = " · Data: NOAA SPC & NWS";
       // Clean light basemap (pale land, county borders, road shields) to match a hail-map look.
       const light = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, attribution: "© Esri World Topo" + data });
@@ -57,7 +72,7 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
       // nested size bands along the storm track — pale wide envelope outside, darker cores inside.
       const hailColor = (n: number) => t(`--hail-${hailBand(n)}`);
       const hailLayer = L.layerGroup();
-      const blobs: { lat: number; lng: number; inches: number; r: number }[] = liveHail.map((c) => ({ lat: c.lat, lng: c.lng, inches: c.inches, r: 0.14 }));
+      const blobs: { lat: number; lng: number; inches: number; r: number }[] = visibleHail.map((c) => ({ lat: c.lat, lng: c.lng, inches: c.inches, r: 0.14 }));
       for (const r of reports) if (r.kind === "hail") { const inch = (Number(r.magnitude) || 100) / 100; blobs.push({ lat: r.lat, lng: r.lng, inches: inch, r: 0.07 + inch * 0.05 }); }
       let sizeAt: (lat: number, lng: number) => number = () => 0;
       if (blobs.length) {
@@ -119,7 +134,7 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
       legend.onAdd = () => {
         const box = L.DomUtil.create("div");
         box.style.cssText = "background:var(--card);color:var(--foreground);border:1px solid var(--border);border-radius:8px;padding:6px 8px;font-size:11px;line-height:1.2;box-shadow:var(--shadow-lift, 0 1px 3px rgb(0 0 0 / .15))";
-        const h = document.createElement("div"); h.style.cssText = "font-weight:600;margin-bottom:4px"; h.textContent = liveHail.length ? "Hail size (last 24h)" : "Hail size · none in last 24h"; box.appendChild(h);
+        const h = document.createElement("div"); h.style.cssText = "font-weight:600;margin-bottom:4px"; h.textContent = visibleHail.length ? "Hail size (last 24h)" : "Hail size · no cells loaded nearby"; box.appendChild(h);
         const row = document.createElement("div"); row.style.cssText = "display:flex;gap:2px;flex-wrap:nowrap";
         HAIL_SCALE.forEach((s, i) => {
           const cell = document.createElement("div"); cell.style.cssText = "text-align:center;min-width:30px;flex:0 0 auto;white-space:nowrap";
@@ -221,13 +236,14 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
         if (pins.length === 1) map.setView(b.getCenter(), 13); else map.fitBounds(b, { padding: [40, 40], maxZoom: 14 });
       }
       const resize = new ResizeObserver(() => map.invalidateSize()); resize.observe(element.current);
+      updateHailCenter();
       teardown = () => { if (timer) window.clearInterval(timer); const ctr = map.getCenter(); viewRef.current = { center: [ctr.lat, ctr.lng], zoom: map.getZoom() }; element.current?.removeEventListener("wheel", onWheel); resize.disconnect(); map.remove(); mapRef.current = null; };
     });
     void build();
     const observer = new MutationObserver(() => { teardown?.(); teardown = undefined; void build(); });
     observer.observe(document.documentElement, { attributeFilter: ["data-theme"] });
     return () => { disposed = true; teardown?.(); observer.disconnect(); };
-  }, [reports, alerts, pins, home?.lat, home?.lng, liveHail]);
+  }, [reports, alerts, pins, home?.lat, home?.lng, visibleHail]);
 
   // Re-center when the company location changes.
   useEffect(() => {
