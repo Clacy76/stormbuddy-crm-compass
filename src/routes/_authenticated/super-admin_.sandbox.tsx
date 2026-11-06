@@ -50,7 +50,7 @@ function SandboxAdmin() {
   const stats = (uid: string) => {
     const mine = ev.filter((e) => e.user_id === uid);
     const count = (k: string) => mine.filter((e) => e.event === k).length;
-    const pages = new Set(mine.filter((e) => e.event === "page").map((e) => String(e.detail?.path ?? "")));
+    const pages = new Set(mine.filter((e) => e.event === "page").map((e) => String(e.detail?.['path'] ?? "")));
     return { pages: pages.size, views: count("page"), stormy: count("stormy"), measures: count("measure"), orders: count("qxo_order"), blocked: count("blocked"), tour: mine.some((e) => e.event === "tour_done"), last: mine[0]?.created_at };
   };
   return (

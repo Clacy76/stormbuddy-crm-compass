@@ -6,7 +6,7 @@ export function stormyCapReached(usedToday: number, limit = SANDBOX_DAILY_STORMY
 export function demoRoof(address: string) {
   let h = 0; for (const c of address.toLowerCase()) h = (h * 31 + c.charCodeAt(0)) >>> 0;
   const sqft = 2200 + (h % 2600);
-  const pitch = [18.43, 22.62, 26.57, 33.69][h % 4];
+  const pitch = [18.43, 22.62, 26.57, 33.69][h % 4] ?? 22.62;
   return { sqft, pitch_degrees: pitch, facets: 6 + (h % 9) };
 }
 export const demoOrderId = (seed: string) => "DEMO-" + seed.replace(/[^a-z0-9]/gi, "").slice(0, 8).toUpperCase();
