@@ -154,7 +154,7 @@ export function RoofTrace({ companyId, leadId, measurement, onSaved, onClose }: 
   };
 
   return createPortal(
-    <div className="fixed inset-0 z-50 flex flex-col bg-background">
+    <div className="pointer-events-auto fixed inset-0 z-50 flex flex-col bg-background">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b p-3">
         <div>
           <h2 className="font-display text-sm font-bold text-ink">Trace roof on map — {measurement.formatted_address ?? measurement.address}</h2>
