@@ -1,4 +1,4 @@
-import { ExternalLink, Radio, ShieldCheck } from "lucide-react";
+import { ChevronDown, ExternalLink, Radio, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CHASER_PROVIDERS } from "@/lib/chaser-providers";
 import { Link } from "@tanstack/react-router";
@@ -8,7 +8,8 @@ import { SEVERE_STREAMING } from "@/lib/severe-streaming";
 export function LiveStormChasers() {
   const canSeeIntegrations = usePerms()("integrations") !== "none";
   return <section aria-label="Live Storm Chasers" className="border-t border-border py-4">
-    <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h3 className="flex items-center gap-2 text-lg font-bold"><Radio className="h-5 w-5 text-ink-primary" />Live Storm Chasers</h3><span className="flex items-center gap-1 text-xs text-muted-foreground"><ShieldCheck className="h-4 w-4" />Official provider destinations</span></div>
+    <details className="group">
+    <summary className="mb-3 flex cursor-pointer list-none flex-wrap items-center justify-between gap-2 [&::-webkit-details-marker]:hidden"><h3 className="flex items-center gap-2 text-lg font-bold"><Radio className="h-5 w-5 text-ink-primary" />Live Storm Chasers</h3><span className="flex items-center gap-1 text-xs text-muted-foreground"><ShieldCheck className="h-4 w-4" />Official provider destinations<ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" aria-hidden /></span></summary>
     <p className="mb-3 text-sm text-muted-foreground">Chaser availability and broadcast times are shown by each provider. No verified chaser video or GPS feed is connected to StormBuddy.</p>
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
       {CHASER_PROVIDERS.map((p) => <article key={p.id} className="flex min-w-0 flex-col rounded-lg border border-border bg-card p-4">
@@ -24,5 +25,6 @@ export function LiveStormChasers() {
         </>}
       </article>)}
     </div>
+    </details>
   </section>;
 }
