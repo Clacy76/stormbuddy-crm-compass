@@ -1,5 +1,7 @@
 # Storm Buddy optimization roadmap
 
+- [x] Core/premium storm boundary: Core roofer alerts/manual follow-up preserved; separate paid live add-on, remote enrollment/legal evidence, opt-outs, quiet hours, budget and service-only event audit/dedup. 69 focused tests pass; signed-in property-panel disclosure desktop/phone verified; build OK. No sends/publish. Live activation still blocked as below; report docs/core-premium-storm-report.md.
+
 - [x] HarborShield CRM-side foundation: explicit verified invitation acceptance, property IDs, separate homeowner consent/withdrawal, on-request stored MRMS checks/daily dedup, audited activity, local portal alerts and existing files/timeline/chat reused. 16 rule tests + 12 isolated security checks + 43 portal regression checks; homeowner consent withdrawal/reload and desktop/mobile verified. No outbound or publishing. Contract/report: docs/harborshield-integration-contract.md.
 - [x] HarborShield confirmed-project CRM adapter/contract: tenant/property IDs, held sharing outbox, atomic versioned callback inbox, signing/replay checks and DB add-on/channel gate. 17 unit tests + 19 isolated live checks passed; build OK. No external API calls or outbound contact. Browser test account stuck loading, sharing UI flow not verified.
 - [ ] HarborShield activation: needs deployed URL/auth and signing keys, matching portal callbacks, property-scoped storm/document/chat receivers, billing proof and legal/channel-contact review. No publish or dispatcher authorized. See docs/harborshield-integration-contract.md.

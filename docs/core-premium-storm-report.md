@@ -1,0 +1,23 @@
+# Core versus First on the Door — Development Report
+
+November 6, 2026 · Preview implementation, no publishing or outbound delivery.
+
+**A — Changes:** $249 Core described accurately: storm tracking, canvassing, monitored property alerts to roofer and manual follow-up. First on the Door remains separate paid opt-in, with no invented premium price. CRM disclosure and channel-specific blocked-reason view added. Manual Stormy confirmed scheduling unchanged; no storm-triggered booking dispatcher.
+
+**B — Reused:** Current NOAA storm matching/maps, monitored properties, invitations, remote bindings, signed billing bridge, HarborShield callbacks and access audit. No new catalog, homeowner accounts or duplicate CRM introduced.
+
+**C — Database:** Additive 0038 adds paid-live evidence, zero/default-disabled budget policy, legal channel evidence and unique storm action decision log. Eligibility now verifies live active billing, unexpired paid proof, verified remote enrollment, monitoring/channel evidence, withdrawal/opt-out, current remote version, timezone/quiet hours and budget. Authenticated clients cannot write these controls; decision RPC is service-only. Existing legacy entitlement rows default unverified/sandbox. Roofer event read permissions preserved; homeowner storm rows withheld during verification.
+
+**D — Integrations:** Confirmed HarborShield project e525c3b1-773f-4a1f-ae4e-6070c024443c snapshot 0ebba26e inspected. Its preferences are not legal consent and outbound is disabled; matching integration requirements documented in harborshield-integration-contract.md. Updated optional signed paid add-on payload documented in billing-bridge-contract.md for Stormbuddy 2.0. Other projects were not edited; no data/messages transferred.
+
+**E — Tests:** 69 tests passed across billing (29), consent/quiet-hours/Core rules (19), portal contract (8), existing storm matching (12) and Core price (1). Covers missing add-on/Core/Jackie alone, sandbox, trials/past_due/canceled/incomplete, expiry, BuddyScope exclusion, enrollment, every channel, legal/contact verification, opt-out, quiet hours/timezone, zero budget and duplicates. Applied schema verified through database reads. Database RLS policy inspection confirms roofer-only property storm reads and scoped new table reads. No fabricated live billing fixtures were inserted.
+
+**F — QC:** Build OK. Signed-in existing company with 23 available leads: selected a real lead, expanded customer portal and verified Core/manual-follow-up disclosure plus disabled automation on desktop and phone. No invitation/register/share/send was clicked. Positive fully eligible database function invocation, concurrent budget reservation and signed purchase→HarborShield round-trip are NOT VERIFIED; no live send path exists to verify.
+
+**G — Blockers:** Real authoritative paid add-on sender/price and invoice mapping, signing configuration, verified deployed portal auth, legally reviewed consent receipt ingestion, approved usage budget/units and full isolated end-to-end test. Existing billing bridge can acknowledge an event before provisioning completes and does not reject stale subscription snapshots; fix and test ordering/recovery before live activation. There are zero verified-active premium records in the current database. Existing monitored property checks are on-request, not a scheduled alert dispatcher.
+
+**H — Risks:** Shared database safeguards take effect immediately; homeowner storm rows intentionally no longer visible while automated alerts are disabled. No CRM documents/chat/job milestones blocked. Future dispatcher must atomically reserve approved usage and recheck every gate at send time; present policy/evidence/decision foundation is not live rate limiting. Blocked decisions remain deduped for the same event/action; no automatic retry.
+
+**I — Readiness:** Core preserved; premium automation NO-GO pending blockers. No real calls, SMS, email, automatic homeowner storm alerts or storm-triggered appointments. No prices changed in Stripe, charges, paid provider connections or publishing.
+
+**J — Next action:** Stormbuddy 2.0 must emit verified complete paid add-on entitlement snapshots. HarborShield must implement reviewed property/channel receipts and immediate withdrawals, matching voice→call and homeowner-alert→portal gates. Agree approved budget units and test sandbox acceptance, consent/withdrawal, tenant isolation and delivery reservation before owner authorizes release.

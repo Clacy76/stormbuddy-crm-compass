@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { billingEventSchema, hasAccess, isLiveEntitlement, mapProduct, seatLimit } from "./billing-bridge";
+import { billingEventSchema, hasAccess, hasPaidFirstOnDoor, isLiveEntitlement, mapProduct, seatLimit } from "./billing-bridge";
 
 const validEvent = {
   event_id: "evt_test_123456",
@@ -69,4 +69,16 @@ describe("isLiveEntitlement", () => {
   it("live + active counts", () => expect(isLiveEntitlement("live", "active", future)).toBe(true));
   it("sandbox never counts as live activation", () => expect(isLiveEntitlement("sandbox", "active", future)).toBe(false));
   it("live + expired canceled does not count", () => expect(isLiveEntitlement("live", "canceled", new Date(Date.now() - 1000).toISOString())).toBe(false));
+});
+
+describe('paid First on the Door', () => {
+  const now = Date.parse('2026-11-06T06:24:00Z');
+  const event = billingEventSchema.parse({ ...validEvent, environment: 'live', subscription: { ...validEvent.subscription, first_on_door: { subscribed: true, payment_verified: true, paid_through: '2026-12-06T06:24:00Z', stripe_price_id: 'price_fixture', stripe_invoice_id: 'in_fixture' } } });
+  it('requires a separate add-on, not Core or Jackie', () => expect(hasPaidFirstOnDoor(billingEventSchema.parse({ ...validEvent, environment: 'live', subscription: { ...validEvent.subscription, jackie: true } }), now)).toBe(false));
+  it('accepts active paid live add-on proof', () => expect(hasPaidFirstOnDoor(event, now)).toBe(true));
+  it('rejects sandbox', () => expect(hasPaidFirstOnDoor({ ...event, environment: 'sandbox' }, now)).toBe(false));
+  it.each(['trialing', 'past_due', 'canceled', 'incomplete'])('rejects %s automation even if Core keeps grace access', status => expect(hasPaidFirstOnDoor({ ...event, subscription: { ...event.subscription, status } }, now)).toBe(false));
+  it('rejects expired paid period', () => expect(hasPaidFirstOnDoor(event, Date.parse('2026-12-06T06:24:00Z'))).toBe(false));
+  it('rejects unverified payment', () => expect(hasPaidFirstOnDoor({ ...event, subscription: { ...event.subscription, first_on_door: { subscribed: true, payment_verified: false, paid_through: '2026-12-06T06:24:00Z', stripe_price_id: 'price_fixture', stripe_invoice_id: 'in_fixture' } } }, now)).toBe(false));
+  it('never grants CRM automation from BuddyScope', () => expect(hasPaidFirstOnDoor({ ...event, subscription: { ...event.subscription, product_key: 'buddyscope_monthly' } }, now)).toBe(false));
 });
