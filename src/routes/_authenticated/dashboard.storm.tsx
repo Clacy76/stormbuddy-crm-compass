@@ -142,6 +142,7 @@ function Storm() {
 
   // A hail alert can deep-link straight to its exact cell with lat/lng/zoom/day.
   const focusRan = useRef<string | null>(null);
+  const mapSection=useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (linkedLat == null || linkedLng == null) return;
     const k = `${linkedLat},${linkedLng},${linkedZoom ?? 12},${linkedDay ?? ""}`;
@@ -149,6 +150,7 @@ function Storm() {
     focusRan.current = k;
     if (linkedDay) setDay(linkedDay);
     go(linkedLat, linkedLng, linkedZoom ?? 12);
+    window.setTimeout(()=>mapSection.current?.scrollIntoView({block:'start',behavior:'auto'}),200);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [linkedLat, linkedLng, linkedZoom, linkedDay]);
 
@@ -223,7 +225,7 @@ function Storm() {
       {(reportsQ.data?.error || alertsQ.data?.error) && <p className="rounded-md border border-border bg-muted p-3 text-sm">{reportsQ.data?.error} {alertsQ.data?.error}</p>}
       <OfficialStormFeed reports={officialReports} alerts={alerts} reportError={reportsQ.data?.error ?? null} alertError={alertsQ.data?.error ?? null} loading={reportsQ.isLoading || alertsQ.isLoading} checkedAt={Math.min(reportsQ.dataUpdatedAt, alertsQ.dataUpdatedAt)} day={convectiveDay(day)} onGo={(lat, lng) => go(lat, lng, 10)} />
 
-      <div className="grid gap-4 lg:h-[calc(100vh-6rem)] lg:min-h-[560px] lg:grid-cols-[1fr_320px]">
+      <div ref={mapSection} className="scroll-mt-16 grid gap-4 lg:h-[calc(100vh-6rem)] lg:min-h-[560px] lg:grid-cols-[1fr_320px]">
         <div className="h-[520px] lg:sticky lg:top-2 lg:h-full lg:self-start"><ClientOnly fallback={<div className="h-[520px] rounded-lg border border-border bg-muted" />}>
           <Suspense fallback={<div className="h-[520px] rounded-lg border border-border bg-muted" />}>
             <StormMap reports={reports} alerts={alerts} pins={pins} focus={focus} home={home} liveHail={liveHail} height="100%" onPick={(lat, lng) => void pickPoint(lat, lng)} onSelectPin={(p) => { setSelected(p); go(p.lat, p.lng, 16); }} />

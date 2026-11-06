@@ -28,6 +28,7 @@ import { Target, ChevronDown, ChevronUp } from "lucide-react";
 import { Zap, CheckSquare, ScanLine, ChevronRight, GripVertical, ArrowUp, ArrowDown, LayoutGrid, RotateCcw, Ruler } from "lucide-react";
 import { QuickMeasure } from "@/components/app/QuickMeasure";
 import { stormActivity } from "@/lib/storm-activity";
+import { stormFocusSearch } from '@/lib/storm-focus';
 
 export const Route = createFileRoute("/_authenticated/dashboard/")({
   head: () => ({ meta: [
@@ -165,7 +166,7 @@ function Overview() {
             <Link to="/dashboard/storm" className="font-semibold text-foreground hover:underline">Storm tracker →</Link>
           </div>
         ) : !hailOpen ? (
-          <Button size="sm" variant="outline" onClick={() => setHailOpen(true)} className="absolute left-14 top-3 z-[500] flex h-auto max-w-[calc(100%-8rem)] flex-wrap items-center gap-2 rounded-lg bg-card/90 px-3 py-1 text-[11px] font-bold text-ink-primary backdrop-blur-sm sb-hail-flash">
+          <Button size="sm" variant="outline" onClick={() => {if(hailTop)void navigate({to:'/dashboard/storm',search:stormFocusSearch(hailTop)});}} className="absolute left-14 top-3 z-[500] flex h-auto max-w-[calc(100%-8rem)] flex-wrap items-center gap-2 rounded-lg bg-card/90 px-3 py-1 text-[11px] font-bold text-ink-primary backdrop-blur-sm sb-hail-flash">
             Hail detected{hail[0] && <span className="font-semibold text-foreground">· up to {formatMagnitude(hail[0]).replace(" hail", "")}{hail[0].source === "radar" ? " estimated" : " reported"}</span>}
             {hailFlash && <span className="sb-hail-dot rounded-full bg-kpi-orange/25 px-1.5 py-0.5 text-[9px] font-extrabold uppercase text-kpi-orange">New</span>}
             <ChevronDown className="h-3.5 w-3.5" />

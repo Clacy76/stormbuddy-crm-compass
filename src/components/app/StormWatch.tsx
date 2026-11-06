@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { Bell, CloudHail } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -13,6 +13,7 @@ import type { HailCell } from "@/lib/mrms";
 import { geocodeAddress } from "@/lib/geocode.functions";
 import { formatMagnitude, formatReportTime, type StormReport } from "@/lib/noaa";
 import { findLeadHits, simulatedHail, type LeadHit } from "@/lib/storm-watch";
+import { stormFocusSearch } from '@/lib/storm-focus';
 
 interface StormWatchState {
   hits: LeadHit[];
@@ -34,6 +35,7 @@ const Ctx = createContext<StormWatchState | null>(null);
 
 /** Watches every lead address against today's and yesterday's NOAA hail reports and alerts the roofer on new hits. */
 export function StormWatchProvider({ children }: { children: ReactNode }) {
+  const navigate=useNavigate();
   const { leads, setLeads } = useCrm();
   const geocode = useServerFn(geocodeAddress);
   const todayQ = useQuery({ queryKey: ["spc", "today"], queryFn: () => getStormReports({ data: { day: "today" } }), staleTime: 5 * 60_000, refetchInterval: 10 * 60_000 });
@@ -82,7 +84,7 @@ export function StormWatchProvider({ children }: { children: ReactNode }) {
       const key = `${h.lead.id}:${h.report.lat}:${h.report.lng}:${h.report.time}`;
       if (notified.current.has(key)) continue;
       notified.current.add(key);
-      toast.warning(`${h.lead.name} was hit by ${formatMagnitude(h.report)}`, { description: `${h.lead.address} · ${h.miles.toFixed(1)} mi away`, duration: 8000 });
+      toast.warning(`${h.lead.name} was hit by ${formatMagnitude(h.report)}`, { description: `${h.lead.address} · ${h.miles.toFixed(1)} mi away`, duration: 8000,action:{label:'View affected area',onClick:()=>void navigate({to:'/dashboard/storm',search:stormFocusSearch(h.report)})} });
     }
   }, [hits]);
 
@@ -115,10 +117,10 @@ export function StormBell() {
         <div className="border-b border-border p-3"><p className="font-semibold">Storm alerts</p><p className="text-xs text-muted-foreground">Leads with hail within 10 miles, today or yesterday.</p></div>
         <div className="max-h-80 overflow-y-auto">
           {hits.length === 0 ? <p className="p-3 text-sm text-muted-foreground">No leads have been hit. You're all clear.</p> : hits.map((h) => (
-            <div key={h.lead.id} className="flex gap-2 border-b border-border p-3 text-sm last:border-0">
+            <Link key={h.lead.id} to="/dashboard/storm" search={stormFocusSearch(h.report)} className="flex gap-2 border-b border-border p-3 text-sm last:border-0 hover:bg-accent">
               <CloudHail className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />
               <div><p className="font-medium">{h.lead.name}</p><p className="text-xs text-muted-foreground">{formatMagnitude(h.report)} · {h.miles.toFixed(1)} mi away · {formatReportTime(h.report.time)}{h.report.location === "Simulated storm" ? " · simulated" : ""}</p></div>
-            </div>
+            </Link>
           ))}
         </div>
         <div className="p-2"><Button asChild size="sm" variant="outline" className="w-full"><Link to="/dashboard/storm">Open Storm Intelligence map</Link></Button></div>
