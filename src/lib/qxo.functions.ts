@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { qxoGet, qxoPost, getQxoAuth, QXO_NOT_CONNECTED, type QxoEnv } from "./qxo.server";
+import { DEMO_QXO_CATALOG, demoOrderId } from "./sandbox-rules";
 import { buildSubmitPayload, canSubmit, classifySubmit, parsePricing, skuQuery, type QxoState } from "./qxo-rules";
 
 type Ctx = { supabase: any; userId: string };
@@ -19,6 +20,7 @@ const Company = z.object({ companyId: z.string().uuid() });
 export const qxoStatus = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
   .inputValidator((d) => Company.parse(d))
   .handler(async ({ data, context }) => {
+    if (await (await import("./sandbox.server")).sandboxCompanyOf(context.userId)) return { environment: "uat" as QxoEnv, authReady: true, verified: true, submitEnabled: true, message: "Demo mode — QXO orders are simulated and never sent." };
     await requirePerm(context, data.companyId, "purchasing", "view");
     const c = await connection(context, data.companyId);
     const env: QxoEnv = c?.environment === "production" ? "production" : "uat";
@@ -29,6 +31,7 @@ export const qxoStatus = createServerFn({ method: "POST" }).middleware([requireS
 export const qxoAccounts = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
   .inputValidator((d) => Company.parse(d))
   .handler(async ({ data, context }) => {
+    if (await (await import("./sandbox.server")).sandboxCompanyOf(context.userId)) return { ok: true as const, message: "Demo accounts", accounts: [{ id: "DEMO-ACCT", name: "Demo Roofing Co. (simulated)" }], branches: [{ id: "DEMO-BR-1", name: "Demo Dallas Branch" }, { id: "DEMO-BR-2", name: "Demo Austin Branch" }] };
     await requirePerm(context, data.companyId, "purchasing", "view");
     const env = (await connection(context, data.companyId))?.environment ?? "uat";
     const [acc, br] = await Promise.all([qxoGet(env, "/v1/rest/com/becn/accounts", {}), qxoGet(env, "/v3/rest/com/becn/branchData", { pageNo: 1, pageSize: 100 })]);
@@ -39,6 +42,7 @@ export const qxoAccounts = createServerFn({ method: "POST" }).middleware([requir
 export const qxoSearch = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
   .inputValidator((d) => Company.extend({ q: z.string().trim().min(2).max(80) }).parse(d))
   .handler(async ({ data, context }) => {
+    if (await (await import("./sandbox.server")).sandboxCompanyOf(context.userId)) { const q = data.q.toLowerCase(); return { ok: true as const, message: "Demo catalog — sample prices", items: DEMO_QXO_CATALOG.filter((i) => i.name.toLowerCase().includes(q) || q.length < 3 || "roof shingle".includes(q)).map((i) => ({ itemNumber: i.itemNumber, name: i.name, uoms: i.uoms, prices: Object.fromEntries(i.uoms.map((u) => [u, i.price])) as never, unavailable: false })) }; }
     await requirePerm(context, data.companyId, "purchasing", "view");
     const c = await connection(context, data.companyId);
     if (!c?.account_id) return { ok: false as const, message: "Pick a QXO account first.", items: [] };
@@ -53,6 +57,16 @@ export const qxoSearch = createServerFn({ method: "POST" }).middleware([requireS
 export const qxoSubmit = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
   .inputValidator((d) => Company.extend({ orderId: z.string().uuid(), confirmed: z.literal(true) }).parse(d))
   .handler(async ({ data, context }) => {
+    const sbx = await import("./sandbox.server");
+    if (await sbx.sandboxCompanyOf(context.userId)) {
+      await requirePerm(context, data.companyId, "purchasing", "edit");
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const id = demoOrderId(data.orderId);
+      const { data: up } = await supabaseAdmin.from("material_orders").update({ qxo_state: "confirmed", qxo_order_id: id, qxo_message: "DEMO — simulated order, nothing was sent to QXO.", status: "Ordered" }).eq("id", data.orderId).eq("company_id", data.companyId).select("id");
+      if (!up?.length) return { state: null, message: "Order not found." };
+      await sbx.logSandbox(context.userId, data.companyId, "qxo_order", { id });
+      return { state: "confirmed" as QxoState, message: "Demo mode — simulated order. Nothing was sent to QXO.", qxoOrderId: id };
+    }
     await requirePerm(context, data.companyId, "purchasing", "edit");
     const c = await connection(context, data.companyId);
     const env: QxoEnv = c?.environment === "production" ? "production" : "uat";

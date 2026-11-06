@@ -4,7 +4,7 @@ import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 
 const project = z.object({ companyId: z.string().uuid(), leadId: z.string().min(1).max(100) });
 export const getPropertyMonitoring = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => project.parse(input)).handler(async ({ data, context }) => { await (await import("@/lib/sandbox.server")).denySandbox(context.userId, "getPropertyMonitoring");
+  .inputValidator((input: unknown) => project.parse(input)).handler(async ({ data, context }) => {
     const { data: property, error } = await context.supabase.from('monitored_properties').select('*').eq('company_id', data.companyId).eq('lead_rec_id', data.leadId).maybeSingle();
     if (error) throw new Error('Could not load property monitoring');
     if (!property) return { property: null, consents: [], events: [] };

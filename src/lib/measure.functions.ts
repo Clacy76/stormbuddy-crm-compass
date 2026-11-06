@@ -21,6 +21,18 @@ export const measureRoof = createServerFn({ method: "POST" })
     const { data: ok } = await context.supabase.rpc("has_perm", { _company: data.companyId, _area: "leads", _action: "edit" });
     if (!ok) throw new Error("You don't have permission to order measurements");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const sb = await import("@/lib/sandbox.server");
+    if (await sb.sandboxCompanyOf(context.userId)) {
+      // Demo accounts get a labeled sample roof; Google is never called.
+      const { demoRoof } = await import("@/lib/sandbox-rules");
+      const r = demoRoof(data.address);
+      await sb.logSandbox(context.userId, data.companyId, "measure", { address: data.address });
+      const { data: saved, error } = await supabaseAdmin.from("roof_measurements").insert({ company_id: data.companyId, lead_rec_id: data.leadRecId || null, address: data.address, created_by: context.userId,
+        status: "done", sqft: r.sqft, squares: squares(r.sqft), squares_waste: squaresWithWaste(r.sqft, DEFAULT_WASTE), waste_pct: DEFAULT_WASTE, pitch_degrees: r.pitch_degrees, facets: r.facets, flat_pct: 0, segments: [],
+        message: "DEMO SAMPLE — not a real measurement of this address.", formatted_address: data.address }).select("*").single();
+      if (error) throw new Error(error.message);
+      return saved;
+    }
 
     // Double-click guard: reuse a measurement of the same lead (or same quick-measure address) from the last 2 minutes.
     const since2 = new Date(Date.now() - 120_000).toISOString();

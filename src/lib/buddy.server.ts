@@ -48,6 +48,8 @@ export async function authorizeChat(request: Request, kind:'stormy'|'ai'='stormy
   const { data: member } = await client.rpc("is_member", { _company: companyId });
   if (!member) return Response.json({ error: "You don't have access to that company." }, { status: 403 });
   try { await assertOperational(client,companyId,kind); } catch(e) { return Response.json({error:e instanceof Error?e.message:'Access disabled'},{status:403}); }
+  if (kind === 'stormy') { const capped = await (await import('@/lib/sandbox.server')).sandboxStormyGate(u.user.id); if (capped) return Response.json({ error: capped }, { status: 429 }); }
+  else { try { await (await import('@/lib/sandbox.server')).denySandbox(u.user.id, 'ai'); } catch (e) { return Response.json({ error: (e as Error).message }, { status: 403 }); } }
   return { companyId, userId: u.user.id, token };
 }
 
