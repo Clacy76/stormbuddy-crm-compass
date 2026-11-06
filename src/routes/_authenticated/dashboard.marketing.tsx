@@ -49,9 +49,9 @@ function MarketingCenter() {
       <PageHead title="Marketing Center" sub="Brand, content, paid email campaigns and website service — Stormy drafts, you approve and send." />
 
       <div className="grid gap-3 sm:grid-cols-3">
-        <Kpi label="Credit balance" value={`${data.creditBalance} recipients`} note={data.credits.some((c) => c.environment === "sandbox") ? "includes test credits" : undefined} />
-        <Kpi label="Campaign pricing" value={data.pricingConfigured ? "Configured" : "Setup required"} note={data.pricingConfigured ? undefined : "platform admin sets rates"} />
-        <Kpi label="Bulk email provider" value={data.providerConfigured ? "Connected" : "Setup required"} note={data.providerConfigured ? undefined : "no campaign can send yet"} />
+        <Kpi label="Credit balance" value={`${data.creditBalance} recipients`} {...(data.credits.some((c: any) => c.environment === "sandbox") ? { note: "includes test credits" } : {})} />
+        <Kpi label="Campaign pricing" value={data.pricingConfigured ? "Configured" : "Setup required"} {...(data.pricingConfigured ? {} : { note: "platform admin sets rates" })} />
+        <Kpi label="Bulk email provider" value={data.providerConfigured ? "Connected" : "Setup required"} {...(data.providerConfigured ? {} : { note: "no campaign can send yet" })} />
       </div>
 
       <div className="flex flex-wrap gap-2">
