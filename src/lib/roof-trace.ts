@@ -4,7 +4,7 @@
 // traced polygon = ground footprint; slope area = footprint × pitch multiplier.
 
 import { avgPitchDegrees, flatPercent, footprintM2, pitchMultiplier, risePer12, sqftFromM2, type LatLng } from "./roof-math";
-import { intersection, type Polygon } from "polygon-clipping";
+import polygonClipping, { type Polygon } from "polygon-clipping";
 
 export interface TraceFacet {
   /** Georeferenced polygon vertices, in order. */
@@ -122,7 +122,7 @@ export function traceFacetError(facets: TraceFacet[]): string | null {
 
 export function overlapM2(a: LatLng[], b: LatLng[]) {
   const ring = (p: LatLng[]): Polygon => [p.map((v) => [v.lng, v.lat])];
-  return intersection(ring(a), ring(b)).reduce((sum, poly) => sum + poly.reduce((n, r, i) => n + (i === 0 ? 1 : -1) * footprintM2(r.map(([lng, lat]) => ({ lat, lng }))), 0), 0);
+  return polygonClipping.intersection(ring(a), ring(b)).reduce((sum, poly) => sum + poly.reduce((n, r, i) => n + (i === 0 ? 1 : -1) * footprintM2(r.map(([lng, lat]) => ({ lat, lng }))), 0), 0);
 }
 
 function selfIntersects(path: LatLng[]) {
