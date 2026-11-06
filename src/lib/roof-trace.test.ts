@@ -51,7 +51,7 @@ describe("seedFacetsFromSegments", () => {
   it("seeded facets reproduce the scan total within 0.5% (geometry-derived from the start)", () => {
     const facets = seedFacetsFromSegments(segments);
     expect(facets).toHaveLength(2);
-    const t = traceTotals(facets);
+    const t = traceTotals(facets, true);
     const scanSqft = sqftFromM2(200);
     expect(Math.abs(t.sqft / scanSqft - 1)).toBeLessThan(0.005);
   });
@@ -64,7 +64,7 @@ describe("seedFacetsFromSegments", () => {
 
   it("falls back to area/pitch when ground area is missing", () => {
     const [f] = seedFacetsFromSegments([{ ...segments[0]!, groundAreaM2: 0 }]);
-    const t = traceTotals([f!]);
+    const t = traceTotals([f!], true);
     expect(Math.abs(t.sqft / sqftFromM2(120) - 1)).toBeLessThan(0.005);
   });
 });
@@ -92,6 +92,35 @@ describe("traceFacetError", () => {
   it("rejects pitch over 20/12", () => expect(traceFacetError([{ ...good, pitchDegrees: 61 }])).toMatch(/Pitch/));
   it("rejects unknown provenance", () => expect(traceFacetError([{ ...good, source: "guessed" as never }])).toMatch(/source/));
   it("rejects empty facet list", () => expect(traceFacetError([])).toMatch(/1 and 60/));
+  it("approximate seeds are never counted or accepted as a correction", () => {
+    const guides = seedFacetsFromSegments([{ pitchDegrees: 30, areaM2: 120, groundAreaM2: 100, sw: tenMeterSquare[0] ?? { lat: 33, lng: -96 }, ne: tenMeterSquare[2] ?? { lat: 33.00009, lng: -95.9999 } }]);
+    expect(traceTotals(guides).sqft).toBe(0);
+    expect(traceFacetError(guides)).toMatch(/approximate guides/);
+  });
+  it("rejects identical or partially overlapping included structures", () => {
+    expect(traceFacetError([good, { ...good, structure: "Guest house" }])).toMatch(/overlap/);
+    expect(traceFacetError([good, { ...good, path: good.path.map((p) => ({ lat: p.lat + 0.00003, lng: p.lng })) }])).toMatch(/overlap/);
+  });
+  it("shared facet edges do not count as overlapping roof area", () => {
+    const second = good.path.map((p) => ({ ...p, lat: p.lat + 0.00009 }));
+    expect(traceFacetError([good, { ...good, path: second }])).toBeNull();
+  });
+  it("excluded secondary structure does not add to combined area", () => {
+    expect(traceTotals([good, { ...good, included: false, structure: "Shed" }]).sqft).toBeCloseTo(traceTotals([good]).sqft, 8);
+    expect(traceFacetError([good, { ...good, included: false }])).toBeNull();
+  });
+  it("reopening a saved trace keeps its path, building and inclusion", () => {
+    const t = traceTotals([{ ...good, structure: "Shed", included: false }]);
+    const restored = seedFacetsFromSegments(t.rows);
+    expect(restored[0]?.path).toEqual(good.path);
+    expect(restored[0]?.structure).toBe("Shed");
+    expect(restored[0]?.included).toBe(false);
+  });
+  it("rejects self-crossing outlines", () => {
+    const p = tenMeterSquare;
+    const path = [p[0], p[2], p[1], p[3]].filter((x): x is {lat:number;lng:number} => !!x);
+    expect(traceFacetError([{ ...good, path }])).not.toBeNull();
+  });
 });
 
 describe("pathBounds", () => {
