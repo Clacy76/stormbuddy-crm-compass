@@ -9,6 +9,8 @@ import { recordWav } from "@/lib/record-wav";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useCompany } from "@/lib/company";
+import { useQuery } from '@tanstack/react-query';
+import { getAccountControls } from '@/lib/platform-admin.functions';
 
 async function authHeaders(companyId: string): Promise<Record<string, string>> {
   const { data } = await supabase.auth.getSession();
@@ -75,6 +77,11 @@ function photosIn(messages: UIMessage[]) {
 }
 
 export function Stormy() {
+ const companyId=useCompany().active.companyId;
+ const {data}=useQuery({queryKey:['account-controls',companyId],queryFn:()=>getAccountControls({data:{companyId}}),refetchInterval:15000});
+ return data?.stormy_enabled&&data.ai_enabled&&data.account_enabled?<EnabledStormy/>:null;
+}
+function EnabledStormy() {
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
   const crm = useCrm();
