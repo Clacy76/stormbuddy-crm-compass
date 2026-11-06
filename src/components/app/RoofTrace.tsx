@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useServerFn } from "@tanstack/react-start";
 import { Check, Plus, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
@@ -152,7 +153,7 @@ export function RoofTrace({ companyId, leadId, measurement, onSaved, onClose }: 
     finally { setSaving(false); }
   };
 
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-50 flex flex-col bg-background">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b p-3">
         <div>
@@ -166,7 +167,7 @@ export function RoofTrace({ companyId, leadId, measurement, onSaved, onClose }: 
               <Button size="sm" variant="ghost" onClick={() => { setDrawing(false); setPending([]); }}><X className="h-4 w-4" /> Cancel</Button>
             </>
           ) : (
-            <><label className="text-sm">Structure <input aria-label="Structure to trace" maxLength={60} value={structure} onChange={(e) => setStructure(e.target.value)} className="h-8 w-44 rounded-md border bg-background px-2" list="roof-structure-names" /></label><datalist id="roof-structure-names"><option value="Main house" /><option value="Guest house / shed" />{structures.map((s) => <option key={s} value={s} />)}</datalist><Button size="sm" variant="outline" onClick={() => setDrawing(true)} disabled={facets.length >= 60}><Plus className="h-4 w-4" /> Trace structure facet</Button></>
+            <><label className="text-sm">Structure <input aria-label="Structure to trace" maxLength={60} value={structure} onChange={(e) => setStructure(e.target.value)} className="h-8 w-44 rounded-md border bg-background px-2" list="roof-structure-names" /></label><datalist id="roof-structure-names"><option value="Main house" /><option value="Guest house / shed" />{structures.map((s) => <option key={s} value={s} />)}</datalist><Button size="sm" variant="outline" onClick={() => setDrawing(true)} disabled={!ready || !!mapErr || facets.length >= 60}><Plus className="h-4 w-4" /> Trace structure facet</Button></>
           )}
           <Button size="sm" onClick={save} disabled={saving || !!validation || drawing}><Check className="h-4 w-4" /> {saving ? "Saving…" : "Save as new report"}</Button>
           <Button size="sm" variant="ghost" onClick={onClose}><X className="h-4 w-4" /> Close</Button>
@@ -221,7 +222,7 @@ export function RoofTrace({ companyId, leadId, measurement, onSaved, onClose }: 
           </div>
         </div>
       </div>
-    </div>
+    </div>, document.body
   );
 }
 

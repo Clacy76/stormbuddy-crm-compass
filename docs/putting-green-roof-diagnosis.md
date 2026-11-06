@@ -21,3 +21,15 @@ Google-dependent live requests/imagery cannot be validated in the agent sandbox;
 
 ## Files
 src/components/app/RoofMeasure.tsx, RoofTrace.tsx; src/lib/roof-trace.ts, roof-trace.test.ts, roof-quantities.ts, roof-quantities.test.ts, measure.functions.ts; polygon-clipping dependency; AGENTS.md and roadmap.md.
+
+## A–J Development Report
+A. Changes: explicit base/waste/export quantities, named manually traced buildings, inclusion totals, retained paths, overlap validation, full-screen trace outside the address dialog.
+B. Reuse: existing roof math, Google connection, measurements table, authenticated save and report/lead-free flow.
+C. Database: no schema changes or customer-record writes. Existing source report read back unchanged.
+D. Integrations: existing Google preserved; no new provider or fresh billable lookup. Pure polygon-clipping used for overlap checks.
+E. Tests: 48 roof tests passed (geometry, pitch once, zoom invariance, guide exclusion, overlap/shared edges, saved-path round trip, structure inclusion and exact waste). Signed-in saved report loaded; 8% waste showed 432 sqft waste, 5826 sqft total, 58.33 order squares; desktop/mobile controls and blocked save checked.
+F. QC: source/rendering/tests PASS; live map imagery, actual secondary structure and corrected-save end-to-end NOT VERIFIED.
+G. Issues: no mounted GAF diagram; source scope cannot be certified; box adjustments remain estimates. Full main/shed trace must be reviewed against imagery.
+H. Risks: previously saved overlapping traces are not silently altered; reopening now requires nonoverlapping included hand-traced facets. Original records preserved. Report-only waste does not change saved 10%.
+I. Release: preview only, not published; no ordering accuracy claim or release approval.
+J. Next action: Curtis validates on an authorized origin and supplies the GAF roof diagram to establish detached-building scope.
