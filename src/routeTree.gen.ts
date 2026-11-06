@@ -68,6 +68,8 @@ import { Route as AuthenticatedDashboardTeamRouteImport } from './routes/_authen
 import { Route as AuthenticatedDashboardTemplatesRouteImport } from './routes/_authenticated/dashboard.templates'
 import { Route as AuthenticatedDashboardTradeConnectRouteImport } from './routes/_authenticated/dashboard.trade-connect'
 import { Route as AuthenticatedDashboardVendorsRouteImport } from './routes/_authenticated/dashboard.vendors'
+import { Route as AuthenticatedDashboardWishboxRouteImport } from './routes/_authenticated/dashboard.wishbox'
+import { Route as AuthenticatedSuperAdminWishboxRouteImport } from './routes/_authenticated/super-admin_.wishbox'
 import { Route as AuthenticatedDashboardCommercialPropertyIdRouteImport } from './routes/_authenticated/dashboard.commercial_.$propertyId'
 import { Route as AuthenticatedDashboardLeadGenerationIndexRouteImport } from './routes/_authenticated/dashboard.lead-generation.index'
 import { Route as AuthenticatedDashboardLeadGenerationAdminRouteImport } from './routes/_authenticated/dashboard.lead-generation.admin'
@@ -426,6 +428,18 @@ const AuthenticatedDashboardVendorsRoute =
     path: '/vendors',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
+const AuthenticatedDashboardWishboxRoute =
+  AuthenticatedDashboardWishboxRouteImport.update({
+    id: '/wishbox',
+    path: '/wishbox',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
+const AuthenticatedSuperAdminWishboxRoute =
+  AuthenticatedSuperAdminWishboxRouteImport.update({
+    id: '/super-admin_/wishbox',
+    path: '/super-admin/wishbox',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedDashboardCommercialPropertyIdRoute =
   AuthenticatedDashboardCommercialPropertyIdRouteImport.update({
     id: '/commercial_/$propertyId',
@@ -590,6 +604,8 @@ export interface FileRoutesByFullPath {
   '/dashboard/templates': typeof AuthenticatedDashboardTemplatesRoute
   '/dashboard/trade-connect': typeof AuthenticatedDashboardTradeConnectRoute
   '/dashboard/vendors': typeof AuthenticatedDashboardVendorsRoute
+  '/dashboard/wishbox': typeof AuthenticatedDashboardWishboxRoute
+  '/super-admin/wishbox': typeof AuthenticatedSuperAdminWishboxRoute
   '/dashboard/': typeof AuthenticatedDashboardIndexRoute
   '/dashboard/commercial/$propertyId': typeof AuthenticatedDashboardCommercialPropertyIdRoute
   '/dashboard/lead-generation/admin': typeof AuthenticatedDashboardLeadGenerationAdminRoute
@@ -667,6 +683,8 @@ export interface FileRoutesByTo {
   '/dashboard/templates': typeof AuthenticatedDashboardTemplatesRoute
   '/dashboard/trade-connect': typeof AuthenticatedDashboardTradeConnectRoute
   '/dashboard/vendors': typeof AuthenticatedDashboardVendorsRoute
+  '/dashboard/wishbox': typeof AuthenticatedDashboardWishboxRoute
+  '/super-admin/wishbox': typeof AuthenticatedSuperAdminWishboxRoute
   '/dashboard': typeof AuthenticatedDashboardIndexRoute
   '/dashboard/commercial/$propertyId': typeof AuthenticatedDashboardCommercialPropertyIdRoute
   '/dashboard/lead-generation/admin': typeof AuthenticatedDashboardLeadGenerationAdminRoute
@@ -747,6 +765,8 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/templates': typeof AuthenticatedDashboardTemplatesRoute
   '/_authenticated/dashboard/trade-connect': typeof AuthenticatedDashboardTradeConnectRoute
   '/_authenticated/dashboard/vendors': typeof AuthenticatedDashboardVendorsRoute
+  '/_authenticated/dashboard/wishbox': typeof AuthenticatedDashboardWishboxRoute
+  '/_authenticated/super-admin_/wishbox': typeof AuthenticatedSuperAdminWishboxRoute
   '/_authenticated/dashboard/': typeof AuthenticatedDashboardIndexRoute
   '/_authenticated/dashboard/commercial_/$propertyId': typeof AuthenticatedDashboardCommercialPropertyIdRoute
   '/_authenticated/dashboard/lead-generation/admin': typeof AuthenticatedDashboardLeadGenerationAdminRoute
@@ -827,6 +847,8 @@ export interface FileRouteTypes {
     | '/dashboard/templates'
     | '/dashboard/trade-connect'
     | '/dashboard/vendors'
+    | '/dashboard/wishbox'
+    | '/super-admin/wishbox'
     | '/dashboard/'
     | '/dashboard/commercial/$propertyId'
     | '/dashboard/lead-generation/admin'
@@ -904,6 +926,8 @@ export interface FileRouteTypes {
     | '/dashboard/templates'
     | '/dashboard/trade-connect'
     | '/dashboard/vendors'
+    | '/dashboard/wishbox'
+    | '/super-admin/wishbox'
     | '/dashboard'
     | '/dashboard/commercial/$propertyId'
     | '/dashboard/lead-generation/admin'
@@ -983,6 +1007,8 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard/templates'
     | '/_authenticated/dashboard/trade-connect'
     | '/_authenticated/dashboard/vendors'
+    | '/_authenticated/dashboard/wishbox'
+    | '/_authenticated/super-admin_/wishbox'
     | '/_authenticated/dashboard/'
     | '/_authenticated/dashboard/commercial_/$propertyId'
     | '/_authenticated/dashboard/lead-generation/admin'
@@ -1443,6 +1469,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardVendorsRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
     }
+    '/_authenticated/dashboard/wishbox': {
+      id: '/_authenticated/dashboard/wishbox'
+      path: '/wishbox'
+      fullPath: '/dashboard/wishbox'
+      preLoaderRoute: typeof AuthenticatedDashboardWishboxRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
+    '/_authenticated/super-admin_/wishbox': {
+      id: '/_authenticated/super-admin_/wishbox'
+      path: '/super-admin/wishbox'
+      fullPath: '/super-admin/wishbox'
+      preLoaderRoute: typeof AuthenticatedSuperAdminWishboxRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/dashboard/commercial_/$propertyId': {
       id: '/_authenticated/dashboard/commercial_/$propertyId'
       path: '/commercial/$propertyId'
@@ -1617,6 +1657,7 @@ interface AuthenticatedDashboardRouteChildren {
   AuthenticatedDashboardTemplatesRoute: typeof AuthenticatedDashboardTemplatesRoute
   AuthenticatedDashboardTradeConnectRoute: typeof AuthenticatedDashboardTradeConnectRoute
   AuthenticatedDashboardVendorsRoute: typeof AuthenticatedDashboardVendorsRoute
+  AuthenticatedDashboardWishboxRoute: typeof AuthenticatedDashboardWishboxRoute
   AuthenticatedDashboardIndexRoute: typeof AuthenticatedDashboardIndexRoute
   AuthenticatedDashboardCommercialPropertyIdRoute: typeof AuthenticatedDashboardCommercialPropertyIdRoute
   AuthenticatedDashboardLeadGenerationAdminRoute: typeof AuthenticatedDashboardLeadGenerationAdminRoute
@@ -1691,6 +1732,7 @@ const AuthenticatedDashboardRouteChildren: AuthenticatedDashboardRouteChildren =
     AuthenticatedDashboardTradeConnectRoute:
       AuthenticatedDashboardTradeConnectRoute,
     AuthenticatedDashboardVendorsRoute: AuthenticatedDashboardVendorsRoute,
+    AuthenticatedDashboardWishboxRoute: AuthenticatedDashboardWishboxRoute,
     AuthenticatedDashboardIndexRoute: AuthenticatedDashboardIndexRoute,
     AuthenticatedDashboardCommercialPropertyIdRoute:
       AuthenticatedDashboardCommercialPropertyIdRoute,
@@ -1719,12 +1761,14 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRouteWithChildren
   AuthenticatedHomeRoute: typeof AuthenticatedHomeRoute
   AuthenticatedSuperAdminRoute: typeof AuthenticatedSuperAdminRoute
+  AuthenticatedSuperAdminWishboxRoute: typeof AuthenticatedSuperAdminWishboxRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedDashboardRoute: AuthenticatedDashboardRouteWithChildren,
   AuthenticatedHomeRoute: AuthenticatedHomeRoute,
   AuthenticatedSuperAdminRoute: AuthenticatedSuperAdminRoute,
+  AuthenticatedSuperAdminWishboxRoute: AuthenticatedSuperAdminWishboxRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
