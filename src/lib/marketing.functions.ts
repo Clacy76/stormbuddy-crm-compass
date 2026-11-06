@@ -16,7 +16,7 @@ async function requireCampaigns(ctx: Ctx, companyId: string, level: "view" | "ed
   if (!ok) throw new Error("Not allowed: marketing is limited to the owner and authorized marketing roles");
 }
 
-async function logEvent(ctx: Ctx, companyId: string, action: string, entity?: string, entityId?: string, detail: Record<string, unknown> = {}) {
+async function logEvent(ctx: Ctx, companyId: string, action: string, entity?: string, entityId?: string | null, detail: Record<string, unknown> = {}) {
   await ctx.supabase.from("marketing_events").insert({
     company_id: companyId, actor: ctx.userId, action, entity, entity_id: entityId, detail,
   });
