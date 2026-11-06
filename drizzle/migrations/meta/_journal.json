@@ -344,6 +344,13 @@
       "when": 1793953033742,
       "tag": "0048_platform_operational_controls",
       "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1793953141351,
+      "tag": "0049_suspended_tenant_data_guard",
+      "breakpoints": true
     }
   ]
 }
