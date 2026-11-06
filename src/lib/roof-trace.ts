@@ -43,12 +43,9 @@ export function scalePathToArea(path: LatLng[], targetM2: number): LatLng[] {
   const k = Math.sqrt(targetM2 / current);
   const cLat = path.reduce((n, p) => n + p.lat, 0) / path.length;
   const cLng = path.reduce((n, p) => n + p.lng, 0) / path.length;
-  // Scale in local meters so longitude shrink matches latitude at this latitude.
-  const cos = Math.cos((cLat * Math.PI) / 180);
-  return path.map((p) => ({
-    lat: cLat + (p.lat - cLat) * k,
-    lng: cLng + ((p.lng - cLng) * k * cos) / Math.max(1e-9, cos),
-  }));
+  // Uniform degree scaling around the centroid scales footprintM2 area by exactly k²
+  // (the projection anchors on the centroid, which does not move).
+  return path.map((p) => ({ lat: cLat + (p.lat - cLat) * k, lng: cLng + (p.lng - cLng) * k }));
 }
 
 /**
