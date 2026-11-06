@@ -55,10 +55,10 @@ export function QuickBooksPanel() {
   const canEdit = perms("accounting", "edit") !== "none";
 
   const [status, setStatus] = useState<Status | null>(null);
-  const [mappings, setMappings] = useState<Mappings>([]);
+  const [mappings, setMappings] = useState<MappingRow[]>([]);
   const [remote, setRemote] = useState<RemoteLists | null>(null);
-  const [conflicts, setConflicts] = useState<ConflictList["conflicts"]>([]);
-  const [events, setEvents] = useState<ConflictList["events"]>([]);
+  const [conflicts, setConflicts] = useState<ConflictRow[]>([]);
+  const [events, setEvents] = useState<EventRow[]>([]);
   const [preview, setPreview] = useState<{ exportableInvoices: number; note: string } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [newMap, setNewMap] = useState({ kind: "customer" as "customer" | "item" | "account" | "tax_code", localKey: "", qboId: "" });
