@@ -69,6 +69,7 @@ import { Route as AuthenticatedDashboardLeadGenerationCampaignsRouteImport } fro
 import { Route as AuthenticatedDashboardLeadGenerationRequestsRouteImport } from './routes/_authenticated/dashboard.lead-generation.requests'
 import { Route as AuthenticatedDashboardLeadGenerationSavedRouteImport } from './routes/_authenticated/dashboard.lead-generation.saved'
 import { Route as AuthenticatedDashboardLeadsLeadIdRouteImport } from './routes/_authenticated/dashboard.leads_.$leadId'
+import { Route as ApiPublicBillingEntitlementRouteImport } from './routes/api/public/billing/entitlement'
 import { Route as ApiPublicBuddyscopeIntakeRouteImport } from './routes/api/public/buddyscope/intake'
 import { Route as ApiPublicHarborshieldEventsRouteImport } from './routes/api/public/harborshield/events'
 import { Route as ApiPublicJobsHailIngestRouteImport } from './routes/api/public/jobs/hail-ingest'
@@ -423,6 +424,12 @@ const AuthenticatedDashboardLeadsLeadIdRoute =
     path: '/leads/$leadId',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
+const ApiPublicBillingEntitlementRoute =
+  ApiPublicBillingEntitlementRouteImport.update({
+    id: '/api/public/billing/entitlement',
+    path: '/api/public/billing/entitlement',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicBuddyscopeIntakeRoute =
   ApiPublicBuddyscopeIntakeRouteImport.update({
     id: '/api/public/buddyscope/intake',
@@ -518,6 +525,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/lead-generation/requests': typeof AuthenticatedDashboardLeadGenerationRequestsRoute
   '/dashboard/lead-generation/saved': typeof AuthenticatedDashboardLeadGenerationSavedRoute
   '/dashboard/leads/$leadId': typeof AuthenticatedDashboardLeadsLeadIdRoute
+  '/api/public/billing/entitlement': typeof ApiPublicBillingEntitlementRoute
   '/api/public/buddyscope/intake': typeof ApiPublicBuddyscopeIntakeRoute
   '/api/public/harborshield/events': typeof ApiPublicHarborshieldEventsRoute
   '/api/public/jobs/hail-ingest': typeof ApiPublicJobsHailIngestRoute
@@ -584,6 +592,7 @@ export interface FileRoutesByTo {
   '/dashboard/lead-generation/requests': typeof AuthenticatedDashboardLeadGenerationRequestsRoute
   '/dashboard/lead-generation/saved': typeof AuthenticatedDashboardLeadGenerationSavedRoute
   '/dashboard/leads/$leadId': typeof AuthenticatedDashboardLeadsLeadIdRoute
+  '/api/public/billing/entitlement': typeof ApiPublicBillingEntitlementRoute
   '/api/public/buddyscope/intake': typeof ApiPublicBuddyscopeIntakeRoute
   '/api/public/harborshield/events': typeof ApiPublicHarborshieldEventsRoute
   '/api/public/jobs/hail-ingest': typeof ApiPublicJobsHailIngestRoute
@@ -653,6 +662,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/lead-generation/requests': typeof AuthenticatedDashboardLeadGenerationRequestsRoute
   '/_authenticated/dashboard/lead-generation/saved': typeof AuthenticatedDashboardLeadGenerationSavedRoute
   '/_authenticated/dashboard/leads_/$leadId': typeof AuthenticatedDashboardLeadsLeadIdRoute
+  '/api/public/billing/entitlement': typeof ApiPublicBillingEntitlementRoute
   '/api/public/buddyscope/intake': typeof ApiPublicBuddyscopeIntakeRoute
   '/api/public/harborshield/events': typeof ApiPublicHarborshieldEventsRoute
   '/api/public/jobs/hail-ingest': typeof ApiPublicJobsHailIngestRoute
@@ -722,6 +732,7 @@ export interface FileRouteTypes {
     | '/dashboard/lead-generation/requests'
     | '/dashboard/lead-generation/saved'
     | '/dashboard/leads/$leadId'
+    | '/api/public/billing/entitlement'
     | '/api/public/buddyscope/intake'
     | '/api/public/harborshield/events'
     | '/api/public/jobs/hail-ingest'
@@ -788,6 +799,7 @@ export interface FileRouteTypes {
     | '/dashboard/lead-generation/requests'
     | '/dashboard/lead-generation/saved'
     | '/dashboard/leads/$leadId'
+    | '/api/public/billing/entitlement'
     | '/api/public/buddyscope/intake'
     | '/api/public/harborshield/events'
     | '/api/public/jobs/hail-ingest'
@@ -856,6 +868,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard/lead-generation/requests'
     | '/_authenticated/dashboard/lead-generation/saved'
     | '/_authenticated/dashboard/leads_/$leadId'
+    | '/api/public/billing/entitlement'
     | '/api/public/buddyscope/intake'
     | '/api/public/harborshield/events'
     | '/api/public/jobs/hail-ingest'
@@ -876,6 +889,7 @@ export interface RootRouteChildren {
   CrewTokenRoute: typeof CrewTokenRoute
   JoinTokenRoute: typeof JoinTokenRoute
   SignTokenRoute: typeof SignTokenRoute
+  ApiPublicBillingEntitlementRoute: typeof ApiPublicBillingEntitlementRoute
   ApiPublicBuddyscopeIntakeRoute: typeof ApiPublicBuddyscopeIntakeRoute
   ApiPublicHarborshieldEventsRoute: typeof ApiPublicHarborshieldEventsRoute
   ApiPublicJobsHailIngestRoute: typeof ApiPublicJobsHailIngestRoute
@@ -1305,6 +1319,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardLeadsLeadIdRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
     }
+    '/api/public/billing/entitlement': {
+      id: '/api/public/billing/entitlement'
+      path: '/api/public/billing/entitlement'
+      fullPath: '/api/public/billing/entitlement'
+      preLoaderRoute: typeof ApiPublicBillingEntitlementRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/buddyscope/intake': {
       id: '/api/public/buddyscope/intake'
       path: '/api/public/buddyscope/intake'
@@ -1507,6 +1528,7 @@ const rootRouteChildren: RootRouteChildren = {
   CrewTokenRoute: CrewTokenRoute,
   JoinTokenRoute: JoinTokenRoute,
   SignTokenRoute: SignTokenRoute,
+  ApiPublicBillingEntitlementRoute: ApiPublicBillingEntitlementRoute,
   ApiPublicBuddyscopeIntakeRoute: ApiPublicBuddyscopeIntakeRoute,
   ApiPublicHarborshieldEventsRoute: ApiPublicHarborshieldEventsRoute,
   ApiPublicJobsHailIngestRoute: ApiPublicJobsHailIngestRoute,
