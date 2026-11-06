@@ -41,7 +41,7 @@ function loadMaps(): Promise<G> {
  */
 export function RoofTrace({ companyId, leadId, measurement, onSaved, onClose }: {
   companyId: string;
-  leadId?: string | null;
+  leadId?: string | null | undefined;
   measurement: Tables<"roof_measurements">;
   onSaved: (row: Tables<"roof_measurements">) => void;
   onClose: () => void;
