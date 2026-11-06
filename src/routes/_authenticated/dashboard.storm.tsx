@@ -221,7 +221,7 @@ function Storm() {
       </CardContent></Card>
 
       {(reportsQ.data?.error || alertsQ.data?.error) && <p className="rounded-md border border-border bg-muted p-3 text-sm">{reportsQ.data?.error} {alertsQ.data?.error}</p>}
-      <OfficialStormFeed reports={officialReports} alerts={alerts} reportError={reportsQ.data?.error} alertError={alertsQ.data?.error} loading={reportsQ.isLoading || alertsQ.isLoading} checkedAt={Math.min(reportsQ.dataUpdatedAt, alertsQ.dataUpdatedAt)} day={convectiveDay(day)} onGo={(lat, lng) => go(lat, lng, 10)} />
+      <OfficialStormFeed reports={officialReports} alerts={alerts} reportError={reportsQ.data?.error ?? null} alertError={alertsQ.data?.error ?? null} loading={reportsQ.isLoading || alertsQ.isLoading} checkedAt={Math.min(reportsQ.dataUpdatedAt, alertsQ.dataUpdatedAt)} day={convectiveDay(day)} onGo={(lat, lng) => go(lat, lng, 10)} />
 
       <div className="grid gap-4 lg:h-[calc(100vh-6rem)] lg:min-h-[560px] lg:grid-cols-[1fr_320px]">
         <div className="h-[520px] lg:sticky lg:top-2 lg:h-full lg:self-start"><ClientOnly fallback={<div className="h-[520px] rounded-lg border border-border bg-muted" />}>
