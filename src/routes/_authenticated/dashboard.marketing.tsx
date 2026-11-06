@@ -314,65 +314,33 @@ function ContactImport({ companyId, canEdit, onDone }: { companyId: string; canE
   );
 }
 
-function WebsiteTab({ companyId, requests, canEdit, onSaved }: { companyId: string; requests: any[]; canEdit: boolean; onSaved: () => void }) {
-  const [kind, setKind] = useState<"connect" | "build">("connect");
-  const [domain, setDomain] = useState("");
-  const [services, setServices] = useState("");
-  const [areas, setAreas] = useState("");
-  const [routing, setRouting] = useState("");
-  const [migration, setMigration] = useState("");
-  const [busy, setBusy] = useState(false);
-
-  const submit = async () => {
-    setBusy(true);
-    try {
-      await createWebsiteRequest({ data: { companyId, kind, domain, services, serviceAreas: areas, leadRouting: routing, migrationNotes: migration, packageId: kind } });
-      toast.success("Request submitted — our team will follow up. This is a real fulfillment workflow, not an automatic site builder.");
-      setDomain(""); setServices(""); setAreas(""); setRouting(""); setMigration("");
-      onSaved();
-    } catch (e) { toast.error(e instanceof Error ? e.message : "Request failed"); }
-    setBusy(false);
-  };
-
+function WebsiteTab({ requests }: { requests: any[] }) {
   return (
-    <>
-      <Panel title="Website service">
-        <p className="mb-3 text-xs text-muted-foreground">
-          Your domain stays yours. A connected or new site routes its quote forms into your StormBuddy leads with attribution and duplicate protection, and can offer Stormy lead capture and appointment requests. SEO redirects and migration needs are recorded below so existing rankings are preserved.
-        </p>
-        <div className="grid gap-3 md:grid-cols-2">
-          {WEBSITE_PACKAGES.map((p) => (
-            <button key={p.id} type="button" onClick={() => setKind(p.id as "connect" | "build")}
-              className={`rounded-md border p-3 text-left text-sm ${kind === p.id ? "border-primary bg-accent" : "border-border"}`}>
-              <span className="font-medium">{p.label}</span>
-              <span className="ml-2 text-xs text-muted-foreground">{packagePriceLabel(p)}</span>
-              <p className="mt-1 text-xs text-muted-foreground">{p.description}</p>
-            </button>
-          ))}
-        </div>
-        <div className="mt-3 grid gap-3 md:grid-cols-2">
-          <div><Label htmlFor="wr-domain">{kind === "connect" ? "Your current domain" : "Desired domain"}</Label><Input id="wr-domain" placeholder="yourroofing.com" value={domain} onChange={(e) => setDomain(e.target.value)} disabled={!canEdit} /></div>
-          <div><Label htmlFor="wr-areas">Service areas</Label><Input id="wr-areas" placeholder="Dallas, Fort Worth, Plano…" value={areas} onChange={(e) => setAreas(e.target.value)} disabled={!canEdit} /></div>
-          <div className="md:col-span-2"><Label htmlFor="wr-services">Services to feature</Label><Textarea id="wr-services" rows={2} value={services} onChange={(e) => setServices(e.target.value)} disabled={!canEdit} placeholder="Roof replacement, storm restoration, gutters…" /></div>
-          <div className="md:col-span-2"><Label htmlFor="wr-routing">Lead routing</Label><Textarea id="wr-routing" rows={2} value={routing} onChange={(e) => setRouting(e.target.value)} disabled={!canEdit} placeholder="Who should website leads go to? Any phone/email notifications?" /></div>
-          <div className="md:col-span-2"><Label htmlFor="wr-migration">Migration / SEO notes</Label><Textarea id="wr-migration" rows={2} value={migration} onChange={(e) => setMigration(e.target.value)} disabled={!canEdit} placeholder="Existing pages that must redirect, current provider, content to keep…" /></div>
-        </div>
-        <Button className="mt-3" onClick={submit} disabled={busy || !canEdit}>Submit request</Button>
-      </Panel>
-      <Panel title={`Your requests (${requests.length})`}>
-        {requests.length === 0 && <p className="text-sm text-muted-foreground">No website requests yet.</p>}
-        <ul className="space-y-2">
-          {requests.map((r) => (
-            <li key={r.id} className="rounded-md border border-border p-3 text-sm">
-              <span className="font-medium">{r.kind === "connect" ? "Connect existing site" : "Build / rebuild site"}</span>
-              {r.domain && <span className="ml-2 text-muted-foreground">{r.domain}</span>}
-              <span className="ml-2 rounded bg-muted px-2 py-0.5 text-xs">{r.status.replace("_", " ")}</span>
-              <span className="ml-2 text-xs text-muted-foreground">{new Date(r.created_at).toLocaleDateString()}</span>
-              {r.quoted_price_cents != null && <span className="ml-2 text-xs font-medium">Quoted ${(r.quoted_price_cents / 100).toFixed(2)}</span>}
+    <Panel title="Buddy Build — website service">
+      <p className="mb-3 text-sm text-muted-foreground">
+        Buddy Build is where you request a new roofing website, a rebuild, a connection for your existing site, or updates to a site we manage. Every project starts with a written quote — no instant auto-build.
+      </p>
+      <div className="mb-3 grid gap-3 md:grid-cols-2">
+        {WEBSITE_PACKAGES.map((p) => (
+          <div key={p.id} className="rounded-md border border-border p-3 text-sm">
+            <span className="font-medium">{p.label}</span>
+            <span className="ml-2 text-xs text-muted-foreground">{packagePriceLabel(p)}</span>
+            <p className="mt-1 text-xs text-muted-foreground">{p.description}</p>
+          </div>
+        ))}
+      </div>
+      <Link to="/dashboard/buddy-build" className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline">
+        Open Buddy Build to start or track a request →
+      </Link>
+      {requests.length > 0 && (
+        <ul className="mt-3 space-y-2">
+          {requests.slice(0, 5).map((r) => (
+            <li key={r.id} className="rounded-md border border-border p-2 text-xs text-muted-foreground">
+              {r.kind.replace(/_/g, " ")} {r.domain ? `· ${r.domain}` : ""} · {r.status.replace("_", " ")} · {new Date(r.created_at).toLocaleDateString()}
             </li>
           ))}
         </ul>
-      </Panel>
-    </>
+      )}
+    </Panel>
   );
 }
