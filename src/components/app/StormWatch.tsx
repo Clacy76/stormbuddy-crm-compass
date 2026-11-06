@@ -75,7 +75,7 @@ export function StormWatchProvider({ children }: { children: ReactNode }) {
     const p = points.find((x) => x.id === h.id); if (!p) return [];
     return [{ kind: "hail" as const, time: "Radar, last 24h", magnitude: String(Math.round(h.inches * 100)), location: "Radar hail map (NOAA MRMS)", county: "", state: "", lat: p.lat, lng: p.lng, comments: "Radar-estimated hail at this address" }];
   }), [liveQ.data, points]);
-  const reports = useMemo(() => [...(todayQ.data?.reports ?? []), ...(yesterdayQ.data?.reports ?? []), ...radarHits, ...simulated], [todayQ.data, yesterdayQ.data, radarHits, simulated]);
+  const reports = useMemo(() => [...(todayQ.data?.reports ?? []).map(r=>({...r,day:'today'})), ...(yesterdayQ.data?.reports ?? []).map(r=>({...r,day:'yesterday'})), ...radarHits.map(r=>({...r,day:'today'})), ...simulated.map(r=>({...r,day:'today'}))], [todayQ.data, yesterdayQ.data, radarHits, simulated]);
   const hits = useMemo(() => findLeadHits(leads, reports), [leads, reports]);
 
   const notified = useRef(new Set<string>());

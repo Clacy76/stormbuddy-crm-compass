@@ -223,7 +223,7 @@ function Storm() {
       </CardContent></Card>
 
       {(reportsQ.data?.error || alertsQ.data?.error) && <p className="rounded-md border border-border bg-muted p-3 text-sm">{reportsQ.data?.error} {alertsQ.data?.error}</p>}
-      <OfficialStormFeed reports={officialReports} alerts={alerts} reportError={reportsQ.data?.error ?? null} alertError={alertsQ.data?.error ?? null} loading={reportsQ.isLoading || alertsQ.isLoading} checkedAt={Math.min(reportsQ.dataUpdatedAt, alertsQ.dataUpdatedAt)} day={convectiveDay(day)} onGo={(lat, lng) => go(lat, lng, 10)} />
+      <OfficialStormFeed reports={officialReports} alerts={alerts} reportError={reportsQ.data?.error ?? null} alertError={alertsQ.data?.error ?? null} loading={reportsQ.isLoading || alertsQ.isLoading} checkedAt={Math.min(reportsQ.dataUpdatedAt, alertsQ.dataUpdatedAt)} day={convectiveDay(day)} onGo={(lat, lng) => {go(lat, lng, 12);mapSection.current?.scrollIntoView({block:'start'});}} onLocateAlert={a=>{const bounds=a.polygons.flat();const first=bounds[0];if(!first)return;setFocus({lat:first[0],lng:first[1],zoom:12,key:Date.now(),bounds});mapSection.current?.scrollIntoView({block:'start'});}} />
 
       <div ref={mapSection} className="scroll-mt-16 grid gap-4 lg:h-[calc(100vh-6rem)] lg:min-h-[560px] lg:grid-cols-[1fr_320px]">
         <div className="h-[520px] lg:sticky lg:top-2 lg:h-full lg:self-start"><ClientOnly fallback={<div className="h-[520px] rounded-lg border border-border bg-muted" />}>
@@ -332,10 +332,10 @@ function Storm() {
             <CardContent className="space-y-2 text-sm">
               <p className="text-xs text-muted-foreground">Watching {leadPins.length} lead {leadPins.length === 1 ? "address" : "addresses"}{unmapped > 0 ? ` · ${unmapped} still being located` : ""}. Hail within {CLIENT_HAIL_RADIUS_MILES} miles counts as a hit.</p>
               {hits.length === 0 ? <p className="text-muted-foreground">No leads hit for this day.</p> : hits.map(({ lead, report, miles }) => (
-                <button key={lead.id} className="block w-full rounded-md border border-destructive/40 bg-destructive/5 p-2 text-left hover:bg-destructive/10" onClick={() => go(lead.lat, lead.lng, 11)}>
+                <Button variant="outline" key={lead.id} className="block h-auto w-full whitespace-normal rounded-md border border-destructive/40 bg-destructive/5 p-2 text-left hover:bg-destructive/10" onClick={() => go(report.lat, report.lng, 12)}>
                   <strong>{lead.name}</strong>
                   <div className="text-xs text-muted-foreground">{formatMagnitude(report)} · {miles.toFixed(1)} mi away{report.location === "Simulated storm" ? " · simulated" : ""}</div>
-                </button>
+                </Button>
               ))}
               <Button size="sm" variant="outline" className="w-full" onClick={() => go(33.08, -96.72, 10)}>Zoom to my leads</Button>
               <div className="flex gap-2">

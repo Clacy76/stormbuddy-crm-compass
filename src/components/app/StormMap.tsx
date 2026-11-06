@@ -10,7 +10,7 @@ import type { HailCell } from "@/lib/mrms";
 import { formatMagnitude, formatReportTime, type StormReport, type WeatherAlert } from "@/lib/noaa";
 
 export interface MapPin { id: string; name: string; address: string; lat: number; lng: number; marker: string; markerClass: string; hit?: { report: StormReport; miles: number } | undefined; /** Glyph for a pin that isn't a lead, e.g. a checked address. */ icon?: string | undefined; /** Replaces the "Monitored · no hail nearby" tooltip line. */ statusText?: string | undefined; /** Sales rep who picked this home, plus their color and initials chip. */ rep?: string | undefined; repColor?: string | undefined; repInitials?: string | undefined }
-export interface StormMapFocus { lat: number; lng: number; zoom: number; key: number }
+export interface StormMapFocus { lat: number; lng: number; zoom: number; key: number; bounds?: [number,number][] }
 
 // Real NOAA reports and NWS alerts on OpenStreetMap; Leaflet loads only after hydration.
 export function StormMap({ reports, alerts, pins, focus, home, height = 520, onPick, onSelectPin, liveHail = [] }: { onPick?: (lat: number, lng: number) => void; onSelectPin?: (pin: MapPin) => void; liveHail?: HailCell[]; reports: StormReport[]; alerts: WeatherAlert[]; pins: MapPin[]; focus: StormMapFocus | null; home?: { lat: number; lng: number; address: string }; height?: number | string }) {
@@ -33,7 +33,7 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
     let teardown: (() => void) | undefined;
     const build = () => Promise.all([import("leaflet"),import('@/lib/dark-map')]).then(([L,{darkMapLayer}]) => {
       if (disposed || !element.current) return;
-      const map = L.map(element.current, { center: viewRef.current.center, zoom: viewRef.current.zoom, scrollWheelZoom: false });
+      const map = L.map(element.current, { center: viewRef.current.center, zoom: viewRef.current.zoom, minZoom:1,scrollWheelZoom: false });
       // Radar data is ~1km; soften more as we zoom past its native detail so blocks never show.
       const setBlur = () => { const z = map.getZoom(); map.getContainer().style.setProperty("--radar-blur", `${Math.min(28, Math.max(2, 2 * 2 ** (z - 9)))}px`); };
       setBlur(); map.on("zoomend", setBlur);
@@ -41,6 +41,8 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
       const onWheel = (e: WheelEvent) => { if (!e.ctrlKey && !e.metaKey) return; e.preventDefault(); if (e.deltaY < 0) map.zoomIn(); else map.zoomOut(); };
       element.current.addEventListener("wheel", onWheel, { passive: false });
       mapRef.current = map;
+      const activeFocus=focusRef.current;
+      if(activeFocus?.bounds?.length)map.fitBounds(activeFocus.bounds,{padding:[40,40],maxZoom:12,animate:false});
       const updateHailCenter = () => {
         const center = map.getCenter();
         const lat = Math.round(center.lat * 2) / 2, lng = Math.round(center.lng * 2) / 2;
@@ -264,7 +266,8 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
     if (!focus) return;
     fittedRef.current=true;
     viewRef.current = { center: [focus.lat, focus.lng], zoom: focus.zoom };
-    mapRef.current?.setView([focus.lat, focus.lng], focus.zoom, { animate: false });
+    if(focus.bounds?.length)mapRef.current?.fitBounds(focus.bounds,{padding:[40,40],maxZoom:12,animate:false});
+    else mapRef.current?.setView([focus.lat, focus.lng], focus.zoom, { animate: false });
   }, [focus]);
 
   return <div ref={element} style={{ height }} className="w-full overflow-hidden rounded-lg border border-border" aria-label="NOAA storm reports map" />;

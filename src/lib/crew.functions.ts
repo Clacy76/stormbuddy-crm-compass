@@ -56,6 +56,8 @@ async function resolveAccess(admin: Admin, token: string, email: string) {
   if (!tokenOk(token)) return null;
   const { data: acc } = await admin.from("crew_access").select("id, company_id, crew_id, email, expires_at, revoked_at, accepted_at").eq("token_hash", await sha256(token)).maybeSingle();
   if (!acc) return null;
+  const {assertOperational}=await import('@/lib/operational-controls.server');
+  try{await assertOperational(admin,acc.company_id,'account');}catch{return {state:'revoked' as const};}
   if (acc.revoked_at) return { state: "revoked" as const };
   if (new Date(acc.expires_at) < new Date()) return { state: "expired" as const };
   if (!emailMatches(acc.email, email)) return { state: "email" as const, companyId: acc.company_id };
