@@ -352,6 +352,29 @@ export const confirmAndSendCampaign = createServerFn({ method: "POST" })
     return { ok: true, sent, failed };
   });
 
+/**
+ * Import contacts with an explicit permission attestation. Purchased or
+ * scraped lists are not allowed: the signer attests every person gave
+ * permission to receive marketing email. Duplicates are skipped.
+ */
+export const importContacts = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { companyId: string; contacts: { email: string; name?: string }[]; attested: boolean }) => d)
+  .handler(async ({ data, context }) => {
+    const ctx = context as unknown as Ctx;
+    await requireCampaigns(ctx, data.companyId, "edit");
+    if (!data.attested) throw new Error("You must confirm every imported person gave permission to receive your marketing emails");
+    const audience = buildAudience(data.contacts.slice(0, 5000), new Set());
+    if (audience.recipients.length === 0) return { imported: 0, skipped: audience.excluded.length };
+    const rows = audience.recipients.map((r) => ({
+      company_id: data.companyId, email: r.email, name: r.name, attested_by: ctx.userId,
+    }));
+    const { error } = await ctx.supabase.from("marketing_contacts").upsert(rows, { onConflict: "company_id,email", ignoreDuplicates: true });
+    if (error) throw new Error(error.message);
+    await logEvent(ctx, data.companyId, "contacts_imported", "marketing_contacts", null, { count: audience.recipients.length });
+    return { imported: audience.recipients.length, skipped: audience.excluded.length };
+  });
+
 export const createWebsiteRequest = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: { companyId: string; kind: "connect" | "build"; domain?: string; services?: string; serviceAreas?: string; leadRouting?: string; migrationNotes?: string; packageId?: string }) => d)

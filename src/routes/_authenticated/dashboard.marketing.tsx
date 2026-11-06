@@ -13,8 +13,8 @@ import { useCompany } from "@/lib/company";
 import { WEBSITE_PACKAGES, packagePriceLabel } from "@/lib/marketing";
 import {
   audiencePreview, cancelCampaign, confirmAndSendCampaign, createWebsiteRequest,
-  getMarketingState, quoteCampaignPrice, saveBrand, saveCampaign, saveContentDraft,
-  scheduleCampaign, startCampaignCheckout,
+  getMarketingState, importContacts, quoteCampaignPrice, saveBrand, saveCampaign,
+  saveContentDraft, scheduleCampaign, startCampaignCheckout,
 } from "@/lib/marketing.functions";
 
 export const Route = createFileRoute("/_authenticated/dashboard/marketing")({
@@ -212,6 +212,7 @@ function CampaignsTab({ companyId, data, canEdit, onChanged }: { companyId: stri
           <div className="md:col-span-2"><Label htmlFor="mc-subject">Subject line</Label><Input id="mc-subject" value={subject} onChange={(e) => setSubject(e.target.value)} disabled={!canEdit} /></div>
           <div className="md:col-span-2"><Label htmlFor="mc-body">Email body</Label><Textarea id="mc-body" rows={6} value={body} onChange={(e) => setBody(e.target.value)} disabled={!canEdit} placeholder="Write your email — or ask Stormy to draft it" /></div>
         </div>
+        <ContactImport companyId={companyId} canEdit={canEdit} onDone={onChanged} />
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <Button variant="outline" onClick={runPreview} disabled={busy || !canEdit}>Preview audience & price</Button>
           {preview && (
