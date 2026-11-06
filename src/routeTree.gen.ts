@@ -29,6 +29,7 @@ import { Route as AuthenticatedDashboardAgentsRouteImport } from './routes/_auth
 import { Route as AuthenticatedDashboardAgreementsRouteImport } from './routes/_authenticated/dashboard.agreements'
 import { Route as AuthenticatedDashboardAnalyticsRouteImport } from './routes/_authenticated/dashboard.analytics'
 import { Route as AuthenticatedDashboardAuditRouteImport } from './routes/_authenticated/dashboard.audit'
+import { Route as AuthenticatedDashboardBuddyBuildRouteImport } from './routes/_authenticated/dashboard.buddy-build'
 import { Route as AuthenticatedDashboardBuddyscopeRouteImport } from './routes/_authenticated/dashboard.buddyscope'
 import { Route as AuthenticatedDashboardCalendarRouteImport } from './routes/_authenticated/dashboard.calendar'
 import { Route as AuthenticatedDashboardCampaignsRouteImport } from './routes/_authenticated/dashboard.campaigns'
@@ -188,6 +189,12 @@ const AuthenticatedDashboardAuditRoute =
   AuthenticatedDashboardAuditRouteImport.update({
     id: '/audit',
     path: '/audit',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
+const AuthenticatedDashboardBuddyBuildRoute =
+  AuthenticatedDashboardBuddyBuildRouteImport.update({
+    id: '/buddy-build',
+    path: '/buddy-build',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
 const AuthenticatedDashboardBuddyscopeRoute =
@@ -525,6 +532,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/agreements': typeof AuthenticatedDashboardAgreementsRoute
   '/dashboard/analytics': typeof AuthenticatedDashboardAnalyticsRoute
   '/dashboard/audit': typeof AuthenticatedDashboardAuditRoute
+  '/dashboard/buddy-build': typeof AuthenticatedDashboardBuddyBuildRoute
   '/dashboard/buddyscope': typeof AuthenticatedDashboardBuddyscopeRoute
   '/dashboard/calendar': typeof AuthenticatedDashboardCalendarRoute
   '/dashboard/campaigns': typeof AuthenticatedDashboardCampaignsRoute
@@ -598,6 +606,7 @@ export interface FileRoutesByTo {
   '/dashboard/agreements': typeof AuthenticatedDashboardAgreementsRoute
   '/dashboard/analytics': typeof AuthenticatedDashboardAnalyticsRoute
   '/dashboard/audit': typeof AuthenticatedDashboardAuditRoute
+  '/dashboard/buddy-build': typeof AuthenticatedDashboardBuddyBuildRoute
   '/dashboard/buddyscope': typeof AuthenticatedDashboardBuddyscopeRoute
   '/dashboard/calendar': typeof AuthenticatedDashboardCalendarRoute
   '/dashboard/campaigns': typeof AuthenticatedDashboardCampaignsRoute
@@ -674,6 +683,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/agreements': typeof AuthenticatedDashboardAgreementsRoute
   '/_authenticated/dashboard/analytics': typeof AuthenticatedDashboardAnalyticsRoute
   '/_authenticated/dashboard/audit': typeof AuthenticatedDashboardAuditRoute
+  '/_authenticated/dashboard/buddy-build': typeof AuthenticatedDashboardBuddyBuildRoute
   '/_authenticated/dashboard/buddyscope': typeof AuthenticatedDashboardBuddyscopeRoute
   '/_authenticated/dashboard/calendar': typeof AuthenticatedDashboardCalendarRoute
   '/_authenticated/dashboard/campaigns': typeof AuthenticatedDashboardCampaignsRoute
@@ -750,6 +760,7 @@ export interface FileRouteTypes {
     | '/dashboard/agreements'
     | '/dashboard/analytics'
     | '/dashboard/audit'
+    | '/dashboard/buddy-build'
     | '/dashboard/buddyscope'
     | '/dashboard/calendar'
     | '/dashboard/campaigns'
@@ -823,6 +834,7 @@ export interface FileRouteTypes {
     | '/dashboard/agreements'
     | '/dashboard/analytics'
     | '/dashboard/audit'
+    | '/dashboard/buddy-build'
     | '/dashboard/buddyscope'
     | '/dashboard/calendar'
     | '/dashboard/campaigns'
@@ -898,6 +910,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard/agreements'
     | '/_authenticated/dashboard/analytics'
     | '/_authenticated/dashboard/audit'
+    | '/_authenticated/dashboard/buddy-build'
     | '/_authenticated/dashboard/buddyscope'
     | '/_authenticated/dashboard/calendar'
     | '/_authenticated/dashboard/campaigns'
@@ -1117,6 +1130,13 @@ declare module '@tanstack/react-router' {
       path: '/audit'
       fullPath: '/dashboard/audit'
       preLoaderRoute: typeof AuthenticatedDashboardAuditRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
+    '/_authenticated/dashboard/buddy-build': {
+      id: '/_authenticated/dashboard/buddy-build'
+      path: '/buddy-build'
+      fullPath: '/dashboard/buddy-build'
+      preLoaderRoute: typeof AuthenticatedDashboardBuddyBuildRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
     }
     '/_authenticated/dashboard/buddyscope': {
@@ -1501,6 +1521,7 @@ interface AuthenticatedDashboardRouteChildren {
   AuthenticatedDashboardAgreementsRoute: typeof AuthenticatedDashboardAgreementsRoute
   AuthenticatedDashboardAnalyticsRoute: typeof AuthenticatedDashboardAnalyticsRoute
   AuthenticatedDashboardAuditRoute: typeof AuthenticatedDashboardAuditRoute
+  AuthenticatedDashboardBuddyBuildRoute: typeof AuthenticatedDashboardBuddyBuildRoute
   AuthenticatedDashboardBuddyscopeRoute: typeof AuthenticatedDashboardBuddyscopeRoute
   AuthenticatedDashboardCalendarRoute: typeof AuthenticatedDashboardCalendarRoute
   AuthenticatedDashboardCampaignsRoute: typeof AuthenticatedDashboardCampaignsRoute
@@ -1558,6 +1579,8 @@ const AuthenticatedDashboardRouteChildren: AuthenticatedDashboardRouteChildren =
       AuthenticatedDashboardAgreementsRoute,
     AuthenticatedDashboardAnalyticsRoute: AuthenticatedDashboardAnalyticsRoute,
     AuthenticatedDashboardAuditRoute: AuthenticatedDashboardAuditRoute,
+    AuthenticatedDashboardBuddyBuildRoute:
+      AuthenticatedDashboardBuddyBuildRoute,
     AuthenticatedDashboardBuddyscopeRoute:
       AuthenticatedDashboardBuddyscopeRoute,
     AuthenticatedDashboardCalendarRoute: AuthenticatedDashboardCalendarRoute,
