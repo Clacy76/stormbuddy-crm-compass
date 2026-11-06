@@ -1,6 +1,7 @@
 # Storm Buddy optimization roadmap
 
-- [ ] Contractor coordinated storm response: First on the Door workflow/held queue UI, purpose/channel gates, structured HarborShield/KoreKlient contract, appointment status receipts, Stormy orchestration, audit/security tests. Proposed tiers only; no outbound or publishing.
+- [x] Contractor response foundation: First on the Door owner workflow, held draft queue/property alerts, channel/purpose/contact/tier guards, signed status receipt endpoint, explicit calendar confirmation and Stormy read-only planner. 100 tests pass; owner workflow save/reload desktop/phone verified; unsigned endpoint 503. Report docs/coordinated-storm-response-report.md. No sends, price approvals or publishing.
+- [ ] Cross-project live response: HarborShield v2 receiver/sender, signed purpose/contact evidence, verified paid tier mapping, approved budget/providers and isolated round-trip acceptance needed. KoreKlient snapshot contains marketing pages, no agency backend. Other-project writes unavailable here; no signed positive queue/appointment flow verified.
 
 - [x] Core/premium storm boundary: Core roofer alerts/manual follow-up preserved; separate paid live add-on, remote enrollment/legal evidence, opt-outs, quiet hours, budget and service-only event audit/dedup. 69 focused tests pass; signed-in property-panel disclosure desktop/phone verified; build OK. No sends/publish. Live activation still blocked as below; report docs/core-premium-storm-report.md.
 
