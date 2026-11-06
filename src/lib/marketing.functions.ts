@@ -7,6 +7,7 @@ import {
   buildAudience, canTransition, creditCovers, quoteCampaign, recipientKey,
   type CampaignStatus, type MarketingSettings,
 } from "./marketing";
+import { COMMERCIAL_TERMS_VERSION, reconcileCampaign } from "./commercial-terms";
 import { getProviderConfig, renderCampaignHtml, sendCampaignEmail } from "./marketing-mail.server";
 
 type Ctx = { supabase: any; userId: string };
