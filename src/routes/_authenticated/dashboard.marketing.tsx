@@ -26,7 +26,7 @@ const TABS = [
   { id: "brand", label: "Brand profile", icon: Palette },
   { id: "content", label: "Content & calendar", icon: Megaphone },
   { id: "campaigns", label: "Email campaigns", icon: Mail },
-  { id: "website", label: "Website service", icon: Globe },
+  { id: "website", label: "Buddy Build", icon: Globe },
 ] as const;
 
 function MarketingCenter() {
