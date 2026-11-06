@@ -46,6 +46,15 @@ type Doc = {
 
 const DOCS: Doc[] = [
   {
+    file: "StormBuddy_Color_Themes_Guide.pdf",
+    title: "Customization & Color Themes",
+    blurb: "New Nov 6, 2026: see what StormBuddy looks like in every color palette — all 15 themes shown on the real Command Center, in light and dark mode.",
+    bullets: ["All 15 palettes with real screenshots: Signature Storm Navy plus 14 team-inspired colours", "Dark mode examples and how to switch", "How to rearrange your dashboard and what the fixed colors mean"],
+    pages: "21 pages",
+    size: "2 MB",
+    icon: Image,
+  },
+  {
     file: "StormBuddy_Commercial_Roofing_Guide.pdf",
     title: "Commercial Roofing Guide",
     blurb: "Updated Nov 6, 2026: step-by-step screenshots of properties, buildings, roof sections, takeoff and draft proposals.",
