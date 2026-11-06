@@ -9,11 +9,12 @@ import { Button } from "@/components/ui/button";
 import { TransformComponent, TransformWrapper } from "react-zoom-pan-pinch";
 import { normalizeBoxRotation, rotateBoxPoint, singleAdjustmentBox } from "@/lib/roof-adjustment";
 import { RoofTrace } from "@/components/app/RoofTrace";
+import { roofQuantities } from "@/lib/roof-quantities";
 import { Card } from "@/components/ui/card";
 import type { Tables } from "@/integrations/supabase/types";
 
 type M = Tables<"roof_measurements">;
-type Plane = { rotationDegrees?: number; pitchDegrees: number; azimuthDegrees: number; areaM2: number; groundAreaM2: number; sw: { lat: number; lng: number }; ne: { lat: number; lng: number }; base?: { pitchDegrees: number; areaM2: number; groundAreaM2: number; sw: { lat: number; lng: number }; ne: { lat: number; lng: number } } };
+type Plane = { path?: { lat: number; lng: number }[]; source?: string; structure?: string; included?: boolean; rotationDegrees?: number; pitchDegrees: number; azimuthDegrees: number; areaM2: number; groundAreaM2: number; sw: { lat: number; lng: number }; ne: { lat: number; lng: number }; base?: { pitchDegrees: number; areaM2: number; groundAreaM2: number; sw: { lat: number; lng: number }; ne: { lat: number; lng: number } } };
 const WASTES = [0, 5, 10, 15, 20];
 const COLORS = ["#FF783D", "#3B82F6", "#22C55E", "#A855F7", "#EAB308", "#EC4899", "#14B8A6", "#F97316"];
 const NA = "Not available";
@@ -64,6 +65,7 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
     (quick ? q.is("lead_rec_id", null) : q.eq("lead_rec_id", leadId)).then(({ data }) => setList(data ?? []));
   }, [companyId, leadId, quick]);
   const m = list.find((x) => x.id === sel) ?? (quick ? null : list[0]);
+  useEffect(() => { setWaste(Number(m?.waste_pct ?? 10)); }, [m?.id]);
   useEffect(() => {
     if (!full) return;
     const k = (e: KeyboardEvent) => e.key === "Escape" && setFull(false);
@@ -75,6 +77,9 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
   const ok = m?.status === "done";
   const dt = editing && draft.length ? planeTotals(draft) : null;
   const shownSqft = dt ? dt.sqft : sqft;
+  const qty = roofQuantities(shownSqft, waste);
+  const traced = planes.some((p) => p.path);
+  const scopeRows = traced ? [...new Set(planes.filter((p) => p.source === "hand-traced").map((p) => p.structure ?? "Main house"))].map((s) => ({ name: s, area: planes.filter((p) => (p.structure ?? "Main house") === s && p.source === "hand-traced" && p.included !== false).reduce((n, p) => n + sqftFromM2(p.areaM2), 0) })) : [];
 
   // Corner dragging: convert pointer position to lat/lng and move the active corner.
   useEffect(() => {
@@ -158,6 +163,7 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
             <h3 className="font-display text-xl font-bold text-ink">{m.formatted_address ?? m.address}</h3>
             <p className="text-xs text-muted-foreground">Report {m.id.slice(0, 8).toUpperCase()} · measured {new Date(m.created_at).toLocaleString()} · imagery {m.imagery_date ?? NA}{m.imagery_quality ? ` (${m.imagery_quality.toLowerCase()} quality)` : ""}</p>
             {m.message && <p className="text-xs text-muted-foreground">{m.message}</p>}
+            <p className="text-xs text-muted-foreground">{traced ? "Building scope: included manually labeled structures below." : "Building scope: one Google closest-building result; main-house identity and detached-roof coverage unverified. No automatic guest-house/shed discovery."}</p>
           </div>
           <div className="no-print flex flex-wrap gap-2">
             {canEdit && planes.length > 0 && !editing && <Button size="sm" variant="outline" onClick={startEdit}><Move className="h-4 w-4" /> Adjust boxes</Button>}
@@ -168,8 +174,8 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
               <Button size="sm" variant="ghost" onClick={() => setEditing(false)}><X className="h-4 w-4" /> Cancel</Button>
             </>}
             <Button size="sm" variant="outline" onClick={() => setFull((f) => !f)}>{full ? <><Minimize2 className="h-4 w-4" /> Exit full screen</> : <><Maximize2 className="h-4 w-4" /> Full screen</>}</Button>
-            <Button size="sm" variant="outline" onClick={print}><Download className="h-4 w-4" /> Download PDF</Button>
-            <Button size="sm" variant="outline" onClick={print}><Printer className="h-4 w-4" /> Print</Button>
+            <Button size="sm" variant="outline" disabled={editing} onClick={print}><Download className="h-4 w-4" /> Print / Save as PDF</Button>
+            <Button size="sm" variant="outline" disabled={editing} onClick={print}><Printer className="h-4 w-4" /> Print</Button>
           </div>
         </div>
 
@@ -198,8 +204,8 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
                             const corners = [a, { x: b.x, y: a.y }, b, { x: a.x, y: b.y }];
                             const c = COLORS[i % COLORS.length];
                             return <g key={i} data-roof-box={i + 1} transform={`rotate(${p.rotationDegrees ?? 0} ${cx} ${cy})`}>
-                              <rect x={a.x} y={a.y} width={Math.max(1, b.x - a.x)} height={Math.max(1, b.y - a.y)} fill={c} fillOpacity={editing ? 0.1 : 0.18} stroke={c} strokeWidth={editing ? 2.5 : 1.5} strokeDasharray={editing ? "5 3" : undefined} />
-                              <text x={cx} y={cy} textAnchor="middle" dominantBaseline="middle" fontSize={11} fontWeight={700} className="fill-background stroke-foreground" strokeWidth={2.5} paintOrder="stroke">{i + 1}</text>
+                              {!editing && p.path ? <polygon points={p.path.map((v) => { const pos = px(v.lat, v.lng, m.lat ?? 0, m.lng ?? 0); return `${pos.x},${pos.y}`; }).join(" ")} fill={c} fillOpacity={p.included === false || p.source === "google-seeded" ? 0.03 : 0.18} stroke={c} strokeWidth={1.5} strokeDasharray={p.included === false || p.source === "google-seeded" ? "5 3" : undefined} /> : <rect x={a.x} y={a.y} width={Math.max(1, b.x - a.x)} height={Math.max(1, b.y - a.y)} fill={c} fillOpacity={editing ? 0.1 : 0.18} stroke={c} strokeWidth={editing ? 2.5 : 1.5} strokeDasharray={editing ? "5 3" : undefined} />}
+                              <text x={cx} y={cy} textAnchor="middle" dominantBaseline="middle" fontSize={11} fontWeight={700} className="fill-background stroke-foreground" strokeWidth={2.5} paintOrder="stroke">{i + 1}{p.structure ? ` · ${p.structure}` : ""}</text>
                               {editing && <>
                                 {corners.map((pt, ci) => <circle key={ci} aria-label={`Resize box ${i + 1} corner ${ci + 1}`} cx={pt.x} cy={pt.y} r={7 / Math.sqrt(zoom)} className="roof-handle fill-background stroke-primary cursor-move" strokeWidth={2.5 / zoom} onPointerDown={(e) => { e.preventDefault(); e.stopPropagation(); setDrag({ i, corner: ci }); }} />)}
                                 <line x1={cx} y1={a.y} x2={cx} y2={a.y - 24 / Math.sqrt(zoom)} className="stroke-primary" strokeWidth={2 / zoom} />
@@ -215,26 +221,28 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
               </>}
             </TransformWrapper>
             <p className="mt-1 text-xs text-muted-foreground">{editing
-              ? "Adjusted estimate · calibrated from the original scan; verify on site before ordering."
-              : "Colored boxes show the area each numbered roof plane covers, from Google's roof data. They are plane extents, not traced edges."}</p>
+              ? "Approximate adjusted-box estimate, not actual facet boundaries. Overlapping boxes may double-count coverage; verify before ordering."
+              : traced ? "Labeled hand-traced outlines; dashed guides/excluded facets do not count. Property boundaries require verification." : "Google plane bounding boxes are approximate extents, not roof edges or proof of detached-building coverage."}</p>
           </div>
           <div className="space-y-3 lg:col-span-2">
             <div className="grid grid-cols-2 gap-2 text-sm">
-              <Stat k={editing ? "Adjusted roof area" : "Total roof area"} v={`${fmtSqft(shownSqft)} sq ft`} />
-              <Stat k="Squares (measured)" v={fmtSquares(squares(shownSqft))} />
+              <Stat k={editing ? "Adjusted base roof area" : "Base roof area · no waste"} v={`${fmtSqft(shownSqft)} sq ft`} />
+              <Stat k="Exact base squares · no waste" v={fmtSquares(squares(shownSqft))} />
               <Stat k="Average pitch" v={fmtPitch(dt ? dt.pitchDegrees : Number(m.pitch_degrees))} />
               <Stat k={editing ? "Adjustment boxes" : "Roof planes"} v={String(editing ? draft.length : m.facets ?? planes.length)} />
               <Stat k="Footprint" v={`${fmtSqft(dt ? dt.groundSqft : Number(m.ground_sqft ?? 0))} sq ft`} />
               <Stat k="Flat / low-slope" v={`${dt ? dt.flatPct : m.flat_pct ?? 0}%`} />
             </div>
             <div className="rounded-md border p-3">
-              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Waste (your adjustment)</p>
-              <div className="no-print mt-2 flex flex-wrap gap-1">{WASTES.map((w) => <button key={w} onClick={() => setWaste(w)} className={`rounded-md px-3 py-1 text-sm ${waste === w ? "bg-primary text-primary-foreground" : "bg-muted"}`}>{w}%</button>)}</div>
+              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Ordering · selected report waste {qty.wastePct}%</p>
+              <label className="no-print mt-2 flex items-center gap-2 text-sm">Waste %<input aria-label="Report waste percent" type="number" min={0} max={25} step={1} value={waste} onChange={(e) => setWaste(Math.min(25, Math.max(0, Number(e.target.value) || 0)))} className="h-8 w-20 rounded-md border bg-background px-2" /></label>
+              <div className="mt-2 grid grid-cols-2 gap-2"><Stat k="Waste area added" v={`${fmtSqft(qty.wasteSqft)} sq ft`} /><Stat k="Area including waste" v={`${fmtSqft(qty.totalSqft)} sq ft`} /><Stat k="Order squares · bundle-rounded" v={fmtSquares(qty.orderSquares)} /></div>
               <table className="mt-2 w-full text-sm"><tbody>{WASTES.map((w) => <tr key={w} className={w === waste ? "font-bold text-primary" : ""}><td>{w}% waste</td><td className="text-right">{fmtSquares(squaresWithWaste(shownSqft, w))} sq</td></tr>)}</tbody></table>
-              <p className="mt-1 text-xs text-muted-foreground">Rounded up to the nearest bundle (1/3 square). Measured area is never changed.</p>
+              <p className="mt-1 text-xs text-muted-foreground">Order squares round up to 1/3 square, not GAF's whole-square convention. Base area never changes. Selection applies to this print/export only; saved scan retains {Number(m.waste_pct)}% waste.</p>
             </div>
           </div>
         </div>
+        {scopeRows.length > 0 && <div className="border-y py-3 text-sm"><p className="font-semibold">Included structure areas · no waste</p>{scopeRows.map((r) => <p key={r.name}>{r.name}: {fmtSqft(r.area)} sq ft · {fmtSquares(squares(r.area))} exact squares{r.area === 0 ? " · excluded" : ""}</p>)}<p className="font-semibold">Combined included total: {fmtSqft(sqft)} sq ft · {fmtSquares(squares(sqft))} exact squares</p></div>}
 
         <div className="overflow-x-auto rounded-md border">
           <table className="w-full text-sm">
@@ -247,7 +255,7 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
                 const g = row ? sqftFromM2(row.groundAreaM2) : p.groundAreaM2 ? sqftFromM2(p.groundAreaM2) : null;
                 return (
                   <tr key={i} className="border-t">
-                    <td className="p-2"><span className="mr-2 inline-block h-3 w-3 rounded-sm align-middle" style={{ background: COLORS[i % COLORS.length] }} />{i + 1}</td>
+                    <td className="p-2"><span className="mr-2 inline-block h-3 w-3 rounded-sm align-middle" style={{ background: COLORS[i % COLORS.length] }} />{i + 1}{p.structure ? ` · ${p.structure}` : ""}{p.included === false || p.source === "google-seeded" ? " · excluded/guide" : ""}</td>
                     <td className="p-2">{editing
                       ? <span className="inline-flex items-center gap-1"><input aria-label={`Plane ${i + 1} pitch, rise per 12`} type="number" min={0} max={20} step={1} className="h-8 w-16 rounded-md border border-input bg-background px-2 text-sm" value={Math.round(risePer12(p.pitchDegrees))} onChange={(e) => { const r = Math.min(20, Math.max(0, Number(e.target.value) || 0)); setDraft((d) => d.map((x, xi) => xi === i ? { ...x, pitchDegrees: riseToDegrees(r) } : x)); }} />/12</span>
                       : fmtPitch(p.pitchDegrees)}</td>
@@ -298,9 +306,9 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
       {ok && m && (
         <>
           <div className="mt-3 grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
-            <Stat k="Roof area" v={`${fmtSqft(sqft)} sq ft`} />
-            <Stat k="Squares" v={fmtSquares(Number(m.squares))} />
-            <Stat k={`With ${Number(m.waste_pct)}% waste`} v={fmtSquares(Number(m.squares_waste))} />
+            <Stat k="Base roof area · no waste" v={`${fmtSqft(sqft)} sq ft`} />
+            <Stat k="Exact base squares · no waste" v={fmtSquares(Number(m.squares))} />
+            <Stat k={`Saved order squares · +${Number(m.waste_pct)}% · bundle-rounded`} v={fmtSquares(Number(m.squares_waste))} />
             <Stat k="Pitch" v={fmtPitch(Number(m.pitch_degrees))} />
             <Stat k="Roof faces" v={String(m.facets)} />
             <Stat k="Flat area" v={`${m.flat_pct}%`} />
