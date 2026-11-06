@@ -2546,6 +2546,51 @@ export type Database = {
           },
         ]
       }
+      platform_admin_audit: {
+        Row: {
+          action: string
+          actor: string
+          at: string
+          id: string
+          target_user: string | null
+        }
+        Insert: {
+          action: string
+          actor: string
+          at?: string
+          id?: string
+          target_user?: string | null
+        }
+        Update: {
+          action?: string
+          actor?: string
+          at?: string
+          id?: string
+          target_user?: string | null
+        }
+        Relationships: []
+      }
+      platform_roles: {
+        Row: {
+          granted_at: string
+          granted_by: string | null
+          role: string
+          user_id: string
+        }
+        Insert: {
+          granted_at?: string
+          granted_by?: string | null
+          role: string
+          user_id: string
+        }
+        Update: {
+          granted_at?: string
+          granted_by?: string | null
+          role?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           created_at: string
@@ -4195,6 +4240,10 @@ export type Database = {
         Returns: boolean
       }
       is_member: { Args: { _company: string }; Returns: boolean }
+      manage_platform_access: {
+        Args: { _email: string; _role: string }
+        Returns: undefined
+      }
       my_permissions: { Args: { _company: string }; Returns: Json }
       my_role: { Args: { _company: string }; Returns: string }
       my_scope: {
