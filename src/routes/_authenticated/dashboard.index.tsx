@@ -25,7 +25,8 @@ import { useCompany } from "@/lib/company";
 import { CURRENT_REP, people as staff, repDeals, repPay, totals as bookTotals, expenses as bookExpenses, invoices as bookInvoices, money } from "@/lib/finance-data";
 import { latestSaleDate, payMood, daysLeftInMonth, goalKey } from "@/lib/pay-bar";
 import { Target, ChevronDown, ChevronUp } from "lucide-react";
-import { Zap, CheckSquare, ScanLine, ChevronRight, GripVertical, ArrowUp, ArrowDown, LayoutGrid, RotateCcw } from "lucide-react";
+import { Zap, CheckSquare, ScanLine, ChevronRight, GripVertical, ArrowUp, ArrowDown, LayoutGrid, RotateCcw, Ruler } from "lucide-react";
+import { QuickMeasure } from "@/components/app/QuickMeasure";
 
 export const Route = createFileRoute("/_authenticated/dashboard/")({
   head: () => ({ meta: [
@@ -90,6 +91,8 @@ function Overview() {
   const effectiveRole = useDashRole();
   const actualRole = useActualRole();
   const companyName = useCompany().active.name;
+  const companyId = useCompany().active.companyId;
+  const [measureOpen, setMeasureOpen] = useState(false);
   const [role, setRole] = useState<DashRole>(effectiveRole);
   const [mode, setMode] = useState<DashMode>("simple");
   useEffect(() => { const m = localStorage.getItem("sb-dash-mode"); if (m === "simple" || m === "advanced") setMode(m); }, []);
@@ -252,8 +255,9 @@ function Overview() {
         {top ? <ActionLink a={top} className="mt-2 flex items-center justify-between gap-3"><div><p className="text-xl font-extrabold">{top.title}</p><p className="text-sm text-muted-foreground">{top.detail}</p></div><ChevronRight className="h-6 w-6 shrink-0 text-ink-primary" /></ActionLink> : <p className="mt-2 text-lg font-bold">You're all caught up.</p>}
         {actions.length > 1 && <ul className="mt-3 space-y-1 border-t border-border pt-3">{actions.slice(1, mode === "simple" ? 3 : 5).map((a) => <li key={a.id}><ActionLink a={a} className="flex items-center gap-2 rounded px-1 py-1 text-sm hover:bg-muted"><span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${urgencyTone[a.urgency]}`}>{a.urgency}</span><span className="flex-1 truncate font-medium">{a.title}</span><span className="hidden truncate text-xs text-muted-foreground sm:inline">{a.detail}</span></ActionLink></li>)}</ul>}
       </div>
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {([{ to: "/dashboard/leads", label: "Add Lead", hint: "New prospect", icon: UserPlus, tile: "bg-kpi-blue/12 text-kpi-blue", edge: "hover:border-kpi-blue/50" }, { to: "/dashboard/jobs", label: "Create Job", hint: "Book the work", icon: Hammer, tile: "bg-kpi-orange/15 text-kpi-orange", edge: "hover:border-kpi-orange/50" }, { to: "/dashboard/buddyscope", label: "Create Estimate", hint: "Measure & quote", icon: ScanLine, tile: "bg-kpi-green/15 text-kpi-green", edge: "hover:border-kpi-green/50" }] as const).map((a) => <Link key={a.label} to={a.to} className={`group flex min-h-24 flex-col gap-2 rounded-xl border border-border bg-card p-3 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-lift focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${a.edge}`}><span className="flex items-start justify-between gap-2"><span className={`grid h-9 w-9 place-items-center rounded-lg transition-transform group-hover:scale-105 ${a.tile}`}><a.icon className="h-4 w-4" /></span><ArrowRight className="h-4 w-4 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" /></span><span className="mt-auto"><p className="text-sm font-bold">{a.label}</p><p className="text-[11px] text-muted-foreground">{a.hint}</p></span></Link>)}
+        <button type="button" onClick={() => setMeasureOpen(true)} className="group flex min-h-24 flex-col gap-2 rounded-xl border border-border bg-card p-3 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-kpi-purple/50 hover:shadow-lift focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><span className="flex items-start justify-between gap-2"><span className="grid h-9 w-9 place-items-center rounded-lg bg-kpi-purple/12 text-kpi-purple transition-transform group-hover:scale-105"><Ruler className="h-4 w-4" /></span><ArrowRight className="h-4 w-4 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" /></span><span className="mt-auto"><p className="text-sm font-bold">Measure a Roof</p><p className="text-[11px] text-muted-foreground">Address only, no lead</p></span></button>
       </div>
     </section>
 
@@ -268,6 +272,7 @@ function Overview() {
     {arranging && <p className="rounded-lg border border-dashed border-primary/50 bg-primary/5 px-3 py-2 text-xs font-medium">Drag any box to a new spot, or use the arrows. Your layout is saved on this device.</p>}
     {rendered}
     <AppointmentEditor event={editEvent} clients={clients.map((c) => c.name)} open={!!editEvent} onOpenChange={(o) => { if (!o) setEditEvent(null); }} onSave={(ev) => { setEvents((p) => p.map((x) => (x.id === ev.id ? ev : x))); setEditEvent(null); }} onDelete={(id) => { setEvents((p) => p.filter((x) => x.id !== id)); setEditEvent(null); }} />
+    <QuickMeasure companyId={companyId} open={measureOpen} onOpenChange={setMeasureOpen} />
     {mode === "simple" && <p className="text-center text-xs text-muted-foreground">Want revenue charts, the full pipeline and more? Switch to <button className="font-semibold text-ink-primary underline" onClick={() => pickMode("advanced")}>Advanced</button>.</p>}
   </div>;
 }
