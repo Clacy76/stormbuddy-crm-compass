@@ -159,6 +159,9 @@ export const saveCampaign = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const ctx = context as unknown as Ctx;
     await requireCampaigns(ctx, data.companyId, "edit");
+    const { data: settingsRow } = await ctx.supabase.from("marketing_settings").select("*").eq("id", 1).maybeSingle();
+    const settings = readSettings(settingsRow);
+    const quote = quoteCampaign(Math.floor(data.recipientCount), settings);
     const row = {
       company_id: data.companyId,
       name: data.name.slice(0, 200),
@@ -166,6 +169,14 @@ export const saveCampaign = createServerFn({ method: "POST" })
       body: data.body.slice(0, 50000),
       segment: data.segment,
       recipient_count: Math.floor(data.recipientCount),
+      // Lock the rate at quote time: later rate changes never apply retroactively.
+      rate_snapshot: {
+        version: COMMERCIAL_TERMS_VERSION,
+        rate_cents_per_recipient: settings.rateCentsPerRecipient,
+        minimum_cents: settings.minimumCents,
+        quoted_price_cents: quote.ok ? quote.priceCents : null,
+        quoted_at: new Date().toISOString(),
+      },
       updated_at: new Date().toISOString(),
     };
     if (data.id) {
