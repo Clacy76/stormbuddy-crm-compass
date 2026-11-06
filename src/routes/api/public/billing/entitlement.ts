@@ -13,9 +13,9 @@ async function verifySignature(req: Request, body: string): Promise<void> {
   let timestamp: string | undefined;
   const signatures: string[] = [];
   for (const part of header.split(",")) {
-    const [key, value] = part.split("=", 2);
-    if (key === "t") timestamp = value;
-    if (key === "v1") signatures.push(value);
+    const [key, value] = part.split("=", 2) as [string, string?];
+    if (key === "t" && value) timestamp = value;
+    if (key === "v1" && value) signatures.push(value);
   }
   if (!timestamp || signatures.length === 0) throw new Error("Invalid signature format");
   if (Math.abs(Date.now() / 1000 - Number(timestamp)) > 300) throw new Error("Signature timestamp too old");
