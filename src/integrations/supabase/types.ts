@@ -1332,6 +1332,170 @@ export type Database = {
         }
         Relationships: []
       }
+      harborshield_bindings: {
+        Row: {
+          accepted_at: string | null
+          call: boolean
+          company_id: string
+          consent_version: string | null
+          email: boolean
+          external_customer_id: string
+          homeowner_link_id: string
+          id: string
+          monitoring: boolean
+          property_id: string
+          remote_enrollment_id: string | null
+          remote_homeowner_id: string | null
+          remote_property_id: string | null
+          remote_version: number
+          sms: boolean
+          state: string
+          updated_at: string
+        }
+        Insert: {
+          accepted_at?: string | null
+          call?: boolean
+          company_id: string
+          consent_version?: string | null
+          email?: boolean
+          external_customer_id: string
+          homeowner_link_id: string
+          id?: string
+          monitoring?: boolean
+          property_id: string
+          remote_enrollment_id?: string | null
+          remote_homeowner_id?: string | null
+          remote_property_id?: string | null
+          remote_version?: number
+          sms?: boolean
+          state?: string
+          updated_at?: string
+        }
+        Update: {
+          accepted_at?: string | null
+          call?: boolean
+          company_id?: string
+          consent_version?: string | null
+          email?: boolean
+          external_customer_id?: string
+          homeowner_link_id?: string
+          id?: string
+          monitoring?: boolean
+          property_id?: string
+          remote_enrollment_id?: string | null
+          remote_homeowner_id?: string | null
+          remote_property_id?: string | null
+          remote_version?: number
+          sms?: boolean
+          state?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "harborshield_bindings_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "harborshield_bindings_homeowner_link_id_fkey"
+            columns: ["homeowner_link_id"]
+            isOneToOne: false
+            referencedRelation: "homeowner_links"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "harborshield_bindings_property_id_fkey"
+            columns: ["property_id"]
+            isOneToOne: false
+            referencedRelation: "monitored_properties"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      harborshield_inbox: {
+        Row: {
+          binding_id: string
+          company_id: string
+          event_id: string
+          event_type: string
+          received_at: string
+          version: number
+        }
+        Insert: {
+          binding_id: string
+          company_id: string
+          event_id: string
+          event_type: string
+          received_at?: string
+          version: number
+        }
+        Update: {
+          binding_id?: string
+          company_id?: string
+          event_id?: string
+          event_type?: string
+          received_at?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "harborshield_inbox_binding_id_fkey"
+            columns: ["binding_id"]
+            isOneToOne: false
+            referencedRelation: "harborshield_bindings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      harborshield_outbox: {
+        Row: {
+          binding_id: string
+          company_id: string
+          created_at: string
+          event_key: string
+          event_type: string
+          id: string
+          payload: Json
+          receipt_id: string | null
+          state: string
+          updated_at: string
+        }
+        Insert: {
+          binding_id: string
+          company_id: string
+          created_at?: string
+          event_key: string
+          event_type: string
+          id?: string
+          payload: Json
+          receipt_id?: string | null
+          state?: string
+          updated_at?: string
+        }
+        Update: {
+          binding_id?: string
+          company_id?: string
+          created_at?: string
+          event_key?: string
+          event_type?: string
+          id?: string
+          payload?: Json
+          receipt_id?: string | null
+          state?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "harborshield_outbox_binding_id_fkey"
+            columns: ["binding_id"]
+            isOneToOne: false
+            referencedRelation: "harborshield_bindings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       homeowner_links: {
         Row: {
           accepted_at: string | null
@@ -2604,6 +2768,19 @@ export type Database = {
       accept_homeowner_invite: { Args: { _token: string }; Returns: Json }
       accept_invite: { Args: { _code: string }; Returns: string }
       accept_room_invite: { Args: { _token: string }; Returns: Json }
+      apply_harborshield_callback: {
+        Args: {
+          _binding: string
+          _company: string
+          _event: string
+          _external_customer: string
+          _payload: Json
+          _property: string
+          _type: string
+          _version: number
+        }
+        Returns: Json
+      }
       can_monitor_lead: {
         Args: { _action: string; _company: string; _lead: string }
         Returns: boolean
@@ -2667,6 +2844,14 @@ export type Database = {
         Returns: string
       }
       my_team_users: { Args: { _company: string }; Returns: string[] }
+      prepare_harborshield_binding: {
+        Args: { _link: string; _property: string }
+        Returns: string
+      }
+      queue_harborshield_event: {
+        Args: { _binding: string; _key: string; _payload: Json; _type: string }
+        Returns: string
+      }
       register_monitored_property: {
         Args: { _company: string; _lead: string }
         Returns: string
