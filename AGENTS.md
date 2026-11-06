@@ -37,6 +37,6 @@
 - Storm Center reuses NOAA feeds; chasers stay link-only until licensed. Why: no unapproved redistribution.
 
 - Billing bridge: /api/public/billing/entitlement accepts only HMAC-signed entitlement events from Stormbuddy 2.0 (BILLING_BRIDGE_SECRET, docs/billing-bridge-contract.md); sandbox events provision but never count as live access; BuddyScope products are recorded but never create CRM access. Why: payments live on the marketing site, and the CRM must trust only verified server-to-server events.
-- Storm response reuses RLS-held queues, channel/purpose evidence, signed receipts and CRM calendar/outbox; delivery stays off. Why: Core alerts and private providers stay isolated.
+- Storm response reuses RLS-held queues, channel evidence, signed receipts and CRM calendar/outbox; delivery stays off. Why: Core alerts and private providers stay isolated.
 
 - QuickBooks Online: QBO access only via src/lib/qbo.server.ts (encrypted tokens, refresh rotation) behind accounting-gated src/lib/qbo.functions.ts; OAuth/webhook under /api/public/qbo/* (single-use state, HMAC); sync starts off, sample ledger rows never sync. Why: no guessed auth, no double counting, tenant isolation server-side.
