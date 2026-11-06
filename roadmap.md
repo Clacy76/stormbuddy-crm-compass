@@ -1,6 +1,6 @@
 # Storm Buddy optimization roadmap
 
-- [ ] Prioritize Severe Studios in existing Live Storm Chasers; add provider-access checklist/status in existing integrations, no guessed API/auth; verify signed-in preview.
+- [x] Severe Studios priority: first provider, exact pending status, admin integrations checklist/contact/copy request; null API/auth configuration, no guessed credentials. 24 tests passed; signed-in desktop/mobile navigation/copy/return verified, build OK. Fixed reproduced Leaflet delayed-zoom teardown error with nonanimated programmatic recenter. Preview only.
 
 - [x] Live Storm Chasers in THIS CRM Storm Center: preserved map/NOAA; four official provider links, permission labels, official feed with observed/issued times, state/hazard/hail filters; 33 tests and signed-in desktop/mobile passed, real historical Oklahoma records and locate action verified, build OK. A–J report: docs/storm-chaser-access.md. Preview only, not published.
 - [ ] Chaser in-app video/GPS: blocked for all four providers pending written commercial approval, approved embed/API documentation and any provider-issued credentials; no scraping or invented live status. SevereStudios offers licensed integration; costs need owner approval.
