@@ -84,10 +84,10 @@ export function QuickBooksPanel() {
         callMappings({ data: { companyId } }),
         callConflicts({ data: { companyId } }),
       ]);
-      setStatus(s);
-      setMappings(m.mappings);
-      setConflicts(c.conflicts);
-      setEvents(c.events);
+      setStatus(s as unknown as Status);
+      setMappings(m.mappings as MappingRow[]);
+      setConflicts(c.conflicts as ConflictRow[]);
+      setEvents(c.events as EventRow[]);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Could not load QuickBooks status");
     }
