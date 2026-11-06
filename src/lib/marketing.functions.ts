@@ -122,18 +122,20 @@ export const audiencePreview = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const ctx = context as unknown as Ctx;
     await requireCampaigns(ctx, data.companyId, "view");
-    const kinds = data.segment === "leads" ? ["lead"] : data.segment === "customers" ? ["customer"] : ["lead", "customer"];
+    const kinds = data.segment === "leads" ? ["leads"] : data.segment === "customers" ? ["customers"] : ["leads", "customers"];
     const { data: records } = await ctx.supabase
       .from("crm_records")
-      .select("id, kind, data")
+      .select("rec_id, kind, data")
       .eq("company_id", data.companyId)
       .in("kind", kinds)
       .limit(5000);
-    const contacts = (records ?? []).map((r: any) => ({
-      id: r.id,
-      email: r.data?.email ?? r.data?.Email ?? null,
-      name: r.data?.name ?? r.data?.Name ?? null,
+    const crmContacts = (records ?? []).map((r: any) => ({
+      id: r.rec_id ?? null,
+      email: r.data?.email ?? null,
+      name: r.data?.name ?? null,
     }));
+    const { data: imported } = await ctx.supabase.from("marketing_contacts").select("email, name").eq("company_id", data.companyId);
+    const contacts = [...crmContacts, ...(imported ?? []).map((c: any) => ({ id: null, email: c.email, name: c.name }))];
     const { data: sup } = await ctx.supabase.from("marketing_suppressions").select("email").eq("company_id", data.companyId);
     const audience = buildAudience(contacts, new Set((sup ?? []).map((x: any) => x.email)));
     const excludedCounts: Record<string, number> = {};
@@ -281,11 +283,15 @@ export const confirmAndSendCampaign = createServerFn({ method: "POST" })
     if (!c) throw new Error("Campaign not found");
     if (!canTransition(c.status as CampaignStatus, "sending")) throw new Error(`A ${c.status} campaign cannot be sent`);
 
-    const kinds = c.segment === "leads" ? ["lead"] : c.segment === "customers" ? ["customer"] : ["lead", "customer"];
-    const { data: records } = await ctx.supabase.from("crm_records").select("id, data").eq("company_id", data.companyId).in("kind", kinds).limit(5000);
+    const kinds = c.segment === "leads" ? ["leads"] : c.segment === "customers" ? ["customers"] : ["leads", "customers"];
+    const { data: records } = await ctx.supabase.from("crm_records").select("rec_id, data").eq("company_id", data.companyId).in("kind", kinds).limit(5000);
+    const { data: imported } = await ctx.supabase.from("marketing_contacts").select("email, name").eq("company_id", data.companyId);
     const { data: sup } = await ctx.supabase.from("marketing_suppressions").select("email").eq("company_id", data.companyId);
     const audience = buildAudience(
-      (records ?? []).map((r: any) => ({ id: r.id, email: r.data?.email ?? null, name: r.data?.name ?? null })),
+      [
+        ...(records ?? []).map((r: any) => ({ id: r.rec_id ?? null, email: r.data?.email ?? null, name: r.data?.name ?? null })),
+        ...(imported ?? []).map((x: any) => ({ id: null, email: x.email, name: x.name })),
+      ],
       new Set((sup ?? []).map((x: any) => x.email)),
     );
     if (audience.recipients.length === 0) return { error: "No eligible recipients after removing duplicates and unsubscribes." };

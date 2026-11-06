@@ -2210,6 +2210,47 @@ export type Database = {
           },
         ]
       }
+      marketing_contacts: {
+        Row: {
+          attested_at: string
+          attested_by: string
+          company_id: string
+          created_at: string
+          email: string
+          id: string
+          name: string | null
+          source: string
+        }
+        Insert: {
+          attested_at?: string
+          attested_by: string
+          company_id: string
+          created_at?: string
+          email: string
+          id?: string
+          name?: string | null
+          source?: string
+        }
+        Update: {
+          attested_at?: string
+          attested_by?: string
+          company_id?: string
+          created_at?: string
+          email?: string
+          id?: string
+          name?: string | null
+          source?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "marketing_contacts_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       marketing_content: {
         Row: {
           body: string
