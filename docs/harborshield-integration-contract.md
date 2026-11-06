@@ -51,9 +51,9 @@ A. Changes: consent/property/event controls, explicit verified acceptance, CRM/p
 B. Reused: local homeowner invitations, roadmap, shared files, chat, MRMS ingestion and audit.
 C. Database: additive migrations 0033/0034; no old records deleted or auto-consented. Shared database changes apply immediately, even while frontend remains unpublished.
 D. Integrations: local only; candidate Renquest source documented, not connected.
-E. Tests: see final validation update below; automated rule tests and live security workflow are separate evidence.
-F. QC: external integration NOT VERIFIED; local source/build checked; runtime checks separately recorded.
+E. Tests: 16 rule/regression unit tests passed; 12 isolated live security checks passed; 43 existing homeowner portal checks passed. Signed-in homeowner UI proved persisted monitoring/SMS choices, stored-data check, withdrawal, reload readback and disabled storm check after opt-out. Desktop/mobile homeowner view: no runtime errors or phone overflow. No positive storm match or external delivery was fabricated; positive-event insertion remains unverified.
+F. QC: local consent workflow PASS; external integration NOT VERIFIED. Build OK. CRM page retains an existing narrow-screen toolbar overflow; homeowner page has none.
 G. Limits: no external identity, storm receiver, delivery receipts, live entitlement billing, legal channel language/contact verification or scheduled monitoring.
-H. Risks: new verified-email requirement may require existing unverified homeowners to verify; old invitations remain valid but require explicit acceptance. Legacy concepts remain visibly simulated. Manual coordinates can be wrong; location confirmation is not survey proof.
+H. Risks: new verified-email requirement may require existing unverified homeowners to verify; old invitations remain valid but require explicit acceptance. Legacy concepts remain visibly simulated. Manual coordinates can be wrong; location confirmation is not survey proof. Synthetic property/consent/events and test users removed; an empty test company is retained because the last-owner trigger prohibits tenant deletion. No production constraint was bypassed to remove it.
 I. Release: not published; not authorized for outbound outreach.
 J. Next: owner provides intended production identity, then provider-side fixes and signed isolated acceptance/tenant tests before connecting.

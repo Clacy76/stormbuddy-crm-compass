@@ -8,11 +8,11 @@ const admin = client(secret);
 const statePath = '/tmp/browser/harbor-monitoring/fixture.json';
 if (process.argv.includes('--cleanup')) {
   const state = JSON.parse(readFileSync(statePath, 'utf8'));
-  for (const table of ['property_storm_events', 'property_monitoring_consents', 'monitored_properties', 'room_messages', 'room_members', 'project_rooms', 'shared_items', 'project_roadmaps', 'homeowner_links', 'access_audit', 'crm_records', 'company_members', 'companies']) {
+  for (const table of ['property_storm_events', 'property_monitoring_consents', 'monitored_properties', 'room_messages', 'room_members', 'project_rooms', 'shared_items', 'project_roadmaps', 'homeowner_links', 'access_audit', 'crm_records']) {
     const r = await admin.from(table).delete().eq(table === 'companies' ? 'id' : 'company_id', state.companyId); if (r.error) throw new Error(`Cleanup ${table}: ${r.error.code}`);
   }
-  for (const id of state.users) await admin.auth.admin.deleteUser(id);
-  console.log('Synthetic fixtures cleaned');
+  for (const id of state.users) { const result = await admin.auth.admin.deleteUser(id); if (result.error) throw new Error('Synthetic user cleanup failed'); }
+  console.log('Synthetic property, consent, events and users cleaned; empty synthetic tenant retained by last-owner constraint');
 } else {
   const users: string[] = []; const clients = []; const emails = [];
   for (const label of ['owner', 'home', 'other']) {
