@@ -154,7 +154,7 @@ function Guides() {
       <Card>
         <CardHeader><CardTitle className="text-base">Handing these to someone else</CardTitle></CardHeader>
         <CardContent className="space-y-2 text-sm text-muted-foreground">
-          <p>The screen guide is the bigger one at 3.7 MB, so on a slow connection give it a moment. If your browser asks whether to keep the file, choose keep.</p>
+          <p>The screen guide is the bigger one at 2 MB, so on a slow connection give it a moment. If your browser asks whether to keep the file, choose keep.</p>
           <p>Both guides say plainly which screens still show practice data, and which features are waiting on something — nothing here pretends to be finished that isn't.</p>
         </CardContent>
       </Card>
