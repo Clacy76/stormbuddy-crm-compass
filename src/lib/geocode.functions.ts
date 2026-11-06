@@ -61,18 +61,79 @@ export const reverseGeocode = createServerFn({ method: "POST" })
     }
   });
 
-export interface AddressSuggestion { label: string; lat: number; lng: number }
+export interface AddressSuggestion { label: string; lat: number; lng: number; placeId?: string }
 
-// Address autocomplete for US addresses (Photon / OpenStreetMap).
+const GW = "https://connector-gateway.lovable.dev/google_maps";
+
+function googleKeys() {
+  const lk = process.env["LOVABLE_API_KEY"], gk = process.env["GOOGLE_MAPS_API_KEY"];
+  return lk && gk ? { Authorization: `Bearer ${lk}`, "X-Connection-Api-Key": gk, "Content-Type": "application/json" } : null;
+}
+
+// Google Places autocomplete — knows new subdivisions that OpenStreetMap doesn't. Returns null when unconfigured.
+async function googleSuggest(q: string, sessionToken: string, lat?: number, lng?: number): Promise<AddressSuggestion[] | null> {
+  const headers = googleKeys();
+  if (!headers) return null;
+  const res = await fetch(`${GW}/places/v1/places:autocomplete`, {
+    method: "POST",
+    headers: { ...headers, "X-Goog-FieldMask": "suggestions.placePrediction.placeId,suggestions.placePrediction.text.text" },
+    body: JSON.stringify({
+      input: q, sessionToken, includedRegionCodes: ["us"],
+      ...(lat != null && lng != null ? { locationBias: { circle: { center: { latitude: lat, longitude: lng }, radius: 80_000 } } } : {}),
+    }),
+  });
+  if (!res.ok) { console.error(`Places autocomplete failed [${res.status}]: ${(await res.text()).slice(0, 200)}`); return null; }
+  const j = (await res.json()) as { suggestions?: { placePrediction?: { placeId?: string; text?: { text?: string } } }[] };
+  const seen = new Set<string>();
+  return (j.suggestions ?? []).flatMap((s) => {
+    const label = s.placePrediction?.text?.text ?? "";
+    const placeId = s.placePrediction?.placeId;
+    if (!label || !placeId || seen.has(label)) return [];
+    seen.add(label);
+    return [{ label, placeId, lat: 0, lng: 0 }];
+  });
+}
+
+// Resolves a picked suggestion to coordinates: Place Details when we have a Google placeId, otherwise geocode the label.
+export const resolveAddress = createServerFn({ method: "POST" })
+  .inputValidator((input: { placeId?: string; label?: string; sessionToken?: string }) => {
+    const placeId = String(input?.placeId ?? "").trim().slice(0, 120);
+    const label = String(input?.label ?? "").trim().slice(0, 200);
+    if (!placeId && label.length < 3) throw new Error("Address required");
+    return { placeId, label, sessionToken: String(input?.sessionToken ?? "").slice(0, 60) };
+  })
+  .handler(async ({ data }): Promise<{ lat: number; lng: number } | null> => {
+    const headers = googleKeys();
+    if (!headers) return null;
+    try {
+      if (data.placeId) {
+        const res = await fetch(`${GW}/places/v1/places/${encodeURIComponent(data.placeId)}${data.sessionToken ? `?sessionToken=${encodeURIComponent(data.sessionToken)}` : ""}`, { headers: { ...headers, "X-Goog-FieldMask": "location" } });
+        if (!res.ok) { console.error(`Place details failed [${res.status}]: ${(await res.text()).slice(0, 200)}`); return null; }
+        const j = (await res.json()) as { location?: { latitude?: number; longitude?: number } };
+        return j.location?.latitude != null && j.location?.longitude != null ? { lat: j.location.latitude, lng: j.location.longitude } : null;
+      }
+      const res = await fetch(`${GW}/maps/api/geocode/json?address=${encodeURIComponent(data.label)}`, { headers });
+      if (!res.ok) return null;
+      const j = (await res.json()) as { results?: { geometry: { location: { lat: number; lng: number } } }[] };
+      return j.results?.[0]?.geometry.location ?? null;
+    } catch (e) {
+      console.error("resolve address failed", e);
+      return null;
+    }
+  });
+
+// Address autocomplete for US addresses (Google Places, with Photon / OpenStreetMap as fallback).
 export const suggestAddresses = createServerFn({ method: "POST" })
-  .inputValidator((input: { q: string; lat?: number; lng?: number }) => {
+  .inputValidator((input: { q: string; lat?: number; lng?: number; sessionToken?: string }) => {
     const q = String(input?.q ?? "").trim().slice(0, 120);
     if (q.length < 3) throw new Error("Too short");
     const lat = Number(input?.lat), lng = Number(input?.lng);
-    return { q, lat: Number.isFinite(lat) ? lat : undefined, lng: Number.isFinite(lng) ? lng : undefined };
+    return { q, lat: Number.isFinite(lat) ? lat : undefined, lng: Number.isFinite(lng) ? lng : undefined, sessionToken: String(input?.sessionToken ?? "").slice(0, 60) };
   })
   .handler(async ({ data }): Promise<AddressSuggestion[]> => {
     try {
+      const google = await googleSuggest(data.q, data.sessionToken || "sb-anon", data.lat, data.lng);
+      if (google) return google;
       const bias = data.lat != null && data.lng != null ? `&lat=${data.lat}&lon=${data.lng}` : "";
       const res = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(data.q)}&limit=6&lang=en&bbox=-125,24,-66,50${bias}`, { headers: { "User-Agent": UA } });
       if (!res.ok) return [];

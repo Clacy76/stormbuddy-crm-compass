@@ -37,7 +37,7 @@ function ll(x: number, y: number, cLat: number, cLng: number) {
 }
 const compass = (az: number) => ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][Math.round(((az % 360) + 360) % 360 / 45) % 8];
 
-export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport = false }: { companyId: string; leadId?: string | null; address: string; canEdit: boolean; focusReport?: boolean }) {
+export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport = false, measureSignal = 0 }: { companyId: string; leadId?: string | null; address: string; canEdit: boolean; focusReport?: boolean; measureSignal?: number }) {
   const quick = !leadId;
   const [list, setList] = useState<M[]>([]);
   const [sel, setSel] = useState<string | null>(null);
@@ -104,6 +104,10 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
     return () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); };
   }, [drag, m?.lat, m?.lng]);
 
+  const goRef = useRef<() => void>(() => {});
+  // Auto-measure when the parent signals an address was picked from suggestions.
+  useEffect(() => { if (measureSignal > 0) goRef.current(); }, [measureSignal]);
+
   const go = async () => {
     setBusy(true);
     try {
@@ -113,6 +117,7 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
     } catch (e) { toast.error(e instanceof Error ? e.message : "Measurement failed"); }
     finally { setBusy(false); }
   };
+  goRef.current = () => { if (address && canEdit && !busy) void go(); };
   const print = () => {
     const el = document.getElementById("roof-report"); if (!el) return;
     el.classList.add("printing"); const done = () => { el.classList.remove("printing"); window.removeEventListener("afterprint", done); };
