@@ -1,5 +1,8 @@
 # Storm Buddy optimization roadmap
 
+- [ ] Super admin: secure platform analytics, health, partner access and existing service fulfillment; initial account assignments require owner identification.
+- [ ] Capture current authenticated Storm Center at 1600px+ for public marketing, privacy review and reusable asset handoff; no deployment.
+
 - [x] Buddy Build: website service renamed and promoted to its own nav item (/dashboard/buddy-build) reusing the website_requests workflow — four paths (new site, rebuild, connect existing, update) matching the public stormbuddy.co/buddy-build offering, domain/services/areas/gallery/lead-routing/migration inputs, request history with fulfillment status, preview/live site links, withdraw-before-start, quote-required pricing. Marketing Center tab links to it (no duplicate module). 375 tests pass; signed-in desktop/mobile verified including a real update request (removed after test). Blockers: package prices unset (platform admin), no site editor/publishing connection exists so updates are team-fulfilled requests. Preview only, not published.
 - [x] Marketing Center: brand profile, content/calendar drafts, paid email campaigns (audience preview with exclusion reasons, exact price before checkout, Stripe credit checkout, schedule/cancel, final-confirm send), permission-attested contact import, website service request workflow, Stormy marketing skill, provider webhook for bounces/complaints/unsubscribes. 13 new tests; 374 total pass; signed-in preview verified. Blockers: bulk provider secrets (MARKETING_EMAIL_*), platform pricing rates, and live Stripe are unconfigured — checkout and sending are blocked until set; no sends or charges possible now. Preview only, not published.
 
