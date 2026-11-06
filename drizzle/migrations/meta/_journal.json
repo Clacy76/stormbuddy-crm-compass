@@ -232,6 +232,20 @@
       "when": 1793908525872,
       "tag": "0032_restrict_hail_reads",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1793935384294,
+      "tag": "0033_consented_property_monitoring",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1793935405964,
+      "tag": "0034_monitoring_invite_identity_guard",
+      "breakpoints": true
     }
   ]
 }

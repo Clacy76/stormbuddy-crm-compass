@@ -1,5 +1,8 @@
 # Storm Buddy optimization roadmap
 
+- [x] HarborShield CRM-side foundation: explicit verified invitation acceptance, property IDs, separate homeowner consent/withdrawal, on-request stored MRMS checks/daily dedup, audited activity, local portal alerts and existing files/timeline/chat reused. 16 rule tests + 12 isolated security checks + 43 portal regression checks; homeowner consent withdrawal/reload and desktop/mobile verified. No outbound or publishing. Contract/report: docs/harborshield-integration-contract.md.
+- [ ] HarborShield external connection: production identity/URL remains unverified. Candidate project has Renquest code but missing scoped consent/revocation/property storm receiver and deployment proof. Needs owner-confirmed identity, partner credentials, provider contract corrections, receipts, verified add-on billing and channel-contact/legal approval. No external calls.
+
 - [x] Severe Studios priority: first provider, exact pending status, admin integrations checklist/contact/copy request; null API/auth configuration, no guessed credentials. 24 tests passed; signed-in desktop/mobile navigation/copy/return verified, build OK. Fixed reproduced Leaflet delayed-zoom teardown error with nonanimated programmatic recenter. Preview only.
 
 - [x] Live Storm Chasers in THIS CRM Storm Center: preserved map/NOAA; four official provider links, permission labels, official feed with observed/issued times, state/hazard/hail filters; 33 tests and signed-in desktop/mobile passed, real historical Oklahoma records and locate action verified, build OK. A–J report: docs/storm-chaser-access.md. Preview only, not published.

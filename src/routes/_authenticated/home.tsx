@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { RoomChat } from "@/components/app/RoomChat";
+import { PropertyMonitoring } from "@/components/app/PropertyMonitoring";
 import { customerProgress, customerStages, normalizeRoadmap, type RoadmapStage, type RoadmapUpdate } from "@/lib/roadmap";
 
 export const Route = createFileRoute("/_authenticated/home")({
@@ -180,7 +181,7 @@ function ProjectView({ project }: { project: Project }) {
         <div className="rounded-xl border border-border bg-card p-4">
           <h3 className="flex items-center gap-2 text-sm font-semibold"><CloudSun className="h-4 w-4" />Property</h3>
           <p className="mt-1 text-sm">{project.address}</p>
-          <p className="mt-1 text-xs text-muted-foreground">Storm monitoring for your home is coming soon.</p>
+          <PropertyMonitoring companyId={c} leadId={l} homeowner />
         </div>
         <div className="rounded-xl border border-border bg-card p-4">
           <h3 className="flex items-center gap-2 text-sm font-semibold"><Upload className="h-4 w-4" />Send files to your contractor</h3>
