@@ -1,5 +1,7 @@
 # Storm Buddy optimization roadmap
 
+- [ ] Fix dark-map API key watermark and exact storm-alert area zoom using existing map and alerts.
+
 - [ ] Super-admin controls: persistent Stormy/all-AI/account suspension switches, server enforcement and audited restore; verify owner login clacy@tothpros.com.
 
 - [x] Super admin: /super-admin, recorded analytics/status, separate platform access, verified owner grant, audited partner/admin assignments and last-admin protection. 15 tests/build OK; owner desktop/mobile and persisted access audit verified. Read-only Buddy Build overview, no raw backend/fulfillment editor. No publish. Report docs/super-admin-development-report.md.
