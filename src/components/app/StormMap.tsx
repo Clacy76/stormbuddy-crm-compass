@@ -18,7 +18,7 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
   const mapRef = useRef<LeafletMap | null>(null);
   const baseRef = useRef("Light");
   const fittedRef = useRef(false);
-  const focusRef=useRef(focus);focusRef.current=focus;
+  const focusRef=useRef(focus);focusRef.current=focus;const fittedFocusRef=useRef<unknown>(null);
   const pickRef = useRef(onPick); pickRef.current = onPick;
   const selectRef = useRef(onSelectPin); selectRef.current = onSelectPin;
   const viewRef = useRef<{ center: [number, number]; zoom: number }>(home ? { center: [home.lat, home.lng], zoom: 9 } : { center: [38.5, -96], zoom: 4 });
@@ -42,7 +42,7 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
       element.current.addEventListener("wheel", onWheel, { passive: false });
       mapRef.current = map;
       const activeFocus=focusRef.current;
-      if(activeFocus?.bounds?.length)map.fitBounds(activeFocus.bounds,{padding:[40,40],maxZoom:12,animate:false});
+      if(activeFocus?.bounds?.length&&fittedFocusRef.current!==activeFocus){fittedFocusRef.current=activeFocus;map.fitBounds(activeFocus.bounds,{padding:[40,40],maxZoom:12,animate:false});}
       const updateHailCenter = () => {
         const center = map.getCenter();
         const lat = Math.round(center.lat * 2) / 2, lng = Math.round(center.lng * 2) / 2;
@@ -266,7 +266,7 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
     if (!focus) return;
     fittedRef.current=true;
     viewRef.current = { center: [focus.lat, focus.lng], zoom: focus.zoom };
-    if(focus.bounds?.length)mapRef.current?.fitBounds(focus.bounds,{padding:[40,40],maxZoom:12,animate:false});
+    if(focus.bounds?.length&&mapRef.current){fittedFocusRef.current=focus;mapRef.current.fitBounds(focus.bounds,{padding:[40,40],maxZoom:12,animate:false});}
     else mapRef.current?.setView([focus.lat, focus.lng], focus.zoom, { animate: false });
   }, [focus]);
 
