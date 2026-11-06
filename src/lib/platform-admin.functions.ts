@@ -54,7 +54,8 @@ export const getAccountControls=createServerFn({method:'GET'}).middleware([requi
  return effectiveControls(controls.data??[]);
 });
 export const setPlatformControl=createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator((d)=>z.object({companyId:z.string().uuid().nullable(),control:z.enum(['stormy','ai','account']),enabled:z.boolean(),reason:z.string().trim().min(3).max(500)}).parse(d)).handler(async({data,context})=>{
- const result=await context.supabase.rpc('set_platform_control',{_company:data.companyId??undefined,_control:data.control,_enabled:data.enabled,_reason:data.reason});
+ const args={_control:data.control,_enabled:data.enabled,_reason:data.reason};
+ const result=data.companyId ? await context.supabase.rpc('set_platform_control',{...args,_company:data.companyId}) : await context.supabase.rpc('set_global_platform_control',args);
  if(result.error)throw new Error(result.error.message);
  return {saved:true};
 });
