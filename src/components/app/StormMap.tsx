@@ -266,7 +266,7 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
     if (!focus) return;
     fittedRef.current=true;
     viewRef.current = { center: [focus.lat, focus.lng], zoom: focus.zoom };
-    if(focus.bounds?.length&&mapRef.current){fittedFocusRef.current=focus;mapRef.current.fitBounds(focus.bounds,{padding:[40,40],maxZoom:12,animate:false});
+    if(focus.bounds?.length&&mapRef.current){fittedFocusRef.current=focus;mapRef.current.fitBounds(focus.bounds,{padding:[40,40],maxZoom:12,animate:false});}
     else mapRef.current?.setView([focus.lat, focus.lng], focus.zoom, { animate: false });
   }, [focus]);
 
