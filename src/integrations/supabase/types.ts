@@ -1234,6 +1234,38 @@ export type Database = {
           },
         ]
       }
+      first_on_door_entitlements: {
+        Row: {
+          active: boolean
+          company_id: string
+          subscription_reference: string
+          valid_until: string
+          verified_at: string
+        }
+        Insert: {
+          active?: boolean
+          company_id: string
+          subscription_reference: string
+          valid_until: string
+          verified_at: string
+        }
+        Update: {
+          active?: boolean
+          company_id?: string
+          subscription_reference?: string
+          valid_until?: string
+          verified_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "first_on_door_entitlements_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: true
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       hail_ingest: {
         Row: {
           cells: number
@@ -1761,6 +1793,47 @@ export type Database = {
           },
         ]
       }
+      monitored_properties: {
+        Row: {
+          address: string
+          company_id: string
+          created_at: string
+          id: string
+          latitude: number | null
+          lead_rec_id: string
+          location_confirmed_at: string | null
+          longitude: number | null
+        }
+        Insert: {
+          address: string
+          company_id: string
+          created_at?: string
+          id?: string
+          latitude?: number | null
+          lead_rec_id: string
+          location_confirmed_at?: string | null
+          longitude?: number | null
+        }
+        Update: {
+          address?: string
+          company_id?: string
+          created_at?: string
+          id?: string
+          latitude?: number | null
+          lead_rec_id?: string
+          location_confirmed_at?: string | null
+          longitude?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "monitored_properties_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           created_at: string
@@ -1851,6 +1924,101 @@ export type Database = {
             columns: ["company_id"]
             isOneToOne: false
             referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      property_monitoring_consents: {
+        Row: {
+          call: boolean
+          changed_at: string
+          company_id: string
+          disclosure_version: string
+          email: boolean
+          homeowner_id: string
+          homeowner_link_id: string
+          monitoring: boolean
+          property_id: string
+          sms: boolean
+        }
+        Insert: {
+          call?: boolean
+          changed_at?: string
+          company_id: string
+          disclosure_version?: string
+          email?: boolean
+          homeowner_id: string
+          homeowner_link_id: string
+          monitoring?: boolean
+          property_id: string
+          sms?: boolean
+        }
+        Update: {
+          call?: boolean
+          changed_at?: string
+          company_id?: string
+          disclosure_version?: string
+          email?: boolean
+          homeowner_id?: string
+          homeowner_link_id?: string
+          monitoring?: boolean
+          property_id?: string
+          sms?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "property_monitoring_consents_homeowner_link_id_fkey"
+            columns: ["homeowner_link_id"]
+            isOneToOne: false
+            referencedRelation: "homeowner_links"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "property_monitoring_consents_property_id_fkey"
+            columns: ["property_id"]
+            isOneToOne: false
+            referencedRelation: "monitored_properties"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      property_storm_events: {
+        Row: {
+          company_id: string
+          created_at: string
+          event_key: string
+          hail_inches: number
+          id: string
+          observed_at: string
+          property_id: string
+          source: string
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          event_key: string
+          hail_inches: number
+          id?: string
+          observed_at: string
+          property_id: string
+          source?: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          event_key?: string
+          hail_inches?: number
+          id?: string
+          observed_at?: string
+          property_id?: string
+          source?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "property_storm_events_property_id_fkey"
+            columns: ["property_id"]
+            isOneToOne: false
+            referencedRelation: "monitored_properties"
             referencedColumns: ["id"]
           },
         ]
@@ -2436,11 +2604,19 @@ export type Database = {
       accept_homeowner_invite: { Args: { _token: string }; Returns: Json }
       accept_invite: { Args: { _code: string }; Returns: string }
       accept_room_invite: { Args: { _token: string }; Returns: Json }
+      can_monitor_lead: {
+        Args: { _action: string; _company: string; _lead: string }
+        Returns: boolean
+      }
       can_record: {
         Args: { _company: string; _kind: string; _write: boolean }
         Returns: boolean
       }
       claim_unclaimed: { Args: { _company: string }; Returns: Json }
+      confirm_monitoring_location: {
+        Args: { _lat: number; _lng: number; _property: string }
+        Returns: undefined
+      }
       create_company: { Args: { _name: string }; Returns: string }
       create_homeowner_invite: {
         Args: {
@@ -2491,6 +2667,10 @@ export type Database = {
         Returns: string
       }
       my_team_users: { Args: { _company: string }; Returns: string[] }
+      register_monitored_property: {
+        Args: { _company: string; _lead: string }
+        Returns: string
+      }
       room_admin: { Args: { _room: string }; Returns: boolean }
       room_staff: { Args: { _room: string }; Returns: boolean }
       row_allowed: {
@@ -2503,7 +2683,21 @@ export type Database = {
         }
         Returns: boolean
       }
+      set_property_monitoring_consent: {
+        Args: {
+          _call: boolean
+          _email: boolean
+          _monitoring: boolean
+          _property: string
+          _sms: boolean
+        }
+        Returns: undefined
+      }
       shares_company: { Args: { _other: string }; Returns: boolean }
+      sync_property_storm_events: {
+        Args: { _property: string }
+        Returns: number
+      }
       tax_decrypt_tin: { Args: { _enc: string; _key: string }; Returns: string }
       tax_encrypt_tin: { Args: { _key: string; _tin: string }; Returns: string }
       unclaimed_count: { Args: never; Returns: Json }
