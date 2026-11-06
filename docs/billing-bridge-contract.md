@@ -65,3 +65,20 @@ Shared-secret HMAC, same scheme as Stripe webhooks:
 ## Not enforced yet (needs owner decision)
 
 The CRM does not currently block sign-in for companies without a live entitlement — existing companies (including the owner's) must not be locked out. If hard enforcement is wanted later, gate on `billing_entitlements` with `environment='live'` and the access rule above, with an explicit exemption list.
+
+## Owner clarification: Core versus premium (06:24 UTC November 6)
+Storm Buddy **$249 Core** includes storm tracking, canvassing, monitored lead/customer property alerts **to the roofer** and manual follow-up. No live catalog/price was changed. First on the Door is a **separate paid opt-in add-on**, with no premium price specified here.
+
+The authoritative billing sender must include this optional object inside `subscription` only after verifying the purchased add-on line item and paid Stripe invoice server-side:
+```json
+"first_on_door": {
+  "subscribed": true,
+  "payment_verified": true,
+  "paid_through": "2026-12-06T06:24:00Z",
+  "stripe_price_id": "actual verified add-on price ID",
+  "stripe_invoice_id": "actual paid invoice ID"
+}
+```
+Example is a contract shape, not a subscription or invented catalog key. `jackie:true`, an agent purchase, Core purchase or BuddyScope product never proves First on the Door subscription. Automation requires live + active + verified paid add-on + future paid-through. Sandbox/trialing/past_due/canceled/incomplete never activate automation; Core's existing access/grace remains unchanged. Live events without the object revoke an existing add-on linked to that same subscription. Signed sender events must represent the complete current entitlement snapshot and arrive in order; the bridge does not yet reject older events or recover a failed provision after its dedup insert. Those are activation blockers, not permission to dispatch.
+
+Migration 0038 adds payment evidence to the service-write-only premium record. Older records default to sandbox/unverified and cannot authorize automation. CRM gate cross-checks the live active billing row. No paid webhook, price or invoice was fabricated; sender changes must occur in Stormbuddy 2.0 project `1ce03976-e93b-433c-b1b0-65ca53b93c20`.
