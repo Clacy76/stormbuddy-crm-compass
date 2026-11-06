@@ -273,6 +273,47 @@ function CampaignsTab({ companyId, data, canEdit, onChanged }: { companyId: stri
   );
 }
 
+function ContactImport({ companyId, canEdit, onDone }: { companyId: string; canEdit: boolean; onDone: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState("");
+  const [attested, setAttested] = useState(false);
+  const [busy, setBusy] = useState(false);
+  if (!open) {
+    return <div className="mt-3"><Button variant="ghost" size="sm" onClick={() => setOpen(true)} disabled={!canEdit}>Import contacts (with permission)</Button></div>;
+  }
+  const submit = async () => {
+    const contacts = text.split("\n").map((line) => {
+      const [email, ...rest] = line.split(",");
+      return { email: (email ?? "").trim(), name: rest.join(",").trim() || undefined };
+    }).filter((c) => c.email);
+    if (contacts.length === 0) { toast.error("Paste at least one email"); return; }
+    setBusy(true);
+    try {
+      const r = await importContacts({ data: { companyId, contacts, attested } });
+      toast.success(`Imported ${r.imported} contacts (${r.skipped} skipped as invalid or duplicate)`);
+      setText(""); setAttested(false); setOpen(false);
+      onDone();
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Import failed"); }
+    setBusy(false);
+  };
+  return (
+    <div className="mt-3 rounded-md border border-border p-3">
+      <p className="mb-2 text-xs text-muted-foreground">
+        One per line: <code>email, name</code>. Purchased or scraped lists are not allowed — only people who gave you permission.
+      </p>
+      <Textarea aria-label="Contacts to import" rows={4} value={text} onChange={(e) => setText(e.target.value)} placeholder={"jane@example.com, Jane Smith\nbob@example.com, Bob Jones"} />
+      <label className="mt-2 flex items-start gap-2 text-sm">
+        <input type="checkbox" checked={attested} onChange={(e) => setAttested(e.target.checked)} className="mt-1" />
+        I confirm every person on this list gave permission to receive marketing emails from my company.
+      </label>
+      <div className="mt-2 flex gap-2">
+        <Button size="sm" onClick={submit} disabled={busy || !attested}>Import</Button>
+        <Button size="sm" variant="ghost" onClick={() => setOpen(false)}>Close</Button>
+      </div>
+    </div>
+  );
+}
+
 function WebsiteTab({ companyId, requests, canEdit, onSaved }: { companyId: string; requests: any[]; canEdit: boolean; onSaved: () => void }) {
   const [kind, setKind] = useState<"connect" | "build">("connect");
   const [domain, setDomain] = useState("");
