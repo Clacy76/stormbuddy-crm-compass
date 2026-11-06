@@ -12,9 +12,10 @@ export function outreachEligibility(gate: OutreachGate, channel: OutreachChannel
   return { allowed: reasons.length === 0, reasons };
 }
 export const HARBORSHIELD_CONNECTION = {
-  status: 'Connection pending verified portal identity',
+  status: 'Portal project confirmed · connection pending credentials',
   productionUrl: null,
   outboundEnabled: false,
   candidateProjectId: 'e525c3b1-773f-4a1f-ae4e-6070c024443c',
+  projectConfirmed: true,
 } as const;
 export const MONITORING_DISCLOSURE = 'monitoring-v1';

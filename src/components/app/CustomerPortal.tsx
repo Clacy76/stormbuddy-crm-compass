@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { normalizeRoadmap, setCurrent, type RoadmapStage, type RoadmapUpdate } from "@/lib/roadmap";
 import { PropertyMonitoring } from "@/components/app/PropertyMonitoring";
+import { HarborSyncPanel } from "@/components/app/HarborSyncPanel";
 
 type Link = { id: string; email: string; accepted_at: string | null; revoked_at: string | null; expires_at: string; created_at: string };
 type Photo = { id: string; path: string; name: string; folder: string };
@@ -97,6 +98,7 @@ export function CustomerPortal({ companyId, leadId, label, address, email, canEd
       {expanded && (<>
       <p className="text-xs text-muted-foreground">The homeowner sees only the stages, photos and files you share here. Prices, notes, pay and other customers are never shown.</p>
       <PropertyMonitoring companyId={companyId} leadId={leadId} canEdit={canEdit} />
+      <HarborSyncPanel companyId={companyId} leadId={leadId} canEdit={canEdit} />
 
       {canEdit && (
         <div className="flex flex-wrap items-end gap-2">
