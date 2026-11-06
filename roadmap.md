@@ -1,5 +1,7 @@
 # Storm Buddy optimization roadmap
 
+- [ ] Super-admin controls: persistent Stormy/all-AI/account suspension switches, server enforcement and audited restore; verify owner login clacy@tothpros.com.
+
 - [x] Super admin: /super-admin, recorded analytics/status, separate platform access, verified owner grant, audited partner/admin assignments and last-admin protection. 15 tests/build OK; owner desktop/mobile and persisted access audit verified. Read-only Buddy Build overview, no raw backend/fulfillment editor. No publish. Report docs/super-admin-development-report.md.
 - [ ] Current Storm Center marketing asset: map verified at 1920px (42 tiles); public release blocked by real tenant personal details and unavailable supported dedicated test-user session. Need authorized privacy-safe test tenant; no public asset or deployment.
 
