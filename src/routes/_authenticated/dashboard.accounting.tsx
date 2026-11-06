@@ -23,6 +23,7 @@ import { EarningsCenter, CommissionReviews } from "@/components/app/EarningsCent
 import { TaxCenter1099 } from "@/components/app/TaxCenter1099";
 import { QuickBooksPanel } from "@/components/app/QuickBooksPanel";
 import { Restricted } from "@/components/app/P2";
+import { useCompany } from '@/lib/company';
 
 export const Route = createFileRoute("/_authenticated/dashboard/accounting")({
   head: () => demoPageMeta("Accounting", "Company finances, workforce obligations and job profitability in one place."),
@@ -60,6 +61,7 @@ function AccountingPage() {
 }
 
 function Books({ role, payroll }: { role: Role; payroll: boolean }) {
+  const companyId=useCompany().active.companyId;
   const [people, setPeople] = useState<Person[]>(peopleSeed);
   const [expenses, setExpenses] = useState<Expense[]>(expenseSeed);
   const [invoices, setInvoices] = useState<Invoice[]>(invoiceSeed);
@@ -370,7 +372,7 @@ function Books({ role, payroll }: { role: Role; payroll: boolean }) {
                       if (!form.description.trim()) { toast.error("Describe the cost first, then ask for a category."); return; }
                       setAiBusy(true);
                       try {
-                        const { category } = await suggestCategory({ data: { description: form.description } });
+                        const { category } = await suggestCategory({ data: { companyId,description: form.description } });
                         setForm((f) => ({ ...f, category }));
                         toast.success(`Suggested category: ${category}`);
                       } catch {
