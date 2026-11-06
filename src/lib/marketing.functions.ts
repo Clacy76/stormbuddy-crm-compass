@@ -364,7 +364,7 @@ export const importContacts = createServerFn({ method: "POST" })
     const ctx = context as unknown as Ctx;
     await requireCampaigns(ctx, data.companyId, "edit");
     if (!data.attested) throw new Error("You must confirm every imported person gave permission to receive your marketing emails");
-    const audience = buildAudience(data.contacts.slice(0, 5000), new Set());
+    const audience = buildAudience(data.contacts.slice(0, 5000).map((c) => ({ email: c.email, name: c.name ?? null })), new Set());
     if (audience.recipients.length === 0) return { imported: 0, skipped: audience.excluded.length };
     const rows = audience.recipients.map((r) => ({
       company_id: data.companyId, email: r.email, name: r.name, attested_by: ctx.userId,
