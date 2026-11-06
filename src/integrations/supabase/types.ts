@@ -2570,6 +2570,47 @@ export type Database = {
         }
         Relationships: []
       }
+      platform_controls: {
+        Row: {
+          account_enabled: boolean
+          ai_enabled: boolean
+          company_id: string | null
+          reason: string
+          scope: string
+          stormy_enabled: boolean
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          account_enabled?: boolean
+          ai_enabled?: boolean
+          company_id?: string | null
+          reason?: string
+          scope: string
+          stormy_enabled?: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          account_enabled?: boolean
+          ai_enabled?: boolean
+          company_id?: string | null
+          reason?: string
+          scope?: string
+          stormy_enabled?: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "platform_controls_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       platform_roles: {
         Row: {
           granted_at: string
@@ -4148,6 +4189,7 @@ export type Database = {
       accept_homeowner_invite: { Args: { _token: string }; Returns: Json }
       accept_invite: { Args: { _code: string }; Returns: string }
       accept_room_invite: { Args: { _token: string }; Returns: Json }
+      account_operational: { Args: { _company: string }; Returns: boolean }
       apply_harborshield_callback: {
         Args: {
           _binding: string
@@ -4302,6 +4344,15 @@ export type Database = {
           _purpose: string
           _template: string
           _tier: string
+        }
+        Returns: undefined
+      }
+      set_platform_control: {
+        Args: {
+          _company: string
+          _control: string
+          _enabled: boolean
+          _reason: string
         }
         Returns: undefined
       }
