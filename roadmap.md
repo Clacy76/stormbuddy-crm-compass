@@ -1,7 +1,7 @@
 # Storm Buddy optimization roadmap
 
 - [x] HarborShield CRM-side foundation: explicit verified invitation acceptance, property IDs, separate homeowner consent/withdrawal, on-request stored MRMS checks/daily dedup, audited activity, local portal alerts and existing files/timeline/chat reused. 16 rule tests + 12 isolated security checks + 43 portal regression checks; homeowner consent withdrawal/reload and desktop/mobile verified. No outbound or publishing. Contract/report: docs/harborshield-integration-contract.md.
-- [ ] HarborShield external connection: production identity/URL remains unverified. Candidate project has Renquest code but missing scoped consent/revocation/property storm receiver and deployment proof. Needs owner-confirmed identity, partner credentials, provider contract corrections, receipts, verified add-on billing and channel-contact/legal approval. No external calls.
+- [ ] HarborShield confirmed project e525c3b1: build CRM signed adapter, tenant-scoped IDs, durable queues/callbacks and shared data contract. Project confirmed by Curtis; deployed URL/auth, partner credentials, provider contract corrections, receipts, verified add-on billing and channel-contact/legal approval still block activation. No calls/SMS/email.
 
 - [x] Severe Studios priority: first provider, exact pending status, admin integrations checklist/contact/copy request; null API/auth configuration, no guessed credentials. 24 tests passed; signed-in desktop/mobile navigation/copy/return verified, build OK. Fixed reproduced Leaflet delayed-zoom teardown error with nonanimated programmatic recenter. Preview only.
 
