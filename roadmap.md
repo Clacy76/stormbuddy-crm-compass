@@ -1,6 +1,6 @@
 # Storm Buddy optimization roadmap
 
-- [ ] Storm tracker: radar hail must trigger a persistent glow even without spotter reports; show live radar by default and verify Oklahoma/dashboard playback.
+- [x] Storm tracker: radar-only hail triggers persistent glow, with separate spotter/cell labels; viewed-area hail legend also glows and radar starts visible. A changes: tracker/map; B reused: StormWatch, NOAA, existing glow; C DB: none; D integrations: existing MRMS/NEXRAD; E tests: 20 passed plus signed-in desktop/mobile, 17-second glow, neighborhood link and playback; F QC: PASS, build OK; G limits: 24h hail estimates aren't active-storm counts, upstream product timestamp remains unverified; H risks: radar default changes map appearance, SVG replaces canvas to avoid clearRect crash; I preview only, not published; J owner review. Oklahoma screenshot shows 47 viewed-area radar cells and storm precipitation; 21 stored tiles refreshed at 01:35 UTC.
 
 - [x] Capture CRM screens: 48 reviewed PNGs + indexed ZIP in Files collection (Nov 6); available page views plus lead detail and Oklahoma desktop/mobile. Empty commercial account/catalog blocks record-dependent detail; Google photos unverified.
 - [x] Oklahoma hail: ingestion fresh (125 cells in five Oklahoma tiles); map loaded only HQ radius while viewing elsewhere. StormMap now queries viewed center, constrains both tile axes, and Refresh reloads radar. Signed-in Oklahoma/refresh and mobile verified, 15 tests passed, build OK; not published.
