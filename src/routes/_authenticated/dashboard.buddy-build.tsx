@@ -166,7 +166,7 @@ function BuddyBuild() {
       </Panel>
 
       <p className="text-xs text-muted-foreground">
-        Also in <Link to="/dashboard/marketing" className="text-primary hover:underline">Marketing Center</a>: brand profile, content drafts and paid email campaigns.
+        Also in <Link to="/dashboard/marketing" className="text-primary hover:underline">Marketing Center</Link>: brand profile, content drafts and paid email campaigns.
       </p>
     </div>
   );
