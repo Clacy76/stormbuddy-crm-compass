@@ -288,6 +288,13 @@
       "when": 1793947107452,
       "tag": "0040_storm_response_calendar_confirmation",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1793947299678,
+      "tag": "0041_storm_response_tier_snapshot_fail_closed",
+      "breakpoints": true
     }
   ]
 }
