@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {devicePhoto,requireConnection,shareDocument} from '@/lib/mobile';
 
 interface Photo { id: string; path: string; name: string; folder: string; created_at: string }
 const DEFAULT_FOLDERS = ["General", "Before", "Damage", "During", "After"];
@@ -40,8 +41,9 @@ export function LeadPhotos({ companyId, leadId, canEdit, onCount }: { companyId:
   const folders = useMemo(() => Array.from(new Set([...DEFAULT_FOLDERS, ...extra, ...photos.map((p) => p.folder)])), [photos, extra]);
   const shown = folder === "All" ? photos : photos.filter((p) => p.folder === folder);
 
-  const add = async (files: FileList | null) => {
+  const add = async (files: FileList | File[] | null) => {
     if (!files?.length) return;
+    try{requireConnection();if(!canEdit)throw new Error('Photo editing permission required');}catch(e){toast.error(e instanceof Error?e.message:'Upload unavailable');return;}
     setBusy(true);
     const target = folder === "All" ? "General" : folder;
     let n = 0;
@@ -51,7 +53,7 @@ export function LeadPhotos({ companyId, leadId, canEdit, onCount }: { companyId:
       const { error } = await supabase.storage.from("field-photos").upload(path, file, { contentType: file.type });
       if (error) continue;
       const { error: e2 } = await supabase.from("lead_photos").insert({ company_id: companyId, lead_rec_id: leadId, path, folder: target, name: file.name.replace(/\.[^.]+$/, "") });
-      if (!e2) n++;
+      if (!e2) n++;else await supabase.storage.from('field-photos').remove([path]);
     }
     setBusy(false);
     n ? toast.success(`${n} photo${n > 1 ? "s" : ""} added to ${target}`) : toast.error("No photos were added");
@@ -106,6 +108,8 @@ export function LeadPhotos({ companyId, leadId, canEdit, onCount }: { companyId:
           <Camera className="h-4 w-4" />{busy ? "Working…" : `Add photos${folder !== "All" ? ` to ${folder}` : ""}`}
           <input type="file" accept="image/*" multiple className="sr-only" disabled={busy} onChange={(e) => { void add(e.target.files); e.target.value = ""; }} />
         </label>}
+        {canEdit&&<Button size="sm" variant="outline" disabled={busy} onClick={async()=>{try{await add([await devicePhoto('camera')]);}catch(e){toast.error(e instanceof Error?e.message:'Camera unavailable');}}}><Camera/>Take photo</Button>}
+        {canEdit&&<Button size="sm" variant="outline" disabled={busy} onClick={async()=>{try{await add([await devicePhoto('photos')]);}catch(e){toast.error(e instanceof Error?e.message:'Photo library unavailable');}}}>Device photos</Button>}
       </div>
       {shown.length === 0 ? <p className="mt-3 text-sm text-muted-foreground">No photos in {folder === "All" ? "this lead" : folder} yet.</p> : (
         <ul className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -131,6 +135,7 @@ export function LeadPhotos({ companyId, leadId, canEdit, onCount }: { companyId:
               </label>
             </div>
             <div className="mt-3 flex flex-wrap justify-between gap-2">
+              {urls[open.path]&&<Button size="sm" variant="outline" onClick={async()=>{try{const r=await fetch(urls[open.path]??'');if(!r.ok)throw new Error();await shareDocument(await r.blob(),`${open.name||'photo'}.jpg`);}catch{toast.error('Could not share this photo');}}}>Share photo</Button>}
               {canEdit ? <div className="flex flex-wrap gap-2"><Button size="sm" disabled={!urls[open.path]} onClick={() => setEditing(open)}><PenLine /> Edit & mark up</Button><Button size="sm" variant="outline" disabled={busy} onClick={() => turn(open)}><RotateCw /> Rotate</Button><Button size="sm" variant="outline" onClick={() => remove(open)}><Trash2 /> Delete</Button></div> : <span />}
               <div className="flex gap-2">{!canEdit && urls[open.path] && <Button size="sm" variant="outline" onClick={() => setEditing(open)}><ZoomIn /> Zoom</Button>}<Button size="sm" onClick={() => setOpen(null)}>Done</Button></div>
             </div>

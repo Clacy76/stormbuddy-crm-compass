@@ -10,6 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getKnockZones } from "@/lib/hail.functions";
 import { reverseGeocode, geocodeAddress } from "@/lib/geocode.functions";
 import { daysBetween, type KnockZone } from "@/lib/knock-zones";
+import {currentLocation} from '@/lib/mobile';
 
 export interface KnockList { id: string; place: string; lat: number; lng: number; day: string; inches: number; deadline: string; savedBy: string; savedAt: string; done: boolean }
 
@@ -77,6 +78,7 @@ export function KnockFinder({ home, onZones, onGo }: { home: { lat: number; lng:
   if (!on) return (
     <div className="space-y-3">
       <Button variant="hero" size="lg" className="w-full sm:w-auto" onClick={() => setOn(true)}><DoorOpen />Show me where to knock</Button>
+      <Button variant="outline" onClick={async()=>{try{const p=await currentLocation();setManual({lat:p.latitude,lng:p.longitude,address:'Current location'});setOn(true);onGo(p.latitude,p.longitude);}catch{toast.error('Location unavailable or denied. Search by city or address instead.');}}}><MapPin/>Use my location</Button>
       {lists.length > 0 && saved}
     </div>
   );

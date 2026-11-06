@@ -1,0 +1,8 @@
+import {describe,it,expect} from 'vitest';
+import {safeNativePath,safeExternalUrl,nativePurchaseAllowed,canAssociateDevice} from './mobile-policy';
+describe('native boundaries',()=>{
+ it('allows only production CRM deep links',()=>{expect(safeNativePath('https://newlook.stormbuddy.co/dashboard/leads/L-1')).toBe('/dashboard/leads/L-1');expect(safeNativePath('https://evil.test/dashboard')).toBeNull();expect(safeNativePath('//evil.test/auth')).toBeNull();});
+ it('rejects privileged API and script navigation',()=>{expect(safeNativePath('/api/public/billing/entitlement')).toBeNull();expect(safeExternalUrl('javascript:alert(1)')).toBeNull();expect(safeExternalUrl('https://user:password@evil.test')).toBeNull();});
+ it('does not enable digital purchasing',()=>expect(nativePurchaseAllowed()).toBe(false));
+ it('device requires own active tenant membership',()=>{expect(canAssociateDevice('u','u',true,true)).toBe(true);expect(canAssociateDevice('u','v',true,true)).toBe(false);expect(canAssociateDevice('u','u',false,true)).toBe(false);expect(canAssociateDevice('u','u',true,false)).toBe(false);});
+});

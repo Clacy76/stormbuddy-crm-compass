@@ -85,6 +85,7 @@ export function CrmProvider({ children }: { children: ReactNode }) {
     if (!loaded || loadedFor.current !== companyId) return;
     const t = setTimeout(async () => {
       if (loadedFor.current !== companyId) return;
+      if(!navigator.onLine){toast.error('Offline: changes are not saved. Keep this screen open; reconnect and save again.');return;}
       const current: Record<CrmKind, Record<string, unknown>> = {
         leads: Object.fromEntries(leads.map((x) => [x.id, x])), jobs: Object.fromEntries(jobs.map((x) => [x.id, x])),
         customers: Object.fromEntries(clients.map((x) => [x.id, x])), appointments: Object.fromEntries(events.map((x) => [x.id, x])),
@@ -110,7 +111,7 @@ export function CrmProvider({ children }: { children: ReactNode }) {
           for (const r of data ?? []) delete before[r.rec_id];
         }
       }
-      if (failed) { toast.error("Some changes weren't saved — your role doesn't allow them."); void load(); }
+      if (failed) { toast.error("Some changes were not saved. Keep this screen open and check your connection and permissions."); }
     }, 600);
     return () => clearTimeout(t);
   }, [loaded, companyId, leads, jobs, clients, events, vendors, threads, load]);

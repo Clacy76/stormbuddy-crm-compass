@@ -204,6 +204,7 @@ export const startCampaignCheckout = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: { companyId: string; campaignId: string; recipientCount: number; env: "sandbox" | "live" }) => d)
   .handler(async ({ data, context }) => {
+    const {assertWebPurchase}=await import('./native-payments.server');assertWebPurchase();
     const ctx = context as unknown as Ctx;
     await requireCampaigns(ctx, data.companyId, "edit");
     const { data: row } = await ctx.supabase.from("marketing_settings").select("*").eq("id", 1).maybeSingle();

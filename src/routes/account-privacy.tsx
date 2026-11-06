@@ -1,0 +1,10 @@
+import {createFileRoute,Link} from '@tanstack/react-router';
+import {useState} from 'react';
+import {useServerFn} from '@tanstack/react-start';
+import {requestAccountDeletion} from '@/lib/mobile.functions';
+import {Button} from '@/components/ui/button';
+import {Input} from '@/components/ui/input';
+export const Route=createFileRoute('/account-privacy')({head:()=>({meta:[{title:'Account Privacy & Deletion — StormBuddy'},{name:'description',content:'Request StormBuddy account deletion and review company data retention.'},{property:'og:title',content:'Account Privacy & Deletion — StormBuddy'},{property:'og:description',content:'Account deletion requests and retention disclosures.'},{property:'og:type',content:'website'},{name:'twitter:card',content:'summary'}]}),component:Privacy});
+function Privacy(){const request=useServerFn(requestAccountDeletion);const [confirm,setConfirm]=useState(''),[status,setStatus]=useState(''),[busy,setBusy]=useState(false);
+ return <main className="mx-auto max-w-xl space-y-4 px-4 py-8"><h1 className="text-2xl font-bold">Account Privacy & Deletion</h1><p>Request deletion of your personal StormBuddy account. Company business records may require retention for contracts, financial records, or legal obligations. Deleting an account does not cancel your company’s subscription.</p><p className="text-sm text-muted-foreground">Requests are stored for review. Automated deletion and a verified processing schedule are not available yet; this is not an immediate deletion.</p><Link to="/auth" className="text-primary underline">Sign in to request deletion</Link><label className="block">Type DELETE to confirm<Input value={confirm} onChange={e=>setConfirm(e.target.value)}/></label><Button disabled={confirm!=='DELETE'||busy} onClick={async()=>{setBusy(true);try{const r=await request({data:{confirm:'DELETE'}});setStatus(`Request recorded: ${r.status}. Your account has not been deleted.`);}catch{setStatus('Sign in and reconnect to submit your request.');}finally{setBusy(false);}}}>Request account deletion</Button><p role="status">{status}</p></main>;
+}

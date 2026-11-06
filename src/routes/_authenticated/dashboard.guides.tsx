@@ -3,9 +3,12 @@ import { BookOpen, Download, ExternalLink, FileText, Image } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import {isNative,shareDocument} from '@/lib/mobile';
+import {toast} from 'sonner';
 
 /** Fetch the PDF same-origin (works inside the preview frame and on the live site), then save or open it. */
 async function getPdf(file: string, open: boolean) {
+  if(isNative()){try{const r=await fetch(`/docs/${file}`);if(!r.ok)throw new Error();await shareDocument(await r.blob(),file);}catch{toast.error('Document unavailable. Reconnect and try again.');}return;}
   const w = open ? window.open("", "_blank") : null;
   try {
     const res = await fetch(`/docs/${file}`);

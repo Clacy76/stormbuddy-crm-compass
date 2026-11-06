@@ -1,0 +1,2 @@
+import {getRequest} from '@tanstack/react-start/server';
+export function assertWebPurchase(){const r=getRequest();if(/StormBuddyNative/i.test(r.headers.get('user-agent')??'')||r.headers.get('x-stormbuddy-native')==='1')throw new Error('Purchases are unavailable in the mobile app until store policy approval.');}
