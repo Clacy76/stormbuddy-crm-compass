@@ -650,18 +650,21 @@ export type Database = {
           created_at: string
           created_by: string
           id: string
+          is_sandbox: boolean
           name: string
         }
         Insert: {
           created_at?: string
           created_by: string
           id?: string
+          is_sandbox?: boolean
           name: string
         }
         Update: {
           created_at?: string
           created_by?: string
           id?: string
+          is_sandbox?: boolean
           name?: string
         }
         Relationships: []
@@ -3499,6 +3502,143 @@ export type Database = {
           },
         ]
       }
+      sandbox_events: {
+        Row: {
+          company_id: string
+          created_at: string
+          detail: Json
+          event: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          detail?: Json
+          event: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          detail?: Json
+          event?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sandbox_feedback: {
+        Row: {
+          company_id: string
+          created_at: string
+          id: string
+          kind: string
+          message: string
+          rating: number | null
+          referral_company: string
+          referral_contact: string
+          referral_name: string
+          user_id: string
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          id?: string
+          kind: string
+          message?: string
+          rating?: number | null
+          referral_company?: string
+          referral_contact?: string
+          referral_name?: string
+          user_id?: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          id?: string
+          kind?: string
+          message?: string
+          rating?: number | null
+          referral_company?: string
+          referral_contact?: string
+          referral_name?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sandbox_invites: {
+        Row: {
+          code: string
+          company_id: string | null
+          created_at: string
+          created_by: string | null
+          expires_at: string
+          rep_email: string
+          rep_name: string
+          used_at: string | null
+          used_by: string | null
+        }
+        Insert: {
+          code?: string
+          company_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          expires_at?: string
+          rep_email?: string
+          rep_name: string
+          used_at?: string | null
+          used_by?: string | null
+        }
+        Update: {
+          code?: string
+          company_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          expires_at?: string
+          rep_email?: string
+          rep_name?: string
+          used_at?: string | null
+          used_by?: string | null
+        }
+        Relationships: []
+      }
+      sandbox_users: {
+        Row: {
+          company_id: string
+          created_at: string
+          last_seen_at: string | null
+          rep_name: string
+          tour_done_at: string | null
+          user_id: string
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          last_seen_at?: string | null
+          rep_name?: string
+          tour_done_at?: string | null
+          user_id: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          last_seen_at?: string | null
+          rep_name?: string
+          tour_done_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sandbox_users_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       shared_items: {
         Row: {
           category: string
@@ -4422,6 +4562,7 @@ export type Database = {
       accept_homeowner_invite: { Args: { _token: string }; Returns: Json }
       accept_invite: { Args: { _code: string }; Returns: string }
       accept_room_invite: { Args: { _token: string }; Returns: Json }
+      accept_sandbox_invite: { Args: { _code: string }; Returns: string }
       account_operational: { Args: { _company: string }; Returns: boolean }
       apply_harborshield_callback: {
         Args: {
@@ -4515,6 +4656,8 @@ export type Database = {
         Returns: boolean
       }
       is_member: { Args: { _company: string }; Returns: boolean }
+      is_sandbox_company: { Args: { _company: string }; Returns: boolean }
+      is_sandbox_user: { Args: never; Returns: boolean }
       is_super_admin: { Args: never; Returns: boolean }
       manage_platform_access: {
         Args: { _email: string; _role: string }
@@ -4558,6 +4701,7 @@ export type Database = {
         Args: { _company: string; _lead: string }
         Returns: string
       }
+      reset_sandbox_company: { Args: { _company: string }; Returns: undefined }
       room_admin: { Args: { _room: string }; Returns: boolean }
       room_staff: { Args: { _room: string }; Returns: boolean }
       row_allowed: {
