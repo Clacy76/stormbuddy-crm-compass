@@ -12,7 +12,7 @@ import { getProviderConfig, renderCampaignHtml, sendCampaignEmail } from "./mark
 type Ctx = { supabase: any; userId: string };
 
 async function requireCampaigns(ctx: Ctx, companyId: string, level: "view" | "edit"): Promise<void> {
-  const { data: ok } = await ctx.supabase.rpc("has_perm", { _company: companyId, _perm: "campaigns", _level: level });
+  const { data: ok } = await ctx.supabase.rpc("has_perm", { _company: companyId, _area: "campaigns", _action: level });
   if (!ok) throw new Error("Not allowed: marketing is limited to the owner and authorized marketing roles");
 }
 
