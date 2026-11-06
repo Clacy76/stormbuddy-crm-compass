@@ -48,64 +48,63 @@ const DOCS: Doc[] = [
   {
     file: "StormBuddy_Commercial_Roofing_Guide.pdf",
     title: "Commercial Roofing Guide",
-    blurb: "New Nov 5, 2026: step-by-step screenshots of properties, buildings, roof sections, takeoff and draft proposals.",
+    blurb: "Updated Nov 6, 2026: step-by-step screenshots of properties, buildings, roof sections, takeoff and draft proposals.",
     bullets: ["Property > buildings > roof sections", "Takeoff math, assumptions and overrides", "Draft proposal, QXO status and what isn't ready yet"],
-    pages: "6 pages",
-    size: "3.2 MB",
+    pages: "3 pages",
+    size: "55 KB",
     icon: Image,
   },
   {
     file: "StormBuddy_Sales_Rep_Manual.pdf",
     title: "Sales Rep Manual",
-    blurb: "How a salesperson works StormBuddy day to day, with screenshots.",
-    bullets: ["Daily workflow: find storm homes → lead → inspect → measure → propose → get paid", "Every sales screen explained step by step", "My Pay, goals and quick answers", "New: Commercial Roofing chapter with screenshots"],
-    pages: "16 pages",
-    size: "4.5 MB",
+    blurb: "Updated Nov 6, 2026: how a salesperson works StormBuddy day to day, with fresh screenshots.",
+    bullets: ["Daily workflow: find storm homes → lead → inspect → measure → propose → get paid", "New Command Center, Measure a Roof and Stormy walkthroughs", "My Pay, goals and quick answers", "Commercial Roofing chapter with screenshots"],
+    pages: "10 pages",
+    size: "0.9 MB",
     icon: BookOpen,
   },
   {
     file: "StormBuddy_Owner_Manual.pdf",
     title: "Owner Manual",
-    blurb: "How a roofing company owner sets up and runs the business in StormBuddy.",
-    bullets: ["Team, roles and permissions", "Sales, documents, jobs, supplements, money and customers", "New: Commercial Roofing chapter with screenshots", "What isn't finished yet"],
-    pages: "30 pages",
-    size: "7.0 MB",
+    blurb: "Updated Nov 6, 2026: how a roofing company owner sets up and runs the business in StormBuddy, with fresh screenshots.",
+    bullets: ["New Command Center, Stormy AI assistant and Storm Center walkthroughs", "Team, roles and permissions", "Sales, documents, jobs, supplements, money and customers", "Commercial Roofing chapter and what isn't finished yet"],
+    pages: "20 pages",
+    size: "1.2 MB",
     icon: BookOpen,
   },
   {
     file: "StormBuddy_Super_Admin_Manual.pdf",
     title: "Super Admin Manual",
-    blurb: "For StormBuddy founders and partners: platform map, access rules, money flows and go-live checklist.",
-    bullets: ["How company data is kept separate", "Connected systems and roles", "Workflows, governance and open items"],
-    pages: "6 pages",
-    size: "0.4 MB",
+    blurb: "Updated Nov 6, 2026: for StormBuddy founders and partners: platform map, access rules, money flows and go-live checklist.",
+    bullets: ["How company data is kept separate", "Connected systems and roles, including Stormy and Macy", "Workflows, governance and open items"],
+    pages: "2 pages",
+    size: "4 KB",
     icon: BookOpen,
   },
   {
     file: "StormBuddy_Manual_and_Diagnostic.pdf",
     title: "Manual, Feature List & Diagnostic",
-    blurb: "The short how-to-use guide, every feature by area, and a health check of the whole app.",
+    blurb: "Updated Nov 6, 2026: the short how-to-use guide, every feature by area, and a health check of the whole app.",
     bullets: [
       "Part 1 — Getting started: signing in, roles, where things live",
       "Part 2 — Full feature list by area, from Command Center to Admin",
       "Part 3 — Diagnostic: automatic checks, pages opened, what still isn't finished",
     ],
-    pages: "5 pages",
-    size: "62 KB",
+    pages: "3 pages",
+    size: "5 KB",
     icon: FileText,
   },
   {
     file: "StormBuddy_Screen_Guide_and_Glossary.pdf",
     title: "Complete Screen Guide & Feature Breakdown",
-    blurb: "Updated Nov 4, 2026 with fresh screenshots of every screen, plus the color themes and Spanish switch explained.",
+    blurb: "Updated Nov 6, 2026 with fresh screenshots of every screen, including the new Command Center and Stormy, plus the color themes and Spanish switch explained.",
     bullets: [
-      "36 fresh screenshots, including 14 color themes and Spanish mode",
-      "Grouped by area: getting around, sales, jobs, communications, business management, homeowner side",
+      "24 fresh screenshots taken Nov 6, 2026 — Command Center, Stormy, Storm Center, sales, jobs, business management",
+      "Color themes and Spanish mode explained",
       "Ends with what is still open and a glossary",
-      "New Nov 5: Commercial Roofing chapter with screenshots",
     ],
-    pages: "43 pages",
-    size: "7.5 MB",
+    pages: "26 pages",
+    size: "2 MB",
     icon: Image,
   },
 ];
@@ -155,7 +154,7 @@ function Guides() {
       <Card>
         <CardHeader><CardTitle className="text-base">Handing these to someone else</CardTitle></CardHeader>
         <CardContent className="space-y-2 text-sm text-muted-foreground">
-          <p>The screen guide is the bigger one at 3.7 MB, so on a slow connection give it a moment. If your browser asks whether to keep the file, choose keep.</p>
+          <p>The screen guide is the bigger one at 2 MB, so on a slow connection give it a moment. If your browser asks whether to keep the file, choose keep.</p>
           <p>Both guides say plainly which screens still show practice data, and which features are waiting on something — nothing here pretends to be finished that isn't.</p>
         </CardContent>
       </Card>
