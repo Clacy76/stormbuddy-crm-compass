@@ -117,7 +117,7 @@ function Workspace() {
             </SidebarFooter>
           </Sidebar>
           <div className="flex min-w-0 flex-1 flex-col">
-            <header className="crm-topbar sticky top-0 z-30 flex h-14 items-center gap-3 px-4 shadow-sm">
+            <header className="crm-topbar sticky top-0 z-30 flex h-14 items-center gap-3 overflow-x-auto px-4 shadow-sm md:overflow-visible">
               <SidebarTrigger className="text-foreground hover:bg-accent" />
               <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-sm">
                 <Link to="/dashboard" className="text-muted-foreground hover:text-foreground">Dashboard</Link>
