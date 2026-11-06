@@ -3,7 +3,7 @@
 // creates CRM company access from a purchase — unsigned or unpaid events change nothing.
 // Contract: docs/billing-bridge-contract.md
 import { createFileRoute } from "@tanstack/react-router";
-import { billingEventSchema, hasAccess, isLiveEntitlement, mapProduct, seatLimit, type BillingEvent } from "@/lib/billing-bridge";
+import { billingEventSchema, hasAccess, hasPaidFirstOnDoor, isLiveEntitlement, mapProduct, seatLimit, type BillingEvent } from "@/lib/billing-bridge";
 
 async function verifySignature(req: Request, body: string): Promise<void> {
   const secret = process.env["BILLING_BRIDGE_SECRET"];
@@ -79,6 +79,24 @@ async function provision(event: BillingEvent): Promise<{ provisioned: boolean; r
     updated_at: new Date().toISOString(),
   }, { onConflict: "external_subscription_id,environment" });
 
+  // Only signed live proof activates the separate add-on; Jackie/Core do not.
+  if (event.environment === 'live') {
+    const addon = event.subscription.first_on_door;
+    if (addon) {
+      const { error } = await supabaseAdmin.from('first_on_door_entitlements').upsert({
+        company_id: companyId, subscription_reference: event.subscription.id,
+        environment: 'live', payment_verified: addon.payment_verified,
+        stripe_price_id: addon.stripe_price_id, stripe_invoice_id: addon.stripe_invoice_id,
+        verified_at: new Date().toISOString(), valid_until: addon.paid_through,
+        active: hasPaidFirstOnDoor(event),
+      }, { onConflict: 'company_id' });
+      if (error) throw new Error('Could not record verified premium entitlement');
+    } else {
+      const { error } = await supabaseAdmin.from('first_on_door_entitlements').update({ active: false })
+        .eq('company_id', companyId).eq('subscription_reference', event.subscription.id);
+      if (error) throw new Error('Could not revoke absent premium entitlement');
+    }
+  }
   return { provisioned: true, companyId };
 }
 
