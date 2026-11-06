@@ -4246,6 +4246,174 @@ export type Database = {
           },
         ]
       }
+      wish_reviews: {
+        Row: {
+          board_visible: boolean
+          duplicate_of: string | null
+          internal_notes: string
+          priority: number
+          public_summary: string | null
+          public_title: string | null
+          updated_at: string
+          updated_by: string | null
+          wish_id: string
+        }
+        Insert: {
+          board_visible?: boolean
+          duplicate_of?: string | null
+          internal_notes?: string
+          priority?: number
+          public_summary?: string | null
+          public_title?: string | null
+          updated_at?: string
+          updated_by?: string | null
+          wish_id: string
+        }
+        Update: {
+          board_visible?: boolean
+          duplicate_of?: string | null
+          internal_notes?: string
+          priority?: number
+          public_summary?: string | null
+          public_title?: string | null
+          updated_at?: string
+          updated_by?: string | null
+          wish_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wish_reviews_duplicate_of_fkey"
+            columns: ["duplicate_of"]
+            isOneToOne: false
+            referencedRelation: "wishes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wish_reviews_wish_id_fkey"
+            columns: ["wish_id"]
+            isOneToOne: true
+            referencedRelation: "wishes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      wish_updates: {
+        Row: {
+          created_at: string
+          id: string
+          message: string
+          read_at: string | null
+          status: string
+          user_id: string
+          wish_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          message?: string
+          read_at?: string | null
+          status: string
+          user_id: string
+          wish_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          message?: string
+          read_at?: string | null
+          status?: string
+          user_id?: string
+          wish_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wish_updates_wish_id_fkey"
+            columns: ["wish_id"]
+            isOneToOne: false
+            referencedRelation: "wishes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      wish_votes: {
+        Row: {
+          created_at: string
+          user_id: string
+          wish_id: string
+        }
+        Insert: {
+          created_at?: string
+          user_id?: string
+          wish_id: string
+        }
+        Update: {
+          created_at?: string
+          user_id?: string
+          wish_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wish_votes_wish_id_fkey"
+            columns: ["wish_id"]
+            isOneToOne: false
+            referencedRelation: "wishes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      wishes: {
+        Row: {
+          benefit: string
+          company_id: string
+          created_at: string
+          id: string
+          problem: string
+          screenshot_path: string | null
+          share_opt_in: boolean
+          status: string
+          submitter_email: string | null
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          benefit?: string
+          company_id: string
+          created_at?: string
+          id?: string
+          problem: string
+          screenshot_path?: string | null
+          share_opt_in?: boolean
+          status?: string
+          submitter_email?: string | null
+          title: string
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          benefit?: string
+          company_id?: string
+          created_at?: string
+          id?: string
+          problem?: string
+          screenshot_path?: string | null
+          share_opt_in?: boolean
+          status?: string
+          submitter_email?: string | null
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wishes_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -4347,6 +4515,7 @@ export type Database = {
         Returns: boolean
       }
       is_member: { Args: { _company: string }; Returns: boolean }
+      is_super_admin: { Args: never; Returns: boolean }
       manage_platform_access: {
         Args: { _email: string; _role: string }
         Returns: undefined
@@ -4443,6 +4612,31 @@ export type Database = {
       tax_decrypt_tin: { Args: { _enc: string; _key: string }; Returns: string }
       tax_encrypt_tin: { Args: { _key: string; _tin: string }; Returns: string }
       unclaimed_count: { Args: never; Returns: Json }
+      wishbox_board: {
+        Args: never
+        Returns: {
+          id: string
+          status: string
+          summary: string
+          title: string
+          voted: boolean
+          votes: number
+        }[]
+      }
+      wishbox_review: {
+        Args: {
+          _board: boolean
+          _duplicate_of: string
+          _message: string
+          _notes: string
+          _priority: number
+          _public_summary: string
+          _public_title: string
+          _status: string
+          _wish: string
+        }
+        Returns: undefined
+      }
     }
     Enums: {
       [_ in never]: never
