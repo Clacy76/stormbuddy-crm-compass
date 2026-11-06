@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { AlertTriangle, Plug, Puzzle, RefreshCw } from "lucide-react";
 import { DemoSection } from "@/components/app/DemoSection";
 import { SevereStreamingAccess } from "@/components/app/SevereStreamingAccess";
+import { HarborShieldConnection } from "@/components/app/HarborShieldConnection";
 
 export const Route = createFileRoute("/_authenticated/dashboard/integrations")({
   head: () => ({ meta: [
@@ -15,7 +16,7 @@ export const Route = createFileRoute("/_authenticated/dashboard/integrations")({
 });
 
 function IntegrationsPage() {
-  return <div className="space-y-6"><SevereStreamingAccess /><DemoSection title="Other integrations · demo" intro="Existing integration previews." action="Connect a tool" metrics={[
+  return <div className="space-y-6"><HarborShieldConnection /><SevereStreamingAccess /><DemoSection title="Other integrations · demo" intro="Existing integration previews." action="Connect a tool" metrics={[
     { label: "Connected", value: "2", icon: Plug },
     { label: "Available", value: "9", icon: Puzzle },
     { label: "Syncs today", value: "14", icon: RefreshCw },
