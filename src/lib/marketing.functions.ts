@@ -359,7 +359,7 @@ export const confirmAndSendCampaign = createServerFn({ method: "POST" })
  */
 export const importContacts = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { companyId: string; contacts: { email: string; name?: string }[]; attested: boolean }) => d)
+  .inputValidator((d: { companyId: string; contacts: { email: string; name?: string | undefined }[]; attested: boolean }) => d)
   .handler(async ({ data, context }) => {
     const ctx = context as unknown as Ctx;
     await requireCampaigns(ctx, data.companyId, "edit");
