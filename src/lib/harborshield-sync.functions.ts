@@ -2,6 +2,7 @@ import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { harborIds } from '@/lib/harborshield-contract';
+import type { Json } from '@/integrations/supabase/types';
 const scope = z.object({ companyId: z.string().uuid(), leadId: z.string().min(1).max(100) });
 export const prepareHarborSync = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => scope.parse(input)).handler(async ({ data, context }) => {
@@ -11,6 +12,7 @@ export const prepareHarborSync = createServerFn({ method: 'POST' }).middleware([
     const binding = await context.supabase.rpc('prepare_harborshield_binding', { _property: property.id, _link: link.id });
     if (binding.error || !binding.data) throw new Error('Not allowed to prepare this property connection');
     const ids = harborIds(data.companyId, property.id, link.id);
+    const bindingId = binding.data;
     const [roadmap, documents, rooms, storms] = await Promise.all([
       context.supabase.from('project_roadmaps').select('stages,updates,updated_at').eq('company_id', data.companyId).eq('lead_rec_id', data.leadId).maybeSingle(),
       context.supabase.from('shared_items').select('id,name,category,created_at').eq('company_id', data.companyId).eq('lead_rec_id', data.leadId).eq('from_homeowner', false),
@@ -19,7 +21,7 @@ export const prepareHarborSync = createServerFn({ method: 'POST' }).middleware([
     ]);
     if (roadmap.error || documents.error || rooms.error || storms.error) throw new Error('Could not prepare authorized sharing snapshot');
     const queue = async (key: string, type: string, payload: Record<string, unknown>) => {
-      const result = await context.supabase.rpc('queue_harborshield_event', { _binding: binding.data, _key: key, _type: type, _payload: payload as never });
+      const result = await context.supabase.rpc('queue_harborshield_event', { _binding: bindingId, _key: key, _type: type, _payload: payload as Json });
       if (result.error) throw new Error('Could not hold this sharing event');
       return result.data;
     };
@@ -27,7 +29,9 @@ export const prepareHarborSync = createServerFn({ method: 'POST' }).middleware([
     events.push(await queue('invite-v1', 'invitation.prepared', { ids, property_id: property.id, homeowner_link_id: link.id }));
     const stamp = roadmap.data?.updated_at ?? property.created_at;
     events.push(await queue(`project:${stamp}`, 'project.snapshot', { ids, title: property.address, version: Date.parse(stamp), stages: roadmap.data?.stages ?? [], timeline_url: '/home', local_enrolled: Boolean(link.accepted_at) }));
-    events.push(await queue(`documents:${documents.data?.map(d => d.id).sort().join(',') || 'empty'}`.slice(0, 180), 'document.manifest', { ids, documents: documents.data ?? [], policy: 'metadata only; no file paths or public URLs' }));
+    const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(documents.data ?? []))));
+    const documentVersion = [...digest].map(b => b.toString(16).padStart(2, '0')).join('');
+    events.push(await queue(`documents:${documentVersion}`, 'document.manifest', { ids, documents: documents.data ?? [], policy: 'metadata only; no file paths or public URLs' }));
     events.push(await queue('chat-binding-v1', 'chat.manifest', { ids, room_ids: rooms.data?.map(r => r.id) ?? [], policy: 'no message bodies; canonical conversation contract pending' }));
     for (const storm of storms.data ?? []) events.push(await queue(`storm:${storm.id}`, 'storm.detected', { ids, storm_event_id: `crm:${data.companyId}:s:${storm.id}`, ...storm, provenance: 'radar estimate; product time, not confirmed damage' }));
     return { state: 'held' as const, events: events.length, bindingId: binding.data };
