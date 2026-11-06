@@ -81,7 +81,7 @@ describe("website packages", () => {
     for (const p of WEBSITE_PACKAGES) expect(packagePriceLabel(p)).toBe("Request a quote");
   });
   it("formats a configured price", () => {
-    expect(packagePriceLabel({ ...WEBSITE_PACKAGES[0], priceCents: 24900 })).toBe("$249.00");
+    expect(packagePriceLabel({ id: "connect", label: "Connect", description: "", priceCents: 24900 })).toBe("$249.00");
   });
 });
 
