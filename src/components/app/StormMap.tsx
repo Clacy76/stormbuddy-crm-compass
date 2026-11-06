@@ -32,7 +32,7 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
     let teardown: (() => void) | undefined;
     const build = () => import("leaflet").then((L) => {
       if (disposed || !element.current) return;
-      const map = L.map(element.current, { center: viewRef.current.center, zoom: viewRef.current.zoom, scrollWheelZoom: false, preferCanvas: true });
+      const map = L.map(element.current, { center: viewRef.current.center, zoom: viewRef.current.zoom, scrollWheelZoom: false });
       // Radar data is ~1km; soften more as we zoom past its native detail so blocks never show.
       const setBlur = () => { const z = map.getZoom(); map.getContainer().style.setProperty("--radar-blur", `${Math.min(28, Math.max(2, 2 * 2 ** (z - 9)))}px`); };
       setBlur(); map.on("zoomend", setBlur);
@@ -59,6 +59,8 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
       const storm = L.layerGroup([L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", { maxZoom: 19, attribution: "© CARTO" + data }), L.tileLayer("https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/{z}/{x}/{y}.png", { opacity: 0.7, maxNativeZoom: 10, className: "radar-smooth", attribution: "Radar: NEXRAD" })]);
       const bases: Record<string, L.Layer> = { "Light": light, "Street": street, "Satellite": satellite, "Satellite + labels": hybrid, "Terrain": terrain, "Dark": dark, "Storm radar": storm };
       (bases[baseRef.current] ?? street).addTo(map);
+      // Precipitation must be visible without first finding the layer menu.
+      if (baseRef.current !== "Storm radar") radar.addTo(map);
       map.on("baselayerchange", (e) => { baseRef.current = e.name; });
       L.control.layers(bases, { "Live radar overlay": radar }, { position: "bottomleft", collapsed: true }).addTo(map);
       const css = getComputedStyle(element.current);
@@ -87,7 +89,8 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
           let best = -1, bd = Infinity;
           blobs.forEach((o, j) => { if (i === j) return; const dx = (o.lng - b.lng) * cosLat(b.lat), dy = o.lat - b.lat, d = dx * dx + dy * dy; if (d < bd) { bd = d; best = j; } });
           if (best < 0) return 0;
-          const o = blobs[best]!;
+          const o = blobs[best];
+          if (!o) return 0;
           return Math.atan2(o.lat - b.lat, (o.lng - b.lng) * cosLat(b.lat));
         });
         const ring = (b: { lat: number; lng: number }, A: number, B: number, a: number): [number, number][] => {
@@ -107,7 +110,9 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
           for (const { b, i, bands } of hits) {
             const frac = (bands.length - level) / bands.length; // outer band full size, each core shrinks
             const r = b.r * frac;
-            L.polygon(ring(b, r * 2.0, r * 0.66, ang[i] ?? 0), { stroke: false, fillColor: t(`--hail-${bands[level]!.i + 1}`), fillOpacity: alpha, interactive: false }).addTo(hailLayer);
+            const band = bands[level];
+            if (!band) continue;
+            L.polygon(ring(b, r * 2.0, r * 0.66, ang[i] ?? 0), { stroke: false, fillColor: t(`--hail-${band.i + 1}`), fillOpacity: alpha, interactive: false }).addTo(hailLayer);
           }
         }
         // Size under the cursor = the band actually painted there (same pod geometry as above):
@@ -122,7 +127,7 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
             if (e > 1) return;
             const bands = bandsOf(b.inches), n = bands.length;
             const lvl = Math.min(n - 1, Math.floor(n - e * n));
-            const size = lvl === n - 1 ? b.inches : bands[lvl]!.min;
+            const size = lvl === n - 1 ? b.inches : bands[lvl]?.min ?? 0;
             if (size > best) best = size;
           });
           return best;
@@ -133,8 +138,9 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
       const legend = new L.Control({ position: "bottomright" });
       legend.onAdd = () => {
         const box = L.DomUtil.create("div");
+        if (visibleHail.length) box.classList.add("sb-hail-flash");
         box.style.cssText = "background:var(--card);color:var(--foreground);border:1px solid var(--border);border-radius:8px;padding:6px 8px;font-size:11px;line-height:1.2;box-shadow:var(--shadow-lift, 0 1px 3px rgb(0 0 0 / .15))";
-        const h = document.createElement("div"); h.style.cssText = "font-weight:600;margin-bottom:4px"; h.textContent = visibleHail.length ? "Hail size (last 24h)" : "Hail size · no cells loaded nearby"; box.appendChild(h);
+        const h = document.createElement("div"); h.style.cssText = "font-weight:600;margin-bottom:4px"; h.textContent = visibleHail.length ? `Hail detected · ${visibleHail.length} radar cells · last 24h` : "Hail size · no cells loaded nearby"; box.appendChild(h);
         const row = document.createElement("div"); row.style.cssText = "display:flex;gap:2px;flex-wrap:nowrap";
         HAIL_SCALE.forEach((s, i) => {
           const cell = document.createElement("div"); cell.style.cssText = "text-align:center;min-width:30px;flex:0 0 auto;white-space:nowrap";
@@ -188,7 +194,8 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
         idle();
         const show = () => { frames.forEach((f, i) => f.setOpacity(i === idx ? 0.75 : 0)); const m = offsets[idx]; lbl.textContent = m ? `${m} min ago` : "Now"; };
         btn.onclick = () => {
-          if (timer) { window.clearInterval(timer); timer = undefined; frames.forEach((f) => f.remove()); idle(); return; }
+          if (timer) { window.clearInterval(timer); timer = undefined; frames.forEach((f) => f.remove()); if (baseRef.current !== "Storm radar") radar.addTo(map); idle(); return; }
+          radar.remove();
           frames.forEach((f) => f.addTo(map)); idx = 0; show(); btn.textContent = "■ Stop";
           timer = window.setInterval(() => { idx = (idx + 1) % frames.length; show(); }, idx === frames.length - 1 ? 1500 : 700);
         };
