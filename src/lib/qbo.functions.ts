@@ -204,7 +204,11 @@ export const qboRunSync = createServerFn({ method: "POST" })
     }
     await supabaseAdmin
       .from("qbo_connections")
-      .update({ last_success_at: failed === 0 ? new Date().toISOString() : undefined, last_error: failed > 0 ? `${failed} item(s) failed — see queue` : null, updated_at: new Date().toISOString() })
+      .update({
+        ...(failed === 0 ? { last_success_at: new Date().toISOString() } : {}),
+        last_error: failed > 0 ? `${failed} item(s) failed — see queue` : null,
+        updated_at: new Date().toISOString(),
+      })
       .eq("company_id", data.companyId);
     await server.logEvent(data.companyId, "manual_sync", `${done} processed, ${failed} failed`, ctx.userId);
     return { done, failed };
