@@ -40,11 +40,22 @@ export const prepareHarborSync = createServerFn({ method: 'POST' }).middleware([
 export const getHarborSyncState = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => scope.parse(input)).handler(async ({ data, context }) => {
     const { data: property } = await context.supabase.from('monitored_properties').select('id').eq('company_id', data.companyId).eq('lead_rec_id', data.leadId).maybeSingle();
-    if (!property) return { bindings: [], events: [], outreachAllowed: false };
+    if (!property) return { bindings: [], events: [], gates: [], outreachAllowed: false };
     const bindings = await context.supabase.from('harborshield_bindings').select('id,state,monitoring,email,sms,call,remote_version').eq('property_id', property.id).eq('company_id', data.companyId);
     if (bindings.error) throw new Error('Could not load HarborShield connection');
     const ids = (bindings.data ?? []).map(b => b.id);
     const events = ids.length ? await context.supabase.from('harborshield_outbox').select('id,event_type,state,receipt_id,created_at').in('binding_id', ids).order('created_at', { ascending: false }).limit(30) : { data: [], error: null };
     if (events.error) throw new Error('Could not load sharing history');
-    return { bindings: bindings.data ?? [], events: events.data ?? [], outreachAllowed: false };
+    const gates = await Promise.all((bindings.data ?? []).map(async binding => {
+      const checks = await Promise.all((['email', 'sms', 'call', 'portal'] as const).map(async channel => {
+        const result = await context.supabase.rpc('harborshield_outreach_eligibility', { _binding: binding.id, _channel: channel });
+        if (result.error) throw new Error('Could not verify storm automation safeguards');
+        const value = result.data;
+        const reasons = value && typeof value === 'object' && !Array.isArray(value) && Array.isArray(value.reasons)
+          ? value.reasons.filter((reason): reason is string => typeof reason === 'string') : ['verification_required'];
+        return { channel, reasons };
+      }));
+      return { bindingId: binding.id, checks };
+    }));
+    return { bindings: bindings.data ?? [], events: events.data ?? [], gates, outreachAllowed: false };
   });
