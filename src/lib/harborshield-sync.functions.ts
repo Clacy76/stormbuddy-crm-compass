@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { harborIds } from '@/lib/harborshield-contract';
 import type { Json } from '@/integrations/supabase/types';
+import { customerStages, normalizeRoadmap } from '@/lib/roadmap';
 const scope = z.object({ companyId: z.string().uuid(), leadId: z.string().min(1).max(100) });
 export const prepareHarborSync = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => scope.parse(input)).handler(async ({ data, context }) => {
@@ -28,7 +29,7 @@ export const prepareHarborSync = createServerFn({ method: 'POST' }).middleware([
     const events = [];
     events.push(await queue('invite-v1', 'invitation.prepared', { ids, property_id: property.id, homeowner_link_id: link.id }));
     const stamp = roadmap.data?.updated_at ?? property.created_at;
-    events.push(await queue(`project:${stamp}`, 'project.snapshot', { ids, title: property.address, version: Date.parse(stamp), stages: roadmap.data?.stages ?? [], timeline_url: '/home', local_enrolled: Boolean(link.accepted_at) }));
+    events.push(await queue(`project:${stamp}`, 'project.snapshot', { ids, title: property.address, version: Date.parse(stamp), stages: customerStages(normalizeRoadmap(roadmap.data?.stages)), timeline_url: '/home', local_enrolled: Boolean(link.accepted_at) }));
     const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(documents.data ?? []))));
     const documentVersion = [...digest].map(b => b.toString(16).padStart(2, '0')).join('');
     events.push(await queue(`documents:${documentVersion}`, 'document.manifest', { ids, documents: documents.data ?? [], policy: 'metadata only; no file paths or public URLs' }));
