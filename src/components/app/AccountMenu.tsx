@@ -4,8 +4,12 @@ import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { signOut, useCompany } from "@/lib/company";
 import { ROLES } from "@/lib/dashboard-layout";
+import {useServerFn} from '@tanstack/react-start';
+import {revokeNativeDevice} from '@/lib/mobile.functions';
+import {toast} from 'sonner';
 
 export function AccountMenu() {
+  const revoke=useServerFn(revokeNativeDevice);
   const { displayName, email, companies, active, setActive } = useCompany();
   const roleLabel = ROLES.find((r) => r.id === active.role)?.label ?? active.role;
   return (
@@ -24,7 +28,8 @@ export function AccountMenu() {
           <DropdownMenuSeparator />
         </>}
         <DropdownMenuItem asChild><Link to="/dashboard/members"><UsersRound className="h-4 w-4" />Team & access</Link></DropdownMenuItem>
-        <DropdownMenuItem onClick={() => void signOut()}><LogOut className="h-4 w-4" />Sign out</DropdownMenuItem>
+        <DropdownMenuItem asChild><Link to="/dashboard/mobile">Mobile & Privacy</Link></DropdownMenuItem>
+        <DropdownMenuItem onClick={async()=>{const id=sessionStorage.getItem('native-installation');if(id){try{await revoke({data:{installationId:id}});sessionStorage.removeItem('native-installation');}catch{toast.error('Device revocation failed. Reconnect before signing out.');return;}}await signOut();}}><LogOut className="h-4 w-4" />Sign out</DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );

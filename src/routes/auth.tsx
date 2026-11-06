@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
+import {isNative} from '@/lib/mobile';
 
 const safePath = (p: unknown) => (typeof p === "string" && p.startsWith("/") && !p.startsWith("//") ? p : "/dashboard");
 
@@ -33,6 +34,8 @@ function AuthPage() {
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState("");
+  const [native,setNative]=useState(false);
+  useEffect(()=>setNative(isNative()),[]);
   const dest = safePath(redirect);
 
   useEffect(() => {
@@ -62,6 +65,7 @@ function AuthPage() {
   };
 
   const oauth = async (p: "google" | "lovable") => {
+    if(isNative()){toast.error('Native browser sign-in needs verified app links. Use your existing email and password.');return;}
     const r = await lovable.auth.signInWithOAuth(p, { redirect_uri: window.location.origin + "/auth" });
     if (r.error) toast.error(r.error.message ?? "Sign-in failed");
   };
@@ -85,7 +89,7 @@ function AuthPage() {
         </div>}
         <div className="mt-4 flex flex-wrap justify-between gap-2 text-xs">
           {mode !== "in" ? <button className="text-ink-primary underline" onClick={() => { setMode("in"); setSent(""); }}>Back to sign in</button>
-            : <><button className="text-ink-primary underline" onClick={() => setMode("up")}>Create an account</button><button className="text-muted-foreground underline" onClick={() => setMode("forgot")}>Forgot password?</button></>}
+            : <>{!native&&<button className="text-ink-primary underline" onClick={() => setMode("up")}>Create an account</button>}<button className="text-muted-foreground underline" onClick={() => setMode("forgot")}>Forgot password?</button></>}
         </div>
       </div>
     </div>
