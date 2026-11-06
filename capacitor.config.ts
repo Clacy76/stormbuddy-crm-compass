@@ -1,0 +1,10 @@
+import type { CapacitorConfig } from '@capacitor/cli';
+import release from './mobile/release.json';
+const config: CapacitorConfig = {
+ appId: release.androidApplicationId, appName:'StormBuddy Development', webDir:'mobile/www',
+ server:{url:release.origin,cleartext:false,allowNavigation:[],errorPath:'offline.html'},
+ ios:{contentInset:'automatic',limitsNavigationsToAppBoundDomains:true},
+ android:{allowMixedContent:false},
+ plugins:{Keyboard:{resize:'native'},PushNotifications:{presentationOptions:['badge','sound','alert']}}
+};
+export default config;

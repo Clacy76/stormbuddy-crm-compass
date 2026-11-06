@@ -1,0 +1,15 @@
+{
+  "environment": "development",
+  "origin": "https://newlook.stormbuddy.co",
+  "iosBundleId": "dev.stormbuddy.placeholder",
+  "androidApplicationId": "dev.stormbuddy.placeholder",
+  "version": "0.0.1",
+  "buildNumber": 1,
+  "appleTeamId": "",
+  "androidSigningReference": "",
+  "associatedDomainVerified": false,
+  "storePolicyReviewed": false,
+  "privacyPolicyUrl": "",
+  "accountDeletionOperationsVerified": false,
+  "pushConfigured": false
+}
