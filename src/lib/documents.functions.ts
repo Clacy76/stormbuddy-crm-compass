@@ -11,7 +11,7 @@ export const sendForSignature = createServerFn({ method: "POST" })
     days: Math.min(30, Math.max(1, Math.round(Number(d.days) || 7))),
     origin: String(d.origin),
   }))
-  .handler(async ({ data, context }) => {
+  .handler(async ({ data, context }) => { await (await import("@/lib/sandbox.server")).denySandbox(context.userId, "sendForSignature");
     const { supabase } = context;
     const { data: doc, error } = await supabase.from("documents").select("*, companies(name)").eq("id", data.documentId).single();
     if (error || !doc) throw new Error("Document not found or not allowed");

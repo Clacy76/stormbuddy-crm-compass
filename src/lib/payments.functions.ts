@@ -39,7 +39,7 @@ export const createSupplementCheckout = createServerFn({ method: "POST" })
     if (d.environment !== "sandbox" && d.environment !== "live") throw new Error("Invalid environment");
     return d;
   })
-  .handler(async ({ data, context }): Promise<{ clientSecret: string } | { error: string }> => {
+  .handler(async ({ data, context }): Promise<{ clientSecret: string } | { error: string }> => { await (await import("@/lib/sandbox.server")).denySandbox(context.userId, "createSupplementCheckout");
     const {assertWebPurchase}=await import('./native-payments.server');assertWebPurchase();
     const returnUrl=new URL(data.returnUrl);
     if(returnUrl.origin!=='https://newlook.stormbuddy.co'||returnUrl.pathname!=='/dashboard/supplements')return {error:'Unsupported payment return URL'};

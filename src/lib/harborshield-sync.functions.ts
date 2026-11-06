@@ -6,7 +6,7 @@ import type { Json } from '@/integrations/supabase/types';
 import { customerStages, normalizeRoadmap } from '@/lib/roadmap';
 const scope = z.object({ companyId: z.string().uuid(), leadId: z.string().min(1).max(100) });
 export const prepareHarborSync = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => scope.parse(input)).handler(async ({ data, context }) => {
+  .inputValidator((input: unknown) => scope.parse(input)).handler(async ({ data, context }) => { await (await import("@/lib/sandbox.server")).denySandbox(context.userId, "prepareHarborSync");
     const { data: property } = await context.supabase.from('monitored_properties').select('*').eq('company_id', data.companyId).eq('lead_rec_id', data.leadId).maybeSingle();
     const { data: link } = await context.supabase.from('homeowner_links').select('id,label,accepted_at').eq('company_id', data.companyId).eq('lead_rec_id', data.leadId).is('revoked_at', null).order('created_at', { ascending: false }).limit(1).maybeSingle();
     if (!property || !link) throw new Error('Register the property and create a homeowner invitation first');

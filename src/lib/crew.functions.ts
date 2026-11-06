@@ -18,7 +18,7 @@ export const sendCrewInvite = createServerFn({ method: "POST" })
   .inputValidator((d: { crewId: string; origin: string; days?: number }) => ({
     crewId: String(d.crewId), origin: String(d.origin), days: Math.min(60, Math.max(1, Math.round(Number(d.days) || 30))),
   }))
-  .handler(async ({ data, context }) => {
+  .handler(async ({ data, context }) => { await (await import("@/lib/sandbox.server")).denySandbox(context.userId, "sendCrewInvite");
     const { supabase, userId } = context;
     const { data: crew } = await supabase.from("crews").select("id, company_id, name, leader, email, companies(name)").eq("id", data.crewId).maybeSingle();
     if (!crew) throw new Error("Crew not found");
