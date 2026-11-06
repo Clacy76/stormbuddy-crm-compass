@@ -72,13 +72,13 @@ export const saveBrand = createServerFn({ method: "POST" })
     const b = data.brand;
     const { error } = await ctx.supabase.from("marketing_brand").upsert({
       company_id: data.companyId,
-      from_name: b.from_name?.slice(0, 120) || null,
-      reply_to: b.reply_to?.slice(0, 200) || null,
-      postal_address: b.postal_address?.slice(0, 500) || null,
-      website_url: b.website_url?.slice(0, 300) || null,
-      logo_url: b.logo_url?.slice(0, 500) || null,
-      brand_color: b.brand_color?.slice(0, 20) || null,
-      tone: b.tone?.slice(0, 200) || null,
+      from_name: b["from_name"]?.slice(0, 120) || null,
+      reply_to: b["reply_to"]?.slice(0, 200) || null,
+      postal_address: b["postal_address"]?.slice(0, 500) || null,
+      website_url: b["website_url"]?.slice(0, 300) || null,
+      logo_url: b["logo_url"]?.slice(0, 500) || null,
+      brand_color: b["brand_color"]?.slice(0, 20) || null,
+      tone: b["tone"]?.slice(0, 200) || null,
       updated_at: new Date().toISOString(),
     });
     if (error) throw new Error(error.message);
