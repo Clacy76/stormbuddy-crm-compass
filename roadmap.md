@@ -1,5 +1,8 @@
 # Storm Buddy optimization roadmap
 
+- [x] Native mobile foundation: Capacitor iOS/Android projects, hosted HTTPS shell, startup/offline pages, camera/photos, location, sharing, system browser, back/keyboard, offline save blocking, push setup-required registration/revocation, deletion requests and production release checks.
+- [ ] Native store release: real existing app IDs/signing references, app-link verification, APNs/FCM, privacy disclosures, deletion operations, brand assets, store-policy confirmation and physical-device builds required.
+
 - [x] Dark map: replaced both CARTO layers with OpenFreeMap; signed-in Dark/Storm radar render without CARTO requests. Alert links/toasts preserve report coordinates/day; NWS warnings fit polygon. 24 tests passed; preview only.
 
 - [x] Super-admin controls: persistent global/company Stormy/all-AI/account switches, audited restore, server AI checks and restrictive tenant RLS. Isolated tenant controls saved/restored and phone layout verified. clacy@tothpros.com has no existing login; current verified admin retained. Public integration/background bypass coverage remains open below.
