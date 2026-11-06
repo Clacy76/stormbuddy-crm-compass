@@ -1,34 +1,40 @@
-# Screenshot handoff for Stormbuddy 2.0 marketing site
+# QXO Partner Sandbox — Plan
 
-## What exists today (verified)
+## Finding (blocker for option A)
+- A separate demo copy of the app and database can't be made from inside this project: remixing is blocked because payments are on, and I can't create a new project or backend myself.
+- So the only option I can build here is a **locked demo company inside this CRM**. It shares the live database, so isolation has to be enforced by the server. A visual separation alone isn't enough.
 
-- **Newest captures: Nov 6, 2026, 02:38–02:40 UTC**, signed-in desktop (1280 wide), 24 screens. They show the **Measure a Roof** button on the Command Center and **Live Storm Chasers** in the Storm Center.
-- **They have no public web addresses.** Right now they exist only in two places:
-  1. Inside the guide PDFs, which are public:
-     - https://newlook.stormbuddy.co/docs/StormBuddy_Owner_Manual.pdf
-     - https://newlook.stormbuddy.co/docs/StormBuddy_Sales_Rep_Manual.pdf
-     - https://newlook.stormbuddy.co/docs/StormBuddy_Screen_Guide_and_Glossary.pdf
-     - https://newlook.stormbuddy.co/docs/StormBuddy_Color_Themes_Guide.pdf (palette captures, 02:45–02:47 UTC)
-     These URLs only work after the app is published. Images inside a PDF are compressed and can't be linked one by one.
-  2. A temporary working folder that gets erased when the sandbox restarts.
-- **Older set in Files:** "StormBuddy_CRM_Screenshots_2026-11-06" (48 PNGs, 01:31 UTC). This set is **out of date for the Storm Center**: it was captured before Live Storm Chasers was added. Don't use 38_storm.png.
+## Paid / outbound paths found that must be blocked for demo users
+- Stripe: Macy $125 checkout, marketing campaign credits, payment webhook
+- Email: document signing invites, crew invites, WishBox/company invites, marketing sends
+- QXO and QuickBooks connections; HarborShield / First on the Door outbound queue
+- Google Solar, Places and Maps calls (billed per measurement or lookup)
+- AI calls: Stormy, Macy, templates, translation, finance AI
+- Public intake routes (BuddyScope, HarborShield callbacks) must never write into the demo company
 
-## Live tracking: what works and what isn't connected (for marketing copy)
+## What gets built
+1. **Sandbox flag on the company**, which only super admins can set. The server checks it on every function above and refuses with "Demo mode — simulated." Blocks always win; nothing in the browser can turn them back on. This reuses the existing shutoff controls.
+2. **Simulated providers in demo mode**:
+   - QXO ordering returns fake "DEMO-" order numbers.
+   - Measurements use saved sample roofs, with no Google call.
+   - Emails and texts are written to a demo outbox and never sent.
+   - Stormy runs with a daily cap per rep (default 30 messages), and the cap is checked on the server.
+3. **Individual rep logins** through single-use invite codes. Rep accounts can only join the sandbox company. They have no access to other companies, the super-admin area or real customers. The database rules stay unchanged.
+4. **Fictional sample data**, clearly labeled "Demo": about 25 roofing leads, jobs, appointments, proposals, a commercial property and saved sample measurements. Storm Center and canvassing use real public NOAA data, which reveals no customer information.
+5. **Branded welcome page and guided tour**: a QXO-branded welcome screen plus a 6-step tour covering Command Center, Storm Center, Measure, Proposal, Jobs and Materials order.
+6. **Reset demo data**: one admin button that deletes and reloads only rows belonging to the sandbox company.
+7. **Admin analytics and feedback**: logins, tour completion and features used per rep, plus a feedback and referral form ("Know a roofer who'd want this?") saved for the admin.
 
-- **Working:** NOAA radar hail cells (last 24h, color-coded by size), radar playback for the last 50 minutes, the "Hail detected" glow on the Command Center, NWS weather.gov alerts, NOAA SPC storm reports with times, and state/hazard/hail filters.
-- **Not connected (outside links only):** Severe Studios (shows "Connection pending provider access"), Spotter Network, Highways & Hailstones and WeatherTV. There's no live chaser video and no chaser GPS in the app.
-- The Command Center shows "Interactive practice version with sample data." Marketing copy should keep that label or say the screen shows sample data.
+## Tests before anything is shared
+- Each blocked path refuses in demo mode: Stripe, email, QXO live, Google, AI over the cap, QuickBooks, HarborShield.
+- A demo rep can't read another company's leads, and the database rejects their attempts.
+- Reset only touches sandbox rows.
+- A signed-in demo rep completes the full walkthrough on a computer screen and a phone.
 
-## Plan (after approval)
+## Access setup (after you approve)
+- I create the "QXO Partner Sandbox" company and issue one code per rep. You send the codes yourself; I won't email anyone.
+- Nothing gets published until you have tested it and approved it.
 
-1. Copy all 24 newest PNGs into a new Files folder, `StormBuddy_Marketing_Screenshots_2026-11-06_0238UTC/`, keeping their current names (01-command-center.png … 24-guides.png). Do this before the temporary folder is erased.
-2. Add a `HANDOFF.md` to that folder with:
-   - the file list and capture time for each screenshot
-   - which older marketing image each one replaces (key ones: 01-command-center.png for the dashboard hero, 06-storm-center.png for storm tracking, 05-measurements.png, 02-stormy.png, 15-commercial.png)
-   - the working vs. not-connected tracking notes above, plus a ready-to-paste prompt for the Stormbuddy 2.0 chat
-3. Bundle the folder as a ZIP and add both to a Files collection, so the files can be attached in the Stormbuddy 2.0 project. They'll be uploaded there as that project's own images, since this project can't push files into another project.
-4. Make no changes to the app and don't publish.
-
-## Optional (only if you want stable public image URLs)
-
-To give each image its own address on newlook.stormbuddy.co, I'd add the PNGs to the app's public files and publish. That counts as an app change, so it's left out unless you approve it.
+## Remaining risk
+- Because the database is shared, a future feature that skips the demo check could leak through. A rule in the project notes will require that check on every new paid or outbound feature.
+- A truly separate demo copy needs Lovable to allow a copy of this project with payments removed.
