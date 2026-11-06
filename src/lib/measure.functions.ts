@@ -145,15 +145,15 @@ export const saveTracedRoof = createServerFn({ method: "POST" })
       }
     }
     const t = traceTotals(data.facets);
-    const segments = t.rows.map((r) => ({
+    const segmentRows = t.rows.map((r) => ({
       pitchDegrees: r.pitchDegrees, azimuthDegrees: 0, areaM2: r.areaM2, groundAreaM2: r.groundAreaM2,
       sw: { lat: r.sw.lat, lng: r.sw.lng }, ne: { lat: r.ne.lat, lng: r.ne.lng },
       path: r.path.map((p) => ({ lat: p.lat, lng: p.lng })), source: r.source,
-    })) as unknown as Json;
+    }));
     const { data: saved, error } = await supabaseAdmin.from("roof_measurements").insert({
       company_id: data.companyId, lead_rec_id: data.leadRecId || null, address: src.address, created_by: context.userId,
       status: "done", lat: src.lat, lng: src.lng, sqft: t.sqft, squares: squares(t.sqft), squares_waste: squaresWithWaste(t.sqft, DEFAULT_WASTE), waste_pct: DEFAULT_WASTE,
-      pitch_degrees: t.pitchDegrees, facets: segments.length, flat_pct: t.flatPct, segments, ground_sqft: t.groundSqft,
+      pitch_degrees: t.pitchDegrees, facets: segmentRows.length, flat_pct: t.flatPct, segments: segmentRows as unknown as Json, ground_sqft: t.groundSqft,
       imagery_quality: src.imagery_quality, formatted_address: src.formatted_address, imagery_date: src.imagery_date,
       provider: "Map-traced correction over Google satellite imagery",
       message: `Facets traced by hand on the satellite photo from report ${String(src.id).slice(0, 8).toUpperCase()}. Areas come from the drawn outlines; ridge/valley/eave lengths stay unavailable. Verify on site before ordering.`,
