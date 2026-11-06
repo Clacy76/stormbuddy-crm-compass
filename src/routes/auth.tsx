@@ -84,8 +84,9 @@ function AuthPage() {
           </form>
         )}
         {mode !== "forgot" && !sent && <div className="mt-4 grid gap-2">
-          <Button variant="outline" onClick={() => oauth("google")}>Continue with Google</Button>
-          <Button variant="outline" onClick={() => oauth("lovable")}>Sign in with Lovable</Button>
+          <Button variant="outline" disabled={native} onClick={() => oauth("google")}>Continue with Google</Button>
+          <Button variant="outline" disabled={native} onClick={() => oauth("lovable")}>Sign in with Lovable</Button>
+          {native&&<p className="text-sm text-muted-foreground">Use your existing email and password. Browser sign-in requires verified app links.</p>}
         </div>}
         <div className="mt-4 flex flex-wrap justify-between gap-2 text-xs">
           {mode !== "in" ? <button className="text-ink-primary underline" onClick={() => { setMode("in"); setSent(""); }}>Back to sign in</button>

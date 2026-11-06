@@ -76,6 +76,7 @@ J. Restore existing app IDs and signing lineage, configure verified auth/domain/
 1. Supply the exact existing App Store bundle ID, Apple Team ID, Google Play application ID and Android signing key reference from store accounts. Never commit private keys.
 2. Add Apple App Site Association and Android asset links on the production origin, verify them, then enable native OAuth return testing.
 3. Configure APNs/FCM credentials, add `GoogleService-Info.plist` / `google-services.json` outside source control, set `NATIVE_PUSH_CONFIGURED=true`, and implement an approved sender.
+   Capacitor iOS emits an APNs token; Android emits an FCM token. Do not send an iOS APNs token to FCM as a registration token. A platform-aware sender or verified Firebase iOS registration adapter is still required. Add the APS environment entitlement matching the provisioning profile only after existing identity is restored. The setup flag is an operator readiness attestation, not proof of provider delivery.
 4. Confirm store payment policy; native checkout stays disabled.
 5. Publish a privacy policy URL, complete Apple privacy labels and Play Data safety, and operationalize deletion request review/retention. Current deletion is a recorded request, not immediate deletion.
 6. Replace generated icons/splash assets with approved brand assets.

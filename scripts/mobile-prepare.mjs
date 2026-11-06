@@ -10,3 +10,4 @@ fs.writeFileSync('android/app/build.gradle',android);
 const javaFiles=fs.readdirSync('android/app/src/main/java',{recursive:true}).filter(p=>String(p).endsWith('MainActivity.java'));
 for(const p of javaFiles){const full=`android/app/src/main/java/${p}`;const source=fs.readFileSync(full,'utf8').replace(/package [^;]+;/,`package ${r.androidApplicationId};`);const target=`android/app/src/main/java/${r.androidApplicationId.replaceAll('.','/')}/MainActivity.java`;fs.mkdirSync(target.substring(0,target.lastIndexOf('/')),{recursive:true});fs.writeFileSync(target,source);if(full!==target)fs.unlinkSync(full);}
 execFileSync('bunx',['cap','sync'],{stdio:'inherit'});
+const iosConfigPath='ios/App/App/capacitor.config.json';const iosConfig=JSON.parse(fs.readFileSync(iosConfigPath,'utf8'));iosConfig.appId=r.iosBundleId;fs.writeFileSync(iosConfigPath,JSON.stringify(iosConfig,null,2));
