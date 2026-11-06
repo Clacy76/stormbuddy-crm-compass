@@ -15,7 +15,7 @@ export const TOUR = [
   { to: "/dashboard/canvassing", title: "Canvassing", body: "\"Show me where to knock\" finds hail-hit neighborhoods and claim deadlines." },
   { to: "/dashboard/measurements", title: "Measure a roof", body: "Pick a lead and measure. In the demo you get a labeled sample roof — no paid lookup." },
   { to: "/dashboard/leads", title: "Proposals", body: "Open a lead and build a proposal with real roof quantities, pricing and print/PDF." },
-  { to: "/dashboard/purchasing", title: "QXO materials order", body: "Draft a QXO order from the job. Sending is simulated and returns a DEMO- order number." },
+  { to: "/dashboard/qxo", title: "QXO materials order", body: "Draft a QXO order from the job. Sending is simulated and returns a DEMO- order number." },
 ] as const;
 
 /** Shown only to QXO partner demo accounts. The server and database enforce the actual limits. */
