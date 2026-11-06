@@ -103,3 +103,5 @@ Approved plan: .lovable/plan/storm-buddy-platform-optimization-plan-2026-11-01.m
 - [ ] Stormy: executive tasks skill (planned), social posting/outbound sending (needs connected accounts + confirm flow)
 - [x] Stormy real skills: job summaries, pipeline Q&A, reports with missing-data disclosure, scheduling with confirm, role-based training
 - [ ] Stormy material ordering skill (deferred by owner)
+- [x] Command center "Measure a Roof" quick measure (address only, no lead); Google Places autocomplete replacing Photon; auto-measure on suggestion pick
+- [ ] Verify quick-measure addresses: 1715 Anchorage Dr Princeton TX (fixed), 3002 Meadowbend Cir Richmond TX, 10339 Jennifer Cir Forney TX
