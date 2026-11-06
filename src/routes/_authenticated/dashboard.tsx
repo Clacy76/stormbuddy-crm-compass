@@ -21,6 +21,7 @@ import rooferArt from "@/assets/roofer-sidebar-mockup.jpg";
 import { ThemeToggle } from "@/components/site/ThemeToggle";
 import { StormWatchProvider, StormBell } from "@/components/app/StormWatch";
 import { CrmScreenshot } from "@/components/app/CrmScreenshot";
+import { PlatformAdminLink } from "@/components/app/PlatformAdminLink";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({
@@ -96,6 +97,7 @@ function Workspace() {
               </svg>
             </SidebarHeader>
             <SidebarContent>
+              <PlatformAdminLink />
               <PinnedSection items={nav} pins={pins} path={path} />
               {shown.map(group => { const active = group.items.some((n) => n.to === path); return <Collapsible key={group.label} defaultOpen={active || group.label === "Dashboard"} className="group/collapsible">
                 <SidebarGroup className="py-1">
