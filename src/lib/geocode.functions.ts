@@ -85,8 +85,13 @@ async function googleSuggest(q: string, sessionToken: string, lat?: number, lng?
   if (!res.ok) { console.error(`Places autocomplete failed [${res.status}]: ${(await res.text()).slice(0, 200)}`); return null; }
   const j = (await res.json()) as { suggestions?: { placePrediction?: { placeId?: string; text?: { text?: string } } }[] };
   const seen = new Set<string>();
-  return (j.suggestions ?? []).map((s) => ({ label: s.placePrediction?.text?.text ?? "", placeId: s.placePrediction?.placeId, lat: 0, lng: 0 }))
-    .filter((s) => s.label && s.placeId && !seen.has(s.label) && seen.add(s.label));
+  return (j.suggestions ?? []).flatMap((s) => {
+    const label = s.placePrediction?.text?.text ?? "";
+    const placeId = s.placePrediction?.placeId;
+    if (!label || !placeId || seen.has(label)) return [];
+    seen.add(label);
+    return [{ label, placeId, lat: 0, lng: 0 }];
+  });
 }
 
 // Resolves a picked suggestion to coordinates: Place Details when we have a Google placeId, otherwise geocode the label.
