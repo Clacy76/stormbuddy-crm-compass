@@ -1339,6 +1339,10 @@ export type Database = {
         Row: {
           active: boolean
           company_id: string
+          environment: string
+          payment_verified: boolean
+          stripe_invoice_id: string | null
+          stripe_price_id: string | null
           subscription_reference: string
           valid_until: string
           verified_at: string
@@ -1346,6 +1350,10 @@ export type Database = {
         Insert: {
           active?: boolean
           company_id: string
+          environment?: string
+          payment_verified?: boolean
+          stripe_invoice_id?: string | null
+          stripe_price_id?: string | null
           subscription_reference: string
           valid_until: string
           verified_at: string
@@ -1353,6 +1361,10 @@ export type Database = {
         Update: {
           active?: boolean
           company_id?: string
+          environment?: string
+          payment_verified?: boolean
+          stripe_invoice_id?: string | null
+          stripe_price_id?: string | null
           subscription_reference?: string
           valid_until?: string
           verified_at?: string
@@ -2657,6 +2669,162 @@ export type Database = {
           },
         ]
       }
+      storm_automation_decisions: {
+        Row: {
+          action: string
+          binding_id: string
+          channel: string
+          company_id: string
+          created_at: string
+          decision: Json
+          id: string
+          storm_event_id: string
+        }
+        Insert: {
+          action: string
+          binding_id: string
+          channel: string
+          company_id: string
+          created_at?: string
+          decision: Json
+          id?: string
+          storm_event_id: string
+        }
+        Update: {
+          action?: string
+          binding_id?: string
+          channel?: string
+          company_id?: string
+          created_at?: string
+          decision?: Json
+          id?: string
+          storm_event_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "storm_automation_decisions_binding_id_fkey"
+            columns: ["binding_id"]
+            isOneToOne: false
+            referencedRelation: "harborshield_bindings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "storm_automation_decisions_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "storm_automation_decisions_storm_event_id_fkey"
+            columns: ["storm_event_id"]
+            isOneToOne: false
+            referencedRelation: "property_storm_events"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      storm_automation_policies: {
+        Row: {
+          budget_period_end: string | null
+          company_id: string
+          delivery_enabled: boolean
+          monthly_budget_units: number
+          updated_at: string
+          used_units: number
+        }
+        Insert: {
+          budget_period_end?: string | null
+          company_id: string
+          delivery_enabled?: boolean
+          monthly_budget_units?: number
+          updated_at?: string
+          used_units?: number
+        }
+        Update: {
+          budget_period_end?: string | null
+          company_id?: string
+          delivery_enabled?: boolean
+          monthly_budget_units?: number
+          updated_at?: string
+          used_units?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "storm_automation_policies_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: true
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      storm_channel_evidence: {
+        Row: {
+          binding_id: string
+          channel: string
+          company_id: string
+          consent_receipt_id: string
+          consented_at: string | null
+          contact_verified_at: string | null
+          disclosure_hash: string
+          legal_reviewed_at: string | null
+          opted_out: boolean
+          quiet_end: number
+          quiet_start: number
+          remote_version: number
+          timezone: string | null
+          withdrawn_at: string | null
+        }
+        Insert: {
+          binding_id: string
+          channel: string
+          company_id: string
+          consent_receipt_id: string
+          consented_at?: string | null
+          contact_verified_at?: string | null
+          disclosure_hash: string
+          legal_reviewed_at?: string | null
+          opted_out?: boolean
+          quiet_end?: number
+          quiet_start?: number
+          remote_version: number
+          timezone?: string | null
+          withdrawn_at?: string | null
+        }
+        Update: {
+          binding_id?: string
+          channel?: string
+          company_id?: string
+          consent_receipt_id?: string
+          consented_at?: string | null
+          contact_verified_at?: string | null
+          disclosure_hash?: string
+          legal_reviewed_at?: string | null
+          opted_out?: boolean
+          quiet_end?: number
+          quiet_start?: number
+          remote_version?: number
+          timezone?: string | null
+          withdrawn_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "storm_channel_evidence_binding_id_fkey"
+            columns: ["binding_id"]
+            isOneToOne: false
+            referencedRelation: "harborshield_bindings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "storm_channel_evidence_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       supplements: {
         Row: {
           address: string
@@ -2956,6 +3124,15 @@ export type Database = {
       queue_harborshield_event: {
         Args: { _binding: string; _key: string; _payload: Json; _type: string }
         Returns: string
+      }
+      record_storm_automation_decision: {
+        Args: {
+          _action: string
+          _binding: string
+          _channel: string
+          _storm: string
+        }
+        Returns: Json
       }
       register_monitored_property: {
         Args: { _company: string; _lead: string }
