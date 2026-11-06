@@ -1,7 +1,7 @@
 // Browser-safe NOAA helpers: SPC storm report parsing and client proximity checks.
 export type ReportKind = "hail" | "wind" | "tornado";
-export interface StormReport { kind: ReportKind; time: string; magnitude: string; location: string; county: string; state: string; lat: number; lng: number; comments: string; }
-export interface WeatherAlert { id: string; event: string; headline: string; areaDesc: string; expires: string; polygons: [number, number][][]; }
+export interface StormReport { kind: ReportKind; time: string; magnitude: string; location: string; county: string; state: string; lat: number; lng: number; comments: string; observedAt?: string | null; }
+export interface WeatherAlert { id: string; event: string; headline: string; areaDesc: string; expires: string; polygons: [number, number][][]; sent?: string; onset?: string; states?: string[]; sourceUrl?: string; }
 
 /** SPC report files: "today", "yesterday", or a YYYY-MM-DD date (convective day, 12Z–12Z). */
 export function spcReportUrl(day: string) {
