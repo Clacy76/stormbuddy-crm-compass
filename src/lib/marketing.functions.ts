@@ -359,9 +359,27 @@ export const confirmAndSendCampaign = createServerFn({ method: "POST" })
       }
     }
     const finalStatus = failed > 0 && sent === 0 ? "failed" : "sent";
-    await supabaseAdmin.from("marketing_campaigns").update({ status: finalStatus, sent_at: new Date().toISOString(), updated_at: new Date().toISOString() }).eq("id", data.campaignId);
-    await logEvent(ctx, data.companyId, "campaign_sent", "marketing_campaigns", data.campaignId, { sent, failed });
-    return { ok: true, sent, failed };
+
+    // Reconcile the reserved credit against actual provider-accepted sends:
+    // full release if nothing was accepted, otherwise the disclosed $5 minimum
+    // (500-recipient equivalent) stays and the unsent remainder is released.
+    const rec = reconcileCampaign(audience.recipients.length, sent, true);
+    if (rec.releasedRecipients > 0) {
+      const { data: fresh } = await supabaseAdmin.from("campaign_credits").select("recipients_used").eq("id", credit.id).single();
+      if (fresh) {
+        await supabaseAdmin.from("campaign_credits")
+          .update({ recipients_used: Math.max(0, fresh.recipients_used - rec.releasedRecipients), updated_at: new Date().toISOString() })
+          .eq("id", credit.id);
+      }
+    }
+    await supabaseAdmin.from("marketing_campaigns").update({
+      status: finalStatus, sent_at: new Date().toISOString(), updated_at: new Date().toISOString(),
+      actual_sent: sent, reconciled_at: new Date().toISOString(),
+    }).eq("id", data.campaignId);
+    await logEvent(ctx, data.companyId, "campaign_sent", "marketing_campaigns", data.campaignId, {
+      sent, failed, releasedRecipients: rec.releasedRecipients, chargedRecipients: rec.chargedRecipients, termsVersion: COMMERCIAL_TERMS_VERSION,
+    });
+    return { ok: true, sent, failed, releasedRecipients: rec.releasedRecipients };
   });
 
 /**
