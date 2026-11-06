@@ -128,6 +128,8 @@ export const saveTracedRoof = createServerFn({ method: "POST" })
       path: (Array.isArray(f?.path) ? f.path : []).slice(0, 40).map((p) => ({ lat: Number(p?.lat), lng: Number(p?.lng) })),
       pitchDegrees: Number(f?.pitchDegrees),
       source: f?.source,
+      structure: String(f?.structure ?? "Main house").trim().slice(0, 60),
+      included: f?.included !== false,
     })) as TraceFacet[];
     const err = traceFacetError(facets);
     if (err) throw new Error(err);
@@ -149,6 +151,7 @@ export const saveTracedRoof = createServerFn({ method: "POST" })
       pitchDegrees: r.pitchDegrees, azimuthDegrees: 0, areaM2: r.areaM2, groundAreaM2: r.groundAreaM2,
       sw: { lat: r.sw.lat, lng: r.sw.lng }, ne: { lat: r.ne.lat, lng: r.ne.lng },
       path: r.path.map((p) => ({ lat: p.lat, lng: p.lng })), source: r.source,
+      structure: r.structure ?? "Main house", included: r.included !== false,
     }));
     const { data: saved, error } = await supabaseAdmin.from("roof_measurements").insert({
       company_id: data.companyId, lead_rec_id: data.leadRecId || null, address: src.address, created_by: context.userId,
@@ -156,7 +159,7 @@ export const saveTracedRoof = createServerFn({ method: "POST" })
       pitch_degrees: t.pitchDegrees, facets: segmentRows.length, flat_pct: t.flatPct, segments: segmentRows as unknown as Json, ground_sqft: t.groundSqft,
       imagery_quality: src.imagery_quality, formatted_address: src.formatted_address, imagery_date: src.imagery_date,
       provider: "Map-traced correction over Google satellite imagery",
-      message: `Facets traced by hand on the satellite photo from report ${String(src.id).slice(0, 8).toUpperCase()}. Areas come from the drawn outlines; ridge/valley/eave lengths stay unavailable. Verify on site before ordering.`,
+      message: `Manual structure trace from report ${String(src.id).slice(0, 8).toUpperCase()}. Only included hand-traced facets count; approximate guides do not. Property boundaries and roof coverage require on-site verification. Edge lengths unavailable.`,
     }).select("*").single();
     if (error) throw new Error(error.message);
     return saved;
