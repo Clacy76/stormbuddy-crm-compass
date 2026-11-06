@@ -33,7 +33,7 @@ export const getActiveAlerts = createServerFn({ method: "GET" }).handler(async (
     const res = await fetch(url, { headers: { "User-Agent": UA, Accept: "application/geo+json" } });
     if (!res.ok) { console.error("NWS fetch failed", res.status, await res.text()); return { alerts: [], error: `NWS alerts unavailable (${res.status}).` }; }
     const json = (await res.json()) as { features?: Array<{ id: string; geometry: { type: string; coordinates: unknown } | null; properties: Record<string, unknown> }> };
-    const alerts: WeatherAlert[] = (json.features ?? []).slice(0, 300).map((f) => {
+    const alerts: WeatherAlert[] = (json.features ?? []).map((f) => {
       const polygons: [number, number][][] = [];
       const g = f.geometry;
       const ring = (r: number[][]): [number, number][] => r.flatMap(([lng, lat]) => typeof lng === "number" && typeof lat === "number" ? [[lat, lng] as [number, number]] : []);
