@@ -1,5 +1,7 @@
 # Storm Buddy optimization roadmap
 
+- [ ] Prioritize Severe Studios in existing Live Storm Chasers; add provider-access checklist/status in existing integrations, no guessed API/auth; verify signed-in preview.
+
 - [x] Live Storm Chasers in THIS CRM Storm Center: preserved map/NOAA; four official provider links, permission labels, official feed with observed/issued times, state/hazard/hail filters; 33 tests and signed-in desktop/mobile passed, real historical Oklahoma records and locate action verified, build OK. A–J report: docs/storm-chaser-access.md. Preview only, not published.
 - [ ] Chaser in-app video/GPS: blocked for all four providers pending written commercial approval, approved embed/API documentation and any provider-issued credentials; no scraping or invented live status. SevereStudios offers licensed integration; costs need owner approval.
 
