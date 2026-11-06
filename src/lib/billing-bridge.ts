@@ -25,6 +25,12 @@ export const billingEventSchema = z.object({
     extra_seats: z.number().int().min(0).max(200).default(0),
     agents: z.array(z.string().max(60)).max(20).default([]),
     jackie: z.boolean().default(false),
+    first_on_door: z.object({
+      subscribed: z.boolean(), payment_verified: z.boolean(),
+      paid_through: z.string().datetime({ offset: true }),
+      stripe_price_id: z.string().min(3).max(120),
+      stripe_invoice_id: z.string().min(3).max(120),
+    }).optional(),
     billing_cycle: z.enum(["monthly", "yearly"]).default("monthly"),
     current_period_end: z.string().max(40).nullable().optional(),
   }),
@@ -56,6 +62,16 @@ export function hasAccess(status: string, periodEnd: string | null | undefined, 
 // Base plan includes 1 user; extra seats add on top, capped by the marketing site's MAX_SEATS.
 export function seatLimit(extraSeats: number): number {
   return 1 + Math.max(0, Math.min(200, Math.floor(extraSeats)));
+}
+
+/** Dedicated paid add-on proof; Jackie alone, Core, trials and grace never activate automation. */
+export function hasPaidFirstOnDoor(event: BillingEvent, now = Date.now()): boolean {
+  const addon = event.subscription.first_on_door;
+  return event.environment === 'live' && event.subscription.status === 'active'
+    && event.kind !== 'canceled' && event.kind !== 'past_due'
+    && mapProduct(event.subscription.product_key) === 'crm'
+    && addon?.subscribed === true && addon.payment_verified === true
+    && Date.parse(addon.paid_through) > now;
 }
 
 // Sandbox entitlements provision accounts so the flow can be tested end to end, but they
