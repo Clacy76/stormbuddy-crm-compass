@@ -240,7 +240,7 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
       if (!fittedRef.current && !focus && pins.length) {
         fittedRef.current = true;
         const b = L.latLngBounds(pins.map((p) => [p.lat, p.lng] as [number, number]));
-        if (pins.length === 1) map.setView(b.getCenter(), 13); else map.fitBounds(b, { padding: [40, 40], maxZoom: 14 });
+        if (pins.length === 1) map.setView(b.getCenter(), 13, { animate: false }); else map.fitBounds(b, { padding: [40, 40], maxZoom: 14, animate: false });
       }
       const resize = new ResizeObserver(() => map.invalidateSize()); resize.observe(element.current);
       updateHailCenter();
@@ -256,13 +256,13 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
   useEffect(() => {
     if (!home || fittedRef.current) return;
     viewRef.current = { center: [home.lat, home.lng], zoom: 9 };
-    mapRef.current?.setView([home.lat, home.lng], 9);
+    mapRef.current?.setView([home.lat, home.lng], 9, { animate: false });
   }, [home?.lat, home?.lng]);
 
   useEffect(() => {
     if (!focus) return;
     viewRef.current = { center: [focus.lat, focus.lng], zoom: focus.zoom };
-    mapRef.current?.setView([focus.lat, focus.lng], focus.zoom);
+    mapRef.current?.setView([focus.lat, focus.lng], focus.zoom, { animate: false });
   }, [focus]);
 
   return <div ref={element} style={{ height }} className="w-full overflow-hidden rounded-lg border border-border" aria-label="NOAA storm reports map" />;
