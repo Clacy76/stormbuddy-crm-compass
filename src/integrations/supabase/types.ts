@@ -4623,6 +4623,13 @@ export type Database = {
           votes: number
         }[]
       }
+      wishbox_companies: {
+        Args: never
+        Returns: {
+          id: string
+          name: string
+        }[]
+      }
       wishbox_review: {
         Args: {
           _board: boolean
