@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
+import { Route as AccountPrivacyRouteImport } from './routes/account-privacy'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
@@ -54,6 +55,7 @@ import { Route as AuthenticatedDashboardMarketplaceRouteImport } from './routes/
 import { Route as AuthenticatedDashboardMaterialsRouteImport } from './routes/_authenticated/dashboard.materials'
 import { Route as AuthenticatedDashboardMeasurementsRouteImport } from './routes/_authenticated/dashboard.measurements'
 import { Route as AuthenticatedDashboardMembersRouteImport } from './routes/_authenticated/dashboard.members'
+import { Route as AuthenticatedDashboardMobileRouteImport } from './routes/_authenticated/dashboard.mobile'
 import { Route as AuthenticatedDashboardProductionRouteImport } from './routes/_authenticated/dashboard.production'
 import { Route as AuthenticatedDashboardProposalsRouteImport } from './routes/_authenticated/dashboard.proposals'
 import { Route as AuthenticatedDashboardPurchasingRouteImport } from './routes/_authenticated/dashboard.purchasing'
@@ -92,6 +94,11 @@ const IndexRoute = IndexRouteImport.update({
 } as any)
 const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
   id: '/_authenticated',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AccountPrivacyRoute = AccountPrivacyRouteImport.update({
+  id: '/account-privacy',
+  path: '/account-privacy',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthRoute = AuthRouteImport.update({
@@ -341,6 +348,12 @@ const AuthenticatedDashboardMembersRoute =
     path: '/members',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
+const AuthenticatedDashboardMobileRoute =
+  AuthenticatedDashboardMobileRouteImport.update({
+    id: '/mobile',
+    path: '/mobile',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
 const AuthenticatedDashboardProductionRoute =
   AuthenticatedDashboardProductionRouteImport.update({
     id: '/production',
@@ -521,6 +534,7 @@ const AuthenticatedDashboardLeadGenerationProvidersProviderIdRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/account-privacy': typeof AccountPrivacyRoute
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
   '/dashboard': typeof AuthenticatedDashboardRouteWithChildren
@@ -563,6 +577,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/materials': typeof AuthenticatedDashboardMaterialsRoute
   '/dashboard/measurements': typeof AuthenticatedDashboardMeasurementsRoute
   '/dashboard/members': typeof AuthenticatedDashboardMembersRoute
+  '/dashboard/mobile': typeof AuthenticatedDashboardMobileRoute
   '/dashboard/production': typeof AuthenticatedDashboardProductionRoute
   '/dashboard/proposals': typeof AuthenticatedDashboardProposalsRoute
   '/dashboard/purchasing': typeof AuthenticatedDashboardPurchasingRoute
@@ -597,6 +612,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/account-privacy': typeof AccountPrivacyRoute
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
   '/home': typeof AuthenticatedHomeRoute
@@ -638,6 +654,7 @@ export interface FileRoutesByTo {
   '/dashboard/materials': typeof AuthenticatedDashboardMaterialsRoute
   '/dashboard/measurements': typeof AuthenticatedDashboardMeasurementsRoute
   '/dashboard/members': typeof AuthenticatedDashboardMembersRoute
+  '/dashboard/mobile': typeof AuthenticatedDashboardMobileRoute
   '/dashboard/production': typeof AuthenticatedDashboardProductionRoute
   '/dashboard/proposals': typeof AuthenticatedDashboardProposalsRoute
   '/dashboard/purchasing': typeof AuthenticatedDashboardPurchasingRoute
@@ -674,6 +691,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/account-privacy': typeof AccountPrivacyRoute
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRouteWithChildren
@@ -716,6 +734,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/materials': typeof AuthenticatedDashboardMaterialsRoute
   '/_authenticated/dashboard/measurements': typeof AuthenticatedDashboardMeasurementsRoute
   '/_authenticated/dashboard/members': typeof AuthenticatedDashboardMembersRoute
+  '/_authenticated/dashboard/mobile': typeof AuthenticatedDashboardMobileRoute
   '/_authenticated/dashboard/production': typeof AuthenticatedDashboardProductionRoute
   '/_authenticated/dashboard/proposals': typeof AuthenticatedDashboardProposalsRoute
   '/_authenticated/dashboard/purchasing': typeof AuthenticatedDashboardPurchasingRoute
@@ -752,6 +771,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/account-privacy'
     | '/auth'
     | '/reset-password'
     | '/dashboard'
@@ -794,6 +814,7 @@ export interface FileRouteTypes {
     | '/dashboard/materials'
     | '/dashboard/measurements'
     | '/dashboard/members'
+    | '/dashboard/mobile'
     | '/dashboard/production'
     | '/dashboard/proposals'
     | '/dashboard/purchasing'
@@ -828,6 +849,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/account-privacy'
     | '/auth'
     | '/reset-password'
     | '/home'
@@ -869,6 +891,7 @@ export interface FileRouteTypes {
     | '/dashboard/materials'
     | '/dashboard/measurements'
     | '/dashboard/members'
+    | '/dashboard/mobile'
     | '/dashboard/production'
     | '/dashboard/proposals'
     | '/dashboard/purchasing'
@@ -904,6 +927,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/_authenticated'
+    | '/account-privacy'
     | '/auth'
     | '/reset-password'
     | '/_authenticated/dashboard'
@@ -946,6 +970,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard/materials'
     | '/_authenticated/dashboard/measurements'
     | '/_authenticated/dashboard/members'
+    | '/_authenticated/dashboard/mobile'
     | '/_authenticated/dashboard/production'
     | '/_authenticated/dashboard/proposals'
     | '/_authenticated/dashboard/purchasing'
@@ -982,6 +1007,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  AccountPrivacyRoute: typeof AccountPrivacyRoute
   AuthRoute: typeof AuthRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   ApiChatRoute: typeof ApiChatRoute
@@ -1016,6 +1042,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AuthenticatedRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/account-privacy': {
+      id: '/account-privacy'
+      path: '/account-privacy'
+      fullPath: '/account-privacy'
+      preLoaderRoute: typeof AccountPrivacyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/auth': {
@@ -1319,6 +1352,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardMembersRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
     }
+    '/_authenticated/dashboard/mobile': {
+      id: '/_authenticated/dashboard/mobile'
+      path: '/mobile'
+      fullPath: '/dashboard/mobile'
+      preLoaderRoute: typeof AuthenticatedDashboardMobileRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
     '/_authenticated/dashboard/production': {
       id: '/_authenticated/dashboard/production'
       path: '/production'
@@ -1564,6 +1604,7 @@ interface AuthenticatedDashboardRouteChildren {
   AuthenticatedDashboardMaterialsRoute: typeof AuthenticatedDashboardMaterialsRoute
   AuthenticatedDashboardMeasurementsRoute: typeof AuthenticatedDashboardMeasurementsRoute
   AuthenticatedDashboardMembersRoute: typeof AuthenticatedDashboardMembersRoute
+  AuthenticatedDashboardMobileRoute: typeof AuthenticatedDashboardMobileRoute
   AuthenticatedDashboardProductionRoute: typeof AuthenticatedDashboardProductionRoute
   AuthenticatedDashboardProposalsRoute: typeof AuthenticatedDashboardProposalsRoute
   AuthenticatedDashboardPurchasingRoute: typeof AuthenticatedDashboardPurchasingRoute
@@ -1633,6 +1674,7 @@ const AuthenticatedDashboardRouteChildren: AuthenticatedDashboardRouteChildren =
     AuthenticatedDashboardMeasurementsRoute:
       AuthenticatedDashboardMeasurementsRoute,
     AuthenticatedDashboardMembersRoute: AuthenticatedDashboardMembersRoute,
+    AuthenticatedDashboardMobileRoute: AuthenticatedDashboardMobileRoute,
     AuthenticatedDashboardProductionRoute:
       AuthenticatedDashboardProductionRoute,
     AuthenticatedDashboardProposalsRoute: AuthenticatedDashboardProposalsRoute,
@@ -1691,6 +1733,7 @@ const AuthenticatedRouteRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+  AccountPrivacyRoute: AccountPrivacyRoute,
   AuthRoute: AuthRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   ApiChatRoute: ApiChatRoute,
