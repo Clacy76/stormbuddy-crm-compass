@@ -2817,6 +2817,10 @@ export type Database = {
         Args: { _id: string; _notes: string; _reason: string }
         Returns: undefined
       }
+      harborshield_outreach_eligibility: {
+        Args: { _binding: string; _channel: string }
+        Returns: Json
+      }
       has_app_access: { Args: never; Returns: boolean }
       has_company_role: {
         Args: { _company: string; _roles: string[] }
