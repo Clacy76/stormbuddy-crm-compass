@@ -351,6 +351,13 @@
       "when": 1793953141351,
       "tag": "0049_suspended_tenant_data_guard",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1793953183708,
+      "tag": "0050_global_control_wrapper",
+      "breakpoints": true
     }
   ]
 }

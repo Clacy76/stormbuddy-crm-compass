@@ -4347,6 +4347,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      set_global_platform_control: {
+        Args: { _control: string; _enabled: boolean; _reason: string }
+        Returns: undefined
+      }
       set_platform_control: {
         Args: {
           _company: string
