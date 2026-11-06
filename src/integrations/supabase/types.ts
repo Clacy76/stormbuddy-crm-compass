@@ -206,6 +206,110 @@ export type Database = {
           },
         ]
       }
+      campaign_credits: {
+        Row: {
+          company_id: string
+          created_at: string
+          environment: string
+          id: string
+          price_cents: number
+          recipients_total: number
+          recipients_used: number
+          status: string
+          stripe_session_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          environment?: string
+          id?: string
+          price_cents: number
+          recipients_total: number
+          recipients_used?: number
+          status?: string
+          stripe_session_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          environment?: string
+          id?: string
+          price_cents?: number
+          recipients_total?: number
+          recipients_used?: number
+          status?: string
+          stripe_session_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "campaign_credits_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      campaign_recipients: {
+        Row: {
+          campaign_id: string
+          company_id: string
+          created_at: string
+          email: string
+          id: string
+          idempotency_key: string
+          lead_id: string | null
+          name: string | null
+          reason: string | null
+          sent_at: string | null
+          status: string
+        }
+        Insert: {
+          campaign_id: string
+          company_id: string
+          created_at?: string
+          email: string
+          id?: string
+          idempotency_key: string
+          lead_id?: string | null
+          name?: string | null
+          reason?: string | null
+          sent_at?: string | null
+          status?: string
+        }
+        Update: {
+          campaign_id?: string
+          company_id?: string
+          created_at?: string
+          email?: string
+          id?: string
+          idempotency_key?: string
+          lead_id?: string | null
+          name?: string | null
+          reason?: string | null
+          sent_at?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "campaign_recipients_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "marketing_campaigns"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "campaign_recipients_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       commercial_buildings: {
         Row: {
           company_id: string
@@ -1987,6 +2091,319 @@ export type Database = {
           },
         ]
       }
+      marketing_brand: {
+        Row: {
+          brand_color: string | null
+          company_id: string
+          from_name: string | null
+          logo_url: string | null
+          postal_address: string | null
+          reply_to: string | null
+          tone: string | null
+          updated_at: string
+          website_url: string | null
+        }
+        Insert: {
+          brand_color?: string | null
+          company_id: string
+          from_name?: string | null
+          logo_url?: string | null
+          postal_address?: string | null
+          reply_to?: string | null
+          tone?: string | null
+          updated_at?: string
+          website_url?: string | null
+        }
+        Update: {
+          brand_color?: string | null
+          company_id?: string
+          from_name?: string | null
+          logo_url?: string | null
+          postal_address?: string | null
+          reply_to?: string | null
+          tone?: string | null
+          updated_at?: string
+          website_url?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "marketing_brand_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: true
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      marketing_campaigns: {
+        Row: {
+          body: string
+          company_id: string
+          created_at: string
+          created_by: string | null
+          credit_id: string | null
+          id: string
+          name: string
+          price_cents: number | null
+          recipient_count: number
+          scheduled_at: string | null
+          segment: string
+          sent_at: string | null
+          status: string
+          subject: string
+          template: string
+          test_sent_to: string | null
+          updated_at: string
+        }
+        Insert: {
+          body?: string
+          company_id: string
+          created_at?: string
+          created_by?: string | null
+          credit_id?: string | null
+          id?: string
+          name: string
+          price_cents?: number | null
+          recipient_count?: number
+          scheduled_at?: string | null
+          segment?: string
+          sent_at?: string | null
+          status?: string
+          subject?: string
+          template?: string
+          test_sent_to?: string | null
+          updated_at?: string
+        }
+        Update: {
+          body?: string
+          company_id?: string
+          created_at?: string
+          created_by?: string | null
+          credit_id?: string | null
+          id?: string
+          name?: string
+          price_cents?: number | null
+          recipient_count?: number
+          scheduled_at?: string | null
+          segment?: string
+          sent_at?: string | null
+          status?: string
+          subject?: string
+          template?: string
+          test_sent_to?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "marketing_campaigns_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "marketing_campaigns_credit_id_fkey"
+            columns: ["credit_id"]
+            isOneToOne: false
+            referencedRelation: "campaign_credits"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      marketing_contacts: {
+        Row: {
+          attested_at: string
+          attested_by: string
+          company_id: string
+          created_at: string
+          email: string
+          id: string
+          name: string | null
+          source: string
+        }
+        Insert: {
+          attested_at?: string
+          attested_by: string
+          company_id: string
+          created_at?: string
+          email: string
+          id?: string
+          name?: string | null
+          source?: string
+        }
+        Update: {
+          attested_at?: string
+          attested_by?: string
+          company_id?: string
+          created_at?: string
+          email?: string
+          id?: string
+          name?: string | null
+          source?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "marketing_contacts_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      marketing_content: {
+        Row: {
+          body: string
+          company_id: string
+          created_at: string
+          created_by: string | null
+          id: string
+          kind: string
+          scheduled_for: string | null
+          source: string
+          source_ref: string | null
+          status: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          body?: string
+          company_id: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          kind: string
+          scheduled_for?: string | null
+          source?: string
+          source_ref?: string | null
+          status?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          body?: string
+          company_id?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          kind?: string
+          scheduled_for?: string | null
+          source?: string
+          source_ref?: string | null
+          status?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "marketing_content_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      marketing_events: {
+        Row: {
+          action: string
+          actor: string | null
+          company_id: string
+          created_at: string
+          detail: Json
+          entity: string | null
+          entity_id: string | null
+          id: string
+        }
+        Insert: {
+          action: string
+          actor?: string | null
+          company_id: string
+          created_at?: string
+          detail?: Json
+          entity?: string | null
+          entity_id?: string | null
+          id?: string
+        }
+        Update: {
+          action?: string
+          actor?: string | null
+          company_id?: string
+          created_at?: string
+          detail?: Json
+          entity?: string | null
+          entity_id?: string | null
+          id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "marketing_events_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      marketing_settings: {
+        Row: {
+          id: number
+          minimum_cents: number | null
+          monthly_cap_cents: number | null
+          rate_cents_per_recipient: number | null
+          tiers: Json
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          id?: number
+          minimum_cents?: number | null
+          monthly_cap_cents?: number | null
+          rate_cents_per_recipient?: number | null
+          tiers?: Json
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          id?: number
+          minimum_cents?: number | null
+          monthly_cap_cents?: number | null
+          rate_cents_per_recipient?: number | null
+          tiers?: Json
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
+      marketing_suppressions: {
+        Row: {
+          company_id: string
+          email: string
+          since: string
+          source: string
+        }
+        Insert: {
+          company_id: string
+          email: string
+          since?: string
+          source: string
+        }
+        Update: {
+          company_id?: string
+          email?: string
+          since?: string
+          source?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "marketing_suppressions_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       material_orders: {
         Row: {
           address: string
@@ -3497,6 +3914,74 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "ui_translations_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      website_requests: {
+        Row: {
+          admin_notes: string | null
+          branding: Json
+          company_id: string
+          created_at: string
+          created_by: string | null
+          domain: string | null
+          gallery_urls: string[]
+          id: string
+          kind: string
+          lead_routing: string | null
+          migration_notes: string | null
+          package: string | null
+          quoted_price_cents: number | null
+          service_areas: string | null
+          services: string | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          admin_notes?: string | null
+          branding?: Json
+          company_id: string
+          created_at?: string
+          created_by?: string | null
+          domain?: string | null
+          gallery_urls?: string[]
+          id?: string
+          kind: string
+          lead_routing?: string | null
+          migration_notes?: string | null
+          package?: string | null
+          quoted_price_cents?: number | null
+          service_areas?: string | null
+          services?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          admin_notes?: string | null
+          branding?: Json
+          company_id?: string
+          created_at?: string
+          created_by?: string | null
+          domain?: string | null
+          gallery_urls?: string[]
+          id?: string
+          kind?: string
+          lead_routing?: string | null
+          migration_notes?: string | null
+          package?: string | null
+          quoted_price_cents?: number | null
+          service_areas?: string | null
+          services?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "website_requests_company_id_fkey"
             columns: ["company_id"]
             isOneToOne: false
             referencedRelation: "companies"

@@ -302,6 +302,20 @@
       "when": 1793949646149,
       "tag": "0042_quickbooks_online",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1793950384619,
+      "tag": "0043_marketing_center",
+      "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1793950914450,
+      "tag": "0044_marketing_contacts_import",
+      "breakpoints": true
     }
   ]
 }

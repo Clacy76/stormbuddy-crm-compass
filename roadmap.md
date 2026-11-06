@@ -1,5 +1,7 @@
 # Storm Buddy optimization roadmap
 
+- [x] Marketing Center: brand profile, content/calendar drafts, paid email campaigns (audience preview with exclusion reasons, exact price before checkout, Stripe credit checkout, schedule/cancel, final-confirm send), permission-attested contact import, website service request workflow, Stormy marketing skill, provider webhook for bounces/complaints/unsubscribes. 13 new tests; 374 total pass; signed-in preview verified. Blockers: bulk provider secrets (MARKETING_EMAIL_*), platform pricing rates, and live Stripe are unconfigured — checkout and sending are blocked until set; no sends or charges possible now. Preview only, not published.
+
 - [x] Contractor response foundation: First on the Door owner workflow, held draft queue/property alerts, channel/purpose/contact/tier guards, signed status receipt endpoint, explicit calendar confirmation and Stormy read-only planner. 100 tests pass; owner workflow save/reload desktop/phone verified; unsigned endpoint 503. Report docs/coordinated-storm-response-report.md. No sends, price approvals or publishing.
 - [ ] Cross-project live response: HarborShield v2 receiver/sender, signed purpose/contact evidence, verified paid tier mapping, approved budget/providers and isolated round-trip acceptance needed. KoreKlient snapshot contains marketing pages, no agency backend. Other-project writes unavailable here; no signed positive queue/appointment flow verified.
 
