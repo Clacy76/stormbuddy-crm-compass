@@ -1,7 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { AlertTriangle, Plug, Puzzle, RefreshCw } from "lucide-react";
 import { DemoSection } from "@/components/app/DemoSection";
-import { demoPageMeta } from "@/lib/page-meta";
 import { SevereStreamingAccess } from "@/components/app/SevereStreamingAccess";
 
 export const Route = createFileRoute("/_authenticated/dashboard/integrations")({

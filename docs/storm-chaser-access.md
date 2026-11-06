@@ -15,6 +15,14 @@ No reviewed provider supplied blanket commercial embed permission or approved em
 
 ## Official weather
 
+### Severe Studios priority access update
+
+The supplied [official page](https://www.severestudios.com/storm-chasing-media-services-coverage/) was fetched directly through the website reader and confirms SevereStreaming API for website/mobile integration, Live ChaseCam real-time GPS and chaser phone updates. Public research still found no authorized base URL, endpoints, player specification, credential names or authentication flow. Workspace connectors and configured secret names contain no SevereStreaming access.
+
+Severe Studios now appears first in Live Storm Chasers, labeled priority, with an authorized-user link to existing `/dashboard/integrations`. That page shows **Connection pending provider access**, official contact/offering/terms links, a copyable access-request checklist and honest unknown auth/credential fields. `src/lib/severe-streaming.ts` holds non-secret pending configuration with null endpoint/auth/embed values; no executable API adapter or provider calls were added. Exact credentials cannot be named until the provider supplies its auth specification; no API key, client ID/secret or website login is guessed.
+
+Request commercial video/GPS/phone-update permission, API/player docs, exact credential names/auth/issuance/scopes, observation/availability schema, domain approval, retention/polling/attribution rules and pricing. Private credentials are added only after provider approval in Project Settings → Secrets. No licensing request was sent automatically and no paid service was enabled.
+
 - [NWS API documentation](https://www.weather.gov/documentation/services-web-api): existing active severe alerts with issued/onset/expiry times and official UGC state codes. Poll every two minutes; errors and empty results are distinguished.
 - [NOAA SPC reports](https://www.spc.noaa.gov/climo/reports/): observed timestamps derive from the actual 12Z–12Z convective day, not fetch time. Poll every five minutes. Selected-state, hail/wind/tornado and hail-size filters reuse the current center controls.
 - Official-feed observations exclude simulations and MRMS estimates. Existing map, leads, radar, monitoring, history and canvassing remain.
