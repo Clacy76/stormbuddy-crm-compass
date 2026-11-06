@@ -138,8 +138,9 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
       const legend = new L.Control({ position: "bottomright" });
       legend.onAdd = () => {
         const box = L.DomUtil.create("div");
+        if (visibleHail.length) box.classList.add("sb-hail-flash");
         box.style.cssText = "background:var(--card);color:var(--foreground);border:1px solid var(--border);border-radius:8px;padding:6px 8px;font-size:11px;line-height:1.2;box-shadow:var(--shadow-lift, 0 1px 3px rgb(0 0 0 / .15))";
-        const h = document.createElement("div"); h.style.cssText = "font-weight:600;margin-bottom:4px"; h.textContent = visibleHail.length ? "Hail size (last 24h)" : "Hail size · no cells loaded nearby"; box.appendChild(h);
+        const h = document.createElement("div"); h.style.cssText = "font-weight:600;margin-bottom:4px"; h.textContent = visibleHail.length ? `Hail detected · ${visibleHail.length} radar cells · last 24h` : "Hail size · no cells loaded nearby"; box.appendChild(h);
         const row = document.createElement("div"); row.style.cssText = "display:flex;gap:2px;flex-wrap:nowrap";
         HAIL_SCALE.forEach((s, i) => {
           const cell = document.createElement("div"); cell.style.cssText = "text-align:center;min-width:30px;flex:0 0 auto;white-space:nowrap";
