@@ -72,6 +72,7 @@ import { Route as AuthenticatedDashboardLeadsLeadIdRouteImport } from './routes/
 import { Route as ApiPublicBillingEntitlementRouteImport } from './routes/api/public/billing/entitlement'
 import { Route as ApiPublicBuddyscopeIntakeRouteImport } from './routes/api/public/buddyscope/intake'
 import { Route as ApiPublicHarborshieldEventsRouteImport } from './routes/api/public/harborshield/events'
+import { Route as ApiPublicHarborshieldResponseRouteImport } from './routes/api/public/harborshield/response'
 import { Route as ApiPublicJobsHailIngestRouteImport } from './routes/api/public/jobs/hail-ingest'
 import { Route as ApiPublicPaymentsWebhookRouteImport } from './routes/api/public/payments/webhook'
 import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
@@ -442,6 +443,12 @@ const ApiPublicHarborshieldEventsRoute =
     path: '/api/public/harborshield/events',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicHarborshieldResponseRoute =
+  ApiPublicHarborshieldResponseRouteImport.update({
+    id: '/api/public/harborshield/response',
+    path: '/api/public/harborshield/response',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicJobsHailIngestRoute = ApiPublicJobsHailIngestRouteImport.update({
   id: '/api/public/jobs/hail-ingest',
   path: '/api/public/jobs/hail-ingest',
@@ -528,6 +535,7 @@ export interface FileRoutesByFullPath {
   '/api/public/billing/entitlement': typeof ApiPublicBillingEntitlementRoute
   '/api/public/buddyscope/intake': typeof ApiPublicBuddyscopeIntakeRoute
   '/api/public/harborshield/events': typeof ApiPublicHarborshieldEventsRoute
+  '/api/public/harborshield/response': typeof ApiPublicHarborshieldResponseRoute
   '/api/public/jobs/hail-ingest': typeof ApiPublicJobsHailIngestRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
@@ -595,6 +603,7 @@ export interface FileRoutesByTo {
   '/api/public/billing/entitlement': typeof ApiPublicBillingEntitlementRoute
   '/api/public/buddyscope/intake': typeof ApiPublicBuddyscopeIntakeRoute
   '/api/public/harborshield/events': typeof ApiPublicHarborshieldEventsRoute
+  '/api/public/harborshield/response': typeof ApiPublicHarborshieldResponseRoute
   '/api/public/jobs/hail-ingest': typeof ApiPublicJobsHailIngestRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
@@ -665,6 +674,7 @@ export interface FileRoutesById {
   '/api/public/billing/entitlement': typeof ApiPublicBillingEntitlementRoute
   '/api/public/buddyscope/intake': typeof ApiPublicBuddyscopeIntakeRoute
   '/api/public/harborshield/events': typeof ApiPublicHarborshieldEventsRoute
+  '/api/public/harborshield/response': typeof ApiPublicHarborshieldResponseRoute
   '/api/public/jobs/hail-ingest': typeof ApiPublicJobsHailIngestRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
@@ -735,6 +745,7 @@ export interface FileRouteTypes {
     | '/api/public/billing/entitlement'
     | '/api/public/buddyscope/intake'
     | '/api/public/harborshield/events'
+    | '/api/public/harborshield/response'
     | '/api/public/jobs/hail-ingest'
     | '/api/public/payments/webhook'
     | '/lovable/email/transactional/preview'
@@ -802,6 +813,7 @@ export interface FileRouteTypes {
     | '/api/public/billing/entitlement'
     | '/api/public/buddyscope/intake'
     | '/api/public/harborshield/events'
+    | '/api/public/harborshield/response'
     | '/api/public/jobs/hail-ingest'
     | '/api/public/payments/webhook'
     | '/lovable/email/transactional/preview'
@@ -871,6 +883,7 @@ export interface FileRouteTypes {
     | '/api/public/billing/entitlement'
     | '/api/public/buddyscope/intake'
     | '/api/public/harborshield/events'
+    | '/api/public/harborshield/response'
     | '/api/public/jobs/hail-ingest'
     | '/api/public/payments/webhook'
     | '/lovable/email/transactional/preview'
@@ -892,6 +905,7 @@ export interface RootRouteChildren {
   ApiPublicBillingEntitlementRoute: typeof ApiPublicBillingEntitlementRoute
   ApiPublicBuddyscopeIntakeRoute: typeof ApiPublicBuddyscopeIntakeRoute
   ApiPublicHarborshieldEventsRoute: typeof ApiPublicHarborshieldEventsRoute
+  ApiPublicHarborshieldResponseRoute: typeof ApiPublicHarborshieldResponseRoute
   ApiPublicJobsHailIngestRoute: typeof ApiPublicJobsHailIngestRoute
   ApiPublicPaymentsWebhookRoute: typeof ApiPublicPaymentsWebhookRoute
   LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
@@ -1340,6 +1354,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicHarborshieldEventsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/harborshield/response': {
+      id: '/api/public/harborshield/response'
+      path: '/api/public/harborshield/response'
+      fullPath: '/api/public/harborshield/response'
+      preLoaderRoute: typeof ApiPublicHarborshieldResponseRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/jobs/hail-ingest': {
       id: '/api/public/jobs/hail-ingest'
       path: '/api/public/jobs/hail-ingest'
@@ -1531,6 +1552,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicBillingEntitlementRoute: ApiPublicBillingEntitlementRoute,
   ApiPublicBuddyscopeIntakeRoute: ApiPublicBuddyscopeIntakeRoute,
   ApiPublicHarborshieldEventsRoute: ApiPublicHarborshieldEventsRoute,
+  ApiPublicHarborshieldResponseRoute: ApiPublicHarborshieldResponseRoute,
   ApiPublicJobsHailIngestRoute: ApiPublicJobsHailIngestRoute,
   ApiPublicPaymentsWebhookRoute: ApiPublicPaymentsWebhookRoute,
   LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,

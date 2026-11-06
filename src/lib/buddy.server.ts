@@ -156,7 +156,7 @@ const APP_PAGES = [
   "/dashboard/jobs", "/dashboard/calendar", "/dashboard/materials", "/dashboard/vendors", "/dashboard/trade-connect",
   "/dashboard/email", "/dashboard/analytics", "/dashboard/lenders", "/dashboard/academy", "/dashboard/marketplace",
   "/dashboard/integrations", "/dashboard/stormy", "/dashboard/supplements", "/dashboard/commercial", "/dashboard/crew",
-  "/dashboard/qxo", "/dashboard/guides", "/dashboard/measurements",
+  "/dashboard/qxo", "/dashboard/guides", "/dashboard/measurements", "/dashboard/first-on-the-door",
 ] as const;
 
 /** Runs on the server: real geocoding + the storm reports on the map. */
@@ -302,6 +302,20 @@ const todayIso = () => new Date().toISOString().slice(0, 10);
 
 function makeReadTools(auth: ChatAuth) {
   return {
+    stormResponsePlan: tool({
+      description: "Read contractor storm response alerts, held queue and configuration. Return real scoped records and blockers; never send, book or exchange private agent chat.",
+      inputSchema: z.object({}),
+      execute: async () => {
+        const client = db(auth.token);
+        const [storms, queue, properties] = await Promise.all([
+          client.from('property_storm_events').select('id,property_id,observed_at,hail_inches').eq('company_id', auth.companyId).order('observed_at', { ascending: false }).limit(50),
+          client.from('storm_response_queue').select('id,property_id,channel,purpose,state,gate_snapshot').eq('company_id', auth.companyId).order('created_at', { ascending: false }).limit(50),
+          client.from('monitored_properties').select('id,address,lead_rec_id').eq('company_id', auth.companyId),
+        ]);
+        if (storms.error || queue.error || properties.error) return { ok: false, message: 'Cannot read response plan' };
+        return { ok: true, storms: storms.data, responses: queue.data, properties: properties.data, limit: 50, coreRooferAlertsIncluded: true, outboundEnabled: false, automaticBookingEnabled: false, nextPage: '/dashboard/first-on-the-door', missing: ['Partner connection not verified', 'No approved prices or dispatcher', 'Purpose/channel/contact consent evidence and purchased tier required'] };
+      },
+    }),
     jobSummaries: tool({
       description: "Summarize jobs from the CRM: status, milestones done and next, assigned crew, start date, blockers and the next action. Filter by customer/address/job id/crew, by status, or only blocked jobs.",
       inputSchema: z.object({ query: z.string().optional(), status: z.enum(["Sold", "Materials", "Scheduled", "In Progress", "Inspection", "Invoiced"]).optional(), onlyBlocked: z.boolean().optional() }),

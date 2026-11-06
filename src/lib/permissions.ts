@@ -76,7 +76,7 @@ export function permsFor(role: Role, overrides: Override[]): Perms {
 
 /** Which permission each page needs. Pages not listed are open to every member. */
 export const PAGE_NEEDS: Partial<Record<string, Area>> = {
-  "/dashboard/leads": "leads", "/dashboard/canvassing": "leads", "/dashboard/lead-generation": "leads",
+  "/dashboard/leads": "leads", "/dashboard/first-on-the-door": "leads", "/dashboard/canvassing": "leads", "/dashboard/lead-generation": "leads",
   "/dashboard/buddyscope": "leads", "/dashboard/measurements": "leads", "/dashboard/proposals": "proposals", "/dashboard/agreements": "proposals",
   "/dashboard/campaigns": "campaigns", "/dashboard/health-reports": "health_reports",
   "/dashboard/jobs": "jobs", "/dashboard/crews": "jobs", "/dashboard/production": "schedule", "/dashboard/materials": "purchasing",
