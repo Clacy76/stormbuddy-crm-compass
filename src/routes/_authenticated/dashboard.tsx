@@ -22,6 +22,7 @@ import { ThemeToggle } from "@/components/site/ThemeToggle";
 import { StormWatchProvider, StormBell } from "@/components/app/StormWatch";
 import { CrmScreenshot } from "@/components/app/CrmScreenshot";
 import { PlatformAdminLink } from "@/components/app/PlatformAdminLink";
+import { AccountOperationalGate } from '@/components/app/AccountOperationalGate';
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({
@@ -60,7 +61,7 @@ function groupsFor(role: DashRole, perms: Perms): NavGroup[] {
 const nav = [...groups.flatMap(g => [...g.items]), teamItem];
 
 function DashboardLayout() {
-  return <CompanyProvider><Workspace /></CompanyProvider>;
+  return <CompanyProvider><AccountOperationalGate><Workspace /></AccountOperationalGate></CompanyProvider>;
 }
 
 function Workspace() {

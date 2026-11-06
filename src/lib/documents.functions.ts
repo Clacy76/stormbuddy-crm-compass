@@ -48,6 +48,8 @@ export const getSigningDocument = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: doc } = await supabaseAdmin.from("documents").select("id, company_id, title, body, signer_name, status, expires_at, signed_at, viewed_at, signature_kind, companies(name)").eq("sign_token", data.token).maybeSingle();
     if (!doc || doc.status === "voided") return { state: "invalid" as const };
+    const {assertOperational}=await import('@/lib/operational-controls.server');
+    await assertOperational(supabaseAdmin,doc.company_id,'account');
     const base = { title: doc.title, body: doc.body, signerName: doc.signer_name, company: (doc.companies as { name: string } | null)?.name ?? "" };
     if (doc.status === "signed") return { state: "signed" as const, ...base, signedAt: doc.signed_at };
     if (doc.expires_at && new Date(doc.expires_at) < new Date()) {
@@ -75,6 +77,8 @@ export const signDocument = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: doc } = await supabaseAdmin.from("documents").select("id, company_id, status, expires_at").eq("sign_token", data.token).maybeSingle();
     if (!doc || doc.status === "voided") throw new Error("Invalid link");
+    const {assertOperational}=await import('@/lib/operational-controls.server');
+    await assertOperational(supabaseAdmin,doc.company_id,'account');
     if (doc.status === "signed") throw new Error("Already signed");
     if (doc.expires_at && new Date(doc.expires_at) < new Date()) throw new Error("This link has expired");
     const req = getRequest();

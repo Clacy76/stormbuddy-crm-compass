@@ -11,7 +11,7 @@ export const Route = createFileRoute("/api/translate")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        const auth = await authorizeChat(request);
+        const auth = await authorizeChat(request,'ai');
         if (auth instanceof Response) return auth;
         let body: z.infer<typeof Body>;
         try { body = Body.parse(await request.json()); } catch { return Response.json({ error: "Invalid request" }, { status: 400 }); }

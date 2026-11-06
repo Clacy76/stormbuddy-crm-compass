@@ -12,6 +12,7 @@ import { proposalHailSummary } from "@/lib/proposal-facts";
 import type { Database, Json } from "@/integrations/supabase/types";
 import { CLIENT_HAIL_RADIUS_MILES, formatMagnitude, formatReportTime, nearestHail, parseSpcCsv, spcReportUrl, type StormReport } from "@/lib/noaa";
 import { createLovableAiGatewayRunIdFetch, getLovableAiGatewayRunId, withLovableAiGatewayRunIdHeader } from "@/lib/run-id";
+import { assertOperational } from '@/lib/operational-controls.server';
 
 const MODEL = "openai/gpt-6-astra";
 const GATEWAY = "https://ai.gateway.lovable.dev/v1";
@@ -37,7 +38,7 @@ export function db(token: string) {
 }
 
 /** Verifies the bearer token and that the user belongs to the company they asked about. */
-export async function authorizeChat(request: Request): Promise<ChatAuth | Response> {
+export async function authorizeChat(request: Request, kind:'stormy'|'ai'='stormy'): Promise<ChatAuth | Response> {
   const token = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? "";
   const companyId = request.headers.get("x-company-id") ?? "";
   if (!token || !/^[0-9a-f-]{36}$/i.test(companyId)) return Response.json({ error: "Please sign in." }, { status: 401 });
@@ -46,6 +47,7 @@ export async function authorizeChat(request: Request): Promise<ChatAuth | Respon
   if (error || !u.user) return Response.json({ error: "Please sign in." }, { status: 401 });
   const { data: member } = await client.rpc("is_member", { _company: companyId });
   if (!member) return Response.json({ error: "You don't have access to that company." }, { status: 403 });
+  try { await assertOperational(client,companyId,kind); } catch(e) { return Response.json({error:e instanceof Error?e.message:'Access disabled'},{status:403}); }
   return { companyId, userId: u.user.id, token };
 }
 

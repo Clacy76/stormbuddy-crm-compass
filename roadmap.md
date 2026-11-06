@@ -1,5 +1,10 @@
 # Storm Buddy optimization roadmap
 
+- [x] Dark map: replaced both CARTO layers with OpenFreeMap; signed-in Dark/Storm radar render without CARTO requests. Alert links/toasts preserve report coordinates/day; NWS warnings fit polygon. 24 tests passed; preview only.
+
+- [x] Super-admin controls: persistent global/company Stormy/all-AI/account switches, audited restore, server AI checks and restrictive tenant RLS. Isolated tenant controls saved/restored and phone layout verified. clacy@tothpros.com has no existing login; current verified admin retained. Public integration/background bypass coverage remains open below.
+- [ ] Complete account-cutoff audit of external integration/admin-client background paths; authenticated CRM, signing and crew access are guarded, but universal provider suspension is not yet verified.
+
 - [x] Super admin: /super-admin, recorded analytics/status, separate platform access, verified owner grant, audited partner/admin assignments and last-admin protection. 15 tests/build OK; owner desktop/mobile and persisted access audit verified. Read-only Buddy Build overview, no raw backend/fulfillment editor. No publish. Report docs/super-admin-development-report.md.
 - [ ] Current Storm Center marketing asset: map verified at 1920px (42 tiles); public release blocked by real tenant personal details and unavailable supported dedicated test-user session. Need authorized privacy-safe test tenant; no public asset or deployment.
 

@@ -10,7 +10,7 @@ import type { HailCell } from "@/lib/mrms";
 import { formatMagnitude, formatReportTime, type StormReport, type WeatherAlert } from "@/lib/noaa";
 
 export interface MapPin { id: string; name: string; address: string; lat: number; lng: number; marker: string; markerClass: string; hit?: { report: StormReport; miles: number } | undefined; /** Glyph for a pin that isn't a lead, e.g. a checked address. */ icon?: string | undefined; /** Replaces the "Monitored · no hail nearby" tooltip line. */ statusText?: string | undefined; /** Sales rep who picked this home, plus their color and initials chip. */ rep?: string | undefined; repColor?: string | undefined; repInitials?: string | undefined }
-export interface StormMapFocus { lat: number; lng: number; zoom: number; key: number }
+export interface StormMapFocus { lat: number; lng: number; zoom: number; key: number; bounds?: [number,number][] }
 
 // Real NOAA reports and NWS alerts on OpenStreetMap; Leaflet loads only after hydration.
 export function StormMap({ reports, alerts, pins, focus, home, height = 520, onPick, onSelectPin, liveHail = [] }: { onPick?: (lat: number, lng: number) => void; onSelectPin?: (pin: MapPin) => void; liveHail?: HailCell[]; reports: StormReport[]; alerts: WeatherAlert[]; pins: MapPin[]; focus: StormMapFocus | null; home?: { lat: number; lng: number; address: string }; height?: number | string }) {
@@ -18,6 +18,7 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
   const mapRef = useRef<LeafletMap | null>(null);
   const baseRef = useRef("Light");
   const fittedRef = useRef(false);
+  const focusRef=useRef(focus);focusRef.current=focus;
   const pickRef = useRef(onPick); pickRef.current = onPick;
   const selectRef = useRef(onSelectPin); selectRef.current = onSelectPin;
   const viewRef = useRef<{ center: [number, number]; zoom: number }>(home ? { center: [home.lat, home.lng], zoom: 9 } : { center: [38.5, -96], zoom: 4 });
@@ -30,9 +31,9 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
   useEffect(() => {
     let disposed = false;
     let teardown: (() => void) | undefined;
-    const build = () => import("leaflet").then((L) => {
+    const build = () => Promise.all([import("leaflet"),import('@/lib/dark-map')]).then(([L,{darkMapLayer}]) => {
       if (disposed || !element.current) return;
-      const map = L.map(element.current, { center: viewRef.current.center, zoom: viewRef.current.zoom, scrollWheelZoom: false });
+      const map = L.map(element.current, { center: viewRef.current.center, zoom: viewRef.current.zoom, minZoom:1,scrollWheelZoom: false });
       // Radar data is ~1km; soften more as we zoom past its native detail so blocks never show.
       const setBlur = () => { const z = map.getZoom(); map.getContainer().style.setProperty("--radar-blur", `${Math.min(28, Math.max(2, 2 * 2 ** (z - 9)))}px`); };
       setBlur(); map.on("zoomend", setBlur);
@@ -40,6 +41,8 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
       const onWheel = (e: WheelEvent) => { if (!e.ctrlKey && !e.metaKey) return; e.preventDefault(); if (e.deltaY < 0) map.zoomIn(); else map.zoomOut(); };
       element.current.addEventListener("wheel", onWheel, { passive: false });
       mapRef.current = map;
+      const activeFocus=focusRef.current;
+      if(activeFocus?.bounds?.length)map.fitBounds(activeFocus.bounds,{padding:[40,40],maxZoom:12,animate:false});
       const updateHailCenter = () => {
         const center = map.getCenter();
         const lat = Math.round(center.lat * 2) / 2, lng = Math.round(center.lng * 2) / 2;
@@ -54,9 +57,9 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
       const hybridLabels = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19 });
       const hybrid = L.layerGroup([L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, attribution: "Imagery © Esri" + data }), hybridLabels]);
       const terrain = L.tileLayer("https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png", { maxZoom: 17, attribution: "© OpenTopoMap, OpenStreetMap" + data });
-      const dark = L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", { maxZoom: 19, attribution: "© OpenStreetMap, © CARTO" + data });
+      const dark = darkMapLayer();
       const radar = L.tileLayer("https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/{z}/{x}/{y}.png", { opacity: 0.6, maxNativeZoom: 10, className: "radar-smooth", attribution: "Radar: NEXRAD via Iowa Mesonet" });
-      const storm = L.layerGroup([L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", { maxZoom: 19, attribution: "© CARTO" + data }), L.tileLayer("https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/{z}/{x}/{y}.png", { opacity: 0.7, maxNativeZoom: 10, className: "radar-smooth", attribution: "Radar: NEXRAD" })]);
+      const storm = L.layerGroup([darkMapLayer(), L.tileLayer("https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/{z}/{x}/{y}.png", { opacity: 0.7, maxNativeZoom: 10, className: "radar-smooth", attribution: "Radar: NEXRAD" })]);
       const bases: Record<string, L.Layer> = { "Light": light, "Street": street, "Satellite": satellite, "Satellite + labels": hybrid, "Terrain": terrain, "Dark": dark, "Storm radar": storm };
       (bases[baseRef.current] ?? street).addTo(map);
       // Precipitation must be visible without first finding the layer menu.
@@ -237,7 +240,7 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
       map.on("click", (e) => pickRef.current?.(e.latlng.lat, e.latlng.lng));
       if (pickRef.current) element.current.style.cursor = "crosshair";
       // First open: snap to the homes being monitored (unless a specific spot was requested).
-      if (!fittedRef.current && !focus && pins.length) {
+      if (!fittedRef.current && !focusRef.current && pins.length) {
         fittedRef.current = true;
         const b = L.latLngBounds(pins.map((p) => [p.lat, p.lng] as [number, number]));
         if (pins.length === 1) map.setView(b.getCenter(), 13, { animate: false }); else map.fitBounds(b, { padding: [40, 40], maxZoom: 14, animate: false });
@@ -261,8 +264,10 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
 
   useEffect(() => {
     if (!focus) return;
+    fittedRef.current=true;
     viewRef.current = { center: [focus.lat, focus.lng], zoom: focus.zoom };
-    mapRef.current?.setView([focus.lat, focus.lng], focus.zoom, { animate: false });
+    if(focus.bounds?.length)mapRef.current?.fitBounds(focus.bounds,{padding:[40,40],maxZoom:12,animate:false});
+    else mapRef.current?.setView([focus.lat, focus.lng], focus.zoom, { animate: false });
   }, [focus]);
 
   return <div ref={element} style={{ height }} className="w-full overflow-hidden rounded-lg border border-border" aria-label="NOAA storm reports map" />;

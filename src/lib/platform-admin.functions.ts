@@ -2,6 +2,7 @@ import { createServerFn } from '@tanstack/react-start';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { z } from 'zod';
 import { canReadPlatform, canManagePlatform, summarizeStatuses } from './platform-admin';
+import { effectiveControls } from './operational-controls';
 
 export const getPlatformRole = createServerFn({method:'GET'}).middleware([requireSupabaseAuth]).handler(async ({context}) => {
   const {data,error} = await context.supabase.from('platform_roles').select('role').eq('user_id',context.userId).maybeSingle();
@@ -14,7 +15,7 @@ export const getPlatformOverview = createServerFn({method:'GET'}).middleware([re
   if(roleResult.error || !canReadPlatform(roleResult.data?.role)) throw new Error('Platform administrator access required');
   const {supabaseAdmin: db}=await import('@/integrations/supabase/client.server');
   const since=new Date(Date.now()-30*86400000).toISOString();
-  const [companies,users,members,records,events,billing,campaigns,qbo,requests,hail,roles,audit] = await Promise.all([
+  const [companies,users,members,records,events,billing,campaigns,qbo,requests,hail,roles,audit,controls] = await Promise.all([
     db.from('companies').select('id,name,created_at').order('created_at',{ascending:false}),
     db.from('profiles').select('id',{count:'exact',head:true}),
     db.from('company_members').select('company_id',{count:'exact',head:true}),
@@ -27,8 +28,9 @@ export const getPlatformOverview = createServerFn({method:'GET'}).middleware([re
     db.from('hail_ingest').select('day,status,cells,updated_at').order('updated_at',{ascending:false}).limit(1),
     roleResult.data?.role==='super_admin' ? db.from('platform_roles').select('user_id,role,granted_at') : Promise.resolve({data:[],error:null}),
     roleResult.data?.role==='super_admin' ? db.from('platform_admin_audit').select('action,at').order('at',{ascending:false}).limit(30) : Promise.resolve({data:[],error:null}),
+    db.from('platform_controls').select('scope,company_id,stormy_enabled,ai_enabled,account_enabled,reason,updated_at'),
   ]);
-  for(const result of [companies,users,members,records,events,billing,campaigns,qbo,requests,hail,roles,audit]) if(result.error) throw new Error('Platform data could not be loaded');
+  for(const result of [companies,users,members,records,events,billing,campaigns,qbo,requests,hail,roles,audit,controls]) if(result.error) throw new Error('Platform data could not be loaded');
   return {
     role:roleResult.data?.role, checkedAt:new Date().toISOString(),
     counts:{companies:companies.data?.length??0,users:users.count??0,memberships:members.count??0,records:records.count??0},
@@ -38,8 +40,24 @@ export const getPlatformOverview = createServerFn({method:'GET'}).middleware([re
     accounting:summarizeStatuses(qbo.data??[]),lastAccountingSuccess:(qbo.data??[]).map(q=>q.last_success_at).filter((v):v is string=>Boolean(v)).sort().at(-1)??null,
     requests:roleResult.data?.role==='super_admin' ? requests.data??[] : [],requestStatuses:summarizeStatuses(requests.data??[]),hail:hail.data?.[0]??null,
     roles:roles.data??[],audit:audit.data??[],
+    controls:controls.data??[],
     setup:{billingBridge:Boolean(process.env['BILLING_BRIDGE_SECRET']),quickBooks:Boolean(process.env['QBO_CLIENT_ID']&&process.env['QBO_CLIENT_SECRET']),bulkEmail:Boolean(process.env['MARKETING_EMAIL_API_KEY'])},
   };
+});
+
+export const getAccountControls=createServerFn({method:'GET'}).middleware([requireSupabaseAuth]).inputValidator((d:{companyId:string})=>z.object({companyId:z.string().uuid()}).parse(d)).handler(async({data,context})=>{
+ const member=await context.supabase.from('company_members').select('user_id').eq('company_id',data.companyId).eq('user_id',context.userId).maybeSingle();
+ // Control rows remain readable for raw membership even while tenant data is suspended.
+ const controls=await context.supabase.from('platform_controls').select('stormy_enabled,ai_enabled,account_enabled').in('scope',['global',data.companyId]);
+ if(controls.error)throw new Error('Unable to verify account controls');
+ if(!member.data){return {...effectiveControls(controls.data??[]),account_enabled:false};}
+ return effectiveControls(controls.data??[]);
+});
+export const setPlatformControl=createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator((d)=>z.object({companyId:z.string().uuid().nullable(),control:z.enum(['stormy','ai','account']),enabled:z.boolean(),reason:z.string().trim().min(3).max(500)}).parse(d)).handler(async({data,context})=>{
+ const args={_control:data.control,_enabled:data.enabled,_reason:data.reason};
+ const result=data.companyId ? await context.supabase.rpc('set_platform_control',{...args,_company:data.companyId}) : await context.supabase.rpc('set_global_platform_control',args);
+ if(result.error)throw new Error(result.error.message);
+ return {saved:true};
 });
 
 export const managePlatformAccess = createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator((input)=>z.object({email:z.string().email(),role:z.enum(['super_admin','partner','revoke'])}).parse(input)).handler(async ({data,context})=>{
