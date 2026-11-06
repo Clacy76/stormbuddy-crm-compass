@@ -51,8 +51,8 @@ export const getHarborSyncState = createServerFn({ method: 'POST' }).middleware(
         const result = await context.supabase.rpc('harborshield_outreach_eligibility', { _binding: binding.id, _channel: channel });
         if (result.error) throw new Error('Could not verify storm automation safeguards');
         const value = result.data;
-        const reasons = value && typeof value === 'object' && !Array.isArray(value) && Array.isArray(value.reasons)
-          ? value.reasons.filter((reason): reason is string => typeof reason === 'string') : ['verification_required'];
+        const reasons = value && typeof value === 'object' && !Array.isArray(value) && Array.isArray(value['reasons'])
+          ? value['reasons'].filter((reason): reason is string => typeof reason === 'string') : ['verification_required'];
         return { channel, reasons };
       }));
       return { bindingId: binding.id, checks };
