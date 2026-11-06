@@ -21,6 +21,7 @@ import { useDashRole, usePerms } from "@/lib/dash-role";
 import { revenueSeries } from "@/lib/demo-data";
 import { EarningsCenter, CommissionReviews } from "@/components/app/EarningsCenter";
 import { TaxCenter1099 } from "@/components/app/TaxCenter1099";
+import { QuickBooksPanel } from "@/components/app/QuickBooksPanel";
 import { Restricted } from "@/components/app/P2";
 
 export const Route = createFileRoute("/_authenticated/dashboard/accounting")({
@@ -206,8 +207,15 @@ function Books({ role, payroll }: { role: Role; payroll: boolean }) {
         <TabsTrigger value="jobs">Job Finances</TabsTrigger>
         <TabsTrigger value="accounting">Accounting</TabsTrigger>
         {canSeeAccounting(role) && <TabsTrigger value="tax">1099 Center</TabsTrigger>}
+        {canSeeAccounting(role) && <TabsTrigger value="quickbooks">QuickBooks</TabsTrigger>}
         {canSeeAccounting(role) && <TabsTrigger value="projections">Projections</TabsTrigger>}
       </TabsList>
+
+      {canSeeAccounting(role) && (
+        <TabsContent value="quickbooks" className="flex flex-col gap-3">
+          <QuickBooksPanel />
+        </TabsContent>
+      )}
 
       {canSeeAccounting(role) && (
         <TabsContent value="tax" className="flex flex-col gap-3">

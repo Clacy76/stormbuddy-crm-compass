@@ -295,6 +295,13 @@
       "when": 1793947299678,
       "tag": "0041_storm_response_tier_snapshot_fail_closed",
       "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1793949646149,
+      "tag": "0042_quickbooks_online",
+      "breakpoints": true
     }
   ]
 }
