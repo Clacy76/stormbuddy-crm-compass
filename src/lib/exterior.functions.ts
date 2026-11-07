@@ -22,6 +22,8 @@ export const saveExteriorMeasurement = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { data: ok } = await context.supabase.rpc("has_perm", { _company: data.companyId, _area: "leads", _action: "edit" });
     if (!ok) throw new Error("You don't have permission to save measurements");
+    const { data: live } = await context.supabase.rpc("account_operational", { _company: data.companyId });
+    if (!live) throw new Error("This account is suspended");
     let kwh: number[] | null = null;
     if (data.roofMeasurementId) {
       // Read the roof report as the user (RLS) so it must belong to this company.
