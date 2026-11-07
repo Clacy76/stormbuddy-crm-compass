@@ -175,6 +175,7 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
   };
 
   const shown = editing ? draft : planes;
+  const layout = m ? solarLayout(m.solar) : null;
 
   const report = ok && m && (
     <div id="roof-report" className={full ? "fixed inset-0 z-50 overflow-y-auto bg-background p-4 sm:p-8" : "mt-4 space-y-4 border-t pt-4"}>
@@ -235,7 +236,7 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
                               </>}
                             </g>;
                           })}
-                          {showSolar && layout && layout.panels.slice(0, solarN).map((sp, k) => <polygon key={`sp${k}`} data-solar-panel={k + 1} points={panelCorners(sp, layout.panelHeightM, layout.panelWidthM).map((v) => { const pos = px(v.lat, v.lng, m.lat ?? 0, m.lng ?? 0); return `${pos.x},${pos.y}`; }).join(" ")} className="fill-storm stroke-sky" fillOpacity={0.85} strokeWidth={0.6} pointerEvents="none" />)}
+                          {showSolar && layout && layout.panels.slice(0, solarN).map((sp, k) => <polygon key={`sp${k}`} data-solar-panel={k + 1} points={panelCorners(sp, layout.panelHeightM, layout.panelWidthM).map((v) => { const pos = px(v.lat, v.lng, m.lat ?? 0, m.lng ?? 0); return `${pos.x},${pos.y}`; }).join(" ")} className="fill-primary stroke-primary-foreground" fillOpacity={0.85} strokeWidth={0.6} pointerEvents="none" />)}
                         </svg>
                       )}
                     </div>
