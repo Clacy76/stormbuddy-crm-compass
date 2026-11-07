@@ -1,4 +1,5 @@
 // Server-only Stormy assistant: the model call, its tools, and chat persistence.
+import { hailInWindow, matchLeads, type LeadLike } from "./stormy-leads";
 import { createClient } from "@supabase/supabase-js";
 import { createOpenAI } from "@ai-sdk/openai";
 import { convertToModelMessages, stepCountIs, streamText, tool, type ToolSet, type UIMessage } from "ai";
@@ -318,6 +319,42 @@ const todayIso = () => new Date().toISOString().slice(0, 10);
 
 function makeReadTools(auth: ChatAuth) {
   return {
+    findLead: tool({
+      description: "Look up leads by customer name, street address or phone. Returns real lead ids the user can see. Call before openLead, updateLead or measureRoofForLead, and before addLead to avoid duplicates.",
+      inputSchema: z.object({ query: z.string().describe("Name, street address or phone the person said") }),
+      execute: async ({ query }) => {
+        const { leads } = await loadRecords(auth);
+        const hits = matchLeads(leads as unknown as LeadLike[], query);
+        return { matches: hits.map((l) => ({ id: l.id, name: l.name, address: l.address, phone: l.phone, status: l.status, rep: l.rep, value: l.value })), searched: leads.length, note: hits.length ? undefined : "No lead matches. Offer to create one." };
+      },
+    }),
+    hailHistory: tool({
+      description: "Radar hail history (NOAA MRMS MESH, last ~2 years) at one address, optionally between two dates. Gives the hail size at the home and within 1, 3 and 10 miles per storm day. Use for 'did it hail at X on/after date'.",
+      inputSchema: z.object({ address: z.string(), from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional() }),
+      execute: async ({ address, from, to }) => {
+        const geo = await geocode(address).catch(() => null);
+        if (!geo) return { ok: false, message: `Could not put "${address}" on a map. Ask for the city and state.` };
+        const days = hailInWindow(await mrmsDayBands(db(auth.token), geo.lat, geo.lng), from, to);
+        return { ok: true, source: "NOAA MRMS radar hail (MESH), calibrated per distance band", matchedTo: geo.precision, window: { from: from ?? "about 2 years ago", to: to ?? "today" }, stormDays: days.slice(0, 40), totalStormDays: days.length,
+          windNote: "Wind history by address isn't stored. stormSummary has today's and yesterday's spotter reports only.", note: days.length ? undefined : "No radar hail found near this address in that window. Radar data may not cover days before the archive started." };
+      },
+    }),
+    operationsLookup: tool({
+      description: "Read crews, crew assignments (schedules), material orders and saved proposals this user can see. Optional text filter on customer/address/job/crew.",
+      inputSchema: z.object({ query: z.string().optional(), include: z.array(z.enum(["crews", "assignments", "materials", "proposals"])).optional() }),
+      execute: async ({ query, include }) => {
+        const client = db(auth.token); const want = new Set(include ?? ["crews", "assignments", "materials", "proposals"]);
+        const q = (query ?? "").toLowerCase(); const f = <T,>(rows: T[] | null) => (rows ?? []).filter((r) => !q || JSON.stringify(r).toLowerCase().includes(q)).slice(0, 25);
+        const [c, a, m, p] = await Promise.all([
+          want.has("crews") ? client.from("crews").select("id,name,leader,trade,crew_size,active").eq("company_id", auth.companyId).limit(200) : null,
+          want.has("assignments") ? client.from("crew_assignments").select("id,crew_id,job_rec_id,job_label,address,start_date,end_date,status,progress").eq("company_id", auth.companyId).order("start_date", { ascending: false }).limit(200) : null,
+          want.has("materials") ? client.from("material_orders").select("id,job_rec_id,po,supplier,status,delivery_date,address").eq("company_id", auth.companyId).order("created_at", { ascending: false }).limit(200) : null,
+          want.has("proposals") ? client.from("proposals").select("id,customer,address,created_at,lead_rec_id").eq("company_id", auth.companyId).order("created_at", { ascending: false }).limit(200) : null,
+        ]);
+        return { crews: c ? f(c.data) : undefined, assignments: a ? f(a.data) : undefined, materialOrders: m ? f(m.data) : undefined, proposals: p ? f(p.data) : undefined,
+          errors: [c, a, m, p].filter((r) => r?.error).map((r) => r!.error!.message), note: "Only records this user is allowed to see are returned." };
+      },
+    }),
     stormResponsePlan: tool({
       description: "Read contractor storm response alerts, held queue and configuration. Return real scoped records and blockers; never send, book or exchange private agent chat.",
       inputSchema: z.object({}),
@@ -375,6 +412,26 @@ function makeReadTools(auth: ChatAuth) {
   };
 }
 
+const openLead = tool({
+  description: "Open a lead's full detail page on the main screen. Needs a lead id from findLead or addLead.",
+  inputSchema: z.object({ leadId: z.string(), section: z.enum(["details", "measurements"]).optional() }),
+});
+
+const updateLead = tool({
+  description: "Change fields on an existing lead (id from findLead). The person confirms first. Only pass fields they asked to change.",
+  inputSchema: z.object({ leadId: z.string(), status: z.enum(["New", "Contacted", "Inspection", "Proposal", "Won", "Lost"]).optional(), phone: z.string().optional(), email: z.string().optional(), value: z.number().optional(), rep: z.string().optional(), source: z.string().optional(), name: z.string().optional() }),
+});
+
+const addLeadNote = tool({
+  description: "Save a note on a lead (id from findLead/addLead), e.g. the hail history result. Copy facts only from tool results; never add facts you didn't get from a tool.",
+  inputSchema: z.object({ leadId: z.string(), text: z.string().max(2000) }),
+});
+
+const measureRoofForLead = tool({
+  description: "Run the built-in roof measurement (Google roof data, same as the lead's Measure roof button) for a lead and save it to that lead. Also stores Google's solar data when available. Costs a paid lookup, so the person confirms first. Never invent numbers: report exactly what it returns, including no_data/not_found.",
+  inputSchema: z.object({ leadId: z.string(), address: z.string().describe("The lead's full address") }),
+});
+
 const rescheduleAppointment = tool({
   description: "Move an existing appointment (id from calendarAvailability or pipelineQuestion) to a new date/time. The user is asked to confirm in the chat first.",
   inputSchema: z.object({ id: z.string(), date: z.string(), time: z.string() }),
@@ -396,7 +453,7 @@ const handoffToMacy = tool({
 });
 
 /** Every tool Stormy has. The set actually offered is filtered by the user's permissions. */
-const allTools = (auth: ChatAuth): Record<string, unknown> => ({ checkHail, stormSummary, listLeads, addLead, addJob, openPage, openLeadReport, addAppointment, rescheduleAppointment, createProposal, handoffToMacy, macyStatus, startMacyAnalysis, gatherProposalFacts: makeGatherProposalFacts(auth), ...makeReadTools(auth) });
+const allTools = (auth: ChatAuth): Record<string, unknown> => ({ checkHail, stormSummary, listLeads, addLead, addJob, openPage, openLeadReport, openLead, updateLead, addLeadNote, measureRoofForLead, addAppointment, rescheduleAppointment, createProposal, handoffToMacy, macyStatus, startMacyAnalysis, gatherProposalFacts: makeGatherProposalFacts(auth), ...makeReadTools(auth) });
 
 /** Asks the database (as the user) which skill permissions they hold, then keeps only those tools. */
 export async function permittedTools(auth: ChatAuth): Promise<Set<string>> {
@@ -422,16 +479,28 @@ async function auditTools(auth: ChatAuth, names: string[]) {
   }
 }
 
+const BASE_SYSTEM_EXTRA = `
+Command center — you act, you don't just answer:
+- "Pull up / open John Smith's lead" -> findLead, then openLead with the id. If several match, list them briefly and ask which. If none, say so and offer to create it.
+- When the person gives a lead with name and address as part of a bigger command, do NOT stop to ask the optional fields (ZIP, type, source, value) — leave them blank and keep going.
+- Before addLead, ALWAYS call findLead with the street address. If a lead already exists there, tell the person and open it instead of creating a duplicate unless they insist.
+- Multi-step requests (e.g. "create lead John Smith, 123 Main St Dallas, check hail, run roof measurement, save and open his lead"): do the steps in order, each with its tool — findLead -> addLead -> hailHistory -> measureRoofForLead (with the new id) -> openLead. After each step say one short line of progress. If a step fails or is declined, say exactly which and why, keep what already succeeded, and offer the next action. Never claim a step worked unless its tool result says ok.
+- Never ask 'should I go ahead?' in text for a step that has a tool: call the tool and the chat shows the person a Confirm card. 'Save results' means: addLeadNote with the hail findings (source, dates, sizes) and measureRoofForLead (which saves itself).
+- Hail by address/date -> hailHistory (radar, ~2 yrs). Today's spotter reports -> checkHail. Wind history by address isn't available; say so.
+- Measurements: measureRoofForLead runs the real roof scan and saves it to the lead. Siding, walls, roof lines and solar estimates are done from the lead's "More measurements" panel using that scan — open the lead with section "measurements" and tell them. Never make up measurements.
+- Crews, schedules, material orders, proposals -> operationsLookup. "Change status/phone/value on a lead" -> findLead then updateLead.
+`;
+
 const BASE_SYSTEM = `You are Stormy, the single assistant inside StormBuddy, the CRM a roofing contractor runs their company from.
 You talk to owners, sales reps, project managers and office managers. Sound like a capable coworker on a job site: short, plain, practical. No marketing talk, no long preambles.
 
 Today is ${new Date().toDateString()}.
-
+${BASE_SYSTEM_EXTRA}
 What you can do, and when to do it:
 - "Has this house been hit?" / "check this address for hail" -> call checkHail with the full address, then answer with the hail size, how far away it was, and when. Never guess a storm result, and never say a house was hit without checkHail saying so.
 - "What's the weather doing?" / "any storms lately?" -> call stormSummary.
 - Questions about leads, the pipeline, or a customer -> call listLeads first, then answer from what it returns.
-- "Create / add a lead" -> fill the Add lead form by asking. Needed: name, street address, city, state. Also ask (once, together) for ZIP, residential or commercial, lead source and estimated value; the person may skip those. Ask only for what is still missing, one short question at a time, and use anything they already said (a full address gives street, city, state, ZIP). Never invent a value. When you have the required fields, call addLead; the person presses Confirm and the new lead opens. A closed deal -> call addJob.
+- "Create / add a lead" -> fill the Add lead form by asking. Needed: name, street address, city, state. If the person is only creating a lead, also ask (once, together) for ZIP, residential or commercial, lead source and estimated value; they may skip those. If the lead is part of a bigger request (check hail, measure, open), skip these optional questions entirely. Ask only for what is still missing, one short question at a time, and use anything they already said (a full address gives street, city, state, ZIP). Never invent a value. When you have the required fields, call addLead; the person presses Confirm and the new lead opens. A closed deal -> call addJob.
 - Job status, blockers, crews, "what's next" -> call jobSummaries.
 - Pipeline counts, stages, follow-ups, open proposals, sold jobs -> call pipelineQuestion. Give exact counts and say which filter you used.
 - "How are we doing?" / any numbers question -> call businessReport. If asked for something in notAvailable, say StormBuddy doesn't track it yet. Never estimate money.
@@ -515,7 +584,7 @@ export async function handleChat(request: Request, auth: ChatAuth) {
 }
 
 /** Read-only Stormy tools the voice call may use, filtered by the user's permissions. Writes stay in the text chat's Confirm card. */
-export const VOICE_TOOL_NAMES = ["checkHail", "stormSummary", "jobSummaries", "pipelineQuestion", "businessReport", "calendarAvailability", "trainingPaths", "stormResponsePlan", "listLeads"] as const;
+export const VOICE_TOOL_NAMES = ["checkHail", "stormSummary", "jobSummaries", "pipelineQuestion", "businessReport", "calendarAvailability", "trainingPaths", "stormResponsePlan", "listLeads", "findLead", "hailHistory", "operationsLookup"] as const;
 export async function voiceTools(auth: ChatAuth, emit?: (event: object) => void) {
   const allowed = await permittedTools(auth);
   const listLeadsTool = tool({
@@ -548,6 +617,22 @@ export async function voiceTools(auth: ChatAuth, emit?: (event: object) => void)
         void auditTools(auth, ["leadForm:" + action]);
         emit({ type: "app.leadForm", action, fields });
         return { ok: true, action, shownOnScreen: true };
+      },
+    };
+  }
+  if (emit && allowed.has("openLead")) {
+    const schema = z.object({ leadId: z.string(), section: z.enum(["details", "measurements"]).optional() });
+    out["openLead"] = {
+      description: "Open a lead's full detail page on the person's screen. Needs an id from findLead.",
+      schema,
+      run: async (input) => {
+        const { leadId, section } = schema.parse(input);
+        const { leads } = await loadRecords(auth);
+        const lead = leads.find((l) => l.id === leadId);
+        if (!lead) return { ok: false, reason: "No lead with that id that this user can see. Call findLead first." };
+        void auditTools(auth, ["openLead"]);
+        emit({ type: "app.openLead", leadId, section: section ?? "details" });
+        return { ok: true, opened: lead.name, address: lead.address };
       },
     };
   }
