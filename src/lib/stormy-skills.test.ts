@@ -63,3 +63,13 @@ describe("navigation regression", () => {
     expect(canSeePage("/dashboard/supplements", permsFor("owner", []))).toBe(true);
   });
 });
+describe("Macy via Stormy", () => {
+  it("starting Macy is a confirmed write needing job edit; status is read-only", async () => {
+    const { STORMY_SKILLS, WRITE_TOOLS } = await import("./stormy-skills");
+    const s = STORMY_SKILLS.find((x) => x.id === "supplements")!;
+    expect(WRITE_TOOLS.has("startMacyAnalysis")).toBe(true);
+    expect(WRITE_TOOLS.has("macyStatus")).toBe(false);
+    expect(s.toolPerm?.["startMacyAnalysis"]).toEqual({ area: "jobs", action: "edit" });
+    expect(s.needsPerson).toEqual(expect.arrayContaining(["supplement_submit", "adjuster_correspondence", "spending"]));
+  });
+});
