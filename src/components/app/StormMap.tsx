@@ -58,7 +58,7 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
       const hybrid = L.layerGroup([L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, attribution: "Imagery © Esri" + data }), hybridLabels]);
       const terrain = L.tileLayer("https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png", { maxZoom: 17, attribution: "© OpenTopoMap, OpenStreetMap" + data });
       const dark = darkMapLayer();
-      const radar = L.tileLayer("https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/{z}/{x}/{y}.png", { opacity: 0.6, maxNativeZoom: 10, className: "radar-smooth", attribution: "Radar: NEXRAD via Iowa Mesonet" });
+      const radar = L.tileLayer("https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/{z}/{x}/{y}.png", { opacity: 0.45, maxNativeZoom: 10, className: "radar-smooth", attribution: "Radar: NEXRAD via Iowa Mesonet" });
       const storm = L.layerGroup([darkMapLayer(), L.tileLayer("https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/{z}/{x}/{y}.png", { opacity: 0.7, maxNativeZoom: 10, className: "radar-smooth", attribution: "Radar: NEXRAD" })]);
       const bases: Record<string, L.Layer> = { "Light": light, "Street": street, "Satellite": satellite, "Satellite + labels": hybrid, "Terrain": terrain, "Dark": dark, "Storm radar": storm };
       (bases[baseRef.current] ?? street).addTo(map);
@@ -78,7 +78,7 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
       const hailColor = (n: number) => t(`--hail-${hailBand(n)}`);
       // Hail colors share one see-through pane: shapes are solid inside it so overlaps don't
       // stack into an opaque blob, and the whole pane is faded so streets and roofs show through.
-      if (!map.getPane("hail")) { const hp = map.createPane("hail"); hp.style.opacity = "0.4"; hp.style.zIndex = "390"; hp.style.pointerEvents = "none"; }
+      if (!map.getPane("hail")) { const hp = map.createPane("hail"); hp.style.opacity = "0.35"; hp.style.zIndex = "390"; hp.style.pointerEvents = "none"; }
       const hailLayer = L.layerGroup();
       const blobs: { lat: number; lng: number; inches: number; r: number }[] = visibleHail.map((c) => ({ lat: c.lat, lng: c.lng, inches: c.inches, r: 0.14 }));
       for (const r of reports) if (r.kind === "hail") { const inch = (Number(r.magnitude) || 100) / 100; blobs.push({ lat: r.lat, lng: r.lng, inches: inch, r: 0.07 + inch * 0.05 }); }
@@ -197,7 +197,7 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
         const lbl = document.createElement("span"); lbl.style.cssText = "min-width:92px;font-variant-numeric:tabular-nums";
         const idle = () => { btn.textContent = "▶ Play storm"; lbl.textContent = "Radar · last 50 min"; };
         idle();
-        const show = () => { frames.forEach((f, i) => f.setOpacity(i === idx ? 0.75 : 0)); const m = offsets[idx]; lbl.textContent = m ? `${m} min ago` : "Now"; };
+        const show = () => { frames.forEach((f, i) => f.setOpacity(i === idx ? 0.55 : 0)); const m = offsets[idx]; lbl.textContent = m ? `${m} min ago` : "Now"; };
         btn.onclick = () => {
           if (timer) { window.clearInterval(timer); timer = undefined; frames.forEach((f) => f.remove()); if (baseRef.current !== "Storm radar") radar.addTo(map); idle(); return; }
           radar.remove();
