@@ -3099,6 +3099,75 @@ export type Database = {
           },
         ]
       }
+      partner_access_audit: {
+        Row: {
+          action: string
+          actor: string | null
+          at: string
+          detail: Json
+          id: string
+          partner: string | null
+        }
+        Insert: {
+          action: string
+          actor?: string | null
+          at?: string
+          detail?: Json
+          id?: string
+          partner?: string | null
+        }
+        Update: {
+          action?: string
+          actor?: string | null
+          at?: string
+          detail?: Json
+          id?: string
+          partner?: string | null
+        }
+        Relationships: []
+      }
+      partner_access_codes: {
+        Row: {
+          code_hash: string | null
+          code_hint: string | null
+          expires_at: string | null
+          last_used_at: string | null
+          max_workspaces: number | null
+          partner: string
+          redemptions: number
+          rotated_at: string | null
+          status: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          code_hash?: string | null
+          code_hint?: string | null
+          expires_at?: string | null
+          last_used_at?: string | null
+          max_workspaces?: number | null
+          partner: string
+          redemptions?: number
+          rotated_at?: string | null
+          status?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          code_hash?: string | null
+          code_hint?: string | null
+          expires_at?: string | null
+          last_used_at?: string | null
+          max_workspaces?: number | null
+          partner?: string
+          redemptions?: number
+          rotated_at?: string | null
+          status?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       phone_admin_audit: {
         Row: {
           action: string
@@ -4271,6 +4340,7 @@ export type Database = {
           rep_name: string
           tour_done_at: string | null
           user_id: string
+          via_partner_code: boolean
         }
         Insert: {
           company_id: string
@@ -4280,6 +4350,7 @@ export type Database = {
           rep_name?: string
           tour_done_at?: string | null
           user_id: string
+          via_partner_code?: boolean
         }
         Update: {
           company_id?: string
@@ -4289,6 +4360,7 @@ export type Database = {
           rep_name?: string
           tour_done_at?: string | null
           user_id?: string
+          via_partner_code?: boolean
         }
         Relationships: [
           {
@@ -5419,6 +5491,7 @@ export type Database = {
         }
         Returns: Json
       }
+      redeem_partner_code: { Args: { _code: string }; Returns: string }
       register_monitored_property: {
         Args: { _company: string; _lead: string }
         Returns: string
@@ -5426,6 +5499,7 @@ export type Database = {
       reset_sandbox_company: { Args: { _company: string }; Returns: undefined }
       room_admin: { Args: { _room: string }; Returns: boolean }
       room_staff: { Args: { _room: string }; Returns: boolean }
+      rotate_partner_code: { Args: { _partner: string }; Returns: string }
       row_allowed: {
         Args: {
           _action: string
@@ -5449,6 +5523,10 @@ export type Database = {
       }
       set_global_platform_control: {
         Args: { _control: string; _enabled: boolean; _reason: string }
+        Returns: undefined
+      }
+      set_partner_code_status: {
+        Args: { _max: number; _partner: string; _status: string }
         Returns: undefined
       }
       set_platform_control: {
