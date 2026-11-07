@@ -16,7 +16,8 @@ export function StormyVoice() {
   function onEvent(event: LiveEvent) {
     if (event.type === "session.input_transcript.delta" || event.type === "session.output_transcript.delta") {
       const role = event.type === "session.input_transcript.delta" ? "user" : "assistant";
-      const delta = typeof (event as { delta?: unknown }).delta === "string" ? (event as { delta: string }).delta : "";
+      const raw = (event as unknown as { delta?: unknown }).delta;
+      const delta = typeof raw === "string" ? raw : "";
       if (!delta) return;
       if (role === "assistant") setThinking(false);
       setCaptions((prev) => {
