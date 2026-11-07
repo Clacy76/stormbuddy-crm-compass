@@ -422,6 +422,11 @@ const updateLead = tool({
   inputSchema: z.object({ leadId: z.string(), status: z.enum(["New", "Contacted", "Inspection", "Proposal", "Won", "Lost"]).optional(), phone: z.string().optional(), email: z.string().optional(), value: z.number().optional(), rep: z.string().optional(), source: z.string().optional(), name: z.string().optional() }),
 });
 
+const addLeadNote = tool({
+  description: "Save a note on a lead (id from findLead/addLead), e.g. the hail history result. Copy facts only from tool results; never add facts you didn't get from a tool.",
+  inputSchema: z.object({ leadId: z.string(), text: z.string().max(2000) }),
+});
+
 const measureRoofForLead = tool({
   description: "Run the built-in roof measurement (Google roof data, same as the lead's Measure roof button) for a lead and save it to that lead. Also stores Google's solar data when available. Costs a paid lookup, so the person confirms first. Never invent numbers: report exactly what it returns, including no_data/not_found.",
   inputSchema: z.object({ leadId: z.string(), address: z.string().describe("The lead's full address") }),
@@ -448,7 +453,7 @@ const handoffToMacy = tool({
 });
 
 /** Every tool Stormy has. The set actually offered is filtered by the user's permissions. */
-const allTools = (auth: ChatAuth): Record<string, unknown> => ({ checkHail, stormSummary, listLeads, addLead, addJob, openPage, openLeadReport, openLead, updateLead, measureRoofForLead, addAppointment, rescheduleAppointment, createProposal, handoffToMacy, macyStatus, startMacyAnalysis, gatherProposalFacts: makeGatherProposalFacts(auth), ...makeReadTools(auth) });
+const allTools = (auth: ChatAuth): Record<string, unknown> => ({ checkHail, stormSummary, listLeads, addLead, addJob, openPage, openLeadReport, openLead, updateLead, addLeadNote, measureRoofForLead, addAppointment, rescheduleAppointment, createProposal, handoffToMacy, macyStatus, startMacyAnalysis, gatherProposalFacts: makeGatherProposalFacts(auth), ...makeReadTools(auth) });
 
 /** Asks the database (as the user) which skill permissions they hold, then keeps only those tools. */
 export async function permittedTools(auth: ChatAuth): Promise<Set<string>> {
@@ -480,6 +485,7 @@ Command center — you act, you don't just answer:
 - When the person gives a lead with name and address as part of a bigger command, do NOT stop to ask the optional fields (ZIP, type, source, value) — leave them blank and keep going.
 - Before addLead, ALWAYS call findLead with the street address. If a lead already exists there, tell the person and open it instead of creating a duplicate unless they insist.
 - Multi-step requests (e.g. "create lead John Smith, 123 Main St Dallas, check hail, run roof measurement, save and open his lead"): do the steps in order, each with its tool — findLead -> addLead -> hailHistory -> measureRoofForLead (with the new id) -> openLead. After each step say one short line of progress. If a step fails or is declined, say exactly which and why, keep what already succeeded, and offer the next action. Never claim a step worked unless its tool result says ok.
+- Never ask 'should I go ahead?' in text for a step that has a tool: call the tool and the chat shows the person a Confirm card. 'Save results' means: addLeadNote with the hail findings (source, dates, sizes) and measureRoofForLead (which saves itself).
 - Hail by address/date -> hailHistory (radar, ~2 yrs). Today's spotter reports -> checkHail. Wind history by address isn't available; say so.
 - Measurements: measureRoofForLead runs the real roof scan and saves it to the lead. Siding, walls, roof lines and solar estimates are done from the lead's "More measurements" panel using that scan — open the lead with section "measurements" and tell them. Never make up measurements.
 - Crews, schedules, material orders, proposals -> operationsLookup. "Change status/phone/value on a lead" -> findLead then updateLead.

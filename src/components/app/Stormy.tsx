@@ -55,6 +55,7 @@ const TOOL_TITLES: Record<string, string> = {
   findLead: "Searching your leads",
   openLead: "Opening the lead",
   updateLead: "Updating the lead",
+  addLeadNote: "Saving a note on the lead",
   measureRoofForLead: "Running the roof measurement",
   hailHistory: "Pulling radar hail history",
   operationsLookup: "Reading crews, schedules & materials",
@@ -202,6 +203,16 @@ function EnabledStormy() {
         crmRef.current.setLeads((prev) => prev.map((l) => (l.id === lead.id ? { ...l, ...clean } : l)));
         toast.success(`${lead.name} updated`);
         done({ ok: true, id: lead.id, changed: clean });
+        return;
+      }
+
+      if (toolCall.toolName === "addLeadNote") {
+        const ni = input as { leadId?: string; text?: string };
+        const lead = crmRef.current.leads.find((l) => l.id === text(ni.leadId));
+        if (!lead || !text(ni.text)) { done({ ok: false, reason: lead ? "Empty note." : "No lead with that id that you can see." }); return; }
+        const note = { at: new Date().toISOString(), text: `Stormy: ${text(ni.text)}` };
+        crmRef.current.setLeads((prev) => prev.map((l) => (l.id === lead.id ? { ...l, noteLog: [...(l.noteLog ?? (l.notes ? [{ at: "", text: l.notes }] : [])), note] } : l)));
+        done({ ok: true, savedToLead: lead.id });
         return;
       }
 
