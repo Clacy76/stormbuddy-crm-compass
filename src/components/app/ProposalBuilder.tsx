@@ -81,6 +81,17 @@ export function ProposalBuilder({ leadId, who, onSaved }: { leadId: string; who:
   const [d, setD] = useState<ProposalDetails | null>(null);
   const [squares, setSquares] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
+  const [extra, setExtra] = useState<string[]>([]);
+  useEffect(() => {
+    // Latest saved siding / roof-line quantities per building, shown so prices can be filled from real measurements.
+    supabase.from("exterior_measurements").select("structure,kind,results").eq("company_id", active.companyId).eq("lead_rec_id", leadId).in("kind", ["siding", "wall", "roof_lines"]).order("created_at", { ascending: false })
+      .then(({ data }) => {
+        const seen = new Set<string>(); const out: string[] = [];
+        for (const r of data ?? []) { const k = `${r.structure}|${r.kind}`; if (seen.has(k)) continue; seen.add(k); const x = r.results as Record<string, number>;
+          out.push(r.kind === "roof_lines" ? `${r.structure}: drip edge ${Math.round(x.dripEdge)} ft, starter ${Math.round(x.starter)} ft, ridge cap ${Math.round(x.ridgeCap)} ft, valleys ${Math.round(x.valleys)} ft` : `${r.structure}: ${r.kind === "wall" ? "walls" : "siding"} ${Math.round(x.sqft)} sq ft (${(x.squares).toFixed(2)} sq)`); }
+        setExtra(out);
+      });
+  }, [active.companyId, leadId]);
 
   useEffect(() => {
     supabase.from("roof_measurements").select("squares_waste").eq("company_id", active.companyId).eq("lead_rec_id", leadId).eq("status", "done").order("created_at", { ascending: false }).limit(1)
@@ -109,6 +120,7 @@ export function ProposalBuilder({ leadId, who, onSaved }: { leadId: string; who:
     <Card className="p-4">
       <div className="flex items-center gap-2"><FileText className="h-4 w-4 text-primary" /><h3 className="font-bold">Create a proposal</h3></div>
       <p className="mt-1 text-xs text-muted-foreground">Pick a starting scope — you'll choose a design and fill in prices next.{squares ? ` Quantities use the saved roof measurement (${squares} squares with waste).` : " Measure the roof first to fill in squares automatically."}</p>
+      {extra.length > 0 && <ul className="mt-1 list-disc pl-5 text-xs text-muted-foreground">{extra.map((t) => <li key={t}>{t}</li>)}</ul>}
       <div className="mt-3 flex flex-wrap gap-2">{STARTERS.map((s) => <Button key={s.id} size="sm" variant="outline" onClick={() => setD(newDetails(s.id as StarterId, squares))}><Plus className="h-3.5 w-3.5" />{s.name}</Button>)}</div>
     </Card>
   );
