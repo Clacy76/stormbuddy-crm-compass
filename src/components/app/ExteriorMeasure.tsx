@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { Download, Plus, Trash2 } from "lucide-react";
+import { ChevronDown, Download, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { saveExteriorMeasurement } from "@/lib/exterior.functions";
@@ -85,13 +85,14 @@ export function ExteriorMeasure({ companyId, leadId, address, canEdit }: { compa
 
   return (
     <Card className="p-4">
-      <div className="flex flex-wrap items-start justify-between gap-2">
+      <details open className="group">
+      <summary className="flex cursor-pointer list-none flex-wrap items-start justify-between gap-2 [&::-webkit-details-marker]:hidden">
         <div>
-          <h3 className="font-display text-base font-bold text-ink">More measurements · siding, walls, roof lines, solar</h3>
-          <p className="text-xs text-muted-foreground">Same formulas as Buddy Scope. Pick a building, choose a measurement, check the numbers, then save.</p>
+          <h3 className="font-display text-base font-bold text-ink"><ChevronDown className="mr-1 inline h-4 w-4 transition-transform group-open:rotate-180" />More measurements · siding, walls, roof lines, solar</h3>
+          <p className="text-xs text-muted-foreground">Click the title to show or hide. Same formulas as Buddy Scope. Pick a building, choose a measurement, check the numbers, then save.</p>
         </div>
-        {rows.length > 0 && <Button size="sm" variant="outline" onClick={print}><Download className="h-4 w-4" /> Print / Save as PDF</Button>}
-      </div>
+        {rows.length > 0 && <Button size="sm" variant="outline" onClick={(e) => { e.preventDefault(); print(); }}><Download className="h-4 w-4" /> Print / Save as PDF</Button>}
+      </summary>
 
       {canEdit && <div className="mt-3 space-y-3">
         <div className="flex flex-wrap items-center gap-2">
@@ -163,6 +164,7 @@ export function ExteriorMeasure({ companyId, leadId, address, canEdit }: { compa
         </div>)}
         <p className="text-[11px] text-muted-foreground">Estimates from aerial data, map tracing and entered sizes — not a survey. Verify on site before ordering materials or signing contracts. Solar figures are planning estimates (15% system losses, 0.5%/yr degradation, 3%/yr rate rise) and are not a guarantee of savings.</p>
       </div>
+      </details>
     </Card>
   );
 }
