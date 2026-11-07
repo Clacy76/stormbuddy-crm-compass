@@ -527,3 +527,9 @@ html[data-native="true"] body {padding-top:env(safe-area-inset-top);padding-bott
 /* Radar is ~1km/pixel: upscale smoothly and soften edges so storms read as clouds, not blocks. */
 .radar-smooth img.leaflet-tile { image-rendering: auto; }
 .leaflet-layer.radar-smooth { filter: blur(var(--radar-blur, 3px)) saturate(1.15); }
+@media print {
+  body:has(#exterior-report.printing) * { visibility: hidden; }
+  #exterior-report.printing, #exterior-report.printing * { visibility: visible; }
+  #exterior-report.printing { position: absolute; inset: 0; padding: 24px; overflow: visible; }
+  #exterior-report.printing .no-print { display: none !important; }
+}
