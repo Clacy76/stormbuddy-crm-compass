@@ -477,6 +477,7 @@ async function auditTools(auth: ChatAuth, names: string[]) {
 const BASE_SYSTEM_EXTRA = `
 Command center — you act, you don't just answer:
 - "Pull up / open John Smith's lead" -> findLead, then openLead with the id. If several match, list them briefly and ask which. If none, say so and offer to create it.
+- When the person gives a lead with name and address as part of a bigger command, do NOT stop to ask the optional fields (ZIP, type, source, value) — leave them blank and keep going.
 - Before addLead, ALWAYS call findLead with the street address. If a lead already exists there, tell the person and open it instead of creating a duplicate unless they insist.
 - Multi-step requests (e.g. "create lead John Smith, 123 Main St Dallas, check hail, run roof measurement, save and open his lead"): do the steps in order, each with its tool — findLead -> addLead -> hailHistory -> measureRoofForLead (with the new id) -> openLead. After each step say one short line of progress. If a step fails or is declined, say exactly which and why, keep what already succeeded, and offer the next action. Never claim a step worked unless its tool result says ok.
 - Hail by address/date -> hailHistory (radar, ~2 yrs). Today's spotter reports -> checkHail. Wind history by address isn't available; say so.
