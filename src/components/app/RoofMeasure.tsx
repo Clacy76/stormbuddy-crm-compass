@@ -10,6 +10,7 @@ import { TransformComponent, TransformWrapper } from "react-zoom-pan-pinch";
 import { normalizeBoxRotation, rotateBoxPoint, singleAdjustmentBox } from "@/lib/roof-adjustment";
 import { RoofTrace } from "@/components/app/RoofTrace";
 import { roofQuantities } from "@/lib/roof-quantities";
+import { LINEAR_FIELDS, linearByStructure, type SavedRoofLinesRow } from "@/lib/roof-linear";
 import { Card } from "@/components/ui/card";
 import type { Tables } from "@/integrations/supabase/types";
 
@@ -64,6 +65,14 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
     const q = supabase.from("roof_measurements").select("*").eq("company_id", companyId).order("created_at", { ascending: false });
     (quick ? q.is("lead_rec_id", null) : q.eq("lead_rec_id", leadId)).then(({ data }) => setList(data ?? []));
   }, [companyId, leadId, quick]);
+  const [lineRows, setLineRows] = useState<SavedRoofLinesRow[]>([]);
+  useEffect(() => {
+    if (quick) return;
+    const load = () => { supabase.from("exterior_measurements").select("id,structure,kind,created_at,roof_measurement_id,inputs,results").eq("company_id", companyId).eq("lead_rec_id", leadId!).eq("kind", "roof_lines").then(({ data }) => setLineRows((data ?? []) as SavedRoofLinesRow[])); };
+    load();
+    window.addEventListener("exterior-measurements-changed", load);
+    return () => window.removeEventListener("exterior-measurements-changed", load);
+  }, [companyId, leadId, quick]);
   const m = list.find((x) => x.id === sel) ?? (quick ? null : list[0]);
   useEffect(() => { setWaste(Number(m?.waste_pct ?? 10)); }, [m?.id]);
   useEffect(() => {
@@ -79,6 +88,7 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
   const shownSqft = dt ? dt.sqft : sqft;
   const qty = roofQuantities(shownSqft, waste);
   const traced = planes.some((p) => p.path);
+  const linear = ok && m && !quick ? linearByStructure(lineRows, planes as never, m.ground_sqft ? Number(m.ground_sqft) : null, m.pitch_degrees ? Number(m.pitch_degrees) : null, m.id) : [];
   const scopeRows = traced ? [...new Set(planes.filter((p) => p.source === "hand-traced").map((p) => p.structure ?? "Main house"))].map((s) => ({ name: s, area: planes.filter((p) => (p.structure ?? "Main house") === s && p.source === "hand-traced" && p.included !== false).reduce((n, p) => n + sqftFromM2(p.areaM2), 0) })) : [];
 
   // Corner dragging: convert pointer position to lat/lng and move the active corner.
@@ -277,8 +287,22 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
 
         <div className="rounded-md border p-3 text-sm">
           <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Linear measurements</p>
-          <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-6">{["Ridge", "Hips", "Valleys", "Eaves", "Rakes", "Perimeter"].map((x) => <Stat key={x} k={x} v={NA} />)}</div>
-          <p className="mt-2 text-xs text-muted-foreground">Google's roof data gives plane areas and pitches but not edge lengths, so these aren't shown rather than guessed.</p>
+          {linear.map((st) => (
+            <div key={st.structure} className="mt-2">
+              {linear.length > 1 && <p className="text-xs font-semibold">{st.structure}</p>}
+              <div className="mt-1 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+                {LINEAR_FIELDS.map(([k, label]) => <Stat key={k} k={label} v={st.values[k] !== undefined ? `${Math.round(st.values[k]!).toLocaleString()} ft` : st.status === "calculated" ? "Not returned" : "Not calculated yet"} />)}
+                <Stat k={st.perimeterBasis === "traced" ? "Perimeter · traced" : "Perimeter · est."} v={st.perimeterFt ? `${Math.round(st.perimeterFt).toLocaleString()} ft` : "Not calculated yet"} />
+              </div>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {st.status === "calculated"
+                  ? `Buddy Scope roof-lines estimate (${st.style} roof model), saved ${new Date(st.savedAt!).toLocaleDateString()}.${st.stale ? " Calculated on an older roof report; recalculate to match this one." : ""}`
+                  : "Not calculated yet for this structure."}
+              </p>
+            </div>
+          ))}
+          {!quick && canEdit && <Button size="sm" variant="outline" className="mt-2" onClick={() => document.getElementById("exterior-measure")?.scrollIntoView({ behavior: "smooth" })}>{linear.some((x) => x.status === "calculated") ? "Recalculate roof lines" : "Calculate roof lines"}</Button>}
+          <p className="mt-2 text-xs text-muted-foreground">Google's roof data gives plane areas and pitches only, never edge lengths. Line lengths come from Buddy Scope's roof-lines calculator (outline, pitch, gable/hip and valley wings) and are estimates to verify on site. Step/counter flashing isn't calculated by Buddy Scope.</p>
         </div>
 
         <p className="text-xs text-muted-foreground">Source: {m.provider}. Area is sloped roof area (sq m × 10.7639). Pitch is the area-weighted average. Planes under 2/12 count as flat. Verify on site before ordering materials.</p>

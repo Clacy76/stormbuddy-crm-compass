@@ -63,13 +63,13 @@ export function ExteriorMeasure({ companyId, leadId, address, canEdit }: { compa
     setBusy(true);
     try {
       const row = await save({ data: { companyId, leadRecId: leadId, roofMeasurementId: roof?.id ?? null, structure, kind, source: source(kind), inputs } });
-      setRows((p) => [row, ...p]); toast.success(`${KIND_LABEL[kind]} saved for ${structure}`);
+      setRows((p) => [row, ...p]); window.dispatchEvent(new Event("exterior-measurements-changed")); toast.success(`${KIND_LABEL[kind]} saved for ${structure}`);
     } catch (e) { toast.error(e instanceof Error ? e.message : "Couldn't save"); }
     finally { setBusy(false); }
   };
   const remove = async (id: string) => {
     const { error } = await supabase.from("exterior_measurements").delete().eq("id", id);
-    if (error) toast.error(error.message); else setRows((p) => p.filter((r) => r.id !== id));
+    if (error) toast.error(error.message); else { setRows((p) => p.filter((r) => r.id !== id)); window.dispatchEvent(new Event("exterior-measurements-changed")); }
   };
   const print = () => {
     const el = document.getElementById("exterior-report"); if (!el) return;
