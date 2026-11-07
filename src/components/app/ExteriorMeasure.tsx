@@ -164,6 +164,7 @@ export function ExteriorMeasure({ companyId, leadId, address, canEdit }: { compa
         </div>)}
         <p className="text-[11px] text-muted-foreground">Estimates from aerial data, map tracing and entered sizes — not a survey. Verify on site before ordering materials or signing contracts. Solar figures are planning estimates (15% system losses, 0.5%/yr degradation, 3%/yr rate rise) and are not a guarantee of savings.</p>
       </div>
+      </details>
     </Card>
   );
 }
