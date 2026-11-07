@@ -397,6 +397,7 @@ export function bindLiveConnection(
           taskRevision = revision;
         },
         stormy,
+        langNote,
       );
       if (closing || controller.signal.aborted) return;
       if (taskRevision !== revision) return;
