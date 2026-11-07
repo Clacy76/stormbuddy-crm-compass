@@ -4,6 +4,129 @@ import { pitchMultiplier } from "./roof-math";
 type LatLng = { lat: number; lng: number };
 const M_PER_FT = 0.3048;
 
+/** Perimeter in feet of a lat/lng polygon (closed). */
+export function polygonPerimeterFt(points: LatLng[]): number {
+  if (points.length < 3) return 0;
+  const R = 6378137;
+  let sum = 0;
+  for (let i = 0; i < points.length; i++) {
+    const a = points[i]!;
+    const b = points[(i + 1) % points.length]!;
+    const lat0 = ((a.lat + b.lat) / 2) * (Math.PI / 180);
+    const dx = (((b.lng - a.lng) * Math.PI) / 180) * Math.cos(lat0) * R;
+    const dy = (((b.lat - a.lat) * Math.PI) / 180) * R;
+    sum += Math.hypot(dx, dy);
+  }
+  return sum / M_PER_FT;
+}
+
+/** Estimate footprint perimeter (ft) from area (sq ft), assuming a 1.5:1 rectangle. */
+export function perimeterFromAreaFt(sqft: number): { perimeter: number; shortSide: number } {
+  const w = Math.sqrt(sqft / 1.5);
+  return { perimeter: 5 * w, shortSide: w };
+}
+
+/** Area of one gable triangle (sq ft) of given width and roof pitch X/12. */
+export function gableAreaSqft(widthFt: number, rise: number): number {
+  const h = (widthFt / 2) * (rise / 12);
+  return (widthFt * h) / 2;
+}
+
+export function sidingSqft(opts: {
+  perimeterFt: number;
+  wallHeightFt: number;
+  gables: number;
+  gableWidthFt: number;
+  rise: number;
+  openingsPct: number;
+}): number {
+  const walls = opts.perimeterFt * opts.wallHeightFt;
+  const gables = opts.gables * gableAreaSqft(opts.gableWidthFt, opts.rise);
+  return (walls + gables) * (1 - opts.openingsPct / 100);
+}
+
+/** Solar economics for a given number of panels. */
+export function solarEstimate(opts: {
+  panelKwhDc: number[]; // yearly DC kWh per panel, best first
+  panels: number;
+  panelWatts: number;
+  pricePerWatt: number;
+  monthlyBill: number;
+  ratePerKwh: number;
+}) {
+  const n = Math.max(0, Math.min(opts.panels, opts.panelKwhDc.length));
+  const dc = opts.panelKwhDc.slice(0, n).reduce((s, x) => s + x, 0);
+  const yearlyKwh = dc * 0.85; // DC→AC losses
+  const systemKw = (n * opts.panelWatts) / 1000;
+  const cost = n * opts.panelWatts * opts.pricePerWatt;
+  const usageKwh = opts.ratePerKwh > 0 ? (opts.monthlyBill * 12) / opts.ratePerKwh : 0;
+  const yearlySavings = Math.min(yearlyKwh, usageKwh) * opts.ratePerKwh;
+  const offsetPct = usageKwh > 0 ? Math.min(100, (yearlyKwh / usageKwh) * 100) : 0;
+  const paybackYears = yearlySavings > 0 ? cost / yearlySavings : Infinity;
+  let savings20 = 0;
+  for (let y = 0; y < 20; y++) savings20 += yearlySavings * 0.995 ** y * 1.03 ** y; // degradation, rate rise
+  return { systemKw, yearlyKwh, cost, yearlySavings, offsetPct, paybackYears, savings20: savings20 - cost };
+}
+
+/** Siding area (sq ft) of one wall measured from a photo: rectangle + gable triangle − openings. */
+export function wallSidingSqft(w: { wallWidthFt: number; wallHeightFt: number; gableHeightFt: number; openingsSqft: number }): number {
+  const gross = w.wallWidthFt * w.wallHeightFt + (w.wallWidthFt * w.gableHeightFt) / 2;
+  return Math.max(0, gross - w.openingsSqft);
+}
+
+/** Rectangle (long, short) with the given footprint area and perimeter; falls back to 1.5:1. */
+export function footprintDims(areaSqft: number, perimeterFt: number): { long: number; short: number } {
+  const half = perimeterFt / 2;
+  const disc = half * half - 4 * areaSqft;
+  if (perimeterFt > 0 && disc >= 0) {
+    const r = Math.sqrt(disc);
+    return { long: (half + r) / 2, short: (half - r) / 2 };
+  }
+  const short = Math.sqrt(areaSqft / 1.5);
+  return { long: short * 1.5, short };
+}
+
+/** Linear roof lines (ft) for a simple gable or hip roof over an L×W footprint at pitch X/12. */
+export function roofLines(o: { long: number; short: number; rise: number; style: "gable" | "hip" }) {
+  const { long: L, short: W, rise } = o;
+  const run = W / 2;
+  const pm = pitchMultiplier(rise);
+  if (o.style === "gable") {
+    const eaves = 2 * L, rakes = 4 * run * pm, ridge = L;
+    return { eaves, rakes, ridge, hips: 0, dripEdge: eaves + rakes, starter: eaves, ridgeCap: ridge };
+  }
+  const hip = Math.sqrt(2 * run * run + (run * rise / 12) ** 2);
+  const eaves = 2 * (L + W), ridge = Math.max(0, L - W), hips = 4 * hip;
+  return { eaves, rakes: 0, ridge, hips, dripEdge: eaves, starter: eaves, ridgeCap: ridge + hips };
+}
+
+/** True length (ft) of one valley where a wing of the given width meets the main roof at the same pitch. */
+export function valleyLengthFt(wingWidthFt: number, rise: number): number {
+  const run = wingWidthFt / 2;
+  return Math.sqrt(2 * run * run + (run * rise / 12) ** 2);
+}
+
+export type SolarFit = { level: "good" | "maybe" | "poor"; label: string; reasons: string[] };
+
+/** Does this customer really need solar? Based on bill, rate, payback and how much of their use the roof can cover. */
+export function solarQualification(o: { monthlyBill: number; ratePerKwh: number; paybackYears: number; maxOffsetPct: number }): SolarFit {
+  const reasons: string[] = [];
+  let score = 0;
+  if (o.monthlyBill >= 150) { score += 2; reasons.push(`High bill ($${Math.round(o.monthlyBill)}/mo)`); }
+  else if (o.monthlyBill >= 80) { score += 1; reasons.push(`Moderate bill ($${Math.round(o.monthlyBill)}/mo)`); }
+  else reasons.push(`Low bill ($${Math.round(o.monthlyBill)}/mo) — little to save`);
+  if (o.ratePerKwh >= 0.15) { score += 1; reasons.push(`Pricey power ($${o.ratePerKwh.toFixed(2)}/kWh)`); }
+  else if (o.ratePerKwh < 0.1) { score -= 1; reasons.push(`Cheap power ($${o.ratePerKwh.toFixed(2)}/kWh)`); }
+  if (o.paybackYears <= 10) { score += 2; reasons.push(`Pays for itself in ~${Math.round(o.paybackYears)} yrs`); }
+  else if (o.paybackYears <= 15) { score += 1; reasons.push(`Payback ~${Math.round(o.paybackYears)} yrs`); }
+  else reasons.push(Number.isFinite(o.paybackYears) ? `Slow payback (~${Math.round(o.paybackYears)} yrs)` : "No payback");
+  if (o.maxOffsetPct >= 70) { score += 1; reasons.push(`Roof can cover ${Math.round(o.maxOffsetPct)}% of their use`); }
+  else reasons.push(`Roof covers only ${Math.round(o.maxOffsetPct)}% of their use`);
+  const level = score >= 5 ? "good" : score >= 3 ? "maybe" : "poor";
+  const label = level === "good" ? "Good fit for solar" : level === "maybe" ? "Possible fit — review numbers" : "Not a strong fit";
+  return { level, label, reasons };
+}
+
 // ---- CRM wrapper: validated inputs -> results, run on the server before saving ----
 export type ExteriorKind = "siding" | "wall" | "roof_lines" | "solar";
 const num = (v: unknown, min: number, max: number, name: string) => {
