@@ -22,9 +22,9 @@ export function SupportWidget() {
           }} />
         </div>
       )}
-      <button onClick={() => setOpen(!open)} className="relative ml-auto grid h-14 w-14 place-items-center rounded-full bg-electric text-primary-foreground shadow-glow" aria-label="Open support chat">
-        <span className="absolute inset-0 rounded-full bg-primary/40 animate-pulse-ring" />
-        <LifeBuoy className="relative h-6 w-6" />
+      <button onClick={() => setOpen(!open)} className="ml-auto flex items-center gap-2 rounded-full border border-border bg-storm px-4 py-2.5 text-sm font-semibold text-navy-foreground shadow-lg transition hover:brightness-110" aria-label="Open support chat">
+        <LifeBuoy className="h-4 w-4" />
+        Help
       </button>
     </div>
   );
