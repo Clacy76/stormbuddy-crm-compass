@@ -21,7 +21,7 @@ export function StormyVoice({ compact = false }: { compact?: boolean } = {}) {
     if (event.type === "app.leadForm") {
       const cmd = event as unknown as LeadFormCommand;
       if (path !== "/dashboard/leads" && cmd.action !== "cancel") void navigate({ to: "/dashboard/leads" });
-      sendLeadForm({ action: cmd.action, fields: cmd.fields });
+      sendLeadForm({ action: cmd.action, fields: cmd.fields ?? {} });
       return;
     }
     if (event.type === "session.input_transcript.delta" || event.type === "session.output_transcript.delta") {
