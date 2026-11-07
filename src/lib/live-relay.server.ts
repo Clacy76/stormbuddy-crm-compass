@@ -123,6 +123,7 @@ async function answerQuestion(
   signal: AbortSignal,
   consumeInput: () => void,
   stormy: VoiceTools,
+  langNote = "",
 ) {
   for (let step = 0; step < 50; step++) {
     signal.throwIfAborted();
@@ -240,6 +241,7 @@ export function bindLiveConnection(
   let gateway: VoiceSession | undefined;
   let sessionID: string | undefined;
   let stormy: VoiceTools | undefined;
+  let langNote = "";
   let starting = false;
   let closing = false;
   let finished = false;
