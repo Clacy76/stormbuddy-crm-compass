@@ -1,3 +1,4 @@
+import { composeAddress, normalizeState, type PropertyType } from "@/lib/lead-address";
 import { useEffect, useRef, useState } from "react";
 import { mergePhotoNames } from "@/lib/proposal-facts";
 import { useChat } from "@ai-sdk/react";
@@ -111,7 +112,7 @@ function EnabledStormy() {
         const summary =
           toolCall.toolName === "addAppointment" ? `Book "${text(inp["title"])}"${inp["client"] ? ` with ${text(inp["client"])}` : ""} on ${text(inp["date"])} at ${text(inp["time"])}?`
           : toolCall.toolName === "rescheduleAppointment" ? `Move "${ev?.title ?? inp["id"]}" from ${ev ? `${ev.date} ${ev.time}` : "?"} to ${text(inp["date"])} at ${text(inp["time"])}?`
-          : toolCall.toolName === "addLead" ? `Add lead ${text(inp["name"])} at ${text(inp["address"])}?`
+          : toolCall.toolName === "addLead" ? `Add lead ${text(inp["name"])} at ${[text(inp["street"]), text(inp["city"]), [text(inp["state"]), text(inp["zip"])].filter(Boolean).join(" ")].filter(Boolean).join(", ")}?`
           : toolCall.toolName === "addJob" ? `Create a job at ${text(inp["address"])}?`
           : toolCall.toolName === "startMacyAnalysis" ? `Start Macy's analysis on supplement ${text(inp["label"]) || text(inp["supplementId"])}? It uses AI credits. Nothing is paid, submitted or emailed to an adjuster.`
           : "Make this change?";
@@ -124,10 +125,17 @@ function EnabledStormy() {
       }
 
       if (toolCall.toolName === "addLead") {
-        const leadId = `L-${Date.now().toString().slice(-6)}`;
-        crmRef.current.setLeads((prev) => [{ id: leadId, name: text(input.name), address: text(input.address), source: text(input.source) || "Stormy", status: "New", value: 0, rep: "Unassigned", created: new Date().toISOString().slice(0, 10) }, ...prev]);
-        toast.success(`${text(input.name)} added as a new lead`);
-        done({ ok: true, id: leadId, name: text(input.name), address: text(input.address) });
+        const li = toolCall.input as { name?: string; street?: string; city?: string; state?: string; zip?: string; propertyType?: string; source?: string; value?: number };
+        const name = text(li.name), street = text(li.street), city = text(li.city), zip = text(li.zip);
+        const state = normalizeState(text(li.state));
+        if (!name || !street || !city || !state) { done({ ok: false, reason: "Missing name, street, city or state. Ask the person for it." }); return; }
+        const address = composeAddress({ street, city, state, zip });
+        const leadId = `L-${Date.now()}`;
+        const propertyType: PropertyType = li.propertyType === "Commercial" ? "Commercial" : "Residential";
+        crmRef.current.setLeads((prev) => [{ id: leadId, name, address, city, state, zip, propertyType, source: text(li.source) || "Stormy", status: "New", value: Number(li.value) > 0 ? Number(li.value) : 0, rep: "Unassigned", created: new Date().toISOString().slice(0, 10) }, ...prev]);
+        toast.success(`${name} added as a new lead`);
+        setTimeout(() => navigate({ to: "/dashboard/leads/$leadId", params: { leadId } }), 600);
+        done({ ok: true, id: leadId, name, address, propertyType, opened: true });
         return;
       }
 
