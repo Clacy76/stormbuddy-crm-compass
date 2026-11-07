@@ -40,7 +40,7 @@ export async function downloadPartnerPacket(partner: string, code: string) {
   para("Trouble signing in?", 13, true);
   list([
     "“Use a separate new login” — that email already belongs to a real company. Sign out and create a new login.",
-    "“Invalid, disabled or already used” — check the code for typos (letters and numbers, dashes optional spacing). If correct, contact your StormBuddy partner manager.",
+    "“Invalid, disabled or already used” — check the code for typos (letters, numbers and dashes). If correct, contact your StormBuddy partner manager.",
     "“Too many attempts” — wait 15 minutes, then try again.",
     "“Workspace limit reached” — ask StormBuddy to raise your organization's limit.",
   ]);
