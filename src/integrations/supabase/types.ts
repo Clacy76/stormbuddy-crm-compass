@@ -2793,6 +2793,309 @@ export type Database = {
           },
         ]
       }
+      outbound_audit: {
+        Row: {
+          action: string
+          actor: string | null
+          at: string
+          campaign_id: string | null
+          company_id: string | null
+          detail: Json
+          id: string
+        }
+        Insert: {
+          action: string
+          actor?: string | null
+          at?: string
+          campaign_id?: string | null
+          company_id?: string | null
+          detail?: Json
+          id?: string
+        }
+        Update: {
+          action?: string
+          actor?: string | null
+          at?: string
+          campaign_id?: string | null
+          company_id?: string | null
+          detail?: Json
+          id?: string
+        }
+        Relationships: []
+      }
+      outbound_calls: {
+        Row: {
+          call_sid: string | null
+          campaign_id: string
+          company_id: string
+          connected_seconds: number
+          consent_id: string | null
+          cost_cents: number
+          created_at: string
+          eligible: boolean
+          id: string
+          lead_rec_id: string | null
+          mode: string
+          outcome: string
+          phone: string
+          property_id: string | null
+          reasons: string[]
+        }
+        Insert: {
+          call_sid?: string | null
+          campaign_id: string
+          company_id: string
+          connected_seconds?: number
+          consent_id?: string | null
+          cost_cents?: number
+          created_at?: string
+          eligible: boolean
+          id?: string
+          lead_rec_id?: string | null
+          mode: string
+          outcome?: string
+          phone: string
+          property_id?: string | null
+          reasons?: string[]
+        }
+        Update: {
+          call_sid?: string | null
+          campaign_id?: string
+          company_id?: string
+          connected_seconds?: number
+          consent_id?: string | null
+          cost_cents?: number
+          created_at?: string
+          eligible?: boolean
+          id?: string
+          lead_rec_id?: string | null
+          mode?: string
+          outcome?: string
+          phone?: string
+          property_id?: string | null
+          reasons?: string[]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "outbound_calls_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "outbound_campaigns"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "outbound_calls_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "outbound_calls_consent_id_fkey"
+            columns: ["consent_id"]
+            isOneToOne: false
+            referencedRelation: "outbound_voice_consents"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      outbound_campaigns: {
+        Row: {
+          agent_id: string | null
+          approved_at: string | null
+          approved_by: string | null
+          call_end_hour: number
+          call_start_hour: number
+          caller_id: string | null
+          company_id: string
+          created_at: string
+          created_by: string
+          dry_run: boolean
+          id: string
+          max_attempts_per_30d: number
+          max_calls: number
+          max_spend_cents: number
+          min_hail_inches: number
+          name: string
+          script: string
+          status: string
+          storm_event_key: string | null
+          storm_since: string | null
+          submitted_at: string | null
+          submitted_by: string | null
+          updated_at: string
+        }
+        Insert: {
+          agent_id?: string | null
+          approved_at?: string | null
+          approved_by?: string | null
+          call_end_hour?: number
+          call_start_hour?: number
+          caller_id?: string | null
+          company_id: string
+          created_at?: string
+          created_by: string
+          dry_run?: boolean
+          id?: string
+          max_attempts_per_30d?: number
+          max_calls?: number
+          max_spend_cents?: number
+          min_hail_inches?: number
+          name: string
+          script?: string
+          status?: string
+          storm_event_key?: string | null
+          storm_since?: string | null
+          submitted_at?: string | null
+          submitted_by?: string | null
+          updated_at?: string
+        }
+        Update: {
+          agent_id?: string | null
+          approved_at?: string | null
+          approved_by?: string | null
+          call_end_hour?: number
+          call_start_hour?: number
+          caller_id?: string | null
+          company_id?: string
+          created_at?: string
+          created_by?: string
+          dry_run?: boolean
+          id?: string
+          max_attempts_per_30d?: number
+          max_calls?: number
+          max_spend_cents?: number
+          min_hail_inches?: number
+          name?: string
+          script?: string
+          status?: string
+          storm_event_key?: string | null
+          storm_since?: string | null
+          submitted_at?: string | null
+          submitted_by?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "outbound_campaigns_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "phone_agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "outbound_campaigns_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      outbound_dnc: {
+        Row: {
+          added_at: string
+          added_by: string | null
+          company_id: string | null
+          id: string
+          note: string | null
+          phone: string
+          source: string
+        }
+        Insert: {
+          added_at?: string
+          added_by?: string | null
+          company_id?: string | null
+          id?: string
+          note?: string | null
+          phone: string
+          source: string
+        }
+        Update: {
+          added_at?: string
+          added_by?: string | null
+          company_id?: string | null
+          id?: string
+          note?: string | null
+          phone?: string
+          source?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "outbound_dnc_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      outbound_voice_consents: {
+        Row: {
+          captured_at: string
+          channel: string
+          company_id: string
+          consent_text: string
+          created_at: string
+          evidence_ref: string
+          id: string
+          method: string
+          phone: string
+          property_id: string | null
+          recorded_by: string
+          revoked_at: string | null
+          signer_name: string
+          state: string | null
+        }
+        Insert: {
+          captured_at: string
+          channel?: string
+          company_id: string
+          consent_text: string
+          created_at?: string
+          evidence_ref: string
+          id?: string
+          method: string
+          phone: string
+          property_id?: string | null
+          recorded_by: string
+          revoked_at?: string | null
+          signer_name: string
+          state?: string | null
+        }
+        Update: {
+          captured_at?: string
+          channel?: string
+          company_id?: string
+          consent_text?: string
+          created_at?: string
+          evidence_ref?: string
+          id?: string
+          method?: string
+          phone?: string
+          property_id?: string | null
+          recorded_by?: string
+          revoked_at?: string | null
+          signer_name?: string
+          state?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "outbound_voice_consents_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "outbound_voice_consents_property_id_fkey"
+            columns: ["property_id"]
+            isOneToOne: false
+            referencedRelation: "monitored_properties"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       phone_admin_audit: {
         Row: {
           action: string
