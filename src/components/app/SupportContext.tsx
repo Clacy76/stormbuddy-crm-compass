@@ -2,7 +2,9 @@ import { createContext, useContext, useState, type ReactNode } from "react";
 import { initialTickets, type Ticket } from "@/lib/demo-data";
 
 interface Ctx { tickets: Ticket[]; setTickets: React.Dispatch<React.SetStateAction<Ticket[]>>; addTicket: (t: Omit<Ticket, "id" | "updated">) => Ticket; }
-const SupportCtx = createContext<Ctx | null>(null);
+// Keep one context instance across hot reloads so a mounted provider never mismatches its consumers.
+const g = globalThis as { __stormbuddySupportCtx?: React.Context<Ctx | null> };
+const SupportCtx = (g.__stormbuddySupportCtx ??= createContext<Ctx | null>(null));
 
 export function SupportProvider({ children }: { children: ReactNode }) {
   const [tickets, setTickets] = useState<Ticket[]>(initialTickets);
