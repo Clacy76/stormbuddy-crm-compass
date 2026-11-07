@@ -3,6 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { Check, ChevronDown, Map, Maximize2, Minimize2, Move, Plus, RotateCcw, RotateCw, ZoomIn, ZoomOut, Scan, Printer, Ruler, Download, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { saveExteriorMeasurement } from "@/lib/exterior.functions";
 import { measureRoof, saveAdjustedRoof, IMG_H, IMG_W, IMG_ZOOM } from "@/lib/measure.functions";
 import { avgPitchDegrees, boxGroundM2, fmtPitch, fmtSqft, fmtSquares, planeTotals, risePer12, riseToDegrees, squares, squaresWithWaste, sqftFromM2 } from "@/lib/roof-math";
 import { Button } from "@/components/ui/button";
@@ -66,6 +67,9 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
     (quick ? q.is("lead_rec_id", null) : q.eq("lead_rec_id", leadId)).then(({ data }) => setList(data ?? []));
   }, [companyId, leadId, quick]);
   const [lineRows, setLineRows] = useState<SavedRoofLinesRow[]>([]);
+  const [lineStyles, setLineStyles] = useState<Record<string, "gable" | "hip">>({});
+  const [savingLines, setSavingLines] = useState<string | null>(null);
+  const saveLines = useServerFn(saveExteriorMeasurement);
   useEffect(() => {
     if (quick) return;
     const load = () => { supabase.from("exterior_measurements").select("id,structure,kind,created_at,roof_measurement_id,inputs,results").eq("company_id", companyId).eq("lead_rec_id", leadId!).eq("kind", "roof_lines").then(({ data }) => setLineRows((data ?? []) as SavedRoofLinesRow[])); };
@@ -88,7 +92,7 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
   const shownSqft = dt ? dt.sqft : sqft;
   const qty = roofQuantities(shownSqft, waste);
   const traced = planes.some((p) => p.path);
-  const linear = ok && m && !quick ? linearByStructure(lineRows, planes as never, m.ground_sqft ? Number(m.ground_sqft) : null, m.pitch_degrees ? Number(m.pitch_degrees) : null, m.id) : [];
+  const linear = ok && m && !quick ? linearByStructure(lineRows, planes as never, m.ground_sqft ? Number(m.ground_sqft) : null, m.pitch_degrees ? Number(m.pitch_degrees) : null, m.id, lineStyles) : [];
   const scopeRows = traced ? [...new Set(planes.filter((p) => p.source === "hand-traced").map((p) => p.structure ?? "Main house"))].map((s) => ({ name: s, area: planes.filter((p) => (p.structure ?? "Main house") === s && p.source === "hand-traced" && p.included !== false).reduce((n, p) => n + sqftFromM2(p.areaM2), 0) })) : [];
 
   // Corner dragging: convert pointer position to lat/lng and move the active corner.
@@ -291,17 +295,30 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
             <div key={st.structure} className="mt-2">
               {linear.length > 1 && <p className="text-xs font-semibold">{st.structure}</p>}
               <div className="mt-1 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
-                {LINEAR_FIELDS.map(([k, label]) => <Stat key={k} k={label} v={st.values[k] !== undefined ? `${Math.round(st.values[k]!).toLocaleString()} ft` : st.status === "calculated" ? "Not returned" : "Not calculated yet"} />)}
+                {LINEAR_FIELDS.map(([k, label]) => <Stat key={k} k={label} v={st.values[k] !== undefined ? `${Math.round(st.values[k]!).toLocaleString()} ft` : st.status === "calculated" ? "Not returned" : k === "valleys" && st.status === "auto_estimate" ? "Set valley wings" : "Not calculated yet"} />)}
                 <Stat k={st.perimeterBasis === "traced" ? "Perimeter · traced" : "Perimeter · est."} v={st.perimeterFt ? `${Math.round(st.perimeterFt).toLocaleString()} ft` : "Not calculated yet"} />
               </div>
               <p className="mt-1 text-xs text-muted-foreground">
                 {st.status === "calculated"
                   ? `Buddy Scope roof-lines estimate (${st.style} roof model), saved ${new Date(st.savedAt!).toLocaleDateString()}.${st.stale ? " Calculated on an older roof report; recalculate to match this one." : ""}`
-                  : "Not calculated yet for this structure."}
+                  : st.status === "auto_estimate" ? `Live Buddy Scope estimate from the ${st.perimeterBasis === "traced" ? "traced outline" : "Google footprint (rectangle assumption)"} at ${st.autoInputs!.rise}/12 — not saved yet.`
+                  : "Not calculated yet: measure or trace this structure first."}
               </p>
+              {st.status === "auto_estimate" && (
+                <div className="mt-1 flex flex-wrap items-center gap-2">
+                  {(["gable", "hip"] as const).map((sty) => <Button key={sty} size="sm" variant={st.style === sty ? "default" : "outline"} onClick={() => setLineStyles((x) => ({ ...x, [st.structure]: sty }))}>{sty === "gable" ? "Gable roof" : "Hip roof"}</Button>)}
+                  {canEdit && leadId && <Button size="sm" disabled={savingLines === st.structure} onClick={async () => {
+                    setSavingLines(st.structure);
+                    try { await saveLines({ data: { companyId, leadRecId: leadId, roofMeasurementId: m!.id, structure: st.structure, kind: "roof_lines", source: st.perimeterBasis === "traced" ? "Outline traced on the map" : "Google footprint area, rectangle assumption", inputs: st.autoInputs! } }); window.dispatchEvent(new Event("exterior-measurements-changed")); toast.success(`Roof lines saved for ${st.structure}`); }
+                    catch (e) { toast.error(e instanceof Error ? e.message : "Couldn't save roof lines"); }
+                    finally { setSavingLines(null); }
+                  }}>{savingLines === st.structure ? "Saving…" : "Save these lines"}</Button>}
+                </div>
+              )}
             </div>
           ))}
-          {!quick && canEdit && <Button size="sm" variant="outline" className="mt-2" onClick={() => document.getElementById("exterior-measure")?.scrollIntoView({ behavior: "smooth" })}>{linear.some((x) => x.status === "calculated") ? "Recalculate roof lines" : "Calculate roof lines"}</Button>}
+          {!quick && canEdit && <Button size="sm" variant="outline" className="mt-2" onClick={() => document.getElementById("exterior-measure")?.scrollIntoView({ behavior: "smooth" })}>{linear.some((x) => x.status === "calculated") ? "Recalculate roof lines" : "Add valleys / edit roof lines"}</Button>}
+          {KEY && canImg && m?.lat && m?.lng && <div className="mt-3 h-56 overflow-hidden rounded-md border bg-muted"><iframe title="Street View" src={`https://www.google.com/maps/embed/v1/streetview?key=${KEY}&location=${m.lat},${m.lng}&fov=80`} className="h-full w-full" loading="lazy" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" /></div>}
           <p className="mt-2 text-xs text-muted-foreground">Google's roof data gives plane areas and pitches only, never edge lengths. Line lengths come from Buddy Scope's roof-lines calculator (outline, pitch, gable/hip and valley wings) and are estimates to verify on site. Step/counter flashing isn't calculated by Buddy Scope.</p>
         </div>
 
