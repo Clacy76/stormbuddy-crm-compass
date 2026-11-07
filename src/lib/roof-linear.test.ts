@@ -1,0 +1,43 @@
+import { describe, it, expect } from "vitest";
+import { linearByStructure } from "./roof-linear";
+import { computeExterior } from "./exterior-math";
+
+const row = (structure: string, inputs: any, created_at = "2026-11-01T00:00:00Z", roof_measurement_id: string | null = "r1") =>
+  ({ id: structure + created_at, structure, kind: "roof_lines", created_at, roof_measurement_id, inputs, results: computeExterior("roof_lines", inputs).results });
+
+describe("linear roof lengths", () => {
+  it("is 'not calculated' (not zero, not guessed) when no roof lines were saved", () => {
+    const [s] = linearByStructure([], [], 2000, 22.6, "r1");
+    expect(s.status).toBe("not_calculated");
+    expect(s.values).toEqual({});
+  });
+  it("shows the saved Buddy Scope gable numbers exactly", () => {
+    const [s] = linearByStructure([row("Main house", { long: 60, short: 30, rise: 6, style: "gable", wings: [] })], [], null, null, "r1");
+    expect(s.status).toBe("calculated");
+    expect(s.values.ridge).toBe(60);
+    expect(s.values.eaves).toBe(120);
+    expect(s.values.hips).toBe(0);
+    expect(s.values.rakes).toBeCloseTo(4 * 15 * Math.sqrt(1 + 0.25), 6);
+  });
+  it("keeps main house and detached garage separate", () => {
+    const out = linearByStructure([
+      row("Main house", { long: 60, short: 30, rise: 6, style: "hip", wings: [] }),
+      row("Detached garage", { long: 24, short: 20, rise: 4, style: "gable", wings: [] }),
+    ], [], null, null, "r1");
+    expect(out.map((s) => s.structure).sort()).toEqual(["Detached garage", "Main house"]);
+    expect(out.find((s) => s.structure === "Detached garage")!.values.ridge).toBe(24);
+    expect(out.find((s) => s.structure === "Main house")!.values.ridge).toBe(30);
+  });
+  it("uses the latest save per structure and flags lines from an older report", () => {
+    const [s] = linearByStructure([
+      row("Main house", { long: 40, short: 20, rise: 6, style: "gable", wings: [] }, "2026-10-01T00:00:00Z", "old"),
+      row("Main house", { long: 50, short: 20, rise: 6, style: "gable", wings: [] }, "2026-11-01T00:00:00Z", "old"),
+    ], [], null, null, "r1");
+    expect(s.values.ridge).toBe(50);
+    expect(s.stale).toBe(true);
+  });
+  it("ignores non-numeric fields instead of inventing them", () => {
+    const [s] = linearByStructure([{ id: "x", structure: "Main house", kind: "roof_lines", created_at: "2026", inputs: {}, results: { ridge: 10, hips: "abc" } }], [], null, null);
+    expect(s.values).toEqual({ ridge: 10 });
+  });
+});
