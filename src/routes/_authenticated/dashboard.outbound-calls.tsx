@@ -16,7 +16,7 @@ import { PHONE_AGENT_TERMS, money } from "@/lib/phone-agents";
 
 export const Route = createFileRoute("/_authenticated/dashboard/outbound-calls")({
   head: () => ({ meta: [
-    { title: "First on the Door Calls — StormBuddy" },
+    { title: "Jackie Outbound — First on the Door Calls — StormBuddy" },
     { name: "description", content: "Consent-gated AI outbound storm call campaigns with preview, dry run and approvals." },
     { property: "og:title", content: "First on the Door Calls — StormBuddy" },
     { property: "og:description", content: "Consent-gated outbound storm calling, off by default." },
@@ -50,8 +50,9 @@ function OutboundPage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 p-4 md:p-6">
-      <header><h1 className="flex items-center gap-2 text-2xl font-bold"><PhoneOutgoing className="h-6 w-6" />First on the Door Calls</h1>
-        <p className="text-sm text-muted-foreground">AI calls to homeowners after a storm — only to numbers with recorded AI-call consent. Separate from Jackie answering your incoming calls.</p></header>
+      <header><h1 className="flex items-center gap-2 text-2xl font-bold"><PhoneOutgoing className="h-6 w-6" />Jackie Outbound — First on the Door Calls</h1>
+        <p className="text-sm text-muted-foreground">AI calls to homeowners after a storm — only to numbers with recorded AI-call consent. A separate product from your Inbound Receptionist: its own number, caller ID, limits, call log and subscription. Leads land in the same CRM.</p>
+        <p className="mt-1 text-sm">Jackie Outbound: <b>{d.outboundAgent ? `${d.outboundAgent.status}` : "not set up — StormBuddy sets this up"}</b></p></header>
 
       <section className="rounded-lg border border-destructive/50 bg-card p-4 text-sm">
         <p className="flex items-center gap-2 font-semibold"><ShieldAlert className="h-4 w-4 text-destructive" />Outbound calling is {d.outboundEnabled && d.legalReviewed ? "allowed by StormBuddy" : "OFF"}</p>
@@ -69,12 +70,12 @@ function OutboundPage() {
           <div><Label>Name</Label><Input value={c.name} onChange={(e) => setC({ ...c, name: e.target.value })} /></div>
           <div><Label>Storms since</Label><Input type="date" value={c.storm_since} onChange={(e) => setC({ ...c, storm_since: e.target.value })} /></div>
           <div><Label>Minimum hail (inches)</Label><Input value={c.min_hail_inches} onChange={(e) => setC({ ...c, min_hail_inches: e.target.value })} /></div>
-          <div><Label>Caller ID (your company number)</Label><select className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm" value={c.caller_id} onChange={(e) => setC({ ...c, caller_id: e.target.value })}><option value="">None yet</option>{d.numbers.map((n: any) => <option key={n.phone_number}>{n.phone_number}</option>)}</select></div>
+          <div><Label>Caller ID (Jackie Outbound number)</Label><select className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm" value={c.caller_id} onChange={(e) => setC({ ...c, caller_id: e.target.value })}><option value="">None yet</option>{d.numbers.map((n: any) => <option key={n.phone_number}>{n.phone_number}</option>)}</select></div>
           <div><Label>Max calls</Label><Input value={c.max_calls} onChange={(e) => setC({ ...c, max_calls: e.target.value })} /></div>
           <div><Label>Max spend ($)</Label><Input value={c.max_spend} onChange={(e) => setC({ ...c, max_spend: e.target.value })} /></div>
         </div>
         <div><Label>What the agent says (must say it is an AI and how to opt out)</Label><Textarea rows={2} value={c.script} onChange={(e) => setC({ ...c, script: e.target.value })} /></div>
-        <Button disabled={c.name.trim().length < 2} onClick={async () => { const { data: u } = await supabase.auth.getUser(); await dbAct(db.from("outbound_campaigns").insert({ company_id: active.companyId, created_by: u.user?.id, name: c.name.trim(), storm_since: c.storm_since || null, min_hail_inches: Number(c.min_hail_inches) || 1, caller_id: c.caller_id || null, script: c.script, max_calls: Math.max(1, Math.min(500, Number(c.max_calls) || 25)), max_spend_cents: Math.round((Number(c.max_spend) || 0) * 100) }), "Draft saved"); }}>Save draft</Button>
+        <Button disabled={c.name.trim().length < 2 || !d.outboundAgent} onClick={async () => { const { data: u } = await supabase.auth.getUser(); await dbAct(db.from("outbound_campaigns").insert({ company_id: active.companyId, agent_id: d.outboundAgent?.id, created_by: u.user?.id, name: c.name.trim(), storm_since: c.storm_since || null, min_hail_inches: Number(c.min_hail_inches) || 1, caller_id: c.caller_id || null, script: c.script, max_calls: Math.max(1, Math.min(500, Number(c.max_calls) || 25)), max_spend_cents: Math.round((Number(c.max_spend) || 0) * 100) }), "Draft saved"); }}>Save draft</Button>
       </section>}
 
       <section className="space-y-3 rounded-lg border border-border bg-card p-4">

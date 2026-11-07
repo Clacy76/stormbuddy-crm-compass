@@ -14,7 +14,7 @@ import { PHONE_AGENT_TERMS, money } from "@/lib/phone-agents";
 
 export const Route = createFileRoute("/_authenticated/dashboard/jackie")({
   head: () => ({ meta: [
-    { title: "Jackie Phone Receptionist | StormBuddy CRM" },
+    { title: "Inbound Receptionist — StormBuddy" },
     { name: "description", content: "Set up and test Jackie, the AI receptionist that answers your company's incoming calls and logs leads." },
     { property: "og:title", content: "Jackie Phone Receptionist | StormBuddy CRM" },
     { property: "og:description", content: "Incoming-call AI receptionist setup, call log and test steps." },
@@ -44,16 +44,16 @@ function JackiePage() {
   return (
     <div className="mx-auto max-w-5xl space-y-6 p-4 md:p-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <div><h1 className="flex items-center gap-2 text-2xl font-bold"><Phone className="h-6 w-6" />Jackie Phone Receptionist</h1>
-          <p className="text-sm text-muted-foreground">Answers incoming calls, takes name, callback number, address and reason, and saves a lead. Incoming calls only — Jackie never places calls or sends texts.</p></div>
+        <div><h1 className="flex items-center gap-2 text-2xl font-bold"><Phone className="h-6 w-6" />Inbound Receptionist</h1>
+          <p className="text-sm text-muted-foreground">Answers incoming calls, takes name, callback number, address and reason, and saves a lead. Incoming calls only — it never places calls or sends texts. Outgoing storm calls are a separate product, Jackie Outbound.</p></div>
         <Button variant="outline" onClick={() => refetch()} disabled={isFetching}><RefreshCw />Refresh</Button>
       </header>
 
       <section className="rounded-lg border border-border bg-card p-4">
-        <h2 className="mb-2 font-semibold">Your AI phone agents</h2>
-        {!data.agents.length ? <p className="text-sm text-muted-foreground">No phone agent has been set up for your company yet. StormBuddy sets these up for you.</p> :
+        <h2 className="mb-2 font-semibold">Your Inbound Receptionist</h2>
+        {!data.agents.length ? <p className="text-sm text-muted-foreground">No Inbound Receptionist has been set up for your company yet. StormBuddy sets these up for you.</p> :
           <ul className="space-y-1 text-sm">{data.agents.map((a: any) => <li key={a.id}><b>{a.name}</b> <Badge variant={a.status === "active" ? "default" : "secondary"}>{a.status}</Badge> · {data.numbers.filter((n: any) => n.agent_id === a.id).map((n: any) => n.phone_number + (n.is_primary ? " (main)" : "")).join(", ") || "no number yet"} · limit {a.monthly_minute_cap} min/month{a.allow_overage ? " (keeps answering past limit)" : " (pauses at limit)"}</li>)}</ul>}
-        <p className="mt-2 text-xs text-muted-foreground">Proposed add-on, not yet for sale and not billed: {money(PHONE_AGENT_TERMS.monthlyCentsPerAgent)}/month per agent with one local number and {PHONE_AGENT_TERMS.includedInboundMinutesPerAgent} incoming minutes; {money(PHONE_AGENT_TERMS.overageCentsPerMinute)} per extra minute; {money(PHONE_AGENT_TERMS.extraNumberCentsPerMonth)}/month per extra number. Separate from the Stormy AI seat. Outgoing calls are a separate option and are off.</p>
+        <p className="mt-2 text-xs text-muted-foreground">Proposed add-on, not yet for sale and not billed: {money(PHONE_AGENT_TERMS.monthlyCentsPerAgent)}/month per agent with one local number and {PHONE_AGENT_TERMS.includedInboundMinutesPerAgent} incoming minutes; {money(PHONE_AGENT_TERMS.overageCentsPerMinute)} per extra minute; {money(PHONE_AGENT_TERMS.extraNumberCentsPerMonth)}/month per extra number. Separate from the Stormy AI seat and from Jackie Outbound ($199/month draft, billed and counted separately).</p>
       </section>
 
       <section className="rounded-lg border border-border bg-card p-4">
