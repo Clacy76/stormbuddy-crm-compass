@@ -1911,6 +1911,7 @@ export type Database = {
           collected: Json
           company_id: string
           created_at: string
+          direction: string
           disclosure_given: boolean
           duration_seconds: number | null
           from_number: string | null
@@ -1933,6 +1934,7 @@ export type Database = {
           collected?: Json
           company_id: string
           created_at?: string
+          direction?: string
           disclosure_given?: boolean
           duration_seconds?: number | null
           from_number?: string | null
@@ -1955,6 +1957,7 @@ export type Database = {
           collected?: Json
           company_id?: string
           created_at?: string
+          direction?: string
           disclosure_given?: boolean
           duration_seconds?: number | null
           from_number?: string | null
@@ -3140,6 +3143,7 @@ export type Database = {
           greeting: string | null
           hours: Json
           id: string
+          kind: string
           monthly_minute_cap: number
           name: string
           status: string
@@ -3157,8 +3161,9 @@ export type Database = {
           greeting?: string | null
           hours?: Json
           id?: string
+          kind?: string
           monthly_minute_cap?: number
-          name?: string
+          name: string
           status?: string
           timezone?: string
           updated_at?: string
@@ -3174,6 +3179,7 @@ export type Database = {
           greeting?: string | null
           hours?: Json
           id?: string
+          kind?: string
           monthly_minute_cap?: number
           name?: string
           status?: string
@@ -3203,6 +3209,7 @@ export type Database = {
           phone_number: string
           purchased_at: string
           purchased_by: string | null
+          purpose: string | null
           released_at: string | null
           status: string
           twilio_sid: string | null
@@ -3219,6 +3226,7 @@ export type Database = {
           phone_number: string
           purchased_at?: string
           purchased_by?: string | null
+          purpose?: string | null
           released_at?: string | null
           status?: string
           twilio_sid?: string | null
@@ -3235,6 +3243,7 @@ export type Database = {
           phone_number?: string
           purchased_at?: string
           purchased_by?: string | null
+          purpose?: string | null
           released_at?: string | null
           status?: string
           twilio_sid?: string | null
@@ -4977,6 +4986,7 @@ export type Database = {
           destination_country: string
           id: string
           is_retry: boolean
+          product: string
           source: string
         }
         Insert: {
@@ -4989,6 +4999,7 @@ export type Database = {
           destination_country?: string
           id?: string
           is_retry?: boolean
+          product?: string
           source?: string
         }
         Update: {
@@ -5001,6 +5012,7 @@ export type Database = {
           destination_country?: string
           id?: string
           is_retry?: boolean
+          product?: string
           source?: string
         }
         Relationships: [
