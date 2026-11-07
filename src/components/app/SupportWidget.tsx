@@ -12,7 +12,7 @@ export function SupportWidget() {
       {open && (
         <div className="mb-3 w-[min(92vw,380px)] overflow-hidden rounded-2xl border border-border bg-card shadow-elevated animate-rise">
           <div className="flex items-center justify-between bg-storm px-4 py-3 text-navy-foreground">
-            <div><p className="font-display font-bold">Ask StormBuddy</p><p className="text-xs text-navy-foreground/70">Simulated assistant · demo</p></div>
+            <div><p className="font-display font-bold">Ask StormBuddy</p><p className="text-xs text-navy-foreground/70">Help assistant</p></div>
             <button onClick={() => setOpen(false)} aria-label="Close"><X className="h-5 w-5" /></button>
           </div>
           <AskStormBuddy compact onEscalate={(q) => {
