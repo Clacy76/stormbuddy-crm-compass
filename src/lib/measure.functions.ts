@@ -63,11 +63,11 @@ export const measureRoof = createServerFn({ method: "POST" })
     const loc = gj.results?.[0]?.geometry.location;
     if (!loc) return save({ status: "not_found", message: "Google couldn't find that address." });
 
-    const s = await fetch(`${GW}/solar/v1/buildingInsights:findClosest?location.latitude=${loc.lat}&location.longitude=${loc.lng}&requiredQuality=LOW&fields=imageryDate,imageryQuality,solarPotential.wholeRoofStats(areaMeters2,groundAreaMeters2),solarPotential.roofSegmentStats(pitchDegrees,azimuthDegrees,stats.areaMeters2,stats.groundAreaMeters2,boundingBox)`, { headers });
+    const s = await fetch(`${GW}/solar/v1/buildingInsights:findClosest?location.latitude=${loc.lat}&location.longitude=${loc.lng}&requiredQuality=LOW&fields=imageryDate,imageryQuality,solarPotential.wholeRoofStats(areaMeters2,groundAreaMeters2),solarPotential.roofSegmentStats(pitchDegrees,azimuthDegrees,stats.areaMeters2,stats.groundAreaMeters2,boundingBox),solarPotential.solarPanels(yearlyEnergyDcKwh),solarPotential.panelCapacityWatts,solarPotential.maxSunshineHoursPerYear`, { headers });
     if (s.status === 404) return save({ status: "no_data", lat: loc.lat, lng: loc.lng, message: "Google has no roof data for this home yet (common for new builds and rural homes)." });
     if (!s.ok) throw new Error(`Roof data request failed [${s.status}]: ${(await s.text()).slice(0, 200)}`);
     type LL = { latitude?: number; longitude?: number };
-    const sj = await s.json() as { imageryDate?: { year: number; month: number; day: number }; imageryQuality?: string; solarPotential?: { wholeRoofStats?: { areaMeters2?: number; groundAreaMeters2?: number }; roofSegmentStats?: { pitchDegrees?: number; azimuthDegrees?: number; stats?: { areaMeters2?: number; groundAreaMeters2?: number }; boundingBox?: { sw?: LL; ne?: LL } }[] } };
+    const sj = await s.json() as { imageryDate?: { year: number; month: number; day: number }; imageryQuality?: string; solarPotential?: { wholeRoofStats?: { areaMeters2?: number; groundAreaMeters2?: number }; panelCapacityWatts?: number; maxSunshineHoursPerYear?: number; solarPanels?: { yearlyEnergyDcKwh?: number }[]; roofSegmentStats?: { pitchDegrees?: number; azimuthDegrees?: number; stats?: { areaMeters2?: number; groundAreaMeters2?: number }; boundingBox?: { sw?: LL; ne?: LL } }[] } };
     const raw = sj.solarPotential?.roofSegmentStats ?? [];
     const planes = raw.slice(0, 60).map((x) => ({ pitchDegrees: x.pitchDegrees ?? 0, azimuthDegrees: x.azimuthDegrees ?? 0, areaM2: x.stats?.areaMeters2 ?? 0, groundAreaM2: x.stats?.groundAreaMeters2 ?? 0, sw: { lat: x.boundingBox?.sw?.latitude ?? 0, lng: x.boundingBox?.sw?.longitude ?? 0 }, ne: { lat: x.boundingBox?.ne?.latitude ?? 0, lng: x.boundingBox?.ne?.longitude ?? 0 } }));
     const area = sj.solarPotential?.wholeRoofStats?.areaMeters2;
@@ -76,7 +76,10 @@ export const measureRoof = createServerFn({ method: "POST" })
     const ground = sj.solarPotential?.wholeRoofStats?.groundAreaMeters2;
     const sqft = sqftFromM2(area);
     const d = sj.imageryDate;
-    return save({
+    // Google's own per-panel yearly DC kWh, best first. Stored as-is for the solar estimate; null when Google has none.
+    const kwh = (sj.solarPotential?.solarPanels ?? []).map((x) => x.yearlyEnergyDcKwh ?? 0).filter((x) => x > 0).sort((a, b) => b - a).slice(0, 300);
+    const solar = kwh.length ? { kwh, panelWatts: sj.solarPotential?.panelCapacityWatts ?? null, sunHoursPerYear: sj.solarPotential?.maxSunshineHoursPerYear ?? null } : null;
+    return save({ solar,
       status: "done", lat: loc.lat, lng: loc.lng, sqft, squares: squares(sqft), squares_waste: squaresWithWaste(sqft, DEFAULT_WASTE), waste_pct: DEFAULT_WASTE,
       pitch_degrees: avgPitchDegrees(segs), facets: segs.length, flat_pct: flatPercent(segs),
       segments: planes, ground_sqft: ground ? sqftFromM2(ground) : null, imagery_quality: sj.imageryQuality ?? null, formatted_address: formatted,
@@ -120,7 +123,7 @@ export const saveAdjustedRoof = createServerFn({ method: "POST" })
     const segments = t.rows.map((r, i) => ({ pitchDegrees: r.pitchDegrees, rotationDegrees: r.rotationDegrees ?? 0, azimuthDegrees: data.planes[i]?.azimuthDegrees ?? 0, areaM2: r.areaM2, groundAreaM2: r.groundAreaM2, sw: { lat: r.sw.lat, lng: r.sw.lng }, ne: { lat: r.ne.lat, lng: r.ne.lng }, ...(r.base ? { base: { ...r.base, sw: { lat: r.base.sw.lat, lng: r.base.sw.lng }, ne: { lat: r.base.ne.lat, lng: r.base.ne.lng } } } : {}) }));
     const { data: saved, error } = await supabaseAdmin.from("roof_measurements").insert({
       company_id: data.companyId, lead_rec_id: data.leadRecId || null, address: src.address, created_by: context.userId,
-      status: "done", lat: src.lat, lng: src.lng, sqft: t.sqft, squares: squares(t.sqft), squares_waste: squaresWithWaste(t.sqft, DEFAULT_WASTE), waste_pct: DEFAULT_WASTE,
+      status: "done", solar: src.solar, lat: src.lat, lng: src.lng, sqft: t.sqft, squares: squares(t.sqft), squares_waste: squaresWithWaste(t.sqft, DEFAULT_WASTE), waste_pct: DEFAULT_WASTE,
       pitch_degrees: t.pitchDegrees, facets: segments.length, flat_pct: t.flatPct, segments, ground_sqft: t.groundSqft,
       imagery_quality: src.imagery_quality, formatted_address: src.formatted_address, imagery_date: src.imagery_date,
       provider: "Hand-adjusted from Google Solar API scan",
@@ -167,7 +170,7 @@ export const saveTracedRoof = createServerFn({ method: "POST" })
     }));
     const { data: saved, error } = await supabaseAdmin.from("roof_measurements").insert({
       company_id: data.companyId, lead_rec_id: data.leadRecId || null, address: src.address, created_by: context.userId,
-      status: "done", lat: src.lat, lng: src.lng, sqft: t.sqft, squares: squares(t.sqft), squares_waste: squaresWithWaste(t.sqft, DEFAULT_WASTE), waste_pct: DEFAULT_WASTE,
+      status: "done", solar: src.solar, lat: src.lat, lng: src.lng, sqft: t.sqft, squares: squares(t.sqft), squares_waste: squaresWithWaste(t.sqft, DEFAULT_WASTE), waste_pct: DEFAULT_WASTE,
       pitch_degrees: t.pitchDegrees, facets: segmentRows.length, flat_pct: t.flatPct, segments: segmentRows as unknown as Json, ground_sqft: t.groundSqft,
       imagery_quality: src.imagery_quality, formatted_address: src.formatted_address, imagery_date: src.imagery_date,
       provider: "Map-traced correction over Google satellite imagery",

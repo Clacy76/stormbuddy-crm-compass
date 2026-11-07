@@ -16,6 +16,7 @@ import { CustomerPortal } from "@/components/app/CustomerPortal";
 import { ProjectRooms } from "@/components/app/ProjectRooms";
 import { SalesWorkflow } from "@/components/app/SalesWorkflow";
 import { RoofMeasure } from "@/components/app/RoofMeasure";
+import { ExteriorMeasure } from "@/components/app/ExteriorMeasure";
 import { ProposalBuilder, ProposalDocument, printProposal } from "@/components/app/ProposalBuilder";
 import type { ProposalDetails } from "@/lib/proposal-builder";
 import { ArrangeBar, ArrangeProvider, useWidgetOrder, WidgetFrame } from "@/components/app/WidgetArrange";
@@ -169,7 +170,7 @@ function LeadWorkspace() {
     return <button className={cls} onClick={() => setSection(next?.section ?? "overview")}>{label}</button>;
   };
 
-  const roofCard = <div ref={roofRef} className="scroll-mt-20"><RoofMeasure companyId={active.companyId} leadId={lead.id} address={lead.address} canEdit={canEdit} focusReport={!!measurements} /></div>;
+  const roofCard = <div ref={roofRef} className="scroll-mt-20"><RoofMeasure companyId={active.companyId} leadId={lead.id} address={lead.address} canEdit={canEdit} focusReport={!!measurements} /><div className="mt-3"><ExteriorMeasure companyId={active.companyId} leadId={lead.id} address={lead.address} canEdit={canEdit} /></div></div>;
 
   const roadmapCard = (
     <Card className="p-4">
