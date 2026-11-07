@@ -143,17 +143,17 @@ export function computeExterior(kind: ExteriorKind, raw: any, solarKwh?: number[
     return { inputs: i, results: { sqft, squares: sqft / 100, squaresWithWaste: (sqft / 100) * (1 + i.wastePct / 100) } };
   }
   if (kind === "wall") {
-    const walls = (Array.isArray(raw.walls) ? raw.walls : []).slice(0, 40).map((w: Record<string, unknown>, k: number) => ({ label: String(w?.label ?? `Wall ${k + 1}`).slice(0, 60), wallWidthFt: num(w?.wallWidthFt, 1, 500, "Wall width"), wallHeightFt: num(w?.wallHeightFt, 1, 80, "Wall height"), gableHeightFt: num(w?.gableHeightFt ?? 0, 0, 60, "Gable height"), openingsSqft: num(w?.openingsSqft ?? 0, 0, 20000, "Openings") }));
+    const walls = (Array.isArray(raw.walls) ? raw.walls : []).slice(0, 40).map((w: any, k: number) => ({ label: String(w?.label ?? `Wall ${k + 1}`).slice(0, 60), wallWidthFt: num(w?.wallWidthFt, 1, 500, "Wall width"), wallHeightFt: num(w?.wallHeightFt, 1, 80, "Wall height"), gableHeightFt: num(w?.gableHeightFt ?? 0, 0, 60, "Gable height"), openingsSqft: num(w?.openingsSqft ?? 0, 0, 20000, "Openings") }));
     if (!walls.length) throw new Error("Add at least one wall");
-    const per = walls.map((w) => ({ label: w.label, sqft: wallSidingSqft(w) }));
-    const sqft = per.reduce((s, w) => s + w.sqft, 0);
+    const per = walls.map((w: any) => ({ label: w.label, sqft: wallSidingSqft(w) }));
+    const sqft = per.reduce((s: number, w: any) => s + w.sqft, 0);
     return { inputs: { walls }, results: { walls: per, sqft, squares: sqft / 100 } };
   }
   if (kind === "roof_lines") {
     const style = raw.style === "hip" ? "hip" : "gable";
-    const i = { long: num(raw.long, 1, 1000, "Length"), short: num(raw.short, 1, 1000, "Width"), rise: num(raw.rise, 0, 24, "Pitch"), style, wings: (Array.isArray(raw.wings) ? raw.wings : []).slice(0, 10).map((w) => num(w, 1, 500, "Wing width")) } as const;
+    const i = { long: num(raw.long, 1, 1000, "Length"), short: num(raw.short, 1, 1000, "Width"), rise: num(raw.rise, 0, 24, "Pitch"), style, wings: (Array.isArray(raw.wings) ? raw.wings : []).slice(0, 10).map((w: unknown) => num(w, 1, 500, "Wing width")) } as const;
     const lines = roofLines({ long: Math.max(i.long, i.short), short: Math.min(i.long, i.short), rise: i.rise, style });
-    const valleys = i.wings.reduce((s, w) => s + 2 * valleyLengthFt(w, i.rise), 0);
+    const valleys = i.wings.reduce((s: number, w: number) => s + 2 * valleyLengthFt(w, i.rise), 0);
     return { inputs: i, results: { ...lines, valleys } };
   }
   if (!solarKwh?.length) throw new Error("No solar panel data for this roof");
