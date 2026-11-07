@@ -11,6 +11,7 @@ import { demoPageMeta } from "@/lib/page-meta";
 import { Kpi, PageHead, Panel } from "@/components/app/P2";
 import { useCompany } from "@/lib/company";
 import { WEBSITE_PACKAGES, packagePriceLabel } from "@/lib/marketing";
+import { StormyMarketingWorkspace } from "@/components/app/StormyMarketingWorkspace";
 import {isNative} from '@/lib/mobile';
 import {
   audiencePreview, cancelCampaign, confirmAndSendCampaign,
@@ -19,11 +20,12 @@ import {
 } from "@/lib/marketing.functions";
 
 export const Route = createFileRoute("/_authenticated/dashboard/marketing")({
-  head: () => demoPageMeta("Marketing Center", "Brand profile, content drafts, paid email campaigns and website service requests."),
+  head: () => demoPageMeta("Stormy Marketing Center", "Optional Stormy Marketing packages, approved content drafts, local SEO review and company marketing calendar."),
   component: MarketingCenter,
 });
 
 const TABS = [
+  { id: "stormy", label: "Stormy Marketing", icon: Megaphone },
   { id: "brand", label: "Brand profile", icon: Palette },
   { id: "content", label: "Content & calendar", icon: Megaphone },
   { id: "campaigns", label: "Email campaigns", icon: Mail },
@@ -33,7 +35,7 @@ const TABS = [
 function MarketingCenter() {
   const { active } = useCompany();
   const qc = useQueryClient();
-  const [tab, setTab] = useState<(typeof TABS)[number]["id"]>("campaigns");
+  const [tab, setTab] = useState<(typeof TABS)[number]["id"]>("stormy");
   const key = ["marketing", active.companyId];
   const { data, isPending, error } = useQuery({
     queryKey: key,
@@ -63,6 +65,7 @@ function MarketingCenter() {
         ))}
       </div>
 
+      {tab === "stormy" && <StormyMarketingWorkspace key={active.companyId} />}
       {tab === "brand" && <BrandTab companyId={active.companyId} brand={data.brand} canEdit={canEdit} onSaved={refresh} />}
       {tab === "content" && <ContentTab companyId={active.companyId} content={data.content} canEdit={canEdit} onSaved={refresh} />}
       {tab === "campaigns" && <CampaignsTab companyId={active.companyId} data={data} canEdit={canEdit} onChanged={refresh} />}
