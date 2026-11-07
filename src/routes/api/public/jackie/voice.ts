@@ -14,8 +14,8 @@ export const Route = createFileRoute("/api/public/jackie/voice")({
     const db = await admin();
     const line = await lineFor(db, To ?? "");
     if (!line) return xml(twiml(say("Thanks for calling. Our assistant isn't available right now. Please call back later.") + "<Hangup/>"));
-    const hello = greeting(line.business_name);
-    await db.from("jackie_calls").upsert({ company_id: line.company_id, call_sid: CallSid, from_number: From ?? null, disclosure_given: true, transcript: [{ who: "jackie", text: hello }] }, { onConflict: "call_sid", ignoreDuplicates: true });
+    const hello = greeting(line.business_name, line.agent_name, line.greeting);
+    await db.from("jackie_calls").upsert({ company_id: line.company_id, agent_id: line.agent_id, call_sid: CallSid, from_number: From ?? null, disclosure_given: true, transcript: [{ who: "jackie", text: hello }] }, { onConflict: "call_sid", ignoreDuplicates: true });
     return xml(twiml(gather(hello, "/api/public/jackie/turn")));
   } } },
 });

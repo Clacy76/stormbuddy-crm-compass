@@ -30,17 +30,34 @@ export async function readVerified(request: Request): Promise<Verified> {
 }
 
 export async function lineFor(db: any, to: string) {
-  const { data } = await db.from("jackie_lines").select("*").eq("phone_number", to).maybeSingle();
-  if (!data?.enabled) return null;
+  const data = await agentLineFor(db, to) ?? await legacyLine(db, to);
+  if (!data) return null;
   const { data: co } = await db.from("companies").select("is_sandbox").eq("id", data.company_id).maybeSingle();
   if (co?.is_sandbox) return null;
   try { await (await import("@/lib/operational-controls.server")).assertOperational(db, data.company_id, "ai"); } catch { return null; }
   return data;
 }
 
-const SYSTEM = (business: string) => `You are Jackie, the phone receptionist for ${business || "a roofing company"}. Speak briefly (1-2 short sentences), warm and natural, like a real front-desk person. Goal: collect the caller's full name, best callback number, property street address with city, and the reason for the call (e.g. storm damage, leak, inspection, estimate). Ask ONE question at a time. If the caller wants an appointment, ask what day/time works and note it as a REQUEST only — never promise or confirm a time; say the team will confirm. Never quote prices, insurance outcomes or guarantees. If the caller asks for a person, set wantsTransfer true. When all details are collected, read them back once and, after the caller agrees, thank them and set done true. Only record what the caller actually said. Reply ONLY with JSON: {"reply": string, "fields": {"name"?: string, "callbackNumber"?: string, "address"?: string, "reason"?: string, "appointmentRequest"?: string}, "wantsTransfer": boolean, "done": boolean}`;
+async function legacyLine(db: any, to: string) {
+  const { data } = await db.from("jackie_lines").select("*").eq("phone_number", to).maybeSingle();
+  return data?.enabled ? { ...data, agent_id: null, agent_name: "Jackie", greeting: null } : null;
+}
 
-export async function aiTurn(business: string, transcript: Turn[], fields: JackieFields, callerId?: string) {
+/** Provisioned number → its active agent (same tenant enforced by DB trigger). Pauses at the minute cap unless overage is on. */
+async function agentLineFor(db: any, to: string) {
+  const { data: num } = await db.from("phone_numbers").select("company_id, agent_id, status").eq("phone_number", to).maybeSingle();
+  if (!num || num.status !== "assigned" || !num.agent_id) return null;
+  const { data: a } = await db.from("phone_agents").select("*").eq("id", num.agent_id).eq("company_id", num.company_id).maybeSingle();
+  if (!a || a.status !== "active") return null;
+  const { data: use } = await db.from("voice_usage").select("connected_seconds").eq("company_id", a.company_id).eq("cycle_start", cycleStart());
+  const used = (use ?? []).reduce((t: number, r: any) => t + (r.connected_seconds ?? 0), 0);
+  if (!a.allow_overage && used >= a.monthly_minute_cap * 60) return null;
+  return { company_id: a.company_id, business_name: a.business_name, transfer_number: a.forwarding_number, agent_id: a.id, agent_name: a.name, greeting: a.greeting };
+}
+
+const SYSTEM = (business: string, name = "Jackie") => `You are ${name}, the phone receptionist for ${business || "a roofing company"}. Speak briefly (1-2 short sentences), warm and natural, like a real front-desk person. Goal: collect the caller's full name, best callback number, property street address with city, and the reason for the call (e.g. storm damage, leak, inspection, estimate). Ask ONE question at a time. If the caller wants an appointment, ask what day/time works and note it as a REQUEST only — never promise or confirm a time; say the team will confirm. Never quote prices, insurance outcomes or guarantees. If the caller asks for a person, set wantsTransfer true. When all details are collected, read them back once and, after the caller agrees, thank them and set done true. Only record what the caller actually said. Reply ONLY with JSON: {"reply": string, "fields": {"name"?: string, "callbackNumber"?: string, "address"?: string, "reason"?: string, "appointmentRequest"?: string}, "wantsTransfer": boolean, "done": boolean}`;
+
+export async function aiTurn(business: string, transcript: Turn[], fields: JackieFields, callerId?: string, agentName = "Jackie") {
   const apiKey = process.env["LOVABLE_API_KEY"];
   if (!apiKey) return null;
   const provider = createOpenAI({ baseURL: "https://ai.gateway.lovable.dev/v1", apiKey, headers: { "Lovable-API-Key": apiKey, "X-Lovable-AIG-SDK": "vercel-ai-sdk" }, fetch: createLovableAiGatewayRunIdFetch().fetch });
@@ -48,7 +65,7 @@ export async function aiTurn(business: string, transcript: Turn[], fields: Jacki
     const { text } = await generateText({
       model: provider.responses("openai/gpt-6-astra"),
       providerOptions: { openai: { store: false } },
-      system: SYSTEM(business),
+      system: SYSTEM(business, agentName),
       prompt: `Caller ID: ${callerId ?? "unknown"} (confirm before using as callback number).\nCollected so far: ${JSON.stringify(fields)}\nStill missing: ${missingFields(fields).join(", ") || "none"}\nConversation:\n${transcript.map((t) => `${t.who}: ${t.text}`).join("\n")}`,
     });
     return parseAiReply(text);
