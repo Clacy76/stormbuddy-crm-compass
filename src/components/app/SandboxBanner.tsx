@@ -15,6 +15,7 @@ export const TOUR = [
   { to: "/dashboard/canvassing", title: "Canvassing", body: "\"Show me where to knock\" finds hail-hit neighborhoods and claim deadlines." },
   { to: "/dashboard/measurements", title: "Measure a roof", body: "Pick a lead and measure. In the demo you get a labeled sample roof — no paid lookup." },
   { to: "/dashboard/leads", title: "Proposals", body: "Open a lead and build a proposal with real roof quantities, pricing and print/PDF." },
+  { to: "/dashboard/phone-demo", title: "AI Phone Center demo", body: "Try the Inbound Receptionist and Jackie Outbound with simulated calls. No real phone calls are placed." },
   { to: "/dashboard/qxo", title: "QXO materials order", body: "Draft a QXO order from the job. Sending is simulated and returns a DEMO- order number." },
 ] as const;
 
@@ -22,13 +23,15 @@ export const TOUR = [
 export function SandboxBanner() {
   const { active, userId } = useCompany();
   const [demo, setDemo] = useState(false);
+  const [partner, setPartner] = useState("QXO");
   const [tour, setTour] = useState<number | null>(null);
   const [fb, setFb] = useState(false);
   const path = useRouterState({ select: (s) => s.location.pathname });
   const last = useRef("");
   const log = (event: string, detail: Record<string, unknown> = {}) => void supabase.from("sandbox_events").insert({ user_id: userId, company_id: active.companyId, event, detail: detail as never });
 
-  useEffect(() => { void supabase.from("sandbox_users").select("company_id").eq("user_id", userId).maybeSingle().then(({ data }) => {
+  useEffect(() => { void supabase.from("sandbox_users").select("company_id, partner").eq("user_id", userId).maybeSingle().then(({ data }) => {
+    if (data?.partner) setPartner(data.partner);
     const on = data?.company_id === active.companyId; setDemo(on);
     if (on && !localStorage.getItem("sb-demo-tour-seen")) { localStorage.setItem("sb-demo-tour-seen", "1"); setTour(0); }
   }); }, [userId, active.companyId]);
@@ -46,10 +49,11 @@ export function SandboxBanner() {
     <>
       <div className="mb-4 flex flex-wrap items-center gap-2 rounded-lg border border-primary/40 bg-primary/10 px-3 py-2 text-sm">
         <FlaskConical className="h-4 w-4 text-primary" />
-        <span className="font-semibold">QXO Partner Demo</span>
+        <span className="font-semibold">{partner} Partner Demo</span>
         <span className="text-muted-foreground">Fictional customers. Nothing is charged, emailed, texted or ordered.</span>
         <div className="ml-auto flex flex-wrap gap-2">
           <Button size="sm" variant="outline" onClick={() => setTour(0)}><Compass />Guided tour</Button>
+          <Button size="sm" variant="outline" asChild><Link to="/dashboard/phone-demo">AI Phone demo</Link></Button>
           <Button size="sm" variant="outline" onClick={() => setFb(true)}><MessageSquarePlus />Feedback / refer</Button>
           <Button size="sm" variant="outline" onClick={() => void reset()}><RotateCcw />Reset demo</Button>
         </div>
