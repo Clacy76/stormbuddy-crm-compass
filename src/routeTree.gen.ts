@@ -48,6 +48,7 @@ import { Route as AuthenticatedDashboardGuidesRouteImport } from './routes/_auth
 import { Route as AuthenticatedDashboardHarborshieldRouteImport } from './routes/_authenticated/dashboard.harborshield'
 import { Route as AuthenticatedDashboardHealthReportsRouteImport } from './routes/_authenticated/dashboard.health-reports'
 import { Route as AuthenticatedDashboardIntegrationsRouteImport } from './routes/_authenticated/dashboard.integrations'
+import { Route as AuthenticatedDashboardJackieRouteImport } from './routes/_authenticated/dashboard.jackie'
 import { Route as AuthenticatedDashboardJobProfitRouteImport } from './routes/_authenticated/dashboard.job-profit'
 import { Route as AuthenticatedDashboardJobsRouteImport } from './routes/_authenticated/dashboard.jobs'
 import { Route as AuthenticatedDashboardLeadsRouteImport } from './routes/_authenticated/dashboard.leads'
@@ -84,6 +85,10 @@ import { Route as ApiPublicBillingEntitlementRouteImport } from './routes/api/pu
 import { Route as ApiPublicBuddyscopeIntakeRouteImport } from './routes/api/public/buddyscope/intake'
 import { Route as ApiPublicHarborshieldEventsRouteImport } from './routes/api/public/harborshield/events'
 import { Route as ApiPublicHarborshieldResponseRouteImport } from './routes/api/public/harborshield/response'
+import { Route as ApiPublicJackieDialResultRouteImport } from './routes/api/public/jackie/dial-result'
+import { Route as ApiPublicJackieStatusRouteImport } from './routes/api/public/jackie/status'
+import { Route as ApiPublicJackieTurnRouteImport } from './routes/api/public/jackie/turn'
+import { Route as ApiPublicJackieVoiceRouteImport } from './routes/api/public/jackie/voice'
 import { Route as ApiPublicJobsHailIngestRouteImport } from './routes/api/public/jobs/hail-ingest'
 import { Route as ApiPublicMarketingProviderWebhookRouteImport } from './routes/api/public/marketing/provider-webhook'
 import { Route as ApiPublicPaymentsWebhookRouteImport } from './routes/api/public/payments/webhook'
@@ -310,6 +315,12 @@ const AuthenticatedDashboardIntegrationsRoute =
     path: '/integrations',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
+const AuthenticatedDashboardJackieRoute =
+  AuthenticatedDashboardJackieRouteImport.update({
+    id: '/jackie',
+    path: '/jackie',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
 const AuthenticatedDashboardJobProfitRoute =
   AuthenticatedDashboardJobProfitRouteImport.update({
     id: '/job-profit',
@@ -526,6 +537,27 @@ const ApiPublicHarborshieldResponseRoute =
     path: '/api/public/harborshield/response',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicJackieDialResultRoute =
+  ApiPublicJackieDialResultRouteImport.update({
+    id: '/api/public/jackie/dial-result',
+    path: '/api/public/jackie/dial-result',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicJackieStatusRoute = ApiPublicJackieStatusRouteImport.update({
+  id: '/api/public/jackie/status',
+  path: '/api/public/jackie/status',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicJackieTurnRoute = ApiPublicJackieTurnRouteImport.update({
+  id: '/api/public/jackie/turn',
+  path: '/api/public/jackie/turn',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicJackieVoiceRoute = ApiPublicJackieVoiceRouteImport.update({
+  id: '/api/public/jackie/voice',
+  path: '/api/public/jackie/voice',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicJobsHailIngestRoute = ApiPublicJobsHailIngestRouteImport.update({
   id: '/api/public/jobs/hail-ingest',
   path: '/api/public/jobs/hail-ingest',
@@ -604,6 +636,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/harborshield': typeof AuthenticatedDashboardHarborshieldRoute
   '/dashboard/health-reports': typeof AuthenticatedDashboardHealthReportsRoute
   '/dashboard/integrations': typeof AuthenticatedDashboardIntegrationsRoute
+  '/dashboard/jackie': typeof AuthenticatedDashboardJackieRoute
   '/dashboard/job-profit': typeof AuthenticatedDashboardJobProfitRoute
   '/dashboard/jobs': typeof AuthenticatedDashboardJobsRoute
   '/dashboard/leads': typeof AuthenticatedDashboardLeadsRoute
@@ -640,6 +673,10 @@ export interface FileRoutesByFullPath {
   '/api/public/buddyscope/intake': typeof ApiPublicBuddyscopeIntakeRoute
   '/api/public/harborshield/events': typeof ApiPublicHarborshieldEventsRoute
   '/api/public/harborshield/response': typeof ApiPublicHarborshieldResponseRoute
+  '/api/public/jackie/dial-result': typeof ApiPublicJackieDialResultRoute
+  '/api/public/jackie/status': typeof ApiPublicJackieStatusRoute
+  '/api/public/jackie/turn': typeof ApiPublicJackieTurnRoute
+  '/api/public/jackie/voice': typeof ApiPublicJackieVoiceRoute
   '/api/public/jobs/hail-ingest': typeof ApiPublicJobsHailIngestRoute
   '/api/public/marketing/provider-webhook': typeof ApiPublicMarketingProviderWebhookRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
@@ -686,6 +723,7 @@ export interface FileRoutesByTo {
   '/dashboard/harborshield': typeof AuthenticatedDashboardHarborshieldRoute
   '/dashboard/health-reports': typeof AuthenticatedDashboardHealthReportsRoute
   '/dashboard/integrations': typeof AuthenticatedDashboardIntegrationsRoute
+  '/dashboard/jackie': typeof AuthenticatedDashboardJackieRoute
   '/dashboard/job-profit': typeof AuthenticatedDashboardJobProfitRoute
   '/dashboard/jobs': typeof AuthenticatedDashboardJobsRoute
   '/dashboard/leads': typeof AuthenticatedDashboardLeadsRoute
@@ -722,6 +760,10 @@ export interface FileRoutesByTo {
   '/api/public/buddyscope/intake': typeof ApiPublicBuddyscopeIntakeRoute
   '/api/public/harborshield/events': typeof ApiPublicHarborshieldEventsRoute
   '/api/public/harborshield/response': typeof ApiPublicHarborshieldResponseRoute
+  '/api/public/jackie/dial-result': typeof ApiPublicJackieDialResultRoute
+  '/api/public/jackie/status': typeof ApiPublicJackieStatusRoute
+  '/api/public/jackie/turn': typeof ApiPublicJackieTurnRoute
+  '/api/public/jackie/voice': typeof ApiPublicJackieVoiceRoute
   '/api/public/jobs/hail-ingest': typeof ApiPublicJobsHailIngestRoute
   '/api/public/marketing/provider-webhook': typeof ApiPublicMarketingProviderWebhookRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
@@ -771,6 +813,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/harborshield': typeof AuthenticatedDashboardHarborshieldRoute
   '/_authenticated/dashboard/health-reports': typeof AuthenticatedDashboardHealthReportsRoute
   '/_authenticated/dashboard/integrations': typeof AuthenticatedDashboardIntegrationsRoute
+  '/_authenticated/dashboard/jackie': typeof AuthenticatedDashboardJackieRoute
   '/_authenticated/dashboard/job-profit': typeof AuthenticatedDashboardJobProfitRoute
   '/_authenticated/dashboard/jobs': typeof AuthenticatedDashboardJobsRoute
   '/_authenticated/dashboard/leads': typeof AuthenticatedDashboardLeadsRoute
@@ -807,6 +850,10 @@ export interface FileRoutesById {
   '/api/public/buddyscope/intake': typeof ApiPublicBuddyscopeIntakeRoute
   '/api/public/harborshield/events': typeof ApiPublicHarborshieldEventsRoute
   '/api/public/harborshield/response': typeof ApiPublicHarborshieldResponseRoute
+  '/api/public/jackie/dial-result': typeof ApiPublicJackieDialResultRoute
+  '/api/public/jackie/status': typeof ApiPublicJackieStatusRoute
+  '/api/public/jackie/turn': typeof ApiPublicJackieTurnRoute
+  '/api/public/jackie/voice': typeof ApiPublicJackieVoiceRoute
   '/api/public/jobs/hail-ingest': typeof ApiPublicJobsHailIngestRoute
   '/api/public/marketing/provider-webhook': typeof ApiPublicMarketingProviderWebhookRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
@@ -856,6 +903,7 @@ export interface FileRouteTypes {
     | '/dashboard/harborshield'
     | '/dashboard/health-reports'
     | '/dashboard/integrations'
+    | '/dashboard/jackie'
     | '/dashboard/job-profit'
     | '/dashboard/jobs'
     | '/dashboard/leads'
@@ -892,6 +940,10 @@ export interface FileRouteTypes {
     | '/api/public/buddyscope/intake'
     | '/api/public/harborshield/events'
     | '/api/public/harborshield/response'
+    | '/api/public/jackie/dial-result'
+    | '/api/public/jackie/status'
+    | '/api/public/jackie/turn'
+    | '/api/public/jackie/voice'
     | '/api/public/jobs/hail-ingest'
     | '/api/public/marketing/provider-webhook'
     | '/api/public/payments/webhook'
@@ -938,6 +990,7 @@ export interface FileRouteTypes {
     | '/dashboard/harborshield'
     | '/dashboard/health-reports'
     | '/dashboard/integrations'
+    | '/dashboard/jackie'
     | '/dashboard/job-profit'
     | '/dashboard/jobs'
     | '/dashboard/leads'
@@ -974,6 +1027,10 @@ export interface FileRouteTypes {
     | '/api/public/buddyscope/intake'
     | '/api/public/harborshield/events'
     | '/api/public/harborshield/response'
+    | '/api/public/jackie/dial-result'
+    | '/api/public/jackie/status'
+    | '/api/public/jackie/turn'
+    | '/api/public/jackie/voice'
     | '/api/public/jobs/hail-ingest'
     | '/api/public/marketing/provider-webhook'
     | '/api/public/payments/webhook'
@@ -1022,6 +1079,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard/harborshield'
     | '/_authenticated/dashboard/health-reports'
     | '/_authenticated/dashboard/integrations'
+    | '/_authenticated/dashboard/jackie'
     | '/_authenticated/dashboard/job-profit'
     | '/_authenticated/dashboard/jobs'
     | '/_authenticated/dashboard/leads'
@@ -1058,6 +1116,10 @@ export interface FileRouteTypes {
     | '/api/public/buddyscope/intake'
     | '/api/public/harborshield/events'
     | '/api/public/harborshield/response'
+    | '/api/public/jackie/dial-result'
+    | '/api/public/jackie/status'
+    | '/api/public/jackie/turn'
+    | '/api/public/jackie/voice'
     | '/api/public/jobs/hail-ingest'
     | '/api/public/marketing/provider-webhook'
     | '/api/public/payments/webhook'
@@ -1086,6 +1148,10 @@ export interface RootRouteChildren {
   ApiPublicBuddyscopeIntakeRoute: typeof ApiPublicBuddyscopeIntakeRoute
   ApiPublicHarborshieldEventsRoute: typeof ApiPublicHarborshieldEventsRoute
   ApiPublicHarborshieldResponseRoute: typeof ApiPublicHarborshieldResponseRoute
+  ApiPublicJackieDialResultRoute: typeof ApiPublicJackieDialResultRoute
+  ApiPublicJackieStatusRoute: typeof ApiPublicJackieStatusRoute
+  ApiPublicJackieTurnRoute: typeof ApiPublicJackieTurnRoute
+  ApiPublicJackieVoiceRoute: typeof ApiPublicJackieVoiceRoute
   ApiPublicJobsHailIngestRoute: typeof ApiPublicJobsHailIngestRoute
   ApiPublicMarketingProviderWebhookRoute: typeof ApiPublicMarketingProviderWebhookRoute
   ApiPublicPaymentsWebhookRoute: typeof ApiPublicPaymentsWebhookRoute
@@ -1369,6 +1435,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardIntegrationsRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
     }
+    '/_authenticated/dashboard/jackie': {
+      id: '/_authenticated/dashboard/jackie'
+      path: '/jackie'
+      fullPath: '/dashboard/jackie'
+      preLoaderRoute: typeof AuthenticatedDashboardJackieRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
     '/_authenticated/dashboard/job-profit': {
       id: '/_authenticated/dashboard/job-profit'
       path: '/job-profit'
@@ -1621,6 +1694,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicHarborshieldResponseRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/jackie/dial-result': {
+      id: '/api/public/jackie/dial-result'
+      path: '/api/public/jackie/dial-result'
+      fullPath: '/api/public/jackie/dial-result'
+      preLoaderRoute: typeof ApiPublicJackieDialResultRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/jackie/status': {
+      id: '/api/public/jackie/status'
+      path: '/api/public/jackie/status'
+      fullPath: '/api/public/jackie/status'
+      preLoaderRoute: typeof ApiPublicJackieStatusRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/jackie/turn': {
+      id: '/api/public/jackie/turn'
+      path: '/api/public/jackie/turn'
+      fullPath: '/api/public/jackie/turn'
+      preLoaderRoute: typeof ApiPublicJackieTurnRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/jackie/voice': {
+      id: '/api/public/jackie/voice'
+      path: '/api/public/jackie/voice'
+      fullPath: '/api/public/jackie/voice'
+      preLoaderRoute: typeof ApiPublicJackieVoiceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/jobs/hail-ingest': {
       id: '/api/public/jobs/hail-ingest'
       path: '/api/public/jobs/hail-ingest'
@@ -1696,6 +1797,7 @@ interface AuthenticatedDashboardRouteChildren {
   AuthenticatedDashboardHarborshieldRoute: typeof AuthenticatedDashboardHarborshieldRoute
   AuthenticatedDashboardHealthReportsRoute: typeof AuthenticatedDashboardHealthReportsRoute
   AuthenticatedDashboardIntegrationsRoute: typeof AuthenticatedDashboardIntegrationsRoute
+  AuthenticatedDashboardJackieRoute: typeof AuthenticatedDashboardJackieRoute
   AuthenticatedDashboardJobProfitRoute: typeof AuthenticatedDashboardJobProfitRoute
   AuthenticatedDashboardJobsRoute: typeof AuthenticatedDashboardJobsRoute
   AuthenticatedDashboardLeadsRoute: typeof AuthenticatedDashboardLeadsRoute
@@ -1765,6 +1867,7 @@ const AuthenticatedDashboardRouteChildren: AuthenticatedDashboardRouteChildren =
       AuthenticatedDashboardHealthReportsRoute,
     AuthenticatedDashboardIntegrationsRoute:
       AuthenticatedDashboardIntegrationsRoute,
+    AuthenticatedDashboardJackieRoute: AuthenticatedDashboardJackieRoute,
     AuthenticatedDashboardJobProfitRoute: AuthenticatedDashboardJobProfitRoute,
     AuthenticatedDashboardJobsRoute: AuthenticatedDashboardJobsRoute,
     AuthenticatedDashboardLeadsRoute: AuthenticatedDashboardLeadsRoute,
@@ -1856,6 +1959,10 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicBuddyscopeIntakeRoute: ApiPublicBuddyscopeIntakeRoute,
   ApiPublicHarborshieldEventsRoute: ApiPublicHarborshieldEventsRoute,
   ApiPublicHarborshieldResponseRoute: ApiPublicHarborshieldResponseRoute,
+  ApiPublicJackieDialResultRoute: ApiPublicJackieDialResultRoute,
+  ApiPublicJackieStatusRoute: ApiPublicJackieStatusRoute,
+  ApiPublicJackieTurnRoute: ApiPublicJackieTurnRoute,
+  ApiPublicJackieVoiceRoute: ApiPublicJackieVoiceRoute,
   ApiPublicJobsHailIngestRoute: ApiPublicJobsHailIngestRoute,
   ApiPublicMarketingProviderWebhookRoute:
     ApiPublicMarketingProviderWebhookRoute,

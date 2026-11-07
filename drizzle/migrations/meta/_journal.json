@@ -421,6 +421,13 @@
       "when": 1794087368049,
       "tag": "0059_restore_can_record_with_tasks",
       "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1794089398518,
+      "tag": "0060_jackie_receptionist",
+      "breakpoints": true
     }
   ]
 }
