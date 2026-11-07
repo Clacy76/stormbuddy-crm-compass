@@ -136,7 +136,7 @@ const num = (v: unknown, min: number, max: number, name: string) => {
 };
 
 /** Validates user inputs for one measurement type and returns { inputs, results }. Never invents data: every result derives from the inputs. */
-export function computeExterior(kind: ExteriorKind, raw: Record<string, unknown>, solarKwh?: number[] | null) {
+export function computeExterior(kind: ExteriorKind, raw: any, solarKwh?: number[] | null) {
   if (kind === "siding") {
     const i = { perimeterFt: num(raw.perimeterFt, 1, 5000, "Wall length"), wallHeightFt: num(raw.wallHeightFt, 1, 80, "Wall height"), gables: Math.round(num(raw.gables, 0, 20, "Gables")), gableWidthFt: num(raw.gableWidthFt, 0, 500, "Gable width"), rise: num(raw.rise, 0, 24, "Pitch"), openingsPct: num(raw.openingsPct, 0, 60, "Openings"), wastePct: num(raw.wastePct ?? 10, 0, 30, "Waste") };
     const sqft = sidingSqft(i);

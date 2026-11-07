@@ -163,7 +163,7 @@ export function ExteriorMeasure({ companyId, leadId, address, canEdit }: { compa
 }
 
 function Saved({ r, canEdit, onDelete }: { r: Row; canEdit: boolean; onDelete: () => void }) {
-  const x = r.results as Record<string, any>;
+  const x = r.results as any;
   const lines: [string, string][] = r.kind === "siding" ? [["Siding", `${f(x.sqft)} sq ft`], ["Squares", f(x.squares, 2)], ["With waste", f(x.squaresWithWaste, 2)]]
     : r.kind === "wall" ? [...(x.walls ?? []).map((w: any) => [w.label, `${f(w.sqft)} sq ft`] as [string, string]), ["Total", `${f(x.sqft)} sq ft · ${f(x.squares, 2)} sq`]]
     : r.kind === "roof_lines" ? [["Eaves", `${f(x.eaves)} ft`], ["Rakes", `${f(x.rakes)} ft`], ["Ridge", `${f(x.ridge)} ft`], ["Hips", `${f(x.hips)} ft`], ["Valleys", `${f(x.valleys)} ft`], ["Drip edge", `${f(x.dripEdge)} ft`], ["Starter", `${f(x.starter)} ft`], ["Ridge cap", `${f(x.ridgeCap)} ft`]]

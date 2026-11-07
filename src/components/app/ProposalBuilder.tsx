@@ -87,7 +87,7 @@ export function ProposalBuilder({ leadId, who, onSaved }: { leadId: string; who:
     supabase.from("exterior_measurements").select("structure,kind,results").eq("company_id", active.companyId).eq("lead_rec_id", leadId).in("kind", ["siding", "wall", "roof_lines"]).order("created_at", { ascending: false })
       .then(({ data }) => {
         const seen = new Set<string>(); const out: string[] = [];
-        for (const r of data ?? []) { const k = `${r.structure}|${r.kind}`; if (seen.has(k)) continue; seen.add(k); const x = r.results as Record<string, number>;
+        for (const r of data ?? []) { const k = `${r.structure}|${r.kind}`; if (seen.has(k)) continue; seen.add(k); const x = r.results as any;
           out.push(r.kind === "roof_lines" ? `${r.structure}: drip edge ${Math.round(x.dripEdge)} ft, starter ${Math.round(x.starter)} ft, ridge cap ${Math.round(x.ridgeCap)} ft, valleys ${Math.round(x.valleys)} ft` : `${r.structure}: ${r.kind === "wall" ? "walls" : "siding"} ${Math.round(x.sqft)} sq ft (${(x.squares).toFixed(2)} sq)`); }
         setExtra(out);
       });
