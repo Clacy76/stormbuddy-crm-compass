@@ -25,6 +25,7 @@ import { Shimmer } from "@/components/ai-elements/shimmer";
 import { Tool, ToolContent, ToolHeader, ToolInput, ToolOutput } from "@/components/ai-elements/tool";
 import buddyIcon from "@/assets/buddy-storm.png";
 import { WRITE_TOOLS } from "@/lib/stormy-skills";
+import { stormyMacyStatus, stormyStartMacy } from "@/lib/macy.functions";
 import { conflicts, validAppointment } from "@/lib/stormy-insights";
 import { isTrustedStormyLink } from "@/lib/stormy-links";
 
@@ -111,6 +112,7 @@ function EnabledStormy() {
           : toolCall.toolName === "rescheduleAppointment" ? `Move "${ev?.title ?? inp["id"]}" from ${ev ? `${ev.date} ${ev.time}` : "?"} to ${text(inp["date"])} at ${text(inp["time"])}?`
           : toolCall.toolName === "addLead" ? `Add lead ${text(inp["name"])} at ${text(inp["address"])}?`
           : toolCall.toolName === "addJob" ? `Create a job at ${text(inp["address"])}?`
+          : toolCall.toolName === "startMacyAnalysis" ? `Start Macy's analysis on supplement ${text(inp["label"]) || text(inp["supplementId"])}? It uses AI credits. Nothing is paid, submitted or emailed to an adjuster.`
           : "Make this change?";
         if (!(await askConfirm(summary))) { done({ ok: false, declined: true, reason: "The user declined. Nothing was changed." }); return; }
       }
@@ -139,6 +141,23 @@ function EnabledStormy() {
       if (toolCall.toolName === "openPage") {
         navigate({ to: text(input.page) as "/dashboard" });
         done({ ok: true, opened: text(input.page) });
+        return;
+      }
+
+      if (toolCall.toolName === "macyStatus") {
+        try { done({ ok: true, ...(await stormyMacyStatus({ data: { companyId, query: text((input as { query?: string }).query) || undefined } })) }); }
+        catch (e) { done({ ok: false, reason: e instanceof Error ? e.message : "Couldn't read supplements." }); }
+        return;
+      }
+
+      if (toolCall.toolName === "startMacyAnalysis") {
+        const sid = text((input as { supplementId?: string }).supplementId);
+        toast.message("Macy is analyzing… this can take a minute.");
+        try {
+          const r = await stormyStartMacy({ data: { supplementId: sid } });
+          if (r.ok) toast.success("Macy finished. Review each line on the Supplements page."); else toast.error(r.reason);
+          done(r);
+        } catch (e) { const reason = e instanceof Error ? e.message : "Macy couldn't start."; toast.error(reason); done({ ok: false, reason }); }
         return;
       }
 
