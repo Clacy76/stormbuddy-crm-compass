@@ -48,6 +48,7 @@ import { Route as AuthenticatedDashboardGuidesRouteImport } from './routes/_auth
 import { Route as AuthenticatedDashboardHarborshieldRouteImport } from './routes/_authenticated/dashboard.harborshield'
 import { Route as AuthenticatedDashboardHealthReportsRouteImport } from './routes/_authenticated/dashboard.health-reports'
 import { Route as AuthenticatedDashboardIntegrationsRouteImport } from './routes/_authenticated/dashboard.integrations'
+import { Route as AuthenticatedDashboardJackieRouteImport } from './routes/_authenticated/dashboard.jackie'
 import { Route as AuthenticatedDashboardJobProfitRouteImport } from './routes/_authenticated/dashboard.job-profit'
 import { Route as AuthenticatedDashboardJobsRouteImport } from './routes/_authenticated/dashboard.jobs'
 import { Route as AuthenticatedDashboardLeadsRouteImport } from './routes/_authenticated/dashboard.leads'
@@ -312,6 +313,12 @@ const AuthenticatedDashboardIntegrationsRoute =
   AuthenticatedDashboardIntegrationsRouteImport.update({
     id: '/integrations',
     path: '/integrations',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
+const AuthenticatedDashboardJackieRoute =
+  AuthenticatedDashboardJackieRouteImport.update({
+    id: '/jackie',
+    path: '/jackie',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
 const AuthenticatedDashboardJobProfitRoute =
@@ -629,6 +636,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/harborshield': typeof AuthenticatedDashboardHarborshieldRoute
   '/dashboard/health-reports': typeof AuthenticatedDashboardHealthReportsRoute
   '/dashboard/integrations': typeof AuthenticatedDashboardIntegrationsRoute
+  '/dashboard/jackie': typeof AuthenticatedDashboardJackieRoute
   '/dashboard/job-profit': typeof AuthenticatedDashboardJobProfitRoute
   '/dashboard/jobs': typeof AuthenticatedDashboardJobsRoute
   '/dashboard/leads': typeof AuthenticatedDashboardLeadsRoute
@@ -715,6 +723,7 @@ export interface FileRoutesByTo {
   '/dashboard/harborshield': typeof AuthenticatedDashboardHarborshieldRoute
   '/dashboard/health-reports': typeof AuthenticatedDashboardHealthReportsRoute
   '/dashboard/integrations': typeof AuthenticatedDashboardIntegrationsRoute
+  '/dashboard/jackie': typeof AuthenticatedDashboardJackieRoute
   '/dashboard/job-profit': typeof AuthenticatedDashboardJobProfitRoute
   '/dashboard/jobs': typeof AuthenticatedDashboardJobsRoute
   '/dashboard/leads': typeof AuthenticatedDashboardLeadsRoute
@@ -804,6 +813,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/harborshield': typeof AuthenticatedDashboardHarborshieldRoute
   '/_authenticated/dashboard/health-reports': typeof AuthenticatedDashboardHealthReportsRoute
   '/_authenticated/dashboard/integrations': typeof AuthenticatedDashboardIntegrationsRoute
+  '/_authenticated/dashboard/jackie': typeof AuthenticatedDashboardJackieRoute
   '/_authenticated/dashboard/job-profit': typeof AuthenticatedDashboardJobProfitRoute
   '/_authenticated/dashboard/jobs': typeof AuthenticatedDashboardJobsRoute
   '/_authenticated/dashboard/leads': typeof AuthenticatedDashboardLeadsRoute
@@ -893,6 +903,7 @@ export interface FileRouteTypes {
     | '/dashboard/harborshield'
     | '/dashboard/health-reports'
     | '/dashboard/integrations'
+    | '/dashboard/jackie'
     | '/dashboard/job-profit'
     | '/dashboard/jobs'
     | '/dashboard/leads'
@@ -979,6 +990,7 @@ export interface FileRouteTypes {
     | '/dashboard/harborshield'
     | '/dashboard/health-reports'
     | '/dashboard/integrations'
+    | '/dashboard/jackie'
     | '/dashboard/job-profit'
     | '/dashboard/jobs'
     | '/dashboard/leads'
@@ -1067,6 +1079,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard/harborshield'
     | '/_authenticated/dashboard/health-reports'
     | '/_authenticated/dashboard/integrations'
+    | '/_authenticated/dashboard/jackie'
     | '/_authenticated/dashboard/job-profit'
     | '/_authenticated/dashboard/jobs'
     | '/_authenticated/dashboard/leads'
@@ -1420,6 +1433,13 @@ declare module '@tanstack/react-router' {
       path: '/integrations'
       fullPath: '/dashboard/integrations'
       preLoaderRoute: typeof AuthenticatedDashboardIntegrationsRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
+    '/_authenticated/dashboard/jackie': {
+      id: '/_authenticated/dashboard/jackie'
+      path: '/jackie'
+      fullPath: '/dashboard/jackie'
+      preLoaderRoute: typeof AuthenticatedDashboardJackieRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
     }
     '/_authenticated/dashboard/job-profit': {
@@ -1777,6 +1797,7 @@ interface AuthenticatedDashboardRouteChildren {
   AuthenticatedDashboardHarborshieldRoute: typeof AuthenticatedDashboardHarborshieldRoute
   AuthenticatedDashboardHealthReportsRoute: typeof AuthenticatedDashboardHealthReportsRoute
   AuthenticatedDashboardIntegrationsRoute: typeof AuthenticatedDashboardIntegrationsRoute
+  AuthenticatedDashboardJackieRoute: typeof AuthenticatedDashboardJackieRoute
   AuthenticatedDashboardJobProfitRoute: typeof AuthenticatedDashboardJobProfitRoute
   AuthenticatedDashboardJobsRoute: typeof AuthenticatedDashboardJobsRoute
   AuthenticatedDashboardLeadsRoute: typeof AuthenticatedDashboardLeadsRoute
@@ -1846,6 +1867,7 @@ const AuthenticatedDashboardRouteChildren: AuthenticatedDashboardRouteChildren =
       AuthenticatedDashboardHealthReportsRoute,
     AuthenticatedDashboardIntegrationsRoute:
       AuthenticatedDashboardIntegrationsRoute,
+    AuthenticatedDashboardJackieRoute: AuthenticatedDashboardJackieRoute,
     AuthenticatedDashboardJobProfitRoute: AuthenticatedDashboardJobProfitRoute,
     AuthenticatedDashboardJobsRoute: AuthenticatedDashboardJobsRoute,
     AuthenticatedDashboardLeadsRoute: AuthenticatedDashboardLeadsRoute,
