@@ -17,6 +17,7 @@ import { ProjectRooms } from "@/components/app/ProjectRooms";
 import { SalesWorkflow } from "@/components/app/SalesWorkflow";
 import { RoofMeasure } from "@/components/app/RoofMeasure";
 import { ExteriorMeasure } from "@/components/app/ExteriorMeasure";
+import { CollapseSection } from "@/components/app/CollapseSection";
 import { ProposalBuilder, ProposalDocument, printProposal } from "@/components/app/ProposalBuilder";
 import type { ProposalDetails } from "@/lib/proposal-builder";
 import { ArrangeBar, ArrangeProvider, useWidgetOrder, WidgetFrame } from "@/components/app/WidgetArrange";
@@ -254,7 +255,7 @@ function LeadWorkspace() {
   const roomsCard = <ProjectRooms companyId={active.companyId} leadId={lead.id} myName={displayName || "Contractor"} canEdit={canEdit} />;
   const portalCard = <CustomerPortal companyId={active.companyId} leadId={lead.id} label={lead.name} address={lead.address} {...(lead.email ? { email: lead.email } : {})} canEdit={canEdit} />;
 
-  const widgetBlocks: Record<LeadWidget, ReactNode> = { roof: roofCard, roadmap: roadmapCard, map: mapCard, who: whoCard, activity: activityCard, rooms: roomsCard, portal: portalCard };
+  const widgetBlocks: Record<LeadWidget, ReactNode> = { roof: roofCard, roadmap: roadmapCard, map: <CollapseSection title="Property location & notes">{mapCard}</CollapseSection>, who: <CollapseSection title="Where it stands">{whoCard}</CollapseSection>, activity: <CollapseSection title="Recent activity">{activityCard}</CollapseSection>, rooms: <CollapseSection title="Project rooms">{roomsCard}</CollapseSection>, portal: <CollapseSection title="HarborShield 360">{portalCard}</CollapseSection> };
 
   // Panels render in the saved order; the three short ones share a row when they sit next to each other.
   const rendered: ReactNode[] = [];
@@ -343,7 +344,7 @@ function LeadWorkspace() {
       {tab === "inspection" && (
         <div className="space-y-4">
           <Card className="p-4">
-            <h2 className="flex items-center gap-2 font-display text-sm font-bold text-ink"><Camera className="h-4 w-4" /> Photos ({photoCount + myPhotos})</h2>
+            <CollapseSection title={`Photos (${photoCount + myPhotos})`}>
             <div className="mt-3"><LeadPhotos companyId={active.companyId} leadId={lead.id} canEdit={canEdit} onCount={setMyPhotos} /></div>
             {(uploads.length > 0 || reports.length > 0) && (
               <div className="mt-4 space-y-3 border-t border-border pt-3">
@@ -361,6 +362,7 @@ function LeadWorkspace() {
                 ))}
               </div>
             )}
+            </CollapseSection>
           </Card>
           <div className="grid gap-4 md:grid-cols-3">
             <Panel icon={CalendarDays} title="Appointments" empty="None scheduled" items={appts.map((a) => `${a.date} ${a.time} · ${a.title}`)} action={<Link className="text-xs text-primary underline" to="/dashboard/calendar">Schedule</Link>} />
@@ -386,7 +388,7 @@ function LeadWorkspace() {
 
       {tab === "production" && (
         <Card className="space-y-3 p-4 text-sm">
-          <h2 className="flex items-center gap-2 font-display text-sm font-bold text-ink"><Hammer className="h-4 w-4" /> Production</h2>
+          <CollapseSection title="Production">
           {job ? <>
             <p>Job <b>{job.id}</b> · {job.type}</p>
             <p><span className="text-muted-foreground">Stage:</span> {jobStages[job.stage]} · <span className="text-muted-foreground">Crew:</span> {job.crew} · <span className="text-muted-foreground">Start:</span> {job.start}</p>
@@ -397,31 +399,31 @@ function LeadWorkspace() {
               <Link className="text-primary underline" to="/dashboard/crews">Assign vendor / crew</Link>
               <Link className="text-primary underline" to="/dashboard/trade-connect">Find a vendor in Trade Connect</Link>
             </div>
-          </> : <p className="text-muted-foreground">No job yet. Once the contract is signed, hand off to production from the Sales & Contracts steps.</p>}
+          </> : <p className="text-muted-foreground">No job yet. Once the contract is signed, hand off to production from the Sales & Contracts steps.</p>}</CollapseSection>
         </Card>
       )}
 
       {tab === "financials" && showMoney && (
         <Card className="p-4">
-          <h2 className="flex items-center gap-2 font-display text-sm font-bold text-ink"><DollarSign className="h-4 w-4" /> Financials</h2>
+          <CollapseSection title="Financials">
           <dl className="mt-3 grid gap-2 sm:grid-cols-5">
             {[["Estimated", usd(lead.value), "From the lead"], ["Committed", facts.docSigned && job ? usd(job.value) : "—", "Signed contract value"], ["Invoiced", "—", "Not connected yet"], ["Collected", "—", "Not connected yet"], ["Paid out", "—", "See My Pay / Accounting"]].map(([k, v, n]) => (
               <div key={k} className="rounded-md border border-border p-3"><dt className="text-xs text-muted-foreground">{k}</dt><dd className="font-display text-lg font-bold">{v}</dd><p className="text-[11px] text-muted-foreground">{n}</p></div>
             ))}
           </dl>
-          <div className="mt-3 flex gap-3 text-sm"><Link className="text-primary underline" to="/dashboard/job-profit">Job profit</Link><Link className="text-primary underline" to="/dashboard/accounting">Accounting</Link></div>
+          <div className="mt-3 flex gap-3 text-sm"><Link className="text-primary underline" to="/dashboard/job-profit">Job profit</Link><Link className="text-primary underline" to="/dashboard/accounting">Accounting</Link></div></CollapseSection>
         </Card>
       )}
 
 
       {tab === "documents" && (
         <Card className="p-4">
-          <h2 className="flex items-center gap-2 font-display text-sm font-bold text-ink"><FolderOpen className="h-4 w-4" /> Job documents</h2>
+          <CollapseSection title="Job documents">
           <div className="mt-3"><JobFiles companyId={active.companyId} leadId={lead.id} canEdit={canEdit} linked={[
             ...docs.map((d) => ({ key: `d${d.id}`, title: d.title, category: "Contracts", source: "Documents & Contracts", date: d.created_at, status: d.status, href: "/dashboard/agreements" })),
             ...proposals.map((p) => ({ key: `p${p.id}`, title: p.summary || "Proposal", category: "Proposals", source: "Stormy proposal", date: p.created_at, to: "/dashboard/proposals", search: { open: p.id, lead: lead.id } })),
             ...reports.map((r) => ({ key: `r${r.id}`, title: `Health report · ${r.condition}`, category: "Inspection", source: "Health reports", date: r.date, href: "/dashboard/health-reports" })),
-          ]} /></div>
+          ]} /></div></CollapseSection>
         </Card>
       )}
 
@@ -460,8 +462,9 @@ function LeadWorkspace() {
 function Panel({ icon: Icon, title, items, empty, action }: { icon: typeof FileText; title: string; items: React.ReactNode[]; empty: string; action?: React.ReactNode }) {
   return (
     <Card className="p-4">
-      <div className="flex items-center justify-between gap-2"><h3 className="flex items-center gap-2 font-display text-sm font-bold text-ink"><Icon className="h-4 w-4" />{title}</h3>{action}</div>
+      <CollapseSection title={<span className="inline-flex items-center gap-2"><Icon className="h-4 w-4" />{title}</span>} actions={action}>
       {items.length ? <ul className="mt-2 space-y-1 text-sm">{items.map((t, i) => <li key={i} className="truncate">{t}</li>)}</ul> : <p className="mt-2 text-sm text-muted-foreground">{empty}</p>}
+      </CollapseSection>
     </Card>
   );
 }

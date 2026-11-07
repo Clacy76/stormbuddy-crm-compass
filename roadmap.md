@@ -1,5 +1,7 @@
 # Storm Buddy optimization roadmap
 
+- [x] Collapse controls for lead widgets and individual roof/exterior measurement sections; signed-in collapse/reopen and unsaved input preservation verified desktop/mobile, 42 measurement tests passed, build OK; preview only. Report: docs/measurement-collapse-report.md.
+
 - [x] Native mobile foundation: Capacitor iOS/Android projects, hosted HTTPS shell, startup/offline pages, camera/photos, location, sharing, system browser, back/keyboard, offline save blocking, push setup-required registration/revocation, deletion requests and production release checks.
 - [ ] Native store release: real existing app IDs/signing references, app-link verification, APNs/FCM, privacy disclosures, deletion operations, brand assets, store-policy confirmation and physical-device builds required.
 

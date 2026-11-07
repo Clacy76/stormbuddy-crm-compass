@@ -13,6 +13,7 @@ import { RoofTrace } from "@/components/app/RoofTrace";
 import { roofQuantities } from "@/lib/roof-quantities";
 import { LINEAR_FIELDS, linearByStructure, type SavedRoofLinesRow } from "@/lib/roof-linear";
 import { Card } from "@/components/ui/card";
+import { CollapseSection } from "@/components/app/CollapseSection";
 import { panelCorners, solarLayout } from "@/lib/solar-layout";
 import type { Tables } from "@/integrations/supabase/types";
 
@@ -203,7 +204,7 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
         </div>
 
         <div className="grid gap-4 lg:grid-cols-5">
-          <div className="lg:col-span-3">
+          <CollapseSection title="Roof map" className="lg:col-span-3">
             <TransformWrapper key={m.id} minScale={1} maxScale={6} wheel={{ step: 0.08 }} panning={{ excluded: ["roof-handle"] }} doubleClick={{ disabled: true }} onTransform={(_, state) => setZoom(state.scale)}>
               {({ zoomIn, zoomOut, resetTransform }) => <>
                 <div className="no-print mb-2 flex items-center gap-1" role="toolbar" aria-label="Roof view zoom">
@@ -247,16 +248,16 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
             <p className="mt-1 text-xs text-muted-foreground">{editing
               ? "Approximate adjusted-box estimate, not actual facet boundaries. Overlapping boxes may double-count coverage; verify before ordering."
               : traced ? "Labeled hand-traced outlines; dashed guides/excluded facets do not count. Property boundaries require verification." : "Google plane bounding boxes are approximate extents, not roof edges or proof of detached-building coverage."}</p>
-          </div>
+          </CollapseSection>
           <div className="space-y-3 lg:col-span-2">
             {layout ? <div className="no-print rounded-md border p-3 text-sm" aria-label="Solar panel layout">
-              <div className="flex items-center justify-between"><b>Solar panel layout</b>
+              <CollapseSection title="Solar panel layout"><div className="flex items-center justify-end">
                 <label className="flex items-center gap-1.5 text-xs text-muted-foreground"><input type="checkbox" checked={showSolar} onChange={(e) => setShowSolar(e.target.checked)} />Show on map</label></div>
               <p className="mt-1 text-2xl font-bold tabular-nums">{solarN} <span className="text-sm font-normal">of {layout.panels.length} panels that fit</span></p>
               <input type="range" aria-label="Number of solar panels" min={0} max={layout.panels.length} value={solarN} onChange={(e) => { const n = +e.target.value; setSolarN(n); window.dispatchEvent(new CustomEvent("solar-panel-count", { detail: n })); }} className="mt-2 h-8 w-full accent-primary" />
-              <p className="mt-1 text-xs text-muted-foreground">Same as Buddy Scope: Google's suggested panel spots, best-producing first ({layout.panelWidthM.toFixed(2)} × {layout.panelHeightM.toFixed(2)} m panels). The count feeds the Solar estimate below.</p>
+              <p className="mt-1 text-xs text-muted-foreground">Same as Buddy Scope: Google's suggested panel spots, best-producing first ({layout.panelWidthM.toFixed(2)} × {layout.panelHeightM.toFixed(2)} m panels). The count feeds the Solar estimate below.</p></CollapseSection>
             </div> : m.solar ? <p className="no-print rounded-md border p-3 text-xs text-muted-foreground">This report was saved before panel spots were stored. Re-measure the roof to see the solar panel layout.</p> : null}
-            <div className="grid grid-cols-2 gap-2 text-sm">
+            <CollapseSection title="Roof totals"><div className="grid grid-cols-2 gap-2 text-sm">
               <Stat k={editing ? "Adjusted base roof area" : "Base roof area · no waste"} v={`${fmtSqft(shownSqft)} sq ft`} />
               <Stat k="Exact base squares · no waste" v={fmtSquares(squares(shownSqft))} />
               <Stat k="Average pitch" v={fmtPitch(dt ? dt.pitchDegrees : Number(m.pitch_degrees))} />
@@ -264,18 +265,18 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
               <Stat k="Footprint" v={`${fmtSqft(dt ? dt.groundSqft : Number(m.ground_sqft ?? 0))} sq ft`} />
               <Stat k="Flat / low-slope" v={`${dt ? dt.flatPct : m.flat_pct ?? 0}%`} />
             </div>
-            <div className="rounded-md border p-3">
-              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Ordering · selected report waste {qty.wastePct}%</p>
+            </CollapseSection>
+            <CollapseSection title={`Ordering · selected report waste ${qty.wastePct}%`} className="rounded-md border p-3">
               <label className="no-print mt-2 flex items-center gap-2 text-sm">Waste %<input aria-label="Report waste percent" type="number" min={0} max={25} step={1} value={waste} onChange={(e) => setWaste(Math.min(25, Math.max(0, Number(e.target.value) || 0)))} className="h-8 w-20 rounded-md border bg-background px-2" /></label>
               <div className="mt-2 grid grid-cols-2 gap-2"><Stat k="Waste area added" v={`${fmtSqft(qty.wasteSqft)} sq ft`} /><Stat k="Area including waste" v={`${fmtSqft(qty.totalSqft)} sq ft`} /><Stat k="Order squares · bundle-rounded" v={fmtSquares(qty.orderSquares)} /></div>
               <table className="mt-2 w-full text-sm"><tbody>{WASTES.map((w) => <tr key={w} className={w === waste ? "font-bold text-primary" : ""}><td>{w}% waste</td><td className="text-right">{fmtSquares(squaresWithWaste(shownSqft, w))} sq</td></tr>)}</tbody></table>
               <p className="mt-1 text-xs text-muted-foreground">Order squares round up to 1/3 square, not GAF's whole-square convention. Base area never changes. Selection applies to this print/export only; saved scan retains {Number(m.waste_pct)}% waste.</p>
-            </div>
+            </CollapseSection>
           </div>
         </div>
-        {scopeRows.length > 0 && <div className="border-y py-3 text-sm"><p className="font-semibold">Included structure areas · no waste</p>{scopeRows.map((r) => <p key={r.name}>{r.name}: {fmtSqft(r.area)} sq ft · {fmtSquares(squares(r.area))} exact squares{r.area === 0 ? " · excluded" : ""}</p>)}<p className="font-semibold">Combined included total: {fmtSqft(sqft)} sq ft · {fmtSquares(squares(sqft))} exact squares</p></div>}
+        {scopeRows.length > 0 && <CollapseSection title="Included structure areas · no waste" className="border-y py-3 text-sm">{scopeRows.map((r) => <p key={r.name}>{r.name}: {fmtSqft(r.area)} sq ft · {fmtSquares(squares(r.area))} exact squares{r.area === 0 ? " · excluded" : ""}</p>)}<p className="font-semibold">Combined included total: {fmtSqft(sqft)} sq ft · {fmtSquares(squares(sqft))} exact squares</p></CollapseSection>}
 
-        <div className="overflow-x-auto rounded-md border">
+        <CollapseSection title={editing ? "Adjustment boxes" : "Roof planes"} className="rounded-md border"><div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="bg-muted text-left text-xs uppercase text-muted-foreground"><tr><th className="p-2">{editing ? "Box" : "Plane"}</th><th className="p-2">Pitch</th>{editing ? <th className="p-2">Rotation</th> : <th className="p-2">Faces</th>}<th className="p-2 text-right">Area (sq ft)</th><th className="p-2 text-right">Squares</th><th className="p-2 text-right">Footprint (sq ft)</th>{editing && <th className="p-2 text-right">Remove</th>}</tr></thead>
             <tbody>
@@ -304,10 +305,9 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
               })}
             </tbody>
           </table>
-        </div>
+        </div></CollapseSection>
 
-        <div className="rounded-md border p-3 text-sm">
-          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Linear measurements</p>
+        <CollapseSection title="Linear measurements" className="rounded-md border p-3 text-sm">
           {linear.map((st) => (
             <div key={st.structure} className="mt-2">
               {linear.length > 1 && <p className="text-xs font-semibold">{st.structure}</p>}
@@ -335,9 +335,9 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
             </div>
           ))}
           {!quick && canEdit && <Button size="sm" variant="outline" className="mt-2" onClick={() => document.getElementById("exterior-measure")?.scrollIntoView({ behavior: "smooth" })}>{linear.some((x) => x.status === "calculated") ? "Recalculate roof lines" : "Add valleys / edit roof lines"}</Button>}
-          {KEY && canImg && m?.lat && m?.lng && <div className="mt-3 h-56 overflow-hidden rounded-md border bg-muted"><iframe title="Street View" src={`https://www.google.com/maps/embed/v1/streetview?key=${KEY}&location=${m.lat},${m.lng}&fov=80`} className="h-full w-full" loading="lazy" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" /></div>}
+          {KEY && canImg && m?.lat && m?.lng && <CollapseSection title="Street View" className="mt-3"><div className="h-56 overflow-hidden rounded-md border bg-muted"><iframe title="Street View" src={`https://www.google.com/maps/embed/v1/streetview?key=${KEY}&location=${m.lat},${m.lng}&fov=80`} className="h-full w-full" loading="lazy" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" /></div></CollapseSection>}
           <p className="mt-2 text-xs text-muted-foreground">Google's roof data gives plane areas and pitches only, never edge lengths. Line lengths come from Buddy Scope's roof-lines calculator (outline, pitch, gable/hip and valley wings) and are estimates to verify on site. Step/counter flashing isn't calculated by Buddy Scope.</p>
-        </div>
+        </CollapseSection>
 
         <p className="text-xs text-muted-foreground">Source: {m.provider}. Area is sloped roof area (sq m × 10.7639). Pitch is the area-weighted average. Planes under 2/12 count as flat. Verify on site before ordering materials.</p>
       </div>
@@ -346,15 +346,13 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
 
   return (
     <Card className="p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="inline-flex items-center gap-2 font-display text-sm font-bold text-ink"><Ruler className="h-4 w-4" /> Roof measurement</h2>
-        <div className="flex flex-wrap items-center gap-2">
+      <CollapseSection title={<span className="inline-flex items-center gap-2"><Ruler className="h-4 w-4" /> Roof measurement</span>}>
+        <div className="mt-2 flex flex-wrap items-center gap-2">
           {list.length > 1 && <select aria-label="Measurement history" className="h-9 max-w-64 rounded-md border border-input bg-background px-2 text-sm" value={m?.id} onChange={(e) => { setSel(e.target.value); setEditing(false); }}>
             {list.map((x, i) => <option key={x.id} value={x.id}>{quick ? `${x.formatted_address ?? x.address} · ` : i === 0 ? "Latest · " : ""}{new Date(x.created_at).toLocaleDateString()}{x.status !== "done" ? " (no data)" : ""}</option>)}
           </select>}
           {canEdit && <Button size="sm" disabled={busy || !address} onClick={go}>{busy ? "Measuring…" : m ? "Measure again" : "Measure roof"}</Button>}
         </div>
-      </div>
       {!m && <p className="mt-2 text-sm text-muted-foreground">{quick ? "Enter an address above, then press Measure roof. Nothing is tied to a customer until you save a lead." : `No measurement yet for ${address || "this address"}.`}</p>}
       {m && !ok && <p className="mt-2 text-sm text-muted-foreground">{m.message}</p>}
       {tracing && m && ok && (
@@ -379,6 +377,7 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
           {open && report}
         </>
       )}
+      </CollapseSection>
     </Card>
   );
 }
