@@ -8,6 +8,7 @@ import { STATUS_LABEL, STORMY_SKILLS, routeIntent, type SkillStatus } from "@/li
 import { receptionistAgent } from "@/lib/ai-agents";
 import { useSiteContent } from "@/components/site/SiteContentContext";
 import { usd } from "@/lib/demo-data";
+import { StormyVoice } from "@/components/app/StormyVoice";
 
 export const Route = createFileRoute("/_authenticated/dashboard/stormy")({
   head: () => ({ meta: [
@@ -34,6 +35,8 @@ function StormyPage() {
         <h1 className="font-display text-2xl font-black text-ink">Stormy AI Assistant</h1>
         <p className="mt-1 max-w-3xl text-sm text-muted-foreground">Stormy is your one assistant. Ask in plain words; Stormy only uses what your role allows. Anything that sends a message, orders material, spends money, approves something or can't be undone always stays with you.</p>
       </header>
+
+      <StormyVoice />
 
       <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); if (q.trim()) { ask(q); setQ(""); } }}>
         <Input aria-label="Ask Stormy" className="min-w-56 flex-1" placeholder="e.g. Book an inspection for Maria tomorrow at 9" value={q} onChange={(e) => setQ(e.target.value)} />
