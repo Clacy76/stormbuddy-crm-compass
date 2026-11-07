@@ -8,7 +8,7 @@ import { useLiveVoice, type LiveEvent } from "@/hooks/use-live-voice";
 type Caption = { role: "user" | "assistant"; text: string };
 
 /** Talk to Stormy out loud. Read-only answers from the user's own company; changes stay in the typed chat. */
-export function StormyVoice() {
+export function StormyVoice({ compact = false }: { compact?: boolean } = {}) {
   const companyId = useCompany().active.companyId;
   const [captions, setCaptions] = useState<Caption[]>([]);
   const [notice, setNotice] = useState("");
@@ -39,13 +39,30 @@ export function StormyVoice() {
     },
   });
   const active = ["connecting", "connected", "stopping"].includes(call.status);
+    if (compact) return (
+    <div aria-label="Talk to Stormy" className="border-t border-border bg-muted/30 px-3 py-2">
+      <audio ref={call.audioRef} controls className="sr-only" aria-label="Stormy audio" />
+      {!active ? (
+        <Button size="sm" className="w-full" onClick={() => { setCaptions([]); setNotice(""); setThinking(false); call.start(); }}><Mic className="mr-1 h-4 w-4" />Talk with Stormy</Button>
+      ) : (
+        <div className="flex items-center gap-2">
+          <p role="status" className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{call.status === "connecting" ? "Connecting — allow your microphone…" : call.status === "stopping" ? "Ending…" : call.muted ? "Muted" : thinking ? "Checking your records…" : "Just talk — Stormy answers when you pause"}</p>
+          <Button size="sm" variant="outline" disabled={call.status !== "connected"} aria-pressed={call.muted} onClick={() => call.setMuted(!call.muted)} aria-label={call.muted ? "Unmute" : "Mute"}>{call.muted ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}</Button>
+          <Button size="sm" variant="destructive" disabled={call.status === "stopping"} onClick={call.stop}><PhoneOff className="mr-1 h-4 w-4" />End</Button>
+        </div>
+      )}
+      {call.playbackBlocked && <Button size="sm" variant="outline" className="mt-2" onClick={call.resumePlayback}><Play className="mr-1 h-4 w-4" />Play Stormy's voice</Button>}
+      {(notice || call.error) && <p role="alert" className="mt-1 text-xs text-destructive">{call.error || notice}</p>}
+      {active && captions.length > 0 && <div aria-live="polite" className="mt-2 max-h-32 space-y-1 overflow-y-auto text-xs">{captions.slice(-4).map((c, i) => <p key={i}><span className="font-semibold">{c.role === "user" ? "You" : "Stormy"}: </span>{c.text}</p>)}</div>}
+    </div>
+  );
   return (
     <section aria-label="Talk to Stormy" className="rounded-lg border border-border bg-card p-5 shadow-card">
       <audio ref={call.audioRef} controls className="sr-only" aria-label="Stormy audio" />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="flex items-center gap-2 font-bold text-ink"><Volume2 className="h-5 w-5 text-ink-primary" />Talk to Stormy</h2>
-          <p className="mt-1 text-sm text-muted-foreground">Ask out loud about storms, leads, jobs, your calendar or your numbers. Stormy talks back. To add or change anything, type it in the chat so you can confirm it.</p>
+          <p className="mt-1 text-sm text-muted-foreground">Press Start and just talk — Stormy answers when you pause, like a phone call. Ask about storms, leads, jobs, your calendar or your numbers. Stormy talks back. To add or change anything, type it in the chat so you can confirm it.</p>
         </div>
         <div className="flex flex-wrap gap-2">
           {!active ? (

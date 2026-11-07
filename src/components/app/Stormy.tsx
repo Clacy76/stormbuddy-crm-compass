@@ -9,6 +9,7 @@ import { recordWav } from "@/lib/record-wav";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useCompany } from "@/lib/company";
+import { StormyVoice } from "@/components/app/StormyVoice";
 import { useQuery } from '@tanstack/react-query';
 import { getAccountControls } from '@/lib/platform-admin.functions';
 
@@ -380,6 +381,7 @@ function EnabledStormy() {
             </div>
           </div>
         )}
+        <StormyVoice compact />
         <Composer
           companyId={companyId}
           busy={busy}
@@ -413,7 +415,6 @@ function ComposerInner({ companyId, busy, onSubmit, onStop }: { companyId: strin
       <PromptInputFooter className="justify-between">
         <PromptInputTools>
           <AttachButton />
-          <MicButton companyId={companyId} />
         </PromptInputTools>
         <PromptInputSubmit {...(busy ? { status: "streaming" as const } : {})} onStop={onStop} />
       </PromptInputFooter>
