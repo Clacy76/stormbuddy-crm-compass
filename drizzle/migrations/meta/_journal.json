@@ -442,6 +442,13 @@
       "when": 1794090063710,
       "tag": "0062_outbound_voice_campaigns",
       "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1794090268058,
+      "tag": "0063_outbound_calls_nullable_campaign",
+      "breakpoints": true
     }
   ]
 }

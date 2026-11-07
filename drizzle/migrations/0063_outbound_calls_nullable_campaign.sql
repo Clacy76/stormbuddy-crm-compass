@@ -1,0 +1,1 @@
+alter table public.outbound_calls alter column campaign_id drop not null;
