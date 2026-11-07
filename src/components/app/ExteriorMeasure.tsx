@@ -8,6 +8,7 @@ import { structureFootprints, type ReportPlane } from "@/lib/structure-footprint
 import { solarEstimate, type ExteriorKind } from "@/lib/exterior-math";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { CollapseSection } from "@/components/app/CollapseSection";
 import { Input } from "@/components/ui/input";
 import type { Tables } from "@/integrations/supabase/types";
 
@@ -94,7 +95,7 @@ export function ExteriorMeasure({ companyId, leadId, address, canEdit }: { compa
         {rows.length > 0 && <Button size="sm" variant="outline" onClick={(e) => { e.preventDefault(); print(); }}><Download className="h-4 w-4" /> Print / Save as PDF</Button>}
       </summary>
 
-      {canEdit && <div className="mt-3 space-y-3">
+      {canEdit && <CollapseSection title="Measurement editor" className="mt-3"><div className="space-y-3">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs font-semibold">Building</span>
           {structures.map((s) => <Button key={s} size="sm" variant={s === structure ? "default" : "outline"} onClick={() => setStructure(s)}>{s}</Button>)}
@@ -150,20 +151,19 @@ export function ExteriorMeasure({ companyId, leadId, address, canEdit }: { compa
         </div> : <p className="text-sm text-muted-foreground">{roof ? "This roof report has no Google solar panel data (older report or Google has none for this roof). Re-measure the roof to try again." : "Measure the roof first — solar uses Google's per-panel sunlight data for this roof."}</p>)}
 
         <Button size="sm" onClick={submit} disabled={busy || (kind === "solar" && !kwh.length)}>{busy ? "Saving…" : `Save ${KIND_LABEL[kind].toLowerCase()} for ${structure}`}</Button>
-      </div>}
+      </div></CollapseSection>}
 
-      <div id="exterior-report" className="mt-4 space-y-3 border-t pt-3">
+      <CollapseSection title="Saved exterior report" className="mt-4"><div id="exterior-report" className="mt-4 space-y-3 border-t pt-3">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wide text-primary">StormBuddy · Exterior Measurement Report</p>
           <p className="text-sm font-semibold text-ink">{address}</p>
         </div>
         {!rows.length && <p className="text-sm text-muted-foreground">No siding, wall, roof-line or solar measurements saved for this lead yet.</p>}
-        {[...new Set(rows.map((r) => r.structure))].map((s) => <div key={s} className="space-y-2">
-          <p className="font-display text-sm font-bold text-ink">{s}</p>
+        {[...new Set(rows.map((r) => r.structure))].map((s) => <CollapseSection key={s} title={s} className="space-y-2">
           {rows.filter((r) => r.structure === s).map((r) => <Saved key={r.id} r={r} canEdit={canEdit} onDelete={() => remove(r.id)} />)}
-        </div>)}
+        </CollapseSection>)}
         <p className="text-[11px] text-muted-foreground">Estimates from aerial data, map tracing and entered sizes — not a survey. Verify on site before ordering materials or signing contracts. Solar figures are planning estimates (15% system losses, 0.5%/yr degradation, 3%/yr rate rise) and are not a guarantee of savings.</p>
-      </div>
+      </div></CollapseSection>
       </details>
     </Card>
   );
@@ -176,12 +176,12 @@ function Saved({ r, canEdit, onDelete }: { r: Row; canEdit: boolean; onDelete: (
     : r.kind === "roof_lines" ? [["Eaves", `${f(x.eaves)} ft`], ["Rakes", `${f(x.rakes)} ft`], ["Ridge", `${f(x.ridge)} ft`], ["Hips", `${f(x.hips)} ft`], ["Valleys", `${f(x.valleys)} ft`], ["Drip edge", `${f(x.dripEdge)} ft`], ["Starter", `${f(x.starter)} ft`], ["Ridge cap", `${f(x.ridgeCap)} ft`]]
     : [["System", `${f(x.systemKw, 1)} kW`], ["Yearly output", `${f(x.yearlyKwh)} kWh`], ["Cost", `$${f(x.cost)}`], ["Savings / yr", `$${f(x.yearlySavings)}`], ["Covers", `${f(x.offsetPct)}% of use`], ["Payback", x.paybackYears == null ? "No payback" : `${f(x.paybackYears, 1)} yrs`], ["Fit", x.fit?.label ?? "—"]];
   return (
-    <div className="rounded-md border p-2 text-sm">
+    <CollapseSection title={KIND_LABEL[r.kind as ExteriorKind]} className="rounded-md border p-2 text-sm">
       <div className="flex items-center justify-between gap-2">
-        <p className="font-semibold">{KIND_LABEL[r.kind as ExteriorKind]}</p>
+        
         <div className="flex items-center gap-2"><span className="text-[11px] text-muted-foreground">{new Date(r.created_at).toLocaleDateString()} · {r.source}</span>{canEdit && <Button size="sm" variant="ghost" className="no-print h-7" onClick={onDelete} aria-label="Delete measurement"><Trash2 className="h-3.5 w-3.5" /></Button>}</div>
       </div>
       <div className="mt-1 grid grid-cols-2 gap-x-4 gap-y-0.5 sm:grid-cols-4">{lines.map(([k, v]) => <p key={k}><span className="text-muted-foreground">{k}:</span> {v}</p>)}</div>
-    </div>
+    </CollapseSection>
   );
 }
