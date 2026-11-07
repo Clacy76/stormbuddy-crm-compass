@@ -83,7 +83,7 @@ export function ProposalBuilder({ leadId, who, onSaved }: { leadId: string; who:
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    supabase.from("roof_measurements").select("squares_waste").eq("company_id", active.companyId).eq("lead_rec_id", leadId).eq("status", "ok").order("created_at", { ascending: false }).limit(1)
+    supabase.from("roof_measurements").select("squares_waste").eq("company_id", active.companyId).eq("lead_rec_id", leadId).eq("status", "done").order("created_at", { ascending: false }).limit(1)
       .then(({ data }) => setSquares(data?.[0]?.squares_waste ? Number(data[0].squares_waste) : null));
   }, [active.companyId, leadId]);
 
