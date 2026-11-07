@@ -6,8 +6,16 @@ const row = (structure: string, inputs: any, created_at = "2026-11-01T00:00:00Z"
   ({ id: structure + created_at, structure, kind: "roof_lines", created_at, roof_measurement_id, inputs, results: computeExterior("roof_lines", inputs).results });
 
 describe("linear roof lengths", () => {
-  it("is 'not calculated' (not zero, not guessed) when no roof lines were saved", () => {
-    const s = linearByStructure([], [], 2000, 22.6, "r1")[0]!;
+  it("auto-estimates like Buddy Scope from a footprint, leaving valleys uncomputed", () => {
+    const s = linearByStructure([], [], 2000, 26.57, "r1")[0]!;
+    expect(s.status).toBe("auto_estimate");
+    expect(s.values.valleys).toBeUndefined();
+    expect(s.values.ridge).toBeGreaterThan(0);
+    expect(s.autoInputs!.style).toBe("gable");
+    expect(linearByStructure([], [], 2000, 26.57, "r1", { "Main house": "hip" })[0]!.values.hips).toBeGreaterThan(0);
+  });
+  it("is 'not calculated' (not zero, not guessed) with no footprint and no saved lines", () => {
+    const s = linearByStructure([], [], null, null, "r1")[0]!;
     expect(s.status).toBe("not_calculated");
     expect(s.values).toEqual({});
   });
@@ -39,5 +47,18 @@ describe("linear roof lengths", () => {
   it("ignores non-numeric fields instead of inventing them", () => {
     const s = linearByStructure([{ id: "x", structure: "Main house", kind: "roof_lines", created_at: "2026", inputs: {}, results: { ridge: 10, hips: "abc" } }], [], null, null)[0]!;
     expect(s.values).toEqual({ ridge: 10 });
+  });
+});
+
+describe("6637 Putting Green Dr (saved Google report, no traced outlines)", () => {
+  it("gives one Main house estimate from the 5,132 sq ft footprint, no detached structure invented", () => {
+    const out = linearByStructure([], [], 5132.22752, 17.817734129447842, "98883518");
+    expect(out).toHaveLength(1);
+    const s = out[0]!;
+    expect(s.structure).toBe("Main house");
+    expect(s.perimeterBasis).toBe("estimated");
+    expect(s.autoInputs!.rise).toBe(3.9);
+    expect(s.values.ridge).toBe(s.autoInputs!.long);
+    expect(s.values.eaves).toBe(2 * s.autoInputs!.long);
   });
 });
