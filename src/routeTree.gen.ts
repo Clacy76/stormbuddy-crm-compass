@@ -15,6 +15,7 @@ import { Route as AccountPrivacyRouteImport } from './routes/account-privacy'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as QxoDemoRouteImport } from './routes/qxo-demo'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as DotwellKnownAppleAppSiteAssociationRouteImport } from './routes/[.]well-known/apple-app-site-association'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedHomeRouteImport } from './routes/_authenticated/home'
 import { Route as AuthenticatedSuperAdminRouteImport } from './routes/_authenticated/super-admin'
@@ -120,6 +121,12 @@ const ResetPasswordRoute = ResetPasswordRouteImport.update({
   path: '/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DotwellKnownAppleAppSiteAssociationRoute =
+  DotwellKnownAppleAppSiteAssociationRouteImport.update({
+    id: '/.well-known/apple-app-site-association',
+    path: '/.well-known/apple-app-site-association',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
@@ -565,6 +572,7 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/qxo-demo': typeof QxoDemoRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/.well-known/apple-app-site-association': typeof DotwellKnownAppleAppSiteAssociationRoute
   '/dashboard': typeof AuthenticatedDashboardRouteWithChildren
   '/home': typeof AuthenticatedHomeRoute
   '/super-admin': typeof AuthenticatedSuperAdminRoute
@@ -647,6 +655,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/qxo-demo': typeof QxoDemoRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/.well-known/apple-app-site-association': typeof DotwellKnownAppleAppSiteAssociationRoute
   '/home': typeof AuthenticatedHomeRoute
   '/super-admin': typeof AuthenticatedSuperAdminRoute
   '/api/chat': typeof ApiChatRoute
@@ -730,6 +739,7 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/qxo-demo': typeof QxoDemoRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/.well-known/apple-app-site-association': typeof DotwellKnownAppleAppSiteAssociationRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRouteWithChildren
   '/_authenticated/home': typeof AuthenticatedHomeRoute
   '/_authenticated/super-admin': typeof AuthenticatedSuperAdminRoute
@@ -814,6 +824,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/qxo-demo'
     | '/reset-password'
+    | '/.well-known/apple-app-site-association'
     | '/dashboard'
     | '/home'
     | '/super-admin'
@@ -896,6 +907,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/qxo-demo'
     | '/reset-password'
+    | '/.well-known/apple-app-site-association'
     | '/home'
     | '/super-admin'
     | '/api/chat'
@@ -978,6 +990,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/qxo-demo'
     | '/reset-password'
+    | '/.well-known/apple-app-site-association'
     | '/_authenticated/dashboard'
     | '/_authenticated/home'
     | '/_authenticated/super-admin'
@@ -1062,6 +1075,7 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   QxoDemoRoute: typeof QxoDemoRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  DotwellKnownAppleAppSiteAssociationRoute: typeof DotwellKnownAppleAppSiteAssociationRoute
   ApiChatRoute: typeof ApiChatRoute
   ApiTranscribeRoute: typeof ApiTranscribeRoute
   ApiTranslateRoute: typeof ApiTranslateRoute
@@ -1122,6 +1136,13 @@ declare module '@tanstack/react-router' {
       path: '/reset-password'
       fullPath: '/reset-password'
       preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/.well-known/apple-app-site-association': {
+      id: '/.well-known/apple-app-site-association'
+      path: '/.well-known/apple-app-site-association'
+      fullPath: '/.well-known/apple-app-site-association'
+      preLoaderRoute: typeof DotwellKnownAppleAppSiteAssociationRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/dashboard': {
@@ -1823,6 +1844,8 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   QxoDemoRoute: QxoDemoRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  DotwellKnownAppleAppSiteAssociationRoute:
+    DotwellKnownAppleAppSiteAssociationRoute,
   ApiChatRoute: ApiChatRoute,
   ApiTranscribeRoute: ApiTranscribeRoute,
   ApiTranslateRoute: ApiTranslateRoute,

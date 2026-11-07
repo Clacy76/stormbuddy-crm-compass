@@ -6,7 +6,6 @@ export async function devicePhoto(source:'camera'|'photos'){
  requireConnection();
  if(!isNative())throw new Error('Use Add photos to choose a file in your browser.');
  await requireSession();
- if(!isNative())throw new Error('Use Add photos to choose a file in your browser.');
  const {Camera,CameraResultType,CameraSource}=await import('@capacitor/camera');
  const permission=await Camera.requestPermissions({permissions:[source==='camera'?'camera':'photos']});
  if(source==='camera'&&permission.camera!=='granted')throw new Error('Camera permission denied. Allow access in device settings.');
