@@ -170,7 +170,7 @@ function LeadWorkspace() {
     return <button className={cls} onClick={() => setSection(next?.section ?? "overview")}>{label}</button>;
   };
 
-  const roofCard = <div ref={roofRef} className="scroll-mt-20"><RoofMeasure companyId={active.companyId} leadId={lead.id} address={lead.address} canEdit={canEdit} focusReport={!!measurements} /><div className="mt-3"><ExteriorMeasure companyId={active.companyId} leadId={lead.id} address={lead.address} canEdit={canEdit} /></div></div>;
+  const roofCard = <div ref={roofRef} className="scroll-mt-20"><RoofMeasure companyId={active.companyId} leadId={lead.id} address={lead.address} canEdit={canEdit} focusReport={!!measurements} /><div id="exterior-measure" className="mt-3 scroll-mt-20"><ExteriorMeasure companyId={active.companyId} leadId={lead.id} address={lead.address} canEdit={canEdit} /></div></div>;
 
   const roadmapCard = (
     <Card className="p-4">
