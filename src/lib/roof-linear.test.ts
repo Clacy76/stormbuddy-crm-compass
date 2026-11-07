@@ -49,3 +49,16 @@ describe("linear roof lengths", () => {
     expect(s.values).toEqual({ ridge: 10 });
   });
 });
+
+describe("6637 Putting Green Dr (saved Google report, no traced outlines)", () => {
+  it("gives one Main house estimate from the 5,132 sq ft footprint, no detached structure invented", () => {
+    const out = linearByStructure([], [], 5132.22752, 17.817734129447842, "98883518");
+    expect(out).toHaveLength(1);
+    const s = out[0]!;
+    expect(s.structure).toBe("Main house");
+    expect(s.perimeterBasis).toBe("estimated");
+    expect(s.autoInputs!.rise).toBe(3.9);
+    expect(s.values.ridge).toBe(s.autoInputs!.long);
+    expect(s.values.eaves).toBe(2 * s.autoInputs!.long);
+  });
+});
