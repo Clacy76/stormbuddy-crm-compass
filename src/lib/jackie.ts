@@ -72,9 +72,12 @@ export function cycleStart(now = new Date()): string {
   return `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, "0")}-01`;
 }
 
-export function greeting(business: string): string {
+export function greeting(business: string, agentName = "Jackie", custom?: string | null): string {
   const b = business.trim() || "our roofing team";
-  return `Thanks for calling ${b}. This is Jackie, the virtual assistant. ${DISCLOSURE} Can I get your name, please?`;
+  const n = agentName.trim() || "Jackie";
+  // The transcription disclosure is always spoken, even with a custom greeting.
+  if (custom?.trim()) return `${custom.trim()} ${DISCLOSURE} Can I get your name, please?`;
+  return `Thanks for calling ${b}. This is ${n}, the virtual assistant. ${DISCLOSURE} Can I get your name, please?`;
 }
 
 /** Parses the AI's JSON reply defensively. */

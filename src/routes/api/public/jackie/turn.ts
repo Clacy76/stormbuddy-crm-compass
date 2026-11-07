@@ -19,7 +19,7 @@ export const Route = createFileRoute("/api/public/jackie/turn")({
     const heard = (SpeechResult ?? "").trim().slice(0, 600);
     if (heard) transcript.push({ who: "caller", text: heard });
     const turns = call.turns + 1;
-    const ai = heard ? await aiTurn(line.business_name, transcript, call.collected ?? {}, call.from_number ?? undefined) : null;
+    const ai = heard ? await aiTurn(line.business_name, transcript, call.collected ?? {}, call.from_number ?? undefined, line.agent_name) : null;
     const fields = ai ? mergeFields(call.collected ?? {}, ai.fields) : (call.collected ?? {});
     const done = !!ai?.done || turns >= MAX_TURNS;
     const wantsTransfer = !!ai?.wantsTransfer;

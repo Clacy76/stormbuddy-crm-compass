@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { useCompany } from "@/lib/company";
 import { getJackie, saveJackieLine } from "@/lib/jackie.functions";
+import { PHONE_AGENT_TERMS, money } from "@/lib/phone-agents";
 
 export const Route = createFileRoute("/_authenticated/dashboard/jackie")({
   head: () => ({ meta: [
@@ -47,6 +48,13 @@ function JackiePage() {
           <p className="text-sm text-muted-foreground">Answers incoming calls, takes name, callback number, address and reason, and saves a lead. Incoming calls only — Jackie never places calls or sends texts.</p></div>
         <Button variant="outline" onClick={() => refetch()} disabled={isFetching}><RefreshCw />Refresh</Button>
       </header>
+
+      <section className="rounded-lg border border-border bg-card p-4">
+        <h2 className="mb-2 font-semibold">Your AI phone agents</h2>
+        {!data.agents.length ? <p className="text-sm text-muted-foreground">No phone agent has been set up for your company yet. StormBuddy sets these up for you.</p> :
+          <ul className="space-y-1 text-sm">{data.agents.map((a: any) => <li key={a.id}><b>{a.name}</b> <Badge variant={a.status === "active" ? "default" : "secondary"}>{a.status}</Badge> · {data.numbers.filter((n: any) => n.agent_id === a.id).map((n: any) => n.phone_number + (n.is_primary ? " (main)" : "")).join(", ") || "no number yet"} · limit {a.monthly_minute_cap} min/month{a.allow_overage ? " (keeps answering past limit)" : " (pauses at limit)"}</li>)}</ul>}
+        <p className="mt-2 text-xs text-muted-foreground">Proposed add-on, not yet for sale and not billed: {money(PHONE_AGENT_TERMS.monthlyCentsPerAgent)}/month per agent with one local number and {PHONE_AGENT_TERMS.includedInboundMinutesPerAgent} incoming minutes; {money(PHONE_AGENT_TERMS.overageCentsPerMinute)} per extra minute; {money(PHONE_AGENT_TERMS.extraNumberCentsPerMonth)}/month per extra number. Separate from the Stormy AI seat. Outgoing calls are a separate option and are off.</p>
+      </section>
 
       <section className="rounded-lg border border-border bg-card p-4">
         <h2 className="mb-3 font-semibold">Readiness</h2>

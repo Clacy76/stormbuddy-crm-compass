@@ -1905,6 +1905,7 @@ export type Database = {
       }
       jackie_calls: {
         Row: {
+          agent_id: string | null
           appointment_request: string | null
           call_sid: string
           collected: Json
@@ -1926,6 +1927,7 @@ export type Database = {
           usage_recorded: boolean
         }
         Insert: {
+          agent_id?: string | null
           appointment_request?: string | null
           call_sid: string
           collected?: Json
@@ -1947,6 +1949,7 @@ export type Database = {
           usage_recorded?: boolean
         }
         Update: {
+          agent_id?: string | null
           appointment_request?: string | null
           call_sid?: string
           collected?: Json
@@ -1968,6 +1971,13 @@ export type Database = {
           usage_recorded?: boolean
         }
         Relationships: [
+          {
+            foreignKeyName: "jackie_calls_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "phone_agents"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "jackie_calls_company_id_fkey"
             columns: ["company_id"]
@@ -2776,6 +2786,167 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "native_devices_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      phone_admin_audit: {
+        Row: {
+          action: string
+          actor: string
+          agent_id: string | null
+          at: string
+          company_id: string | null
+          detail: Json
+          id: string
+          phone_number: string | null
+        }
+        Insert: {
+          action: string
+          actor: string
+          agent_id?: string | null
+          at?: string
+          company_id?: string | null
+          detail?: Json
+          id?: string
+          phone_number?: string | null
+        }
+        Update: {
+          action?: string
+          actor?: string
+          agent_id?: string | null
+          at?: string
+          company_id?: string | null
+          detail?: Json
+          id?: string
+          phone_number?: string | null
+        }
+        Relationships: []
+      }
+      phone_agents: {
+        Row: {
+          allow_overage: boolean
+          business_name: string
+          company_id: string
+          created_at: string
+          created_by: string | null
+          forwarding_number: string | null
+          greeting: string | null
+          hours: Json
+          id: string
+          monthly_minute_cap: number
+          name: string
+          status: string
+          timezone: string
+          updated_at: string
+          voice: string
+        }
+        Insert: {
+          allow_overage?: boolean
+          business_name?: string
+          company_id: string
+          created_at?: string
+          created_by?: string | null
+          forwarding_number?: string | null
+          greeting?: string | null
+          hours?: Json
+          id?: string
+          monthly_minute_cap?: number
+          name?: string
+          status?: string
+          timezone?: string
+          updated_at?: string
+          voice?: string
+        }
+        Update: {
+          allow_overage?: boolean
+          business_name?: string
+          company_id?: string
+          created_at?: string
+          created_by?: string | null
+          forwarding_number?: string | null
+          greeting?: string | null
+          hours?: Json
+          id?: string
+          monthly_minute_cap?: number
+          name?: string
+          status?: string
+          timezone?: string
+          updated_at?: string
+          voice?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "phone_agents_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      phone_numbers: {
+        Row: {
+          agent_id: string | null
+          capabilities: Json
+          company_id: string | null
+          id: string
+          is_primary: boolean
+          monthly_cost_cents: number | null
+          number_type: string
+          phone_number: string
+          purchased_at: string
+          purchased_by: string | null
+          released_at: string | null
+          status: string
+          twilio_sid: string | null
+          updated_at: string
+        }
+        Insert: {
+          agent_id?: string | null
+          capabilities?: Json
+          company_id?: string | null
+          id?: string
+          is_primary?: boolean
+          monthly_cost_cents?: number | null
+          number_type?: string
+          phone_number: string
+          purchased_at?: string
+          purchased_by?: string | null
+          released_at?: string | null
+          status?: string
+          twilio_sid?: string | null
+          updated_at?: string
+        }
+        Update: {
+          agent_id?: string | null
+          capabilities?: Json
+          company_id?: string | null
+          id?: string
+          is_primary?: boolean
+          monthly_cost_cents?: number | null
+          number_type?: string
+          phone_number?: string
+          purchased_at?: string
+          purchased_by?: string | null
+          released_at?: string | null
+          status?: string
+          twilio_sid?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "phone_numbers_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "phone_agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "phone_numbers_company_id_fkey"
             columns: ["company_id"]
             isOneToOne: false
             referencedRelation: "companies"
