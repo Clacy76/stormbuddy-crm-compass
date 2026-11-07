@@ -76,6 +76,9 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
       // Hail swath layer: radar cells (NOAA MRMS, last 24h) plus spotter hail reports painted as
       // nested size bands along the storm track — pale wide envelope outside, darker cores inside.
       const hailColor = (n: number) => t(`--hail-${hailBand(n)}`);
+      // Hail colors share one see-through pane: shapes are solid inside it so overlaps don't
+      // stack into an opaque blob, and the whole pane is faded so streets and roofs show through.
+      if (!map.getPane("hail")) { const hp = map.createPane("hail"); hp.style.opacity = "0.4"; hp.style.zIndex = "390"; hp.style.pointerEvents = "none"; }
       const hailLayer = L.layerGroup();
       const blobs: { lat: number; lng: number; inches: number; r: number }[] = visibleHail.map((c) => ({ lat: c.lat, lng: c.lng, inches: c.inches, r: 0.14 }));
       for (const r of reports) if (r.kind === "hail") { const inch = (Number(r.magnitude) || 100) / 100; blobs.push({ lat: r.lat, lng: r.lng, inches: inch, r: 0.07 + inch * 0.05 }); }
@@ -109,13 +112,12 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
         for (let level = 0; level < HAIL_SCALE.length; level++) {
           const hits = blobs.map((b, i) => ({ b, i, bands: bandsOf(b.inches) })).filter((h) => level < h.bands.length);
           if (!hits.length) continue;
-          const alpha = Math.min(0.9, 0.45 + level * 0.14); // outer envelope faintest, cores strongest
           for (const { b, i, bands } of hits) {
             const frac = (bands.length - level) / bands.length; // outer band full size, each core shrinks
             const r = b.r * frac;
             const band = bands[level];
             if (!band) continue;
-            L.polygon(ring(b, r * 2.0, r * 0.66, ang[i] ?? 0), { stroke: false, fillColor: t(`--hail-${band.i + 1}`), fillOpacity: alpha, interactive: false }).addTo(hailLayer);
+            L.polygon(ring(b, r * 2.0, r * 0.66, ang[i] ?? 0), { stroke: false, fillColor: t(`--hail-${band.i + 1}`), fillOpacity: 1, interactive: false, pane: "hail" }).addTo(hailLayer);
           }
         }
         // Size under the cursor = the band actually painted there (same pod geometry as above):
