@@ -99,7 +99,8 @@ export const saveContentDraft = createServerFn({ method: "POST" })
       title: data.title.slice(0, 200),
       body: data.body.slice(0, 20000),
       scheduled_for: data.scheduledFor || null,
-      status: data.status === "approved" || data.status === "archived" ? data.status : "draft",
+      // Approval is a separate version-specific reviewed action, enforced by DB trigger.
+      status: data.status === "archived" ? "archived" : "draft",
       source: data.source === "stormy" || data.source === "job_photo" ? data.source : "manual",
       created_by: ctx.userId,
       updated_at: new Date().toISOString(),
