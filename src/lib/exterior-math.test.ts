@@ -66,7 +66,6 @@ describe("valleys", () => {
   });
 });
 
-import { classifyRoof } from "./roof";
 describe("computeExterior", () => {
   it("siding result matches Buddy Scope sidingSqft", () => {
     const r = computeExterior("siding", { perimeterFt: 160, wallHeightFt: 9, gables: 0, gableWidthFt: 0, rise: 6, openingsPct: 10 });
