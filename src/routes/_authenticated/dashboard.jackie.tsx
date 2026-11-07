@@ -16,7 +16,7 @@ export const Route = createFileRoute("/_authenticated/dashboard/jackie")({
   head: () => ({ meta: [
     { title: "Inbound Receptionist — StormBuddy" },
     { name: "description", content: "Set up and test Jackie, the AI receptionist that answers your company's incoming calls and logs leads." },
-    { property: "og:title", content: "Jackie Phone Receptionist | StormBuddy CRM" },
+    { property: "og:title", content: "Inbound Receptionist | StormBuddy CRM" },
     { property: "og:description", content: "Incoming-call AI receptionist setup, call log and test steps." },
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" },
   ] }),
