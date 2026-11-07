@@ -78,7 +78,7 @@ function Onboarding({ onDone }: { onDone: (id: string) => Promise<void> }) {
     setBusy(true);
     const { data, error } = await fn();
     setBusy(false);
-    if (error || !data) return void toast.error(error?.message ?? "Something went wrong");
+    if (error || !data) return void toast.error(error?.message ?? "That code is invalid, disabled or already used. Check it and try again.");
     await onDone(data);
   };
   return (
