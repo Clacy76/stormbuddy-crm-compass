@@ -1,0 +1,72 @@
+import { useState } from "react";
+import { Mic, MicOff, Phone, PhoneOff, Play, Volume2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { supabase } from "@/integrations/supabase/client";
+import { useCompany } from "@/lib/company";
+import { useLiveVoice, type LiveEvent } from "@/hooks/use-live-voice";
+
+type Caption = { role: "user" | "assistant"; text: string };
+
+/** Talk to Stormy out loud. Read-only answers from the user's own company; changes stay in the typed chat. */
+export function StormyVoice() {
+  const companyId = useCompany().active.companyId;
+  const [captions, setCaptions] = useState<Caption[]>([]);
+  const [notice, setNotice] = useState("");
+  const [thinking, setThinking] = useState(false);
+  function onEvent(event: LiveEvent) {
+    if (event.type === "session.input_transcript.delta" || event.type === "session.output_transcript.delta") {
+      const role = event.type === "session.input_transcript.delta" ? "user" : "assistant";
+      const raw = (event as unknown as { delta?: unknown }).delta;
+      const delta = typeof raw === "string" ? raw : "";
+      if (!delta) return;
+      if (role === "assistant") setThinking(false);
+      setCaptions((prev) => {
+        const next = [...prev];
+        const last = next[next.length - 1];
+        if (last?.role === role) next[next.length - 1] = { role, text: last.text + delta };
+        else next.push({ role, text: delta });
+        return next.slice(-8);
+      });
+    }
+    if (event.type === "app.delegation.pending") setThinking(true);
+    if (event.type === "app.greeting.error") setNotice("Stormy's greeting didn't come through — just start talking.");
+  }
+  const call = useLiveVoice({
+    onEvent,
+    startData: async () => {
+      const { data } = await supabase.auth.getSession();
+      return { token: data.session?.access_token ?? "", companyId };
+    },
+  });
+  const active = ["connecting", "connected", "stopping"].includes(call.status);
+  return (
+    <section aria-label="Talk to Stormy" className="rounded-lg border border-border bg-card p-5 shadow-card">
+      <audio ref={call.audioRef} controls className="sr-only" aria-label="Stormy audio" />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="flex items-center gap-2 font-bold text-ink"><Volume2 className="h-5 w-5 text-ink-primary" />Talk to Stormy</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Ask out loud about storms, leads, jobs, your calendar or your numbers. Stormy talks back. To add or change anything, type it in the chat so you can confirm it.</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {!active ? (
+            <Button onClick={() => { setCaptions([]); setNotice(""); setThinking(false); call.start(); }}><Phone className="mr-1 h-4 w-4" />Start talking</Button>
+          ) : (
+            <>
+              <Button variant="outline" disabled={call.status !== "connected"} aria-pressed={call.muted} onClick={() => call.setMuted(!call.muted)}>{call.muted ? <MicOff className="mr-1 h-4 w-4" /> : <Mic className="mr-1 h-4 w-4" />}{call.muted ? "Unmute" : "Mute"}</Button>
+              <Button variant="destructive" disabled={call.status === "stopping"} onClick={call.stop}><PhoneOff className="mr-1 h-4 w-4" />End</Button>
+            </>
+          )}
+        </div>
+      </div>
+      {active && <p role="status" className="mt-3 text-sm text-muted-foreground">{call.status === "connecting" ? "Connecting — please allow microphone access…" : call.status === "stopping" ? "Ending…" : call.muted ? "Live — microphone muted" : thinking ? "Stormy is checking your records…" : "Live — Stormy is listening"}</p>}
+      {call.playbackBlocked && <Button variant="outline" className="mt-3" onClick={call.resumePlayback}><Play className="mr-1 h-4 w-4" />Play Stormy's voice</Button>}
+      {notice && <p role="status" className="mt-3 text-sm text-muted-foreground">{notice}</p>}
+      {call.error && <p role="alert" className="mt-3 text-sm text-destructive">{call.error}</p>}
+      {captions.length > 0 && (
+        <div aria-label="Conversation captions" aria-live="polite" className="mt-4 max-h-72 space-y-2 overflow-y-auto border-l-2 border-primary pl-4">
+          {captions.map((c, i) => <p key={i} className="text-sm leading-6"><span className="font-semibold">{c.role === "user" ? "You" : "Stormy"}: </span>{c.text}</p>)}
+        </div>
+      )}
+    </section>
+  );
+}

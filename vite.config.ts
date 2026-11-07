@@ -7,6 +7,7 @@
 import path from "node:path";
 import { loadEnv } from "vite";
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
+import { liveVoiceDev } from "./live-vite-plugin";
 
 // Loads all env vars into process.env for server routes only (e.g. email
 // sending). VITE_* client injection stays handled by the shared config.
@@ -20,6 +21,7 @@ export default defineConfig({
     server: { entry: "server" },
   },
   vite: {
+    plugins: [liveVoiceDev()],
     resolve: {
       // Pin React Email's entities v4 imports to the hoisted copy, but leave
       // htmlparser2's "entities/decode" (v7 subpath) to resolve normally.
