@@ -9,7 +9,7 @@ import { sendLeadForm, type LeadFormCommand } from "@/lib/lead-form-bus";
 
 type Caption = { role: "user" | "assistant"; text: string };
 
-/** Talk to Stormy out loud. Read-only answers from the user's own company; changes stay in the typed chat. */
+/** Talk to Stormy out loud. Answers from the user's own company; can open and fill the Add lead form by voice, other changes stay in the typed chat. */
 export function StormyVoice({ compact = false }: { compact?: boolean } = {}) {
   const companyId = useCompany().active.companyId;
   const [captions, setCaptions] = useState<Caption[]>([]);
