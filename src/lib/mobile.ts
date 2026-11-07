@@ -5,12 +5,16 @@ export function requireConnection(){if(typeof navigator!=='undefined'&&!navigato
 export async function devicePhoto(source:'camera'|'photos'){
  requireConnection();
  if(!isNative())throw new Error('Use Add photos to choose a file in your browser.');
+ await requireSession();
+ if(!isNative())throw new Error('Use Add photos to choose a file in your browser.');
  const {Camera,CameraResultType,CameraSource}=await import('@capacitor/camera');
  const permission=await Camera.requestPermissions({permissions:[source==='camera'?'camera':'photos']});
  if(source==='camera'&&permission.camera!=='granted')throw new Error('Camera permission denied. Allow access in device settings.');
- const photo=await Camera.getPhoto({quality:85,resultType:CameraResultType.Uri,source:source==='camera'?CameraSource.Camera:CameraSource.Photos,saveToGallery:false});
+ if(source==='photos'&&!['granted','limited'].includes(permission.photos))throw new Error('Photo library permission denied. Allow access in device settings.');
+ let photo;try{photo=await Camera.getPhoto({quality:85,resultType:CameraResultType.Uri,source:source==='camera'?CameraSource.Camera:CameraSource.Photos,saveToGallery:false});}catch(e){if(/cancel/i.test(String((e as Error)?.message??e)))throw new Error('No photo selected');throw e;}
  if(!photo.webPath)throw new Error('No photo selected');
  const response=await fetch(photo.webPath);const blob=await response.blob();
+ if(blob.size>15*1024*1024)throw new Error('Photo is larger than 15 MB. Take it at a lower resolution.');
  return new File([blob],`inspection-${Date.now()}.${photo.format}`,{type:`image/${photo.format}`});
 }
 export async function currentLocation(){
@@ -27,3 +31,5 @@ export async function shareDocument(blob:Blob,name:string){
  const saved=await Filesystem.writeFile({path,data,directory:Directory.Cache});
  try{await Share.share({files:[saved.uri],title:name});}finally{await Filesystem.deleteFile({path,directory:Directory.Cache});}
 }
+/** Uploads must belong to a signed-in user; a lapsed session gets a clear message instead of a silent storage error. */
+export async function requireSession(){const {supabase}=await import('@/integrations/supabase/client');const {data}=await supabase.auth.getSession();if(!data.session)throw new Error('Your sign-in expired. Sign in again before adding photos.');return data.session;}
