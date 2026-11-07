@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { StormyAvatarPicker } from "@/components/app/StormyAvatarPicker";
+import { StormyVoicePicker } from "@/components/app/StormyVoicePicker";
 
 export const Route = createFileRoute("/_authenticated/dashboard/admin")({
   head: () => ({ meta: [
@@ -32,6 +33,7 @@ function Admin() {
   return (
     <div className="grid gap-4 lg:grid-cols-2">
       <StormyAvatarPicker />
+      <StormyVoicePicker />
       <Card>
         <CardHeader><CardTitle>Brand</CardTitle></CardHeader>
         <CardContent className="space-y-3">
