@@ -13,7 +13,7 @@ import type { Action, Area } from "./permissions";
 export type SkillStatus = "working" | "draft" | "handoff" | "planned";
 export type SkillCategory =
   | "navigation" | "jobs" | "pipeline" | "lead_generation" | "sales_follow_up" | "proposals" | "appointments" | "storm"
-  | "operations" | "reports" | "social" | "executive" | "training" | "supplements" | "storm_response" | "marketing";
+  | "operations" | "reports" | "social" | "executive" | "training" | "supplements" | "storm_response" | "marketing" | "leads" | "measurements";
 
 /** Action kinds that always need a person's explicit approval; Stormy never does these itself. */
 export const CONFIRM_KINDS = ["outbound_message", "order", "spending", "approval", "supplement_submit", "adjuster_correspondence", "irreversible"] as const;
