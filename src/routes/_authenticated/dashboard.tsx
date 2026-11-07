@@ -31,7 +31,7 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { title: "StormBuddy Demo App" },
-      { name: "description", content: "Interactive StormBuddy contractor app prototype with fictional demo data." },
+      { name: "description", content: "StormBuddy roofing CRM: leads, jobs, storms, measurements and proposals for your company." },
       { property: "og:title", content: "StormBuddy Demo App" },
       { property: "og:description", content: "Explore CRM, jobs, storm center, ordering, marketplace and support with demo data." },
       { name: "robots", content: "noindex" },

@@ -84,3 +84,11 @@ J. Restore existing app IDs and signing lineage, configure verified auth/domain/
 
 ## Existing-app upgrade and data migration
 Upgrades must use the same store identity and signing lineage. Existing native local data is unknown; inspect the old app for local drafts/session storage and implement a reviewed migration only if needed. This CRM stores business records on the hosted backend and does not create offline copies.
+## iOS release preparation (Nov 7, 2026)
+Done in code:
+- `App.entitlements` declares `applinks:newlook.stormbuddy.co`; the app only opens allowed CRM paths (dashboard, home, auth, reset-password, account-privacy, `/sign/<token>`, `/crew/<token>`, `/qxo-demo`) via `safeNativePath`.
+- `https://newlook.stormbuddy.co/.well-known/apple-app-site-association` is served by `src/routes/[.]well-known/apple-app-site-association.ts`. It returns 404 until the owner sets the `IOS_APP_IDS` secret (format `TEAMID.bundle.id`, comma separated). Placeholder IDs are rejected.
+- `PrivacyInfo.xcprivacy` now lists collected data (name, email, phone, addresses, photos, coarse location, push token, user content, crash data), all for app functionality, linked to the user, no tracking. The owner must confirm it matches the App Store privacy answers.
+- Photo capture checks the signed-in session, photo-library permission (full or limited), cancel and a 15 MB limit.
+
+Owner-supplied values still required (never invent): the existing app's bundle ID and Apple Team ID (`mobile/release.json`, Xcode project), `IOS_APP_IDS` secret, public privacy policy URL (`/account-privacy` is a deletion-request page, not a policy), APNs key + Firebase config, signing certificate/profile, App Store Connect access for TestFlight. Then run `node scripts/mobile-check.mjs --production`.
