@@ -1413,6 +1413,63 @@ export type Database = {
           },
         ]
       }
+      exterior_measurements: {
+        Row: {
+          company_id: string
+          created_at: string
+          created_by: string
+          id: string
+          inputs: Json
+          kind: string
+          lead_rec_id: string
+          results: Json
+          roof_measurement_id: string | null
+          source: string
+          structure: string
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          created_by: string
+          id?: string
+          inputs?: Json
+          kind: string
+          lead_rec_id: string
+          results?: Json
+          roof_measurement_id?: string | null
+          source: string
+          structure?: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          inputs?: Json
+          kind?: string
+          lead_rec_id?: string
+          results?: Json
+          roof_measurement_id?: string | null
+          source?: string
+          structure?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "exterior_measurements_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "exterior_measurements_roof_measurement_id_fkey"
+            columns: ["roof_measurement_id"]
+            isOneToOne: false
+            referencedRelation: "roof_measurements"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       field_uploads: {
         Row: {
           address: string
@@ -3330,6 +3387,7 @@ export type Database = {
           pitch_degrees: number | null
           provider: string
           segments: Json | null
+          solar: Json | null
           sqft: number | null
           squares: number | null
           squares_waste: number | null
@@ -3355,6 +3413,7 @@ export type Database = {
           pitch_degrees?: number | null
           provider?: string
           segments?: Json | null
+          solar?: Json | null
           sqft?: number | null
           squares?: number | null
           squares_waste?: number | null
@@ -3380,6 +3439,7 @@ export type Database = {
           pitch_degrees?: number | null
           provider?: string
           segments?: Json | null
+          solar?: Json | null
           sqft?: number | null
           squares?: number | null
           squares_waste?: number | null
