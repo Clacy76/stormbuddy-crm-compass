@@ -59,6 +59,7 @@ import { Route as AuthenticatedDashboardMaterialsRouteImport } from './routes/_a
 import { Route as AuthenticatedDashboardMeasurementsRouteImport } from './routes/_authenticated/dashboard.measurements'
 import { Route as AuthenticatedDashboardMembersRouteImport } from './routes/_authenticated/dashboard.members'
 import { Route as AuthenticatedDashboardMobileRouteImport } from './routes/_authenticated/dashboard.mobile'
+import { Route as AuthenticatedDashboardOutboundCallsRouteImport } from './routes/_authenticated/dashboard.outbound-calls'
 import { Route as AuthenticatedDashboardProductionRouteImport } from './routes/_authenticated/dashboard.production'
 import { Route as AuthenticatedDashboardProposalsRouteImport } from './routes/_authenticated/dashboard.proposals'
 import { Route as AuthenticatedDashboardPurchasingRouteImport } from './routes/_authenticated/dashboard.purchasing'
@@ -382,6 +383,12 @@ const AuthenticatedDashboardMobileRoute =
     path: '/mobile',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
+const AuthenticatedDashboardOutboundCallsRoute =
+  AuthenticatedDashboardOutboundCallsRouteImport.update({
+    id: '/outbound-calls',
+    path: '/outbound-calls',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
 const AuthenticatedDashboardProductionRoute =
   AuthenticatedDashboardProductionRouteImport.update({
     id: '/production',
@@ -654,6 +661,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/measurements': typeof AuthenticatedDashboardMeasurementsRoute
   '/dashboard/members': typeof AuthenticatedDashboardMembersRoute
   '/dashboard/mobile': typeof AuthenticatedDashboardMobileRoute
+  '/dashboard/outbound-calls': typeof AuthenticatedDashboardOutboundCallsRoute
   '/dashboard/production': typeof AuthenticatedDashboardProductionRoute
   '/dashboard/proposals': typeof AuthenticatedDashboardProposalsRoute
   '/dashboard/purchasing': typeof AuthenticatedDashboardPurchasingRoute
@@ -742,6 +750,7 @@ export interface FileRoutesByTo {
   '/dashboard/measurements': typeof AuthenticatedDashboardMeasurementsRoute
   '/dashboard/members': typeof AuthenticatedDashboardMembersRoute
   '/dashboard/mobile': typeof AuthenticatedDashboardMobileRoute
+  '/dashboard/outbound-calls': typeof AuthenticatedDashboardOutboundCallsRoute
   '/dashboard/production': typeof AuthenticatedDashboardProductionRoute
   '/dashboard/proposals': typeof AuthenticatedDashboardProposalsRoute
   '/dashboard/purchasing': typeof AuthenticatedDashboardPurchasingRoute
@@ -833,6 +842,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/measurements': typeof AuthenticatedDashboardMeasurementsRoute
   '/_authenticated/dashboard/members': typeof AuthenticatedDashboardMembersRoute
   '/_authenticated/dashboard/mobile': typeof AuthenticatedDashboardMobileRoute
+  '/_authenticated/dashboard/outbound-calls': typeof AuthenticatedDashboardOutboundCallsRoute
   '/_authenticated/dashboard/production': typeof AuthenticatedDashboardProductionRoute
   '/_authenticated/dashboard/proposals': typeof AuthenticatedDashboardProposalsRoute
   '/_authenticated/dashboard/purchasing': typeof AuthenticatedDashboardPurchasingRoute
@@ -924,6 +934,7 @@ export interface FileRouteTypes {
     | '/dashboard/measurements'
     | '/dashboard/members'
     | '/dashboard/mobile'
+    | '/dashboard/outbound-calls'
     | '/dashboard/production'
     | '/dashboard/proposals'
     | '/dashboard/purchasing'
@@ -1012,6 +1023,7 @@ export interface FileRouteTypes {
     | '/dashboard/measurements'
     | '/dashboard/members'
     | '/dashboard/mobile'
+    | '/dashboard/outbound-calls'
     | '/dashboard/production'
     | '/dashboard/proposals'
     | '/dashboard/purchasing'
@@ -1102,6 +1114,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard/measurements'
     | '/_authenticated/dashboard/members'
     | '/_authenticated/dashboard/mobile'
+    | '/_authenticated/dashboard/outbound-calls'
     | '/_authenticated/dashboard/production'
     | '/_authenticated/dashboard/proposals'
     | '/_authenticated/dashboard/purchasing'
@@ -1525,6 +1538,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardMobileRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
     }
+    '/_authenticated/dashboard/outbound-calls': {
+      id: '/_authenticated/dashboard/outbound-calls'
+      path: '/outbound-calls'
+      fullPath: '/dashboard/outbound-calls'
+      preLoaderRoute: typeof AuthenticatedDashboardOutboundCallsRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
     '/_authenticated/dashboard/production': {
       id: '/_authenticated/dashboard/production'
       path: '/production'
@@ -1828,6 +1848,7 @@ interface AuthenticatedDashboardRouteChildren {
   AuthenticatedDashboardMeasurementsRoute: typeof AuthenticatedDashboardMeasurementsRoute
   AuthenticatedDashboardMembersRoute: typeof AuthenticatedDashboardMembersRoute
   AuthenticatedDashboardMobileRoute: typeof AuthenticatedDashboardMobileRoute
+  AuthenticatedDashboardOutboundCallsRoute: typeof AuthenticatedDashboardOutboundCallsRoute
   AuthenticatedDashboardProductionRoute: typeof AuthenticatedDashboardProductionRoute
   AuthenticatedDashboardProposalsRoute: typeof AuthenticatedDashboardProposalsRoute
   AuthenticatedDashboardPurchasingRoute: typeof AuthenticatedDashboardPurchasingRoute
@@ -1900,6 +1921,8 @@ const AuthenticatedDashboardRouteChildren: AuthenticatedDashboardRouteChildren =
       AuthenticatedDashboardMeasurementsRoute,
     AuthenticatedDashboardMembersRoute: AuthenticatedDashboardMembersRoute,
     AuthenticatedDashboardMobileRoute: AuthenticatedDashboardMobileRoute,
+    AuthenticatedDashboardOutboundCallsRoute:
+      AuthenticatedDashboardOutboundCallsRoute,
     AuthenticatedDashboardProductionRoute:
       AuthenticatedDashboardProductionRoute,
     AuthenticatedDashboardProposalsRoute: AuthenticatedDashboardProposalsRoute,

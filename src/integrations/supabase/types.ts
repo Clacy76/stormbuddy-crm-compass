@@ -2826,7 +2826,7 @@ export type Database = {
       outbound_calls: {
         Row: {
           call_sid: string | null
-          campaign_id: string
+          campaign_id: string | null
           company_id: string
           connected_seconds: number
           consent_id: string | null
@@ -2843,7 +2843,7 @@ export type Database = {
         }
         Insert: {
           call_sid?: string | null
-          campaign_id: string
+          campaign_id?: string | null
           company_id: string
           connected_seconds?: number
           consent_id?: string | null
@@ -2860,7 +2860,7 @@ export type Database = {
         }
         Update: {
           call_sid?: string | null
-          campaign_id?: string
+          campaign_id?: string | null
           company_id?: string
           connected_seconds?: number
           consent_id?: string | null
