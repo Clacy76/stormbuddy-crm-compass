@@ -31,10 +31,10 @@ describe("solar math", () => {
 
 describe("wallSidingSqft", () => {
   it("adds gable triangle and subtracts openings", () => {
-    expect(_wall({ wallWidthFt: 40, wallHeightFt: 9, gableHeightFt: 10, openingsSqft: 60 })).toBe(500);
+    expect(wallSidingSqft({ wallWidthFt: 40, wallHeightFt: 9, gableHeightFt: 10, openingsSqft: 60 })).toBe(500);
   });
   it("never goes negative", () => {
-    expect(_wall({ wallWidthFt: 1, wallHeightFt: 1, gableHeightFt: 0, openingsSqft: 50 })).toBe(0);
+    expect(wallSidingSqft({ wallWidthFt: 1, wallHeightFt: 1, gableHeightFt: 0, openingsSqft: 50 })).toBe(0);
   });
 });
 
