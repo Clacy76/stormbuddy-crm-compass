@@ -29,10 +29,10 @@ describe("linear roof lengths", () => {
     expect(out.find((s) => s.structure === "Main house")!.values.ridge).toBe(30);
   });
   it("uses the latest save per structure and flags lines from an older report", () => {
-    const [s] = linearByStructure([
+    const s = linearByStructure([
       row("Main house", { long: 40, short: 20, rise: 6, style: "gable", wings: [] }, "2026-10-01T00:00:00Z", "old"),
       row("Main house", { long: 50, short: 20, rise: 6, style: "gable", wings: [] }, "2026-11-01T00:00:00Z", "old"),
-    ], [], null, null, "r1");
+    ], [], null, null, "r1")[0]!;
     expect(s.values.ridge).toBe(50);
     expect(s.stale).toBe(true);
   });
