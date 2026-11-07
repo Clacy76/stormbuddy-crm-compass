@@ -10,6 +10,8 @@ import {
   type ResponsesRequest,
   type ResponsesResponse,
 } from "@lovable.dev/ai-gateway";
+import { asSchema } from "ai";
+import { authorizeChat, voiceTools, STORMY_VOICE_SYSTEM, type ChatAuth } from "./buddy.server";
 
 export type LiveConfig = {
   key: string;
@@ -19,7 +21,7 @@ export type LiveConfig = {
 };
 
 // Fill the literal model slugs from co-loaded knowledge before typechecking.
-const liveSettings = { liveModel: "", backendModel: "" } as const;
+const liveSettings = { liveModel: "openai/gpt-live-1", backendModel: "openai/gpt-6-astra" } as const;
 
 export type LiveSocket = {
   readonly readyState: number;
@@ -49,6 +51,7 @@ export function getLiveConfig(): LiveConfig {
   const config: LiveConfig = {
     ...liveSettings,
     key: process.env["LOVABLE_API_KEY"] ?? "",
+    openingInstructions: "Introduce yourself briefly as Stormy, the StormBuddy assistant. Ask what they need help with today, then listen.",
   };
   if ([config.key, config.liveModel, config.backendModel].some((value) => !value)) {
     throw new Error("Missing Live relay configuration");
@@ -93,51 +96,19 @@ export function handleLiveRequest(request: Request): Response {
   return new Response(null, response);
 }
 
-const conversationInstructions = `You are Mira, a calm learning companion.
-Speak naturally in brief replies. Ask a focused question when details are unclear.
-Backchannel policy: Use moderate listening sounds without taking over.
-Interruption policy: Stop your answer and listen when the user interrupts.
+const conversationInstructions = `You are Stormy, the voice assistant inside StormBuddy, the CRM a roofing contractor runs their company from.
+Sound like a capable, friendly coworker on a job site: short, plain, practical spoken replies, usually one to three sentences.
+Ask one focused question when details are unclear. Speak numbers and addresses naturally.
+Backchannel policy: Use light listening sounds without taking over.
+Interruption policy: Stop talking and listen when the user interrupts.
 Delegation policy:
-Backend tools: Reason through questions and plan study sessions across days.
-Delegate to the backend when: The user wants a study schedule or careful reasoning,
-or a correction changes a question already being worked on.
-Do not delegate to the backend when: Greeting, clarifying a question, or repeating
-a still-current answer. Wait for the backend result before presenting its answer.`;
+Backend tools: Read this company's real leads, jobs, pipeline counts, business numbers, calendar openings, hail reports for an address, storm summaries, storm response status and training links.
+Delegate to the backend when: The user asks anything factual about their storms, leads, jobs, customers, calendar, numbers or training, or a correction changes a question already being worked on.
+Do not delegate to the backend when: Greeting, small talk, clarifying the question, or repeating a still-current answer. Wait for the backend result before presenting its answer.
+Never invent customer details, prices, storm results or numbers. In this voice call you cannot add, change, book, send, order, pay or submit anything; for those say the person can type the request in the Stormy chat, where they confirm it, or open the right page.
+Supplements belong to Macy Supplements on the Supplements page.`;
 
-type StudyScheduleInput = { total_minutes: number; days: number };
-
-function planStudySchedule(args: StudyScheduleInput) {
-  const daily = Math.floor(args.total_minutes / args.days);
-  return {
-    total_minutes: args.total_minutes,
-    days: args.days,
-    sessions: Array.from({ length: args.days }, (_, index) => ({
-      day: index + 1,
-      minutes: daily + (index < args.total_minutes % args.days ? 1 : 0),
-    })),
-  };
-}
-
-function studyScheduleArguments(value: unknown): StudyScheduleInput {
-  if (
-    !value ||
-    typeof value !== "object" ||
-    !("total_minutes" in value) ||
-    !("days" in value) ||
-    typeof value.total_minutes !== "number" ||
-    !Number.isSafeInteger(value.total_minutes) ||
-    value.total_minutes < 1 ||
-    value.total_minutes > 10_080 ||
-    typeof value.days !== "number" ||
-    !Number.isSafeInteger(value.days) ||
-    value.days < 1 ||
-    value.days > 30 ||
-    Object.keys(value).some((key) => key !== "total_minutes" && key !== "days")
-  ) {
-    throw new Error("Invalid study schedule arguments");
-  }
-  return { total_minutes: value.total_minutes, days: value.days };
-}
+type VoiceTools = Awaited<ReturnType<typeof voiceTools>>;
 
 function isListeningSound(text: string) {
   const normalized = text.toLowerCase().replace(/[\s\p{Pd}]/gu, "");
@@ -150,7 +121,7 @@ async function answerQuestion(
   correlation: { runID: string; sessionID: string; delegationID: string },
   signal: AbortSignal,
   consumeInput: () => void,
-  onPlan: (plan: ReturnType<typeof planStudySchedule>) => void,
+  stormy: VoiceTools,
 ) {
   for (let step = 0; step < 50; step++) {
     signal.throwIfAborted();
@@ -160,35 +131,25 @@ async function answerQuestion(
         model: config.backendModel,
         input: messages,
         instructions:
-          "Help a spoken learning companion answer the latest user question. " +
-          "Transcripts may be incomplete or corrected. Use the latest correction. " +
-          "Continue from completed tool results; do not repeat completed actions. " +
-          "Return verified facts and useful next steps in at most 150 words. " +
-          "To display a study schedule, call plan_study_schedule with its total minutes and days. " +
-          "Ask for missing details. The tool only calculates a draft; it does not save calendar events.",
+          STORMY_VOICE_SYSTEM +
+          "\n\nYou are answering for Stormy's live voice call. Transcripts may be incomplete or corrected; use the latest correction. " +
+          "Continue from completed tool results; do not repeat completed actions. Use tools before any factual answer. " +
+          "Reply in at most 120 words of plain spoken text: no markdown, links, tables or lists. " +
+          "Only read tools are available here; for adding, booking, changing, sending or ordering, tell them to type it in the Stormy chat to confirm, or open the page.\n\n" +
+          "Skills for this user:\n" + stormy.skills,
         ...(!["openai/chat-latest"].includes(config.backendModel)
           ? {
-              reasoning: { effort: "medium", summary: "auto" },
+              reasoning: { effort: "low", summary: "auto" },
               include: ["reasoning.encrypted_content"],
             }
           : {}),
-        tools: [
-          {
-            type: "function",
-            name: "plan_study_schedule",
-            description: "Distribute study time across days and return a draft schedule.",
-            parameters: {
-              type: "object",
-              properties: {
-                total_minutes: { type: "integer", minimum: 1, maximum: 10_080 },
-                days: { type: "integer", minimum: 1, maximum: 30 },
-              },
-              required: ["total_minutes", "days"],
-              additionalProperties: false,
-            },
-            strict: true,
-          },
-        ],
+        tools: Object.entries(stormy.tools).map(([name, t]) => ({
+          type: "function" as const,
+          name,
+          description: t.description,
+          parameters: asSchema(t.schema).jsonSchema as Record<string, unknown>,
+          strict: false,
+        })),
       },
       {
         apiKey: config.key,
@@ -227,10 +188,16 @@ async function answerQuestion(
     }
     for (const call of calls) {
       signal.throwIfAborted();
-      if (call.name !== "plan_study_schedule") throw new Error("Unsupported backend tool");
-      const plan = planStudySchedule(studyScheduleArguments(JSON.parse(call.arguments)));
-      onPlan(plan);
-      messages.push({ type: "function_call_output", call_id: call.call_id, output: JSON.stringify(plan) });
+      const t = stormy.tools[call.name];
+      let output: unknown;
+      try {
+        if (!t) throw new Error("Unsupported tool");
+        output = await t.run(JSON.parse(call.arguments || "{}"));
+      } catch (error) {
+        output = { ok: false, error: error instanceof Error ? error.message.slice(0, 300) : "Tool failed" };
+      }
+      signal.throwIfAborted();
+      messages.push({ type: "function_call_output", call_id: call.call_id, output: JSON.stringify(output).slice(0, 60_000) });
     }
   }
   throw new Error("The backend task exceeded its step limit");
@@ -271,6 +238,7 @@ export function bindLiveConnection(
   const setupAbort = new AbortController();
   let gateway: VoiceSession | undefined;
   let sessionID: string | undefined;
+  let stormy: VoiceTools | undefined;
   let starting = false;
   let closing = false;
   let finished = false;
@@ -278,7 +246,6 @@ export function bindLiveConnection(
   let task: AbortController | undefined;
   const pendingDelegations: Array<{
     event: DelegationEvent;
-    plan?: ReturnType<typeof planStudySchedule>;
   }> = [];
   let completedDelegation: (typeof pendingDelegations)[number] | undefined;
   const backendMessages: ResponsesInputItem[] = [];
@@ -387,7 +354,7 @@ export function bindLiveConnection(
     restartTimer = setTimeout(() => void runDelegation(), 300);
   }
 
-  function deliverResult(delegationID: string, answer: string, plan?: ReturnType<typeof planStudySchedule>) {
+  function deliverResult(delegationID: string, answer: string) {
     if (closing) return;
     if (!gateway) return stop();
     try {
@@ -399,7 +366,6 @@ export function bindLiveConnection(
           content,
         });
       }
-      if (plan) emit({ type: "app.study_schedule.plan", delegation_id: delegationID, plan });
       completedDelegation = pendingDelegations.shift();
     } catch {
       stop();
@@ -410,7 +376,7 @@ export function bindLiveConnection(
     const pending = pendingDelegations[0];
     const event = pending?.event;
     const id = event?.delegation?.id;
-    if (!pending || !event || !id || !sessionID || closing || task) return;
+    if (!pending || !event || !id || !sessionID || !stormy || closing || task) return;
     if (!transcripts.some(({ role, text }) => role === "user" && text.trim())) return;
     const controller = new AbortController();
     task = controller;
@@ -423,18 +389,15 @@ export function bindLiveConnection(
         controller.signal,
         () => {
           const updates = transcripts.slice(transcriptCursor);
-          if (updates.some(({ role, listeningSound }) => role === "user" && !listeningSound)) delete pending.plan;
           backendMessages.push(...updates.map(({ role, text }) => ({ role, content: text })));
           transcriptCursor = transcripts.length;
           taskRevision = revision;
         },
-        (plan) => {
-          pending.plan = plan;
-        },
+        stormy,
       );
       if (closing || controller.signal.aborted) return;
       if (taskRevision !== revision) return;
-      deliverResult(id, answer.trim(), pending.plan);
+      deliverResult(id, answer.trim());
     } catch {
       if (closing || controller.signal.aborted) return;
       backendMessages.push({
@@ -538,9 +501,18 @@ export function bindLiveConnection(
     }
   }
 
-  async function startSession(sdp: string) {
+  async function startSession(sdp: string, token: string, companyId: string) {
     if (closing || browser.readyState !== 1) return;
     clearTimeout(startTimer);
+    // Same checks as the Stormy chat: signed in, company member, AI not switched off, demo cap.
+    const authorized = await authorizeChat(new Request("https://voice.local/api/chat", { method: "POST", headers: { authorization: `Bearer ${token}`, "x-company-id": companyId } }));
+    if (authorized instanceof Response) {
+      const body = (await authorized.json().catch(() => null)) as { error?: string } | null;
+      throw new Error(body?.error ?? "Please sign in.");
+    }
+    const auth: ChatAuth = authorized;
+    stormy = await voiceTools(auth);
+    if (closing || browser.readyState !== 1) return;
     const accepted = await connectLive(
       {
         type: "session.start",
@@ -584,7 +556,7 @@ export function bindLiveConnection(
         }
         starting = true;
         execution.waitUntil(
-          startSession(event.sdp).catch((error) => {
+          startSession(event.sdp, typeof event.token === "string" ? event.token : "", typeof event.companyId === "string" ? event.companyId : "").catch((error) => {
             if (!closing)
               emit({
                 type: "app.error",
