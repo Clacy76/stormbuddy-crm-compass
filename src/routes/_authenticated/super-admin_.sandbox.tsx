@@ -20,12 +20,12 @@ type Fb = { id: string; user_id: string; kind: string; rating: number | null; me
 function SandboxAdmin() {
   const [ok, setOk] = useState<boolean | null>(null);
   const [inv, setInv] = useState<Invite[]>([]); const [reps, setReps] = useState<Rep[]>([]); const [ev, setEv] = useState<Ev[]>([]); const [fb, setFb] = useState<Fb[]>([]);
-  const [name, setName] = useState(""); const [email, setEmail] = useState("");
+  const [name, setName] = useState(""); const [email, setEmail] = useState(""); const [partner, setPartner] = useState<"QXO" | "SRS" | "ABC">("QXO");
   const load = useCallback(async () => {
     const { data: admin } = await supabase.rpc("is_super_admin"); setOk(!!admin); if (!admin) return;
     const [a, b, c, d] = await Promise.all([
-      supabase.from("sandbox_invites").select("code,rep_name,rep_email,expires_at,used_at,company_id").order("created_at", { ascending: false }),
-      supabase.from("sandbox_users").select("user_id,company_id,rep_name,created_at"),
+      supabase.from("sandbox_invites").select("code,rep_name,rep_email,expires_at,used_at,company_id,partner").order("created_at", { ascending: false }),
+      supabase.from("sandbox_users").select("user_id,company_id,rep_name,created_at,partner"),
       supabase.from("sandbox_events").select("user_id,event,detail,created_at").order("created_at", { ascending: false }).limit(2000),
       supabase.from("sandbox_feedback").select("*").order("created_at", { ascending: false }),
     ]);
@@ -38,7 +38,7 @@ function SandboxAdmin() {
   const create = async () => {
     if (name.trim().length < 2) return void toast.error("Enter the rep's name");
     const { data: u } = await supabase.auth.getUser();
-    const { error } = await supabase.from("sandbox_invites").insert({ rep_name: name.trim().slice(0, 80), rep_email: email.trim().slice(0, 160), created_by: u.user?.id ?? null });
+    const { error } = await supabase.from("sandbox_invites").insert({ rep_name: name.trim().slice(0, 80), rep_email: email.trim().slice(0, 160), partner, created_by: u.user?.id ?? null });
     if (error) return void toast.error(error.message);
     setName(""); setEmail(""); toast.success("Demo code created — share it yourself; nothing was emailed"); void load();
   };
@@ -51,20 +51,20 @@ function SandboxAdmin() {
     const mine = ev.filter((e) => e.user_id === uid);
     const count = (k: string) => mine.filter((e) => e.event === k).length;
     const pages = new Set(mine.filter((e) => e.event === "page").map((e) => String(e.detail?.['path'] ?? "")));
-    return { pages: pages.size, views: count("page"), stormy: count("stormy"), measures: count("measure"), orders: count("qxo_order"), blocked: count("blocked"), tour: mine.some((e) => e.event === "tour_done"), last: mine[0]?.created_at };
+    return { pages: pages.size, views: count("page"), stormy: count("stormy"), measures: count("measure"), orders: count("qxo_order"), phone: count("phone_demo"), blocked: count("blocked"), tour: mine.some((e) => e.event === "tour_done"), last: mine[0]?.created_at };
   };
   return (
     <div className="mx-auto max-w-6xl space-y-8 p-5">
-      <div className="flex flex-wrap items-center justify-between gap-3"><div className="flex items-center gap-3"><FlaskConical className="h-8 w-8 text-primary" /><div><h1 className="text-2xl font-bold">QXO Partner Sandbox</h1><p className="text-sm text-muted-foreground">Each rep gets a private demo company with fictional data. Charges, emails, texts, supplier orders and paid lookups are blocked on the server.</p></div></div><Button asChild variant="outline"><Link to="/super-admin"><ArrowLeft />Super Admin</Link></Button></div>
+      <div className="flex flex-wrap items-center justify-between gap-3"><div className="flex items-center gap-3"><FlaskConical className="h-8 w-8 text-primary" /><div><h1 className="text-2xl font-bold">Partner Sandbox (QXO · SRS · ABC)</h1><p className="text-sm text-muted-foreground">Each rep gets a private demo company with fictional data. Charges, emails, texts, real phone calls, supplier orders and paid lookups are blocked on the server. The AI Phone demo is simulated only.</p></div></div><Button asChild variant="outline"><Link to="/super-admin"><ArrowLeft />Super Admin</Link></Button></div>
       <section className="space-y-3 rounded-lg border border-border bg-card p-4">
         <h2 className="font-bold">Issue a demo login code</h2>
-        <div className="flex flex-wrap gap-2"><Input className="max-w-xs" aria-label="Rep name" placeholder="Rep name" value={name} onChange={(e) => setName(e.target.value)} /><Input className="max-w-xs" aria-label="Rep email (for your records)" placeholder="Rep email (records only)" value={email} onChange={(e) => setEmail(e.target.value)} /><Button onClick={() => void create()}>Create code</Button></div>
+        <div className="flex flex-wrap gap-2"><select aria-label="Partner" className="h-9 rounded-md border border-input bg-background px-2 text-sm" value={partner} onChange={(e) => setPartner(e.target.value as "QXO")}><option>QXO</option><option>SRS</option><option>ABC</option></select><Input className="max-w-xs" aria-label="Rep name" placeholder="Rep name" value={name} onChange={(e) => setName(e.target.value)} /><Input className="max-w-xs" aria-label="Rep email (for your records)" placeholder="Rep email (records only)" value={email} onChange={(e) => setEmail(e.target.value)} /><Button onClick={() => void create()}>Create code</Button></div>
         <p className="text-xs text-muted-foreground">Rep steps: open /qxo-demo → create a new login → enter the code. Codes are single-use and expire in 30 days. Existing company accounts can't use a demo code.</p>
-        <div className="divide-y divide-border text-sm">{inv.map((i) => <div key={i.code} className="flex flex-wrap items-center gap-3 py-2"><code className="font-mono font-semibold">{i.code}</code><span>{i.rep_name}</span><span className="text-muted-foreground">{i.rep_email}</span><Badge variant={i.used_at ? "secondary" : "outline"}>{i.used_at ? "Used" : new Date(i.expires_at) < new Date() ? "Expired" : "Unused"}</Badge></div>)}{!inv.length && <p className="py-2 text-muted-foreground">No codes yet.</p>}</div>
+        <div className="divide-y divide-border text-sm">{inv.map((i) => <div key={i.code} className="flex flex-wrap items-center gap-3 py-2"><code className="font-mono font-semibold">{i.code}</code><Badge variant="outline">{(i as any).partner ?? "QXO"}</Badge><span className="text-xs text-muted-foreground">expires {new Date(i.expires_at).toLocaleDateString()}</span><span>{i.rep_name}</span><span className="text-muted-foreground">{i.rep_email}</span><Badge variant={i.used_at ? "secondary" : "outline"}>{i.used_at ? "Used" : new Date(i.expires_at) < new Date() ? "Expired" : "Unused"}</Badge></div>)}{!inv.length && <p className="py-2 text-muted-foreground">No codes yet.</p>}</div>
       </section>
       <section className="space-y-3"><h2 className="font-bold">Rep activity</h2>
-        <div className="overflow-x-auto rounded-lg border border-border"><table className="w-full text-sm"><thead className="bg-muted/50 text-left"><tr>{["Rep", "Joined", "Last active", "Pages", "Stormy", "Measures", "Demo orders", "Blocked actions", "Tour", ""].map((h) => <th key={h} className="p-2">{h}</th>)}</tr></thead>
-          <tbody>{reps.map((r) => { const s = stats(r.user_id); return <tr key={r.user_id} className="border-t border-border"><td className="p-2 font-medium">{r.rep_name}</td><td className="p-2">{new Date(r.created_at).toLocaleDateString()}</td><td className="p-2">{s.last ? new Date(s.last).toLocaleString() : "—"}</td><td className="p-2">{s.pages} ({s.views} views)</td><td className="p-2">{s.stormy}</td><td className="p-2">{s.measures}</td><td className="p-2">{s.orders}</td><td className="p-2">{s.blocked}</td><td className="p-2">{s.tour ? "Done" : "—"}</td><td className="p-2"><Button size="sm" variant="outline" onClick={() => void reset(r.company_id)}><RotateCcw />Reset</Button></td></tr>; })}{!reps.length && <tr><td className="p-3 text-muted-foreground" colSpan={10}>No reps have joined yet.</td></tr>}</tbody></table></div>
+        <div className="overflow-x-auto rounded-lg border border-border"><table className="w-full text-sm"><thead className="bg-muted/50 text-left"><tr>{["Rep", "Partner", "Joined", "Last active", "Pages", "Stormy", "Measures", "Demo orders", "Phone demos", "Blocked actions", "Tour", ""].map((h) => <th key={h} className="p-2">{h}</th>)}</tr></thead>
+          <tbody>{reps.map((r) => { const s = stats(r.user_id); return <tr key={r.user_id} className="border-t border-border"><td className="p-2 font-medium">{r.rep_name}</td><td className="p-2">{(r as any).partner ?? "QXO"}</td><td className="p-2">{new Date(r.created_at).toLocaleDateString()}</td><td className="p-2">{s.last ? new Date(s.last).toLocaleString() : "—"}</td><td className="p-2">{s.pages} ({s.views} views)</td><td className="p-2">{s.stormy}</td><td className="p-2">{s.measures}</td><td className="p-2">{s.orders}</td><td className="p-2">{s.phone}</td><td className="p-2">{s.blocked}</td><td className="p-2">{s.tour ? "Done" : "—"}</td><td className="p-2"><Button size="sm" variant="outline" onClick={() => void reset(r.company_id)}><RotateCcw />Reset</Button></td></tr>; })}{!reps.length && <tr><td className="p-3 text-muted-foreground" colSpan={12}>No reps have joined yet.</td></tr>}</tbody></table></div>
       </section>
       <section className="space-y-3"><h2 className="font-bold">Feedback & referrals</h2>
         {fb.map((f) => <div key={f.id} className="rounded-lg border border-border p-3 text-sm"><div className="mb-1 flex gap-2"><Badge variant="secondary">{f.kind}</Badge><span className="text-muted-foreground">{reps.find((r) => r.user_id === f.user_id)?.rep_name ?? "Rep"} · {new Date(f.created_at).toLocaleString()}</span>{f.rating && <span>Rating {f.rating}/5</span>}</div>{f.kind === "feedback" ? <p>{f.message}</p> : <p>{f.referral_name} · {f.referral_company} · {f.referral_contact}</p>}</div>)}
