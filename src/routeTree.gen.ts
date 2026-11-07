@@ -84,6 +84,10 @@ import { Route as ApiPublicBillingEntitlementRouteImport } from './routes/api/pu
 import { Route as ApiPublicBuddyscopeIntakeRouteImport } from './routes/api/public/buddyscope/intake'
 import { Route as ApiPublicHarborshieldEventsRouteImport } from './routes/api/public/harborshield/events'
 import { Route as ApiPublicHarborshieldResponseRouteImport } from './routes/api/public/harborshield/response'
+import { Route as ApiPublicJackieDialResultRouteImport } from './routes/api/public/jackie/dial-result'
+import { Route as ApiPublicJackieStatusRouteImport } from './routes/api/public/jackie/status'
+import { Route as ApiPublicJackieTurnRouteImport } from './routes/api/public/jackie/turn'
+import { Route as ApiPublicJackieVoiceRouteImport } from './routes/api/public/jackie/voice'
 import { Route as ApiPublicJobsHailIngestRouteImport } from './routes/api/public/jobs/hail-ingest'
 import { Route as ApiPublicMarketingProviderWebhookRouteImport } from './routes/api/public/marketing/provider-webhook'
 import { Route as ApiPublicPaymentsWebhookRouteImport } from './routes/api/public/payments/webhook'
@@ -526,6 +530,27 @@ const ApiPublicHarborshieldResponseRoute =
     path: '/api/public/harborshield/response',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicJackieDialResultRoute =
+  ApiPublicJackieDialResultRouteImport.update({
+    id: '/api/public/jackie/dial-result',
+    path: '/api/public/jackie/dial-result',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicJackieStatusRoute = ApiPublicJackieStatusRouteImport.update({
+  id: '/api/public/jackie/status',
+  path: '/api/public/jackie/status',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicJackieTurnRoute = ApiPublicJackieTurnRouteImport.update({
+  id: '/api/public/jackie/turn',
+  path: '/api/public/jackie/turn',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicJackieVoiceRoute = ApiPublicJackieVoiceRouteImport.update({
+  id: '/api/public/jackie/voice',
+  path: '/api/public/jackie/voice',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicJobsHailIngestRoute = ApiPublicJobsHailIngestRouteImport.update({
   id: '/api/public/jobs/hail-ingest',
   path: '/api/public/jobs/hail-ingest',
@@ -640,6 +665,10 @@ export interface FileRoutesByFullPath {
   '/api/public/buddyscope/intake': typeof ApiPublicBuddyscopeIntakeRoute
   '/api/public/harborshield/events': typeof ApiPublicHarborshieldEventsRoute
   '/api/public/harborshield/response': typeof ApiPublicHarborshieldResponseRoute
+  '/api/public/jackie/dial-result': typeof ApiPublicJackieDialResultRoute
+  '/api/public/jackie/status': typeof ApiPublicJackieStatusRoute
+  '/api/public/jackie/turn': typeof ApiPublicJackieTurnRoute
+  '/api/public/jackie/voice': typeof ApiPublicJackieVoiceRoute
   '/api/public/jobs/hail-ingest': typeof ApiPublicJobsHailIngestRoute
   '/api/public/marketing/provider-webhook': typeof ApiPublicMarketingProviderWebhookRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
@@ -722,6 +751,10 @@ export interface FileRoutesByTo {
   '/api/public/buddyscope/intake': typeof ApiPublicBuddyscopeIntakeRoute
   '/api/public/harborshield/events': typeof ApiPublicHarborshieldEventsRoute
   '/api/public/harborshield/response': typeof ApiPublicHarborshieldResponseRoute
+  '/api/public/jackie/dial-result': typeof ApiPublicJackieDialResultRoute
+  '/api/public/jackie/status': typeof ApiPublicJackieStatusRoute
+  '/api/public/jackie/turn': typeof ApiPublicJackieTurnRoute
+  '/api/public/jackie/voice': typeof ApiPublicJackieVoiceRoute
   '/api/public/jobs/hail-ingest': typeof ApiPublicJobsHailIngestRoute
   '/api/public/marketing/provider-webhook': typeof ApiPublicMarketingProviderWebhookRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
@@ -807,6 +840,10 @@ export interface FileRoutesById {
   '/api/public/buddyscope/intake': typeof ApiPublicBuddyscopeIntakeRoute
   '/api/public/harborshield/events': typeof ApiPublicHarborshieldEventsRoute
   '/api/public/harborshield/response': typeof ApiPublicHarborshieldResponseRoute
+  '/api/public/jackie/dial-result': typeof ApiPublicJackieDialResultRoute
+  '/api/public/jackie/status': typeof ApiPublicJackieStatusRoute
+  '/api/public/jackie/turn': typeof ApiPublicJackieTurnRoute
+  '/api/public/jackie/voice': typeof ApiPublicJackieVoiceRoute
   '/api/public/jobs/hail-ingest': typeof ApiPublicJobsHailIngestRoute
   '/api/public/marketing/provider-webhook': typeof ApiPublicMarketingProviderWebhookRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
@@ -892,6 +929,10 @@ export interface FileRouteTypes {
     | '/api/public/buddyscope/intake'
     | '/api/public/harborshield/events'
     | '/api/public/harborshield/response'
+    | '/api/public/jackie/dial-result'
+    | '/api/public/jackie/status'
+    | '/api/public/jackie/turn'
+    | '/api/public/jackie/voice'
     | '/api/public/jobs/hail-ingest'
     | '/api/public/marketing/provider-webhook'
     | '/api/public/payments/webhook'
@@ -974,6 +1015,10 @@ export interface FileRouteTypes {
     | '/api/public/buddyscope/intake'
     | '/api/public/harborshield/events'
     | '/api/public/harborshield/response'
+    | '/api/public/jackie/dial-result'
+    | '/api/public/jackie/status'
+    | '/api/public/jackie/turn'
+    | '/api/public/jackie/voice'
     | '/api/public/jobs/hail-ingest'
     | '/api/public/marketing/provider-webhook'
     | '/api/public/payments/webhook'
@@ -1058,6 +1103,10 @@ export interface FileRouteTypes {
     | '/api/public/buddyscope/intake'
     | '/api/public/harborshield/events'
     | '/api/public/harborshield/response'
+    | '/api/public/jackie/dial-result'
+    | '/api/public/jackie/status'
+    | '/api/public/jackie/turn'
+    | '/api/public/jackie/voice'
     | '/api/public/jobs/hail-ingest'
     | '/api/public/marketing/provider-webhook'
     | '/api/public/payments/webhook'
@@ -1086,6 +1135,10 @@ export interface RootRouteChildren {
   ApiPublicBuddyscopeIntakeRoute: typeof ApiPublicBuddyscopeIntakeRoute
   ApiPublicHarborshieldEventsRoute: typeof ApiPublicHarborshieldEventsRoute
   ApiPublicHarborshieldResponseRoute: typeof ApiPublicHarborshieldResponseRoute
+  ApiPublicJackieDialResultRoute: typeof ApiPublicJackieDialResultRoute
+  ApiPublicJackieStatusRoute: typeof ApiPublicJackieStatusRoute
+  ApiPublicJackieTurnRoute: typeof ApiPublicJackieTurnRoute
+  ApiPublicJackieVoiceRoute: typeof ApiPublicJackieVoiceRoute
   ApiPublicJobsHailIngestRoute: typeof ApiPublicJobsHailIngestRoute
   ApiPublicMarketingProviderWebhookRoute: typeof ApiPublicMarketingProviderWebhookRoute
   ApiPublicPaymentsWebhookRoute: typeof ApiPublicPaymentsWebhookRoute
@@ -1621,6 +1674,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicHarborshieldResponseRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/jackie/dial-result': {
+      id: '/api/public/jackie/dial-result'
+      path: '/api/public/jackie/dial-result'
+      fullPath: '/api/public/jackie/dial-result'
+      preLoaderRoute: typeof ApiPublicJackieDialResultRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/jackie/status': {
+      id: '/api/public/jackie/status'
+      path: '/api/public/jackie/status'
+      fullPath: '/api/public/jackie/status'
+      preLoaderRoute: typeof ApiPublicJackieStatusRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/jackie/turn': {
+      id: '/api/public/jackie/turn'
+      path: '/api/public/jackie/turn'
+      fullPath: '/api/public/jackie/turn'
+      preLoaderRoute: typeof ApiPublicJackieTurnRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/jackie/voice': {
+      id: '/api/public/jackie/voice'
+      path: '/api/public/jackie/voice'
+      fullPath: '/api/public/jackie/voice'
+      preLoaderRoute: typeof ApiPublicJackieVoiceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/jobs/hail-ingest': {
       id: '/api/public/jobs/hail-ingest'
       path: '/api/public/jobs/hail-ingest'
@@ -1856,6 +1937,10 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicBuddyscopeIntakeRoute: ApiPublicBuddyscopeIntakeRoute,
   ApiPublicHarborshieldEventsRoute: ApiPublicHarborshieldEventsRoute,
   ApiPublicHarborshieldResponseRoute: ApiPublicHarborshieldResponseRoute,
+  ApiPublicJackieDialResultRoute: ApiPublicJackieDialResultRoute,
+  ApiPublicJackieStatusRoute: ApiPublicJackieStatusRoute,
+  ApiPublicJackieTurnRoute: ApiPublicJackieTurnRoute,
+  ApiPublicJackieVoiceRoute: ApiPublicJackieVoiceRoute,
   ApiPublicJobsHailIngestRoute: ApiPublicJobsHailIngestRoute,
   ApiPublicMarketingProviderWebhookRoute:
     ApiPublicMarketingProviderWebhookRoute,
