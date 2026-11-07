@@ -211,7 +211,7 @@ function EnabledStormy() {
         const lead = crmRef.current.leads.find((l) => l.id === text(ni.leadId));
         if (!lead || !text(ni.text)) { done({ ok: false, reason: lead ? "Empty note." : "No lead with that id that you can see." }); return; }
         const note = { at: new Date().toISOString(), text: `Stormy: ${text(ni.text)}` };
-        crmRef.current.setLeads((prev) => prev.map((l) => (l.id === lead.id ? { ...l, noteLog: [...(l.noteLog ?? (l.notes ? [{ at: "", text: l.notes }] : [])), note] } : l)));
+        crmRef.current.setLeads((prev) => prev.map((l) => { if (l.id !== lead.id) return l; const x = l as typeof l & { noteLog?: { at: string; text: string }[]; notes?: string }; return { ...x, noteLog: [...(x.noteLog ?? (x.notes ? [{ at: "", text: x.notes }] : [])), note] }; }));
         done({ ok: true, savedToLead: lead.id });
         return;
       }
