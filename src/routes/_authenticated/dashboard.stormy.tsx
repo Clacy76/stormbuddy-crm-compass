@@ -10,6 +10,8 @@ import { useSiteContent } from "@/components/site/SiteContentContext";
 import { usd } from "@/lib/demo-data";
 import { StormyVoice } from "@/components/app/StormyVoice";
 import { StormyAvatarImg } from "@/components/app/StormyAvatarContext";
+import { useCompanyRecord } from "@/lib/company-records";
+import { openTasks, type TaskList } from "@/lib/stormy-finance";
 
 export const Route = createFileRoute("/_authenticated/dashboard/stormy")({
   head: () => ({ meta: [
@@ -48,6 +50,7 @@ function StormyPage() {
         {match && <p className="w-full text-xs text-muted-foreground">Stormy will use: <b>{match.label}</b> · {STATUS_LABEL[match.status]}</p>}
       </form>
 
+      <TaskPanel />
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {STORMY_SKILLS.map((s) => (
           <div key={s.id} className="flex flex-col rounded-lg border border-border bg-card p-4 shadow-card">
@@ -79,5 +82,26 @@ function StormyPage() {
 
       <p className="flex items-center gap-2 text-xs text-muted-foreground"><ShieldCheck className="h-4 w-4" />Every Stormy action is checked against your role and company and recorded in the company activity log.</p>
     </div>
+  );
+}
+
+function TaskPanel() {
+  const [list] = useCompanyRecord<TaskList>("tasks", { tasks: [] });
+  const open = openTasks(list, new Date().toISOString().slice(0, 10));
+  return (
+    <section className="rounded-lg border border-border bg-card p-5">
+      <p className="font-display text-sm font-bold text-ink">Company tasks</p>
+      <p className="text-xs text-muted-foreground">Ask Stormy to add, assign or close tasks.</p>
+      {open.length ? (
+        <ul className="mt-3 divide-y divide-border text-sm">
+          {open.slice(0, 10).map((t) => (
+            <li key={t.id} className="flex flex-wrap justify-between gap-2 py-2">
+              <span className="font-medium">{t.title}</span>
+              <span className={t.overdue ? "text-destructive" : "text-muted-foreground"}>{t.assignee}{t.due ? ` · due ${t.due}` : ""}{t.overdue ? " · overdue" : ""}</span>
+            </li>
+          ))}
+        </ul>
+      ) : <p className="mt-3 text-sm text-muted-foreground">No open tasks.</p>}
+    </section>
   );
 }

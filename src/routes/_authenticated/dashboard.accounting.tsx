@@ -12,8 +12,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { demoPageMeta } from "@/lib/page-meta";
 import {
   EXPENSE_CATEGORIES, csv, canApprove, canSeeAccounting, canSeePayroll, financialAlerts, findDuplicateExpense,
-  invoices as invoiceSeed, jobFinances as jobSeed, jobNumbers, isOverBudget, money, payables as payableSeed,
-  people as peopleSeed, expenses as expenseSeed, totals, CURRENT_REP, repDeals, repPay, commissionFor, projectRevenue,
+  jobNumbers, isOverBudget, money, 
+  totals, CURRENT_REP, repDeals, repPay, commissionFor, projectRevenue,
   type Expense, type ExpenseCategory, type Invoice, type JobFinance, type Payable, type Person, type Role,
 } from "@/lib/finance-data";
 import { suggestCategory } from "@/lib/finance-ai.functions";
@@ -24,14 +24,16 @@ import { TaxCenter1099 } from "@/components/app/TaxCenter1099";
 import { QuickBooksPanel } from "@/components/app/QuickBooksPanel";
 import { Restricted } from "@/components/app/P2";
 import { useCompany } from '@/lib/company';
+import { useCompanyRecord } from '@/lib/company-records';
+import { EMPTY_LEDGER, normalizeLedger, type Ledger } from '@/lib/stormy-finance';
 
 export const Route = createFileRoute("/_authenticated/dashboard/accounting")({
   head: () => demoPageMeta("Accounting", "Company finances, workforce obligations and job profitability in one place."),
   component: AccountingPage,
 });
 
-const PERIOD = "November 2026";
-const TODAY = "2026-11-01";
+const TODAY = new Date().toISOString().slice(0, 10);
+const PERIOD = new Date().toLocaleString("en-US", { month: "long", year: "numeric" });
 
 type Audit = { at: string; who: string; action: string };
 
@@ -62,15 +64,12 @@ function AccountingPage() {
 
 function Books({ role, payroll }: { role: Role; payroll: boolean }) {
   const companyId=useCompany().active.companyId;
-  const [people, setPeople] = useState<Person[]>(peopleSeed);
-  const [expenses, setExpenses] = useState<Expense[]>(expenseSeed);
-  const [invoices, setInvoices] = useState<Invoice[]>(invoiceSeed);
-  const [payables, setPayables] = useState<Payable[]>(payableSeed);
-  const [jobs] = useState<JobFinance[]>(jobSeed);
-  const [audit, setAudit] = useState<Audit[]>([
-    { at: "2026-09-06 09:12", who: "Priya Nair", action: "Recorded payroll expense $11,700.00" },
-    { at: "2026-09-06 11:40", who: "Owner", action: "Approved and paid payroll expense $11,700.00" },
-  ]);
+  const [rawLedger, setLedger] = useCompanyRecord<Ledger>("books", EMPTY_LEDGER);
+  const ledger = useMemo(() => normalizeLedger(rawLedger), [rawLedger]);
+  const lens = <K extends keyof Ledger>(k: K) => (v: Ledger[K] | ((prev: Ledger[K]) => Ledger[K])) =>
+    setLedger((prev) => { const l = normalizeLedger(prev); return { ...l, [k]: typeof v === "function" ? (v as (p: Ledger[K]) => Ledger[K])(l[k]) : v }; });
+  const { people, expenses, invoices, payables, jobs, audit } = ledger;
+  const setPeople = lens("people"), setExpenses = lens("expenses"), setInvoices = lens("invoices"), setAudit = lens("audit");
   const [aiBusy, setAiBusy] = useState(false);
   const [receipts, setReceipts] = useState<Record<string, string>>({});
   const [form, setForm] = useState({ date: TODAY, category: "Materials" as ExpenseCategory, projectId: "none", description: "", amount: "" });
@@ -124,6 +123,15 @@ function Books({ role, payroll }: { role: Role; payroll: boolean }) {
     setExpenses((prev) => prev.map((x) => (x.id === e.id ? { ...x, status: "Paid" } : x)));
     log(`Paid ${e.id} ${money(e.amount)}`);
     toast.success(`${e.id} paid`);
+  };
+
+  const markPayablePaid = (p: Payable) => {
+    if (!canApprove(role)) return;
+    setLedger((prev) => { const l = normalizeLedger(prev); return { ...l,
+      payables: l.payables.map((x) => (x.id === p.id ? { ...x, status: "Paid" } : x)),
+      expenses: l.expenses.map((x) => (x.id === p.id.replace(/^AP-/, "PAY-") ? { ...x, status: "Paid" } : x)) }; });
+    log(`Marked ${p.id} paid to ${p.vendor} ${money(p.amount)}`);
+    toast.success(`${p.vendor} marked paid`);
   };
 
   const recordPayment = (inv: Invoice) => {
@@ -501,12 +509,13 @@ function Books({ role, payroll }: { role: Role; payroll: boolean }) {
                         <TableCell className="font-medium">{p.vendor}</TableCell>
                         <TableCell>{p.due}</TableCell>
                         <TableCell>{money(p.amount)}</TableCell>
-                        <TableCell>{p.status}</TableCell>
+                        <TableCell>{p.status}{p.status !== "Paid" && canApprove(role) && <Button size="sm" variant="outline" className="ml-2 h-7" onClick={() => markPayablePaid(p)}>Mark paid</Button>}</TableCell>
                       </TableRow>
                     ))}
+                    {!payables.length && <TableRow><TableCell colSpan={4} className="text-sm text-muted-foreground">No bills or payouts recorded yet.</TableCell></TableRow>}
                   </TableBody>
                 </Table>
-                <p className="mt-2 text-xs text-muted-foreground">Payments are scheduled here but never sent automatically.</p>
+                <p className="mt-2 text-xs text-muted-foreground">Mark a payout paid only after you have paid it outside StormBuddy. Payments are scheduled here but never sent automatically.</p>
               </section>
             </div>
 

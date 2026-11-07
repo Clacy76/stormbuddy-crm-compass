@@ -28,6 +28,8 @@ import { Tool, ToolContent, ToolHeader, ToolInput, ToolOutput } from "@/componen
 import { StormyAvatarImg } from "@/components/app/StormyAvatarContext";
 import { WRITE_TOOLS } from "@/lib/stormy-skills";
 import { findDuplicateLead } from "@/lib/stormy-leads";
+import { addTask as addTaskRule, completeTask as completeTaskRule, recordPayout } from "@/lib/stormy-finance";
+import type { Json } from "@/integrations/supabase/types";
 import { measureRoof } from "@/lib/measure.functions";
 import { useServerFn } from "@tanstack/react-start";
 import { stormyMacyStatus, stormyStartMacy } from "@/lib/macy.functions";
@@ -45,7 +47,8 @@ type AnyPart = { type: string; text?: string; filename?: string; mediaType?: str
 const SUGGESTIONS = [
   "Which jobs are blocked and what's the next step?",
   "Which follow-ups are due this week?",
-  "How are we doing this month?",
+  "How much money are we making this month?",
+  "What tasks are open?",
   "When am I free tomorrow for a 1-hour inspection?",
   "What training should I start with?",
 ];
@@ -72,6 +75,11 @@ const TOOL_TITLES: Record<string, string> = {
   jobSummaries: "Reading your jobs",
   pipelineQuestion: "Counting your pipeline",
   businessReport: "Running the numbers",
+  financeReport: "Reading the company books",
+  recordPayroll: "Recording the payout in the ledger",
+  listTasks: "Reading the task list",
+  addTask: "Adding the task",
+  completeTask: "Closing the task",
   calendarAvailability: "Checking the calendar",
   trainingPaths: "Finding the right training",
   rescheduleAppointment: "Moving the appointment",
@@ -98,7 +106,8 @@ function EnabledStormy() {
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
   const crm = useCrm();
-  const companyId = useCompany().active.companyId;
+  const { active: activeCo, userId } = useCompany();
+  const companyId = activeCo.companyId;
   const crmRef = useRef(crm);
   const [pending, setPending] = useState<{ text: string; resolve: (ok: boolean) => void } | null>(null);
   const handled = useRef(new Map<string, unknown>());
@@ -137,8 +146,39 @@ function EnabledStormy() {
           : toolCall.toolName === "measureRoofForLead" ? `Run a roof measurement for ${crmRef.current.leads.find((l) => l.id === inp["leadId"])?.name ?? "this lead"} at ${text(inp["address"])}? It uses a paid roof-data lookup and saves the result to the lead.`
           : toolCall.toolName === "addJob" ? `Create a job at ${text(inp["address"])}?`
           : toolCall.toolName === "startMacyAnalysis" ? `Start Macy's analysis on supplement ${text(inp["label"]) || text(inp["supplementId"])}? It uses AI credits. Nothing is paid, submitted or emailed to an adjuster.`
+          : toolCall.toolName === "recordPayroll" ? `Record a ${Number(inp["amount"] ?? 0).toLocaleString("en-US", { style: "currency", currency: "USD" })} payout to ${text(inp["payee"])}${inp["memo"] ? ` (${text(inp["memo"])})` : ""} in the Accounting ledger? It is marked Scheduled — no money is sent.`
+          : toolCall.toolName === "addTask" ? `Add task "${text(inp["title"])}"${inp["assignee"] ? ` for ${text(inp["assignee"])}` : ""}${inp["due"] ? ` due ${text(inp["due"])}` : ""}?`
+          : toolCall.toolName === "completeTask" ? `Mark task "${text(inp["title"]) || text(inp["id"])}" done?`
           : "Make this change?";
         if (!(await askConfirm(summary))) { done({ ok: false, declined: true, reason: "The user declined. Nothing was changed." }); return; }
+      }
+
+      if (toolCall.toolName === "recordPayroll" || toolCall.toolName === "addTask" || toolCall.toolName === "completeTask") {
+        const kind = toolCall.toolName === "recordPayroll" ? "books" : "tasks";
+        const who = activeCo.role === "owner" ? "Owner" : `${activeCo.role} user`;
+        const at = new Date().toISOString().slice(0, 16).replace("T", " ");
+        const { data: row, error: readErr } = await supabase.from("company_records").select("data").eq("company_id", companyId).eq("kind", kind).maybeSingle();
+        if (readErr) { done({ ok: false, reason: "You don't have access to that part of the company records." }); return; }
+        const i = input as Record<string, unknown>;
+        let next: unknown; let result: Record<string, unknown>;
+        if (toolCall.toolName === "recordPayroll") {
+          const r = recordPayout(row?.data ?? null, { payee: String(i["payee"] ?? ""), amount: Number(i["amount"]), payeeType: (i["payeeType"] as never) ?? "vendor", memo: i["memo"] as string | undefined, date: (i["date"] as string) || new Date().toISOString().slice(0, 10), jobId: i["jobId"] as string | undefined }, id, who, at, i["allowDuplicate"] === true);
+          if (!r.ok) { done(r); return; }
+          next = r.ledger; result = { ok: true, expenseId: r.expenseId, payableId: r.payableId, status: "Scheduled — not paid", moneySent: false, page: "/dashboard/accounting" };
+        } else if (toolCall.toolName === "addTask") {
+          const r = addTaskRule(row?.data ?? null, { title: String(i["title"] ?? ""), assignee: i["assignee"] as string | undefined, due: i["due"] as string | undefined }, id, who, at);
+          if (!r.ok) { done(r); return; }
+          next = r.list; result = { ok: true, taskId: r.id };
+        } else {
+          const r = completeTaskRule(row?.data ?? null, String(i["id"] ?? ""), at);
+          if (!r.ok) { done(r); return; }
+          next = r.list; result = { ok: true, done: i["id"] };
+        }
+        const { error: saveErr } = await supabase.from("company_records").upsert({ company_id: companyId, kind, data: next as Json, updated_at: new Date().toISOString(), updated_by: userId });
+        if (saveErr) { done({ ok: false, reason: "Not saved — your role can't change these records, or the connection dropped." }); return; }
+        toast.success(toolCall.toolName === "recordPayroll" ? "Payout recorded in the ledger (not sent)" : "Task list updated");
+        done(result);
+        return;
       }
 
       if (toolCall.toolName === "listLeads") {

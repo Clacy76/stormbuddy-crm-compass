@@ -7,6 +7,7 @@ import { z } from "zod";
 import { allowedTools, skillPrompt, STORMY_SKILLS } from "@/lib/stormy-skills";
 import { conflicts, freeSlots, pipeline, report, summarizeJobs, trainingFor, upcoming, type EventRec, type JobRec, type LeadRec, type ProposalRec } from "@/lib/stormy-insights";
 import type { Role } from "@/lib/permissions";
+import { financeSummary, openTasks } from "@/lib/stormy-finance";
 import { findLeadByAddress } from "@/lib/field-intake";
 import { mrmsDayBands } from "@/lib/hail-history";
 import { proposalHailSummary } from "@/lib/proposal-facts";
@@ -383,6 +384,24 @@ function makeReadTools(auth: ChatAuth) {
       inputSchema: z.object({ rep: z.string().optional(), status: z.enum(["New", "Contacted", "Inspection", "Proposal", "Won", "Lost"]).optional(), followUpDays: z.number().int().min(1).max(60).optional() }),
       execute: async (f) => pipeline(await loadRecords(auth), todayIso(), f),
     }),
+    financeReport: tool({
+      description: "Owner money picture for a month from the Accounting ledger plus CRM job values: billed, collected, expenses by category, payroll/labor, net cash, receivables, unpaid payouts. Only real recorded numbers.",
+      inputSchema: z.object({ month: z.string().regex(/^\d{4}-\d{2}$/).optional() }),
+      execute: async ({ month }) => {
+        const client = db(auth.token);
+        const [{ data: books, error }, d] = await Promise.all([client.from("company_records").select("data").eq("company_id", auth.companyId).eq("kind", "books").maybeSingle(), loadRecords(auth)]);
+        if (error) return { ok: false, message: "You don't have access to the company books." };
+        return { ok: true, ...financeSummary(books?.data ?? null, d.jobs as never, month ?? todayIso().slice(0, 7)), pipeline: report(d, month ?? todayIso().slice(0, 7)) };
+      },
+    }),
+    listTasks: tool({
+      description: "Read the company's open owner/team tasks (overdue first). Optional filter by assignee name.",
+      inputSchema: z.object({ assignee: z.string().optional() }),
+      execute: async ({ assignee }) => {
+        const { data } = await db(auth.token).from("company_records").select("data").eq("company_id", auth.companyId).eq("kind", "tasks").maybeSingle();
+        return { tasks: openTasks(data?.data ?? null, todayIso(), assignee).slice(0, 50) };
+      },
+    }),
     businessReport: tool({
       description: "Business numbers for a month from real records. Always relay the notAvailable list when asked about money StormBuddy doesn't track.",
       inputSchema: z.object({ month: z.string().regex(/^\d{4}-\d{2}$/).optional() }),
@@ -452,8 +471,21 @@ const handoffToMacy = tool({
   inputSchema: z.object({ query: z.string().describe("Customer name, address or job id the supplement is for").optional() }),
 });
 
+const recordPayroll = tool({
+  description: "Record a payroll or payout (employee, sales rep, subcontractor/labor company, vendor) in the Accounting ledger: an approved Labor expense plus a scheduled payable and audit line. The owner confirms first. Never sends money; someone pays outside StormBuddy and marks it Paid.",
+  inputSchema: z.object({ payee: z.string(), amount: z.number().positive(), payeeType: z.enum(["employee", "sales_rep", "subcontractor", "vendor"]), memo: z.string().max(300).optional(), date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), jobId: z.string().optional(), allowDuplicate: z.boolean().optional().describe("Only true after the person said yes to a duplicate warning") }),
+});
+const addTask = tool({
+  description: "Add a task to the company task list, optionally assigned to a team member with a due date. The person confirms first.",
+  inputSchema: z.object({ title: z.string(), assignee: z.string().optional(), due: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional() }),
+});
+const completeTask = tool({
+  description: "Mark a task (id from listTasks) done. The person confirms first.",
+  inputSchema: z.object({ id: z.string(), title: z.string().optional() }),
+});
+
 /** Every tool Stormy has. The set actually offered is filtered by the user's permissions. */
-const allTools = (auth: ChatAuth): Record<string, unknown> => ({ checkHail, stormSummary, listLeads, addLead, addJob, openPage, openLeadReport, openLead, updateLead, addLeadNote, measureRoofForLead, addAppointment, rescheduleAppointment, createProposal, handoffToMacy, macyStatus, startMacyAnalysis, gatherProposalFacts: makeGatherProposalFacts(auth), ...makeReadTools(auth) });
+const allTools = (auth: ChatAuth): Record<string, unknown> => ({ checkHail, stormSummary, listLeads, addLead, addJob, openPage, openLeadReport, openLead, updateLead, addLeadNote, measureRoofForLead, addAppointment, rescheduleAppointment, createProposal, handoffToMacy, macyStatus, startMacyAnalysis, recordPayroll, addTask, completeTask, gatherProposalFacts: makeGatherProposalFacts(auth), ...makeReadTools(auth) });
 
 /** Asks the database (as the user) which skill permissions they hold, then keeps only those tools. */
 export async function permittedTools(auth: ChatAuth): Promise<Set<string>> {
@@ -503,6 +535,7 @@ What you can do, and when to do it:
 - "Create / add a lead" -> fill the Add lead form by asking. Needed: name, street address, city, state. If the person is only creating a lead, also ask (once, together) for ZIP, residential or commercial, lead source and estimated value; they may skip those. If the lead is part of a bigger request (check hail, measure, open), skip these optional questions entirely. Ask only for what is still missing, one short question at a time, and use anything they already said (a full address gives street, city, state, ZIP). Never invent a value. When you have the required fields, call addLead; the person presses Confirm and the new lead opens. A closed deal -> call addJob.
 - Job status, blockers, crews, "what's next" -> call jobSummaries.
 - Pipeline counts, stages, follow-ups, open proposals, sold jobs -> call pipelineQuestion. Give exact counts and say which filter you used.
+- "How much money are we making?" / revenue, expenses, profit, payroll totals -> financeReport (owners/office). "Pay Johnny $6,000" / "pay the labor company $5,000" -> recordPayroll (ask payee type if unclear); say plainly it is recorded in the ledger as scheduled and money is NOT sent. Tasks/to-dos/delegation -> listTasks, addTask, completeTask.
 - "How are we doing?" / any numbers question -> call businessReport. If asked for something in notAvailable, say StormBuddy doesn't track it yet. Never estimate money.
 - Scheduling: call calendarAvailability for the day first, mention conflicts and suggest open times. Then call addAppointment or rescheduleAppointment; the chat shows the person a Confirm button and nothing changes until they press it. If they decline, say nothing was changed.
 - Training / "how do I" -> call trainingPaths and give the links; never claim to know their course progress.
