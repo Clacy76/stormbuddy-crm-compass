@@ -62,7 +62,7 @@ export const SCENARIOS: Scenario[] = [
   { id: "out-approved", product: "outbound", title: "Approved campaign — consented homeowner", summary: "Valid AI-call consent, inside calling hours, approved campaign: Jackie would call.",
     caller: { name: "Ellen Ortiz", phone: "+12145550111", address: "3300 Turtle Creek Blvd, Dallas, TX 75219", state: "TX" }, hail: { date: "2026-11-03", inches: 2.0, source: "Sample NOAA MRMS (demo)" }, consent: "valid", appointment: "Saturday 9:00 AM",
     script: (_a, b) => [
-      { who: "agent", text: `Hi, may I speak with Ellen? ${AI_NOTICE} ${b}. You signed up for storm alerts. Radar shows 2-inch hail near your home on November 3rd. Would you like a free... sorry — a no-obligation inspection? You can say "stop" anytime.` },
+      { who: "agent", text: `Hi, may I speak with Ellen? ${AI_NOTICE} ${b}. You signed up for storm alerts. Radar shows 2-inch hail near your home on November 3rd. Would you like a no-obligation inspection? You can say "stop" anytime.` },
       { who: "caller", text: "Yes, actually. Saturday morning works." },
       { who: "agent", text: "I've requested Saturday at 9 AM. The team will confirm. Thanks, Ellen!" } ] },
   { id: "out-noconsent", product: "outbound", title: "Invalid consent — HarborShield enrollment only", summary: "Homeowner is enrolled in monitoring but never signed AI-call consent. Call blocked.",
