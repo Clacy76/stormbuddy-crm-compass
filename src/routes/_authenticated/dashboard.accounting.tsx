@@ -32,8 +32,8 @@ export const Route = createFileRoute("/_authenticated/dashboard/accounting")({
   component: AccountingPage,
 });
 
-const PERIOD = "November 2026";
-const TODAY = "2026-11-01";
+const TODAY = new Date().toISOString().slice(0, 10);
+const PERIOD = new Date().toLocaleString("en-US", { month: "long", year: "numeric" });
 
 type Audit = { at: string; who: string; action: string };
 
@@ -69,7 +69,7 @@ function Books({ role, payroll }: { role: Role; payroll: boolean }) {
   const lens = <K extends keyof Ledger>(k: K) => (v: Ledger[K] | ((prev: Ledger[K]) => Ledger[K])) =>
     setLedger((prev) => { const l = normalizeLedger(prev); return { ...l, [k]: typeof v === "function" ? (v as (p: Ledger[K]) => Ledger[K])(l[k]) : v }; });
   const { people, expenses, invoices, payables, jobs, audit } = ledger;
-  const setPeople = lens("people"), setExpenses = lens("expenses"), setInvoices = lens("invoices"), setPayables = lens("payables"), setAudit = lens("audit");
+  const setPeople = lens("people"), setExpenses = lens("expenses"), setInvoices = lens("invoices"), setAudit = lens("audit");
   const [aiBusy, setAiBusy] = useState(false);
   const [receipts, setReceipts] = useState<Record<string, string>>({});
   const [form, setForm] = useState({ date: TODAY, category: "Materials" as ExpenseCategory, projectId: "none", description: "", amount: "" });
