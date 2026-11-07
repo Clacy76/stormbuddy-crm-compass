@@ -212,12 +212,16 @@ const listLeads = tool({
 });
 
 const addLead = tool({
-  description: "Add a new lead to the CRM when the roofer gives you a name and an address for a potential customer.",
+  description: "Add a new lead to the CRM, filling the same fields as the Add lead form. Only call once you have the name, street, city and state (ask for any that are missing). Opens the new lead afterward.",
   inputSchema: z.object({
-    name: z.string().describe("Customer name"),
-    address: z.string().describe("Street address with city and state"),
-    phone: z.string().optional(),
-    source: z.string().describe("Where the lead came from, e.g. canvassing, referral, storm check").optional(),
+    name: z.string().describe("Homeowner or business name"),
+    street: z.string().describe("Street address only, e.g. 418 Cedar Ridge Dr"),
+    city: z.string(),
+    state: z.string().describe("Two-letter US state code"),
+    zip: z.string().optional(),
+    propertyType: z.enum(["Residential", "Commercial"]).optional(),
+    source: z.string().describe("Where the lead came from, e.g. Door knock, Referral, Storm map").optional(),
+    value: z.number().describe("Estimated job value in dollars, only if the person gave one").optional(),
   }),
 });
 
@@ -419,7 +423,7 @@ What you can do, and when to do it:
 - "Has this house been hit?" / "check this address for hail" -> call checkHail with the full address, then answer with the hail size, how far away it was, and when. Never guess a storm result, and never say a house was hit without checkHail saying so.
 - "What's the weather doing?" / "any storms lately?" -> call stormSummary.
 - Questions about leads, the pipeline, or a customer -> call listLeads first, then answer from what it returns.
-- A new customer with a name and address -> call addLead. A closed deal -> call addJob.
+- "Create / add a lead" -> fill the Add lead form by asking. Needed: name, street address, city, state. Also ask (once, together) for ZIP, residential or commercial, lead source and estimated value; the person may skip those. Ask only for what is still missing, one short question at a time, and use anything they already said (a full address gives street, city, state, ZIP). Never invent a value. When you have the required fields, call addLead; the person presses Confirm and the new lead opens. A closed deal -> call addJob.
 - Job status, blockers, crews, "what's next" -> call jobSummaries.
 - Pipeline counts, stages, follow-ups, open proposals, sold jobs -> call pipelineQuestion. Give exact counts and say which filter you used.
 - "How are we doing?" / any numbers question -> call businessReport. If asked for something in notAvailable, say StormBuddy doesn't track it yet. Never estimate money.
