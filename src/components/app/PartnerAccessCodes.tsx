@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "sonner";
+import { downloadPartnerPacket, SANDBOX_URL } from "@/lib/partner-packet";
 
 type Code = { partner: string; code_hint: string | null; status: string; expires_at: string | null; max_workspaces: number | null; redemptions: number; last_used_at: string | null; rotated_at: string | null };
 type Audit = { id: string; partner: string | null; action: string; at: string };
@@ -75,6 +76,8 @@ export function PartnerAccessCodes({ reps, lastActive, onReset }: { reps: Rep[];
       <Dialog open={!!shown} onOpenChange={(o) => !o && setShown(null)}>
         <DialogContent><DialogHeader><DialogTitle>{shown && NAMES[shown.partner]} training code</DialogTitle><DialogDescription>Copy it now and share it privately with the partner contact. It will not be shown again — rotate to get a new one.</DialogDescription></DialogHeader>
           <div className="flex items-center gap-2"><code className="flex-1 rounded bg-muted p-3 font-mono text-sm">{shown?.code}</code><Button size="icon" variant="outline" aria-label="Copy code" onClick={() => { void navigator.clipboard.writeText(shown?.code ?? ""); toast.success("Copied"); }}><Copy /></Button></div>
+          <p className="text-xs text-muted-foreground">Sandbox address: {SANDBOX_URL}</p>
+          <Button onClick={() => shown && void downloadPartnerPacket(shown.partner, shown.code)}>Download onboarding packet (PDF, includes this code)</Button>
         </DialogContent>
       </Dialog>
     </section>
