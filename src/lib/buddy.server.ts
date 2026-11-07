@@ -500,3 +500,24 @@ export async function handleChat(request: Request, auth: ChatAuth) {
     runIdFetch,
   );
 }
+
+/** Read-only Stormy tools the voice call may use, filtered by the user's permissions. Writes stay in the text chat's Confirm card. */
+export const VOICE_TOOL_NAMES = ["checkHail", "stormSummary", "jobSummaries", "pipelineQuestion", "businessReport", "calendarAvailability", "trainingPaths", "stormResponsePlan", "listLeads"] as const;
+export async function voiceTools(auth: ChatAuth) {
+  const allowed = await permittedTools(auth);
+  const listLeadsTool = tool({
+    description: "List this company's leads the user can see: name, status, rep, value, address.",
+    inputSchema: z.object({}),
+    execute: async () => ({ leads: (await loadRecords(auth)).leads.slice(0, 200).map((l) => ({ id: l.id, name: l.name, status: l.status, rep: l.rep, value: l.value, address: l.address })) }),
+  });
+  const all = { checkHail, stormSummary, listLeads: listLeadsTool, ...makeReadTools(auth) } as Record<string, { description?: string; inputSchema: z.ZodTypeAny; execute?: (input: never, opts: never) => unknown }>;
+  const out: Record<string, { description: string; schema: z.ZodTypeAny; run: (input: unknown) => Promise<unknown> }> = {};
+  for (const name of VOICE_TOOL_NAMES) {
+    const t = all[name];
+    if (!t?.execute || !allowed.has(name)) continue;
+    const exec = t.execute as unknown as (input: unknown, opts: unknown) => unknown;
+    out[name] = { description: t.description ?? name, schema: t.inputSchema, run: async (input) => { void auditTools(auth, [name]); return await exec(t.inputSchema.parse(input), { toolCallId: "voice", messages: [] }); } };
+  }
+  return { tools: out, skills: skillPrompt(allowed) };
+}
+export const STORMY_VOICE_SYSTEM = BASE_SYSTEM;
