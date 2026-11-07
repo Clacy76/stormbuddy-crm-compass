@@ -16,6 +16,8 @@ export const saveMarketingOnboarding = createServerFn({ method: "POST" }).middle
   await requireMarketing(context.supabase, data.companyId, "edit");
   const { error } = await context.supabase.from("marketing_brand").upsert({ company_id: data.companyId, from_name: data.company, service_areas: data.areas, services: data.services, website_url: data.website || null, tone: data.voice, approved_logos: data.logos, timezone: data.timezone, updated_at: new Date().toISOString() });
   if (error) throw new Error(error.message);
+  const audit = await context.supabase.from("marketing_events").insert({ company_id: data.companyId, actor: context.userId, action: "marketing_onboarding_saved", entity: "marketing_brand", entity_id: data.companyId });
+  if (audit.error) throw new Error(audit.error.message);
   return { ok: true };
 });
 export const selectMarketingPackage = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator(companySchema.extend({ package: z.enum(["starter", "pro", "growth"]) })).handler(async ({ data, context }) => {
@@ -24,6 +26,8 @@ export const selectMarketingPackage = createServerFn({ method: "POST" }).middlew
   if (!owner) throw new Error("Company owner must select the optional package");
   const { error } = await context.supabase.from("marketing_brand").upsert({ company_id: data.companyId, proposed_package: data.package });
   if (error) throw new Error(error.message);
+  const audit = await context.supabase.from("marketing_events").insert({ company_id: data.companyId, actor: context.userId, action: "proposed_package_selected", entity: "marketing_brand", entity_id: data.companyId, detail: { package: data.package, activated: false } });
+  if (audit.error) throw new Error(audit.error.message);
   return { ok: true, activated: false, message: "Package interest saved. Proposed pricing; no subscription activated or charge created." };
 });
 export const saveMarketingDraft = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator(marketingDraftSchema).handler(async ({ data, context }) => {

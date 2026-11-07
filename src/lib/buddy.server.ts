@@ -634,7 +634,7 @@ export async function handleChat(request: Request, auth: ChatAuth) {
 }
 
 /** Read-only Stormy tools the voice call may use, filtered by the user's permissions. Writes stay in the text chat's Confirm card. */
-export const VOICE_TOOL_NAMES = ["checkHail", "stormSummary", "jobSummaries", "pipelineQuestion", "businessReport", "calendarAvailability", "trainingPaths", "stormResponsePlan", "listLeads", "findLead", "hailHistory", "operationsLookup"] as const;
+export const VOICE_TOOL_NAMES = ["checkHail", "stormSummary", "jobSummaries", "pipelineQuestion", "businessReport", "calendarAvailability", "trainingPaths", "stormResponsePlan", "listLeads", "findLead", "hailHistory", "operationsLookup", "marketingWorkspace"] as const;
 export async function voiceTools(auth: ChatAuth, emit?: (event: object) => void) {
   const allowed = await permittedTools(auth);
   const listLeadsTool = tool({
