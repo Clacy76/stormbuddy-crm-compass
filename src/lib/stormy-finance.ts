@@ -47,7 +47,7 @@ export function financeSummary(ledgerIn: unknown, crmJobs: CrmJobLike[], month: 
   };
 }
 
-export interface PayoutInput { payee: string; amount: number; payeeType: "employee" | "sales_rep" | "subcontractor" | "vendor"; memo?: string; date: string; jobId?: string }
+export interface PayoutInput { payee: string; amount: number; payeeType: "employee" | "sales_rep" | "subcontractor" | "vendor"; memo?: string | undefined; date: string; jobId?: string | undefined }
 
 /**
  * Adds an approved payroll/payout to the ledger: one expense, one scheduled payable and an audit line.
@@ -81,7 +81,7 @@ export interface OwnerTask { id: string; title: string; assignee: string; due?: 
 export interface TaskList { tasks: OwnerTask[] }
 export const normalizeTasks = (v: unknown): TaskList => ({ tasks: Array.isArray((v as TaskList | null)?.tasks) ? (v as TaskList).tasks : [] });
 
-export function addTask(listIn: unknown, t: { title: string; assignee?: string; due?: string }, key: string, who: string, at: string) {
+export function addTask(listIn: unknown, t: { title: string; assignee?: string | undefined; due?: string | undefined }, key: string, who: string, at: string) {
   const list = normalizeTasks(listIn);
   const id = `T-${key.replace(/[^a-zA-Z0-9]/g, "").slice(-10)}`;
   if (list.tasks.some((x) => x.id === id)) return { ok: true as const, list, id, already: true };
