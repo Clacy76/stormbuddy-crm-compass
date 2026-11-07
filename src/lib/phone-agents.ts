@@ -1,5 +1,18 @@
+export type PhoneProduct = "inbound" | "outbound";
+/** Customer-facing product labels — never blend the two. */
+export const PRODUCT_LABEL: Record<PhoneProduct, string> = { inbound: "Inbound Receptionist", outbound: "Jackie Outbound" };
+/** Jackie Outbound's identity is fixed; inbound receptionists are named by each company. */
+export const OUTBOUND_AGENT_NAME = "Jackie";
+
+/** Jackie Outbound (First on the Door Voice) — DRAFT, billing not active; usage is metered separately from inbound. */
+export const OUTBOUND_AGENT_TERMS = { status: "draft" as const, monthlyCents: 19900, usageBilledSeparately: true, billingActive: false };
+
+/** Each product's minutes come only from its own usage rows. */
+export const usageForProduct = (rows: { product?: string | null; connected_seconds?: number | null }[], p: PhoneProduct) =>
+  rows.filter((r) => (r.product ?? "inbound_receptionist") === (p === "inbound" ? "inbound_receptionist" : "outbound_jackie")).reduce((t, r) => t + (r.connected_seconds ?? 0), 0);
+
 /**
- * AI phone agent package — DRAFT terms, pending carrier/AI cost validation.
+ * Inbound Receptionist package — DRAFT terms, pending carrier/AI cost validation.
  * Not wired to Stripe or any live charge. Existing customers' pricing is unchanged.
  * The phone agent is its own add-on: it never also bills the generic $75 Stormy AI seat.
  */
