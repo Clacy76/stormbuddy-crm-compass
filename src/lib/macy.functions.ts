@@ -59,44 +59,117 @@ const Input = z.object({
   photos: z.array(z.object({ name: z.string().max(200), dataUrl: z.string().max(2_000_000) })).max(12),
 });
 
+type Db = { from: (t: string) => any; rpc: (f: string, a: Record<string, unknown>) => any };
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Sup = any;
+const log = (h: unknown, e: string) => [...((h as unknown[]) ?? []), { at: new Date().toISOString(), event: e }] as never;
+/** A run that has sat in "Macy Analyzing" this long is treated as abandoned and may be started again. */
+export const MACY_STALE_MS = 10 * 60_000;
+
+/** Shared Macy engine: caller has already authorized and moved the supplement to "Macy Analyzing". */
+async function analyze(supabase: Db, sup: Sup, extra: { city: string; county: string; state: string; workScope: string; priceSheet: string; measurements: string }, photos: { name: string; dataUrl: string }[], startEvent: string) {
+  const apiKey = process.env["LOVABLE_API_KEY"];
+  const started = log(sup.history, startEvent) as unknown;
+  if (!apiKey) { await supabase.from("supplements").update({ status: "Draft", history: log(started, "Macy not configured") }).eq("id", sup.id); throw new Error("Macy isn't configured yet (missing AI key)."); }
+  await supabase.from("supplements").update({ status: "Macy Analyzing", history: started as never }).eq("id", sup.id);
+  const claim = { address: sup.address, city: extra.city, county: extra.county, state: extra.state, carrier: sup.carrier, claimNumber: sup.claim_number,
+    dateOfLoss: sup.loss_date, workScope: extra.workScope, notes: sup.notes, measurementsFromStormBuddy: extra.measurements, carrierEstimate: sup.carrier_estimate_text, priceSheet: extra.priceSheet };
+  const content: unknown[] = [{ type: "text", text: `Claim details:\n${JSON.stringify(claim, null, 2)}\n\n${photos.length} photos follow, numbered in order.` }];
+  photos.forEach((p, i) => { content.push({ type: "text", text: `Photo ${i + 1}: ${p.name}` }); content.push({ type: "image", image: p.dataUrl }); });
+  const provider = createOpenAI({ baseURL: "https://ai.gateway.lovable.dev/v1", apiKey, headers: { "Lovable-API-Key": apiKey, "X-Lovable-AIG-SDK": "vercel-ai-sdk" }, fetch: createLovableAiGatewayRunIdFetch().fetch });
+  let report: MacyReport;
+  try {
+    const result = streamText({
+      model: provider.responses("openai/gpt-6-astra"), instructions: INSTRUCTIONS,
+      messages: [{ role: "user", content: content as never }], output: Output.object({ schema: MacyReport }),
+      providerOptions: { openai: { forceReasoning: true, reasoningEffort: "medium", reasoningSummary: "auto", store: false, include: ["reasoning.encrypted_content"] } },
+    } as never);
+    report = (await (result as unknown as { output: Promise<MacyReport> }).output) as MacyReport;
+  } catch (e) {
+    console.error("Macy AI error", e);
+    const msg = e instanceof Error ? e.message : String(e);
+    await supabase.from("supplements").update({ status: "Draft", history: log(started, "Macy analysis failed") }).eq("id", sup.id);
+    if (/402|credit/i.test(msg)) throw new Error("Macy is out of AI credits right now.");
+    if (/429|rate/i.test(msg)) throw new Error("Macy is busy — please try again in a minute.");
+    throw new Error("Macy couldn't finish this supplement. Please try again.");
+  }
+  const { error: saveErr } = await supabase.from("supplements").update({ report: report as never, item_decisions: {}, attested: false, status: "Contractor Review", history: log(started, `Macy suggested ${report.items.length} items`) }).eq("id", sup.id);
+  if (saveErr) throw new Error("Couldn't save Macy's report.");
+  return report;
+}
+
+/** Atomically moves a Draft (or abandoned run) to "Macy Analyzing"; returns null when another run holds it. */
+async function claimRun(supabase: Db, id: string, allowRerun: boolean) {
+  const stale = new Date(Date.now() - MACY_STALE_MS).toISOString();
+  const { data } = await supabase.from("supplements").update({ status: "Macy Analyzing" }).eq("id", id)
+    .or(`status.eq.Draft,${allowRerun ? 'status.eq."Contractor Review",' : ""}and(status.eq."Macy Analyzing",updated_at.lt.${stale})`).select("*").maybeSingle();
+  return data as Sup | null;
+}
+
 /** Runs Macy on one saved supplement (signed-in members of its company only) and stores the report on it. */
 export const runMacyOnSupplement = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) => Input.parse(d))
   .handler(async ({ data, context }) => { await (await import("@/lib/sandbox.server")).denySandbox(context.userId, "runMacyOnSupplement");
-    const { supabase } = context;
+    const supabase = context.supabase as unknown as Db;
     const { data: sup, error } = await supabase.from("supplements").select("*").eq("id", data.supplementId).maybeSingle();
     if (error || !sup) throw new Error("Supplement not found.");
-    await assertOperational(supabase,sup.company_id,'ai');
+    await assertOperational(context.supabase,sup.company_id,'ai');
     const { data: canEdit } = await supabase.rpc("has_perm", { _company: sup.company_id, _area: "jobs", _action: "edit" });
     if (!canEdit) throw new Error("You don't have permission to edit this supplement.");
-    const apiKey = process.env["LOVABLE_API_KEY"];
-    if (!apiKey) throw new Error("Macy isn't configured yet (missing AI key).");
-    const log = (h: unknown, e: string) => [...((h as unknown[]) ?? []), { at: new Date().toISOString(), event: e }] as never;
-    const started = log(sup.history, "Macy analysis started") as unknown;
-    await supabase.from("supplements").update({ status: "Macy Analyzing", history: started as never }).eq("id", sup.id);
-    const claim = { address: sup.address, city: data.city, county: data.county, state: data.state, carrier: sup.carrier, claimNumber: sup.claim_number,
-      dateOfLoss: sup.loss_date, workScope: data.workScope, notes: sup.notes, measurementsFromStormBuddy: data.measurements, carrierEstimate: sup.carrier_estimate_text, priceSheet: data.priceSheet };
-    const content: unknown[] = [{ type: "text", text: `Claim details:\n${JSON.stringify(claim, null, 2)}\n\n${data.photos.length} photos follow, numbered in order.` }];
-    data.photos.forEach((p, i) => { content.push({ type: "text", text: `Photo ${i + 1}: ${p.name}` }); content.push({ type: "image", image: p.dataUrl }); });
-    const provider = createOpenAI({ baseURL: "https://ai.gateway.lovable.dev/v1", apiKey, headers: { "Lovable-API-Key": apiKey, "X-Lovable-AIG-SDK": "vercel-ai-sdk" }, fetch: createLovableAiGatewayRunIdFetch().fetch });
-    let report: MacyReport;
-    try {
-      const result = streamText({
-        model: provider.responses("openai/gpt-6-astra"), instructions: INSTRUCTIONS,
-        messages: [{ role: "user", content: content as never }], output: Output.object({ schema: MacyReport }),
-        providerOptions: { openai: { forceReasoning: true, reasoningEffort: "medium", reasoningSummary: "auto", store: false, include: ["reasoning.encrypted_content"] } },
-      } as never);
-      report = (await (result as unknown as { output: Promise<MacyReport> }).output) as MacyReport;
-    } catch (e) {
-      console.error("Macy AI error", e);
-      const msg = e instanceof Error ? e.message : String(e);
-      await supabase.from("supplements").update({ status: "Draft", history: log(started, "Macy analysis failed") }).eq("id", sup.id);
-      if (/402|credit/i.test(msg)) throw new Error("Macy is out of AI credits right now.");
-      if (/429|rate/i.test(msg)) throw new Error("Macy is busy — please try again in a minute.");
-      throw new Error("Macy couldn't finish this supplement. Please try again.");
-    }
-    const { error: saveErr } = await supabase.from("supplements").update({ report: report as never, item_decisions: {}, attested: false, status: "Contractor Review", history: log(started, `Macy suggested ${report.items.length} items`) }).eq("id", sup.id);
-    if (saveErr) throw new Error("Couldn't save Macy's report.");
+    const claimed = await claimRun(supabase, sup.id, true);
+    if (!claimed) throw new Error("Macy is already working on this supplement.");
+    const { supplementId: _id, photos, ...extra } = data;
+    await analyze(supabase, claimed, extra, photos, "Macy analysis started");
     return { ok: true };
+  });
+
+const statusOf = (s: Sup) => {
+  const r = s.report as MacyReport | null;
+  return { id: s.id as string, orderNo: s.order_no as string, customer: s.customer as string, address: s.address as string, status: s.status as string,
+    hasCarrierEstimate: Boolean(String(s.carrier_estimate_text ?? "").trim()), items: r?.items.length ?? 0,
+    missingEvidence: r?.missingEvidence ?? [], approvedByRoofer: Boolean(s.attested), paid: Boolean(s.paid), updatedAt: s.updated_at as string };
+};
+
+/** Stormy read: supplements this user can already see, with Macy's progress. Never returns the cover letter or adjuster email. */
+export const stormyMacyStatus = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({ companyId: z.string().uuid(), query: z.string().max(200).optional() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const supabase = context.supabase as unknown as Db;
+    const { data: rows, error } = await supabase.from("supplements").select("id,order_no,customer,address,status,carrier_estimate_text,report,attested,paid,updated_at,job_rec_id")
+      .eq("company_id", data.companyId).order("updated_at", { ascending: false }).limit(50);
+    if (error) throw new Error("Couldn't read supplements.");
+    const q = (data.query ?? "").toLowerCase().trim();
+    const hits = (rows as Sup[]).filter((r) => !q || `${r.order_no} ${r.customer} ${r.address} ${r.job_rec_id ?? ""}`.toLowerCase().includes(q)).slice(0, 10);
+    return { supplements: hits.map(statusOf) };
+  });
+
+/** Stormy write (after the in-chat Confirm): starts Macy's analysis from the documents saved on the supplement. No payment, submission or adjuster email. */
+export const stormyStartMacy = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({ supplementId: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    await (await import("@/lib/sandbox.server")).denySandbox(context.userId, "stormyStartMacy");
+    const supabase = context.supabase as unknown as Db;
+    const { data: sup } = await supabase.from("supplements").select("*").eq("id", data.supplementId).maybeSingle();
+    if (!sup) return { ok: false as const, reason: "I couldn't find that supplement, or you can't see it." };
+    await assertOperational(context.supabase, sup.company_id, "ai");
+    const { data: canEdit } = await supabase.rpc("has_perm", { _company: sup.company_id, _area: "jobs", _action: "edit" });
+    if (!canEdit) return { ok: false as const, reason: "You need job edit permission to start Macy." };
+    if (!String(sup.carrier_estimate_text ?? "").trim()) return { ok: false as const, reason: "This supplement has no carrier estimate saved yet. Add it (and photos) on the Supplements page first." };
+    const audit = (detail: string) => supabase.from("access_audit").insert({ company_id: sup.company_id, actor: context.userId, action: "stormy_macy", detail });
+    const claimed = await claimRun(supabase, sup.id, false);
+    if (!claimed) return { ok: false as const, duplicate: true, reason: sup.status === "Draft" ? "Macy is already analyzing this supplement." : `This supplement is already at "${sup.status}". Re-run it on the Supplements page so your reviewed lines aren't overwritten by mistake.`, status: statusOf(sup) };
+    await audit(`start ${sup.order_no}`);
+    try {
+      const empty = { city: "", county: "", state: "", workScope: "", priceSheet: "", measurements: "" };
+      await analyze(supabase, claimed, empty, [], "Macy analysis started from Stormy (saved documents, no photos)");
+    } catch (e) {
+      await audit(`failed ${sup.order_no}`);
+      return { ok: false as const, reason: e instanceof Error ? e.message : "Macy couldn't finish." };
+    }
+    await audit(`done ${sup.order_no}`);
+    const { data: fresh } = await supabase.from("supplements").select("*").eq("id", sup.id).maybeSingle();
+    return { ok: true as const, status: statusOf(fresh ?? claimed), note: "Ready for roofer review. Nothing was paid, submitted or emailed to an adjuster." };
   });

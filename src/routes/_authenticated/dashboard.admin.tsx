@@ -49,7 +49,7 @@ function Admin() {
         <CardHeader><CardTitle>Integrations</CardTitle></CardHeader>
         <CardContent className="grid gap-3 sm:grid-cols-2">
           {integrations.map((i) => <div key={i} className="flex items-center justify-between rounded-lg border border-border p-3"><span className="text-sm font-medium">{i}</span><span className="flex items-center gap-2 text-xs text-muted-foreground">Not connected <Switch disabled /></span></div>)}
-          <p className="text-xs text-muted-foreground sm:col-span-2">No integrations are connected in this prototype.</p>
+          <p className="text-xs text-muted-foreground sm:col-span-2">Connect integrations from their own pages (QuickBooks, Buddy Scope, QXO). Only connected services appear as active.</p>
         </CardContent>
       </Card>
     </div>

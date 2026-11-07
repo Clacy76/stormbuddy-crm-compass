@@ -368,13 +368,23 @@ const rescheduleAppointment = tool({
   inputSchema: z.object({ id: z.string(), date: z.string(), time: z.string() }),
 });
 
+const macyStatus = tool({
+  description: "Read-only: list this company's supplements the user can see and Macy's progress (status, item count, missing evidence, roofer approval, paid). Use before startMacyAnalysis to get the supplement id.",
+  inputSchema: z.object({ query: z.string().describe("Customer, address, order number or job id").optional() }),
+});
+
+const startMacyAnalysis = tool({
+  description: "Start Macy's AI analysis on one saved Draft supplement using the carrier estimate and notes already saved on it. The user must confirm first. Never pays, submits or emails an adjuster; the roofer reviews every line on the Supplements page.",
+  inputSchema: z.object({ supplementId: z.string().describe("Supplement id from macyStatus"), label: z.string().describe("Customer or order number, shown in the confirm card").optional() }),
+});
+
 const handoffToMacy = tool({
   description: "Hand a supplement request to Macy Supplements (the user may say Maisie). Opens the Macy page and shares the matching job/lead details this user can already see. Never submits a supplement, pays, or contacts an adjuster.",
   inputSchema: z.object({ query: z.string().describe("Customer name, address or job id the supplement is for").optional() }),
 });
 
 /** Every tool Stormy has. The set actually offered is filtered by the user's permissions. */
-const allTools = (auth: ChatAuth): Record<string, unknown> => ({ checkHail, stormSummary, listLeads, addLead, addJob, openPage, addAppointment, rescheduleAppointment, createProposal, handoffToMacy, gatherProposalFacts: makeGatherProposalFacts(auth), ...makeReadTools(auth) });
+const allTools = (auth: ChatAuth): Record<string, unknown> => ({ checkHail, stormSummary, listLeads, addLead, addJob, openPage, addAppointment, rescheduleAppointment, createProposal, handoffToMacy, macyStatus, startMacyAnalysis, gatherProposalFacts: makeGatherProposalFacts(auth), ...makeReadTools(auth) });
 
 /** Asks the database (as the user) which skill permissions they hold, then keeps only those tools. */
 export async function permittedTools(auth: ChatAuth): Promise<Set<string>> {
@@ -421,9 +431,9 @@ What you can do, and when to do it:
 Rules:
 - Use your tools before answering anything factual about storms, leads or jobs. If a tool cannot find something, say so plainly and tell them what you need.
 - Keep replies to a few sentences unless asked for more. Use short lists for steps.
-- You are working with demo data in a prototype: never invent customer details, prices, or storm results.
+- Never invent customer details, prices, or storm results; use only what your tools return.
 - If something is not in your tools, say you cannot do it yet and point at the page or button that can.
-- Supplements belong to Macy Supplements (users may say "Maisie"). Call handoffToMacy; never write a supplement submission or adjuster email as if it were sent.
+- Supplements belong to Macy Supplements (users may say "Maisie"). Use macyStatus to check progress, startMacyAnalysis (after the person confirms) to run Macy on a saved Draft, and handoffToMacy to open the page. Never write a supplement submission or adjuster email as if it were sent.
 - You never send messages, post to social media, place orders, spend money, approve anything, or do anything that cannot be undone. For those, write a draft or open the page and tell the person to review and do it themselves.
 - Social posts and follow-up texts/emails are drafts for the person to copy. Say "draft" plainly.`;
 

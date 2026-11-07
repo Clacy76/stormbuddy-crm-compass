@@ -20,7 +20,7 @@ export function NativeRuntime(){
  const [{App},{Keyboard},{Network}]=await Promise.all([import('@capacitor/app'),import('@capacitor/keyboard'),import('@capacitor/network')]);
  const handles=await Promise.all([
  App.addListener('backButton',({canGoBack})=>{const dialog=document.querySelector<HTMLElement>('[role="dialog"] [data-slot="dialog-close"], [role="dialog"] button[aria-label="Close"]');if(dialog){dialog.click();return;}if(canGoBack&&window.location.pathname!=='/dashboard')router.history.back();else void App.minimizeApp();}),
- App.addListener('appUrlOpen',({url})=>{const path=safeNativePath(url);if(!path){toast.error('This app link is not supported.');return;}if(new URL(url).searchParams.has('code')){toast.error('Native browser sign-in return is not configured. Use email and password.');return;}window.location.assign(path);}),
+ App.addListener('appUrlOpen',({url})=>{const path=safeNativePath(url);if(!path){toast.error('This app link is not supported.');return;}if(new URL(url,'https://newlook.stormbuddy.co').searchParams.has('code')){toast.error('Native browser sign-in return is not configured. Use email and password.');return;}window.location.assign(path);}),
  Keyboard.addListener('keyboardWillShow',()=>{document.documentElement.dataset['keyboard']='open';document.activeElement?.scrollIntoView({block:'center'});}),
  Keyboard.addListener('keyboardWillHide',()=>{delete document.documentElement.dataset['keyboard'];}),
  Network.addListener('networkStatusChange',s=>setOffline(!s.connected))]);
