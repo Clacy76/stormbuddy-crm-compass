@@ -4230,6 +4230,7 @@ export type Database = {
           created_at: string
           created_by: string | null
           expires_at: string
+          partner: string
           rep_email: string
           rep_name: string
           used_at: string | null
@@ -4241,6 +4242,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           expires_at?: string
+          partner?: string
           rep_email?: string
           rep_name: string
           used_at?: string | null
@@ -4252,6 +4254,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           expires_at?: string
+          partner?: string
           rep_email?: string
           rep_name?: string
           used_at?: string | null
@@ -4264,6 +4267,7 @@ export type Database = {
           company_id: string
           created_at: string
           last_seen_at: string | null
+          partner: string
           rep_name: string
           tour_done_at: string | null
           user_id: string
@@ -4272,6 +4276,7 @@ export type Database = {
           company_id: string
           created_at?: string
           last_seen_at?: string | null
+          partner?: string
           rep_name?: string
           tour_done_at?: string | null
           user_id: string
@@ -4280,6 +4285,7 @@ export type Database = {
           company_id?: string
           created_at?: string
           last_seen_at?: string | null
+          partner?: string
           rep_name?: string
           tour_done_at?: string | null
           user_id?: string
