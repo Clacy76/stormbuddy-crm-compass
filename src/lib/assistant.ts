@@ -10,7 +10,7 @@ export const suggestedQuestions = [
 ];
 
 const rules: { keys: string[]; reply: string }[] = [
-  { keys: ["seat", "price", "cost", "plan", "billing"], reply: kb[0]!.a + " I can open a billing ticket if you'd like a person to confirm proration for your account." },
+  { keys: ["seat", "price", "cost", "plan", "billing"], reply: kb[0]!.a + " For questions about your own account, open a billing ticket." },
   { keys: ["supplier", "order", "abc", "srs", "qxo", "material"], reply: "Orders link to a job when the supplier account and branch are mapped in Admin › Integrations. Check that the job was selected at checkout. If the order still isn't visible, escalate — an integrations specialist can trace it. (Simulated guidance, no account was checked.)" },
   { keys: ["sign", "e-sign", "proposal", "expired", "link"], reply: kb[4]!.a + " Homeowners should open the newest email — older links stay expired." },
   { keys: ["storm", "noaa", "hail", "weather", "map"], reply: kb[2]!.a + " Coverage gaps for a county can happen when no reports were filed; a human can confirm." },
