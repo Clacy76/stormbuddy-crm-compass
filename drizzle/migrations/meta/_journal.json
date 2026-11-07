@@ -470,6 +470,13 @@
       "when": 1794091744995,
       "tag": "0066_permanent_partner_access_codes",
       "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1794091778456,
+      "tag": "0067_partner_code_failed_attempts_persist",
+      "breakpoints": true
     }
   ]
 }
