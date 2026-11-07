@@ -516,7 +516,7 @@ export async function handleChat(request: Request, auth: ChatAuth) {
 
 /** Read-only Stormy tools the voice call may use, filtered by the user's permissions. Writes stay in the text chat's Confirm card. */
 export const VOICE_TOOL_NAMES = ["checkHail", "stormSummary", "jobSummaries", "pipelineQuestion", "businessReport", "calendarAvailability", "trainingPaths", "stormResponsePlan", "listLeads"] as const;
-export async function voiceTools(auth: ChatAuth) {
+export async function voiceTools(auth: ChatAuth, emit?: (event: object) => void) {
   const allowed = await permittedTools(auth);
   const listLeadsTool = tool({
     description: "List this company's leads the user can see: name, status, rep, value, address.",
@@ -530,6 +530,26 @@ export async function voiceTools(auth: ChatAuth) {
     if (!t?.execute || !allowed.has(name)) continue;
     const exec = t.execute as unknown as (input: unknown, opts: unknown) => unknown;
     out[name] = { description: t.description ?? name, schema: t.inputSchema, run: async (input) => { void auditTools(auth, [name]); return await exec(t.inputSchema.parse(input), { toolCallId: "voice", messages: [] }); } };
+  }
+  // Hands-free lead entry: drives the real Add lead form on screen; the form's own save path writes the record.
+  if (emit && allowed.has("addLead")) {
+    const schema = z.object({
+      action: z.enum(["open", "fill", "save", "cancel"]).describe("open = show the empty Add lead form; fill = put the answers so far into it; save = press Save lead, ONLY after reading every field back and the person clearly says yes; cancel = close it"),
+      name: z.string().optional(), street: z.string().optional().describe("Street only, e.g. 418 Cedar Ridge Dr"), city: z.string().optional(),
+      state: z.string().optional().describe("Two-letter US state code"), zip: z.string().optional(),
+      propertyType: z.enum(["Residential", "Commercial"]).optional(), source: z.string().optional(), value: z.number().optional(),
+    });
+    out["leadForm"] = {
+      description: "Open the Leads page's Add lead form on the person's screen and fill it in from their spoken answers, then save it after they say yes.",
+      schema,
+      run: async (input) => {
+        const { action, ...fields } = schema.parse(input);
+        if (action === "save" && !(fields.name && fields.street && fields.city && fields.state)) return { ok: false, reason: "Name, street, city and state are required before saving. Ask for what is missing." };
+        void auditTools(auth, ["leadForm:" + action]);
+        emit({ type: "app.leadForm", action, fields });
+        return { ok: true, action, shownOnScreen: true };
+      },
+    };
   }
   return { tools: out, skills: skillPrompt(allowed) };
 }

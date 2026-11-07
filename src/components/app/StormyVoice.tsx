@@ -4,16 +4,26 @@ import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useCompany } from "@/lib/company";
 import { useLiveVoice, type LiveEvent } from "@/hooks/use-live-voice";
+import { useNavigate, useRouterState } from "@tanstack/react-router";
+import { sendLeadForm, type LeadFormCommand } from "@/lib/lead-form-bus";
 
 type Caption = { role: "user" | "assistant"; text: string };
 
-/** Talk to Stormy out loud. Read-only answers from the user's own company; changes stay in the typed chat. */
+/** Talk to Stormy out loud. Answers from the user's own company; can open and fill the Add lead form by voice, other changes stay in the typed chat. */
 export function StormyVoice({ compact = false }: { compact?: boolean } = {}) {
   const companyId = useCompany().active.companyId;
   const [captions, setCaptions] = useState<Caption[]>([]);
   const [notice, setNotice] = useState("");
   const [thinking, setThinking] = useState(false);
+  const navigate = useNavigate();
+  const path = useRouterState({ select: (r) => r.location.pathname });
   function onEvent(event: LiveEvent) {
+    if (event.type === "app.leadForm") {
+      const cmd = event as unknown as LeadFormCommand;
+      if (path !== "/dashboard/leads" && cmd.action !== "cancel") void navigate({ to: "/dashboard/leads" });
+      sendLeadForm({ action: cmd.action, fields: cmd.fields ?? {} });
+      return;
+    }
     if (event.type === "session.input_transcript.delta" || event.type === "session.output_transcript.delta") {
       const role = event.type === "session.input_transcript.delta" ? "user" : "assistant";
       const raw = (event as unknown as { delta?: unknown }).delta;
