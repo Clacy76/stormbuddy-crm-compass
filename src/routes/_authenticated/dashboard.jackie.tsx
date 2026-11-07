@@ -34,7 +34,7 @@ function JackiePage() {
   const { data, error, isPending, refetch, isFetching } = useQuery({ queryKey: key, queryFn: () => read({ data: { companyId: active.companyId } }) });
   const [phone, setPhone] = useState(""), [biz, setBiz] = useState(active.name), [transfer, setTransfer] = useState(""), [enabled, setEnabled] = useState(false), [busy, setBusy] = useState(false);
   useEffect(() => { if (data?.line) { setPhone(data.line.phone_number); setBiz(data.line.business_name); setTransfer(data.line.transfer_number ?? ""); setEnabled(data.line.enabled); } }, [data?.line]);
-  const origin = typeof window !== "undefined" ? window.location.origin : "https://newlook.stormbuddy.co";
+  const origin = "https://newlook.stormbuddy.co"; // Twilio must call the published site
   const isOwner = active.role === "owner";
 
   if (isPending) return <div className="p-6 text-muted-foreground">Loading Jackie…</div>;
@@ -78,7 +78,7 @@ function JackiePage() {
         <h2 className="mb-2 font-semibold">Addresses to paste into Twilio (phone number → Voice configuration)</h2>
         <p>A call comes in (Webhook, HTTP POST): <code className="break-all rounded bg-muted px-1">{origin}/api/public/jackie/voice</code></p>
         <p className="mt-1">Call status changes: <code className="break-all rounded bg-muted px-1">{origin}/api/public/jackie/status</code></p>
-        <p className="mt-2 text-muted-foreground">Changing these replaces whatever answers that number today. Calls use your Twilio minutes and AI usage.</p>
+        <p className="mt-2 text-muted-foreground">These work only after the app is published. Changing them replaces whatever answers that number today. Calls use your Twilio minutes and AI usage.</p>
       </section>
 
       <section className="rounded-lg border border-border bg-card p-4">
