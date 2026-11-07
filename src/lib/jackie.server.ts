@@ -34,8 +34,7 @@ export async function lineFor(db: any, to: string) {
   if (!data?.enabled) return null;
   const { data: co } = await db.from("companies").select("is_sandbox").eq("id", data.company_id).maybeSingle();
   if (co?.is_sandbox) return null;
-  const { data: flags } = await db.from("operational_controls").select("*").or(`company_id.is.null,company_id.eq.${data.company_id}`);
-  if ((flags ?? []).some((f: any) => f.account_suspended || f.ai_disabled)) return null;
+  try { await (await import("@/lib/operational-controls.server")).assertOperational(db, data.company_id, "ai"); } catch { return null; }
   return data;
 }
 
