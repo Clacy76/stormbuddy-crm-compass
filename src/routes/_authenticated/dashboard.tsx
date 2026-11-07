@@ -63,7 +63,7 @@ function groupsFor(role: DashRole, perms: Perms): NavGroup[] {
 const nav = [...groups.flatMap(g => [...g.items]), teamItem];
 
 function DashboardLayout() {
-  return <CompanyProvider><AccountOperationalGate><Workspace /></AccountOperationalGate></CompanyProvider>;
+  return <CompanyProvider><AccountOperationalGate><StormyAvatarProvider><Workspace /></StormyAvatarProvider></AccountOperationalGate></CompanyProvider>;
 }
 
 function Workspace() {
@@ -142,7 +142,7 @@ function Workspace() {
           </div>
         </div>
         <SupportWidget />
-        <StormyAvatarProvider><Stormy /></StormyAvatarProvider>
+        <Stormy />
       </SidebarProvider>
     </SupportProvider></StormWatchProvider></LanguageProvider></CrmProvider>
   );
