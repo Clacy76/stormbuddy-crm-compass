@@ -225,6 +225,14 @@ const addLead = tool({
   }),
 });
 
+const openLeadReport = tool({
+  description: "Open a lead's roof measurements or property health reports on screen by address. Ask for the address first if the person didn't give one.",
+  inputSchema: z.object({
+    report: z.enum(["measurements", "health_report"]),
+    address: z.string().describe("Street address the person gave (street is enough)"),
+  }),
+});
+
 const addJob = tool({
   description: "Create a job in the CRM from an address or a lead that just closed.",
   inputSchema: z.object({
@@ -388,7 +396,7 @@ const handoffToMacy = tool({
 });
 
 /** Every tool Stormy has. The set actually offered is filtered by the user's permissions. */
-const allTools = (auth: ChatAuth): Record<string, unknown> => ({ checkHail, stormSummary, listLeads, addLead, addJob, openPage, addAppointment, rescheduleAppointment, createProposal, handoffToMacy, macyStatus, startMacyAnalysis, gatherProposalFacts: makeGatherProposalFacts(auth), ...makeReadTools(auth) });
+const allTools = (auth: ChatAuth): Record<string, unknown> => ({ checkHail, stormSummary, listLeads, addLead, addJob, openPage, openLeadReport, addAppointment, rescheduleAppointment, createProposal, handoffToMacy, macyStatus, startMacyAnalysis, gatherProposalFacts: makeGatherProposalFacts(auth), ...makeReadTools(auth) });
 
 /** Asks the database (as the user) which skill permissions they hold, then keeps only those tools. */
 export async function permittedTools(auth: ChatAuth): Promise<Set<string>> {
@@ -429,6 +437,7 @@ What you can do, and when to do it:
 - "How are we doing?" / any numbers question -> call businessReport. If asked for something in notAvailable, say StormBuddy doesn't track it yet. Never estimate money.
 - Scheduling: call calendarAvailability for the day first, mention conflicts and suggest open times. Then call addAppointment or rescheduleAppointment; the chat shows the person a Confirm button and nothing changes until they press it. If they decline, say nothing was changed.
 - Training / "how do I" -> call trainingPaths and give the links; never claim to know their course progress.
+- "Pull / show measurements" or "pull a health report" -> if no address was given, ask "What's the address?" Then call openLeadReport. If no lead matches, say so and offer to create the lead.
 - "Show me / open / take me to" something -> call openPage with the matching page.
 - A proposal or estimate -> call gatherProposalFacts with the address first. Use the lead's customer name and contact info, its saved photos (and any chat photos), Buddy Scope measurements, and the hail history (impact dates, sizes at the roof) in the proposal. Only ask for photos if there are no saved photos AND none attached in the chat. Then call createProposal, passing leadId from gatherProposalFacts, with a proposal the homeowner would actually read: what is wrong, what you will install, materials and warranty, price, and the next step. Leave the price as a clearly marked placeholder if the roofer never gave you one.
 
