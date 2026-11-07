@@ -9,5 +9,5 @@ describe('native boundaries',()=>{
 describe('universal links',()=>{
  it('allows signing, crew and demo links but not arbitrary paths',()=>{expect(safeNativePath('https://newlook.stormbuddy.co/sign/abc-123')).toBe('/sign/abc-123');expect(safeNativePath('/crew/tok_1')).toBe('/crew/tok_1');expect(safeNativePath('/super-admin')).toBeNull();expect(safeNativePath('/sign/a/../../api')).toBeNull();});
  it('accepts only real TEAMID.bundle ids',()=>{expect(parseAppIds('ABCDE12345.com.stormbuddy.app, dev.stormbuddy.placeholder, ABCDE12345.dev.stormbuddy.placeholder')).toEqual(['ABCDE12345.com.stormbuddy.app']);expect(parseAppIds(undefined)).toEqual([]);});
- it('builds the association file for supplied ids only',()=>{const f=appleAppSiteAssociation(['ABCDE12345.com.stormbuddy.app']);expect(f.applinks.details[0].appIDs).toEqual(['ABCDE12345.com.stormbuddy.app']);expect(f.applinks.details[0].components.map(c=>c['/'])).toContain('/sign/*');});
+ it('builds the association file for supplied ids only',()=>{const f=appleAppSiteAssociation(['ABCDE12345.com.stormbuddy.app']);expect(f.applinks.details[0]!.appIDs).toEqual(['ABCDE12345.com.stormbuddy.app']);expect(f.applinks.details[0]!.components.map(c=>c['/'])).toContain('/sign/*');});
 });

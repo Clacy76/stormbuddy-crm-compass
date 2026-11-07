@@ -60,7 +60,8 @@ const Input = z.object({
 });
 
 type Db = { from: (t: string) => any; rpc: (f: string, a: Record<string, unknown>) => any };
-type Sup = Record<string, any>;
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Sup = any;
 const log = (h: unknown, e: string) => [...((h as unknown[]) ?? []), { at: new Date().toISOString(), event: e }] as never;
 /** A run that has sat in "Macy Analyzing" this long is treated as abandoned and may be started again. */
 export const MACY_STALE_MS = 10 * 60_000;
