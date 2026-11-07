@@ -98,10 +98,10 @@ async function analyze(supabase: Db, sup: Sup, extra: { city: string; county: st
 }
 
 /** Atomically moves a Draft (or abandoned run) to "Macy Analyzing"; returns null when another run holds it. */
-async function claimRun(supabase: Db, id: string) {
+async function claimRun(supabase: Db, id: string, allowRerun: boolean) {
   const stale = new Date(Date.now() - MACY_STALE_MS).toISOString();
   const { data } = await supabase.from("supplements").update({ status: "Macy Analyzing" }).eq("id", id)
-    .or(`status.eq.Draft,status.eq."Contractor Review",and(status.eq."Macy Analyzing",updated_at.lt.${stale})`).select("*").maybeSingle();
+    .or(`status.eq.Draft,${allowRerun ? 'status.eq."Contractor Review",' : ""}and(status.eq."Macy Analyzing",updated_at.lt.${stale})`).select("*").maybeSingle();
   return data as Sup | null;
 }
 
@@ -116,7 +116,7 @@ export const runMacyOnSupplement = createServerFn({ method: "POST" })
     await assertOperational(context.supabase,sup.company_id,'ai');
     const { data: canEdit } = await supabase.rpc("has_perm", { _company: sup.company_id, _area: "jobs", _action: "edit" });
     if (!canEdit) throw new Error("You don't have permission to edit this supplement.");
-    const claimed = await claimRun(supabase, sup.id);
+    const claimed = await claimRun(supabase, sup.id, true);
     if (!claimed) throw new Error("Macy is already working on this supplement.");
     const { supplementId: _id, photos, ...extra } = data;
     await analyze(supabase, claimed, extra, photos, "Macy analysis started");
@@ -158,8 +158,8 @@ export const stormyStartMacy = createServerFn({ method: "POST" })
     if (!canEdit) return { ok: false as const, reason: "You need job edit permission to start Macy." };
     if (!String(sup.carrier_estimate_text ?? "").trim()) return { ok: false as const, reason: "This supplement has no carrier estimate saved yet. Add it (and photos) on the Supplements page first." };
     const audit = (detail: string) => supabase.from("access_audit").insert({ company_id: sup.company_id, actor: context.userId, action: "stormy_macy", detail });
-    const claimed = await claimRun(supabase, sup.id);
-    if (!claimed) return { ok: false as const, duplicate: true, reason: "Macy is already analyzing this supplement.", status: statusOf(sup) };
+    const claimed = await claimRun(supabase, sup.id, false);
+    if (!claimed) return { ok: false as const, duplicate: true, reason: sup.status === "Draft" ? "Macy is already analyzing this supplement." : `This supplement is already at "${sup.status}". Re-run it on the Supplements page so your reviewed lines aren't overwritten by mistake.`, status: statusOf(sup) };
     await audit(`start ${sup.order_no}`);
     try {
       const empty = { city: "", county: "", state: "", workScope: "", priceSheet: "", measurements: "" };
