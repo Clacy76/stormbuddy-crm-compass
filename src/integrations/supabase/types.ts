@@ -1903,6 +1903,118 @@ export type Database = {
           },
         ]
       }
+      jackie_calls: {
+        Row: {
+          appointment_request: string | null
+          call_sid: string
+          collected: Json
+          company_id: string
+          created_at: string
+          disclosure_given: boolean
+          duration_seconds: number | null
+          from_number: string | null
+          id: string
+          lead_rec_id: string | null
+          lead_was_duplicate: boolean
+          status: string
+          summary: string | null
+          transcript: Json
+          transfer_requested: boolean
+          transfer_result: string | null
+          turns: number
+          updated_at: string
+          usage_recorded: boolean
+        }
+        Insert: {
+          appointment_request?: string | null
+          call_sid: string
+          collected?: Json
+          company_id: string
+          created_at?: string
+          disclosure_given?: boolean
+          duration_seconds?: number | null
+          from_number?: string | null
+          id?: string
+          lead_rec_id?: string | null
+          lead_was_duplicate?: boolean
+          status?: string
+          summary?: string | null
+          transcript?: Json
+          transfer_requested?: boolean
+          transfer_result?: string | null
+          turns?: number
+          updated_at?: string
+          usage_recorded?: boolean
+        }
+        Update: {
+          appointment_request?: string | null
+          call_sid?: string
+          collected?: Json
+          company_id?: string
+          created_at?: string
+          disclosure_given?: boolean
+          duration_seconds?: number | null
+          from_number?: string | null
+          id?: string
+          lead_rec_id?: string | null
+          lead_was_duplicate?: boolean
+          status?: string
+          summary?: string | null
+          transcript?: Json
+          transfer_requested?: boolean
+          transfer_result?: string | null
+          turns?: number
+          updated_at?: string
+          usage_recorded?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "jackie_calls_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      jackie_lines: {
+        Row: {
+          business_name: string
+          company_id: string
+          enabled: boolean
+          phone_number: string
+          transfer_number: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          business_name?: string
+          company_id: string
+          enabled?: boolean
+          phone_number: string
+          transfer_number?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          business_name?: string
+          company_id?: string
+          enabled?: boolean
+          phone_number?: string
+          transfer_number?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "jackie_lines_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: true
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       lead_photos: {
         Row: {
           company_id: string
