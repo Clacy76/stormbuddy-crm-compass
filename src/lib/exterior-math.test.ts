@@ -14,7 +14,6 @@ describe("siding math", () => {
   });
 });
 
-import { solarEstimate } from "./roof";
 describe("solar math", () => {
   const base = { panelKwhDc: Array(30).fill(500), panelWatts: 400, pricePerWatt: 3, monthlyBill: 150, ratePerKwh: 0.15 };
   it("20 x 400W panels at $3/W cost $24,000 and are 8 kW", () => {
@@ -30,7 +29,6 @@ describe("solar math", () => {
   });
 });
 
-import { wallSidingSqft as _wall } from "./roof";
 describe("wallSidingSqft", () => {
   it("adds gable triangle and subtracts openings", () => {
     expect(_wall({ wallWidthFt: 40, wallHeightFt: 9, gableHeightFt: 10, openingsSqft: 60 })).toBe(500);
@@ -40,7 +38,6 @@ describe("wallSidingSqft", () => {
   });
 });
 
-import { roofLines, footprintDims } from "./roof";
 describe("roof lines", () => {
   it("40x30 footprint area+perimeter gives 40 by 30", () => {
     const d = footprintDims(1200, 140);
@@ -56,7 +53,6 @@ describe("roof lines", () => {
   });
 });
 
-import { valleyLengthFt } from "./roof";
 describe("valleys", () => {
   it("20 ft wing at 0/12 makes a 14.14 ft valley", () => {
     expect(valleyLengthFt(20, 0)).toBeCloseTo(14.142, 2);
