@@ -19,12 +19,13 @@ export const getOutbound = createServerFn({ method: "POST" }).middleware([requir
   const { superAdmin, member } = await canManage(context, data.companyId);
   if (!superAdmin && !member) throw new Error("Only owners and office managers can view outbound calling");
   const q = (t: string) => s.from(t).select("*").eq("company_id", data.companyId);
-  const [campaigns, calls, consents, dnc, audit, numbers] = await Promise.all([
+  const [campaigns, calls, consents, dnc, audit, numbers, jackie] = await Promise.all([
     q("outbound_campaigns").order("created_at", { ascending: false }), q("outbound_calls").order("created_at", { ascending: false }).limit(300),
     q("outbound_voice_consents").order("created_at", { ascending: false }), q("outbound_dnc").order("added_at", { ascending: false }),
-    q("outbound_audit").order("at", { ascending: false }).limit(50), s.from("phone_numbers").select("phone_number, agent_id, is_primary, status").eq("company_id", data.companyId).eq("status", "assigned"),
+    q("outbound_audit").order("at", { ascending: false }).limit(50), s.from("phone_numbers").select("phone_number, agent_id, is_primary, status").eq("company_id", data.companyId).eq("status", "assigned").eq("purpose", "outbound"),
+    s.from("phone_agents").select("id, name, status").eq("company_id", data.companyId).eq("kind", "outbound").maybeSingle(),
   ]);
-  return { campaigns: campaigns.data ?? [], calls: calls.data ?? [], consents: consents.data ?? [], dnc: dnc.data ?? [], audit: audit.data ?? [], numbers: numbers.data ?? [], superAdmin, ...flags() };
+  return { campaigns: campaigns.data ?? [], calls: calls.data ?? [], consents: consents.data ?? [], dnc: dnc.data ?? [], audit: audit.data ?? [], numbers: numbers.data ?? [], outboundAgent: jackie.data ?? null, superAdmin, ...flags() };
 });
 
 /** Builds the eligible/ineligible list. mode "preview" for anyone allowed; "dry_run" needs an approved campaign. Never dials. */
@@ -47,7 +48,7 @@ export const evaluateCampaign = createServerFn({ method: "POST" }).middleware([r
     db.from("outbound_voice_consents").select("*").eq("company_id", c.company_id).is("revoked_at", null),
     db.from("outbound_dnc").select("phone").or(`company_id.eq.${c.company_id},company_id.is.null`),
     db.from("outbound_calls").select("phone").eq("company_id", c.company_id).in("mode", ["live", "owner_test"]).gte("created_at", new Date(Date.now() - 30 * 86400000).toISOString()),
-    c.caller_id ? db.from("phone_numbers").select("id").eq("phone_number", c.caller_id).eq("company_id", c.company_id).eq("status", "assigned").maybeSingle() : { data: null },
+    c.caller_id ? db.from("phone_numbers").select("id").eq("phone_number", c.caller_id).eq("company_id", c.company_id).eq("status", "assigned").eq("purpose", "outbound").maybeSingle() : { data: null },
     propIds.length ? db.from("harborshield_bindings").select("property_id").in("property_id", propIds) : { data: [] },
   ]);
   const enrolled = new Set((bindings ?? []).map((b: any) => b.property_id));
@@ -97,6 +98,8 @@ export const startLiveCampaign = createServerFn({ method: "POST" }).middleware([
   const { data: c } = await db.from("outbound_campaigns").select("*").eq("id", data.campaignId).maybeSingle();
   if (!c) return { error: "Campaign not found" };
   const f = flags();
+  const { data: jo } = await db.from("phone_agents").select("status").eq("company_id", c.company_id).eq("kind", "outbound").maybeSingle();
+  if (jo?.status !== "active") return { error: "Jackie Outbound isn't set up and active for this company" };
   const blocks = campaignBlocks({ ...f, approved: c.status === "approved", callerIdVerified: !!c.caller_id, dryRun: false, callsSoFar: 0, maxCalls: c.max_calls, spentCents: 0, maxSpendCents: c.max_spend_cents });
   await db.from("outbound_audit").insert({ company_id: c.company_id, campaign_id: c.id, actor: context.userId, action: "campaign:live_attempt_blocked", detail: { blocks } });
   return { error: `Live calling is not available: ${[...blocks, "dialer_not_enabled"].join(", ")}` };
@@ -109,12 +112,12 @@ export const ownerTestCall = createServerFn({ method: "POST" }).middleware([requ
   const db = await adminDb();
   const [{ data: consent }, { data: num }, { data: prof }] = await Promise.all([
     db.from("outbound_voice_consents").select("*").eq("id", data.consentId).eq("company_id", data.companyId).is("revoked_at", null).maybeSingle(),
-    db.from("phone_numbers").select("id").eq("phone_number", data.callerId).eq("company_id", data.companyId).eq("status", "assigned").maybeSingle(),
+    db.from("phone_numbers").select("id").eq("phone_number", data.callerId).eq("company_id", data.companyId).eq("status", "assigned").eq("purpose", "outbound").maybeSingle(),
     db.from("profiles").select("phone").eq("id", context.userId).maybeSingle(),
   ]);
   if (!consent || consent.recorded_by !== context.userId || consent.property_id) return { error: "Test calls go only to your own number, with AI-call consent you recorded for yourself" };
   if (data.confirm !== `CALL ${consent.phone}`) return { error: `Type exactly: CALL ${consent.phone}` };
-  if (!num) return { error: "Caller ID must be a number assigned to your company" };
+  if (!num) return { error: "Caller ID must be a Jackie Outbound number (inbound receptionist numbers are never used to call out)" };
   const f = flags();
   const block = [!f.outboundEnabled && "outbound_disabled", !f.legalReviewed && "legal_review_missing"].filter(Boolean);
   await db.from("outbound_audit").insert({ company_id: data.companyId, actor: context.userId, action: block.length ? "owner_test:blocked" : "owner_test:placed", detail: { to: consent.phone, block, profilePhone: prof?.phone ?? null } });
