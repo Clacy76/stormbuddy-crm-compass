@@ -5,12 +5,13 @@ import { useCompany } from "@/lib/company";
 import type { DashRole } from "@/lib/dashboard-layout";
 import { toast } from "sonner";
 
-export type RecordKind = "schedule" | "campaigns" | "customer_jobs" | "job_costs" | "thresholds" | "purchasing" | "books" | "payroll" | "knock_lists";
+export type RecordKind = "schedule" | "campaigns" | "customer_jobs" | "job_costs" | "thresholds" | "purchasing" | "books" | "payroll" | "knock_lists" | "tasks";
 
 /** Mirror of the database rule can_record(): who may read / write each kind. The database is the real gate. */
 export function recordAccess(kind: RecordKind, role: DashRole): { read: boolean; write: boolean } {
   const managers: DashRole[] = ["owner", "office", "pm"];
   if (kind === "knock_lists") return { read: true, write: true };
+  if (kind === "tasks") return { read: true, write: (["owner", "office", "pm", "sales_manager", "admin"] as DashRole[]).includes(role) };
   if (kind === "job_costs" || kind === "thresholds" || kind === "purchasing") { const ok = managers.includes(role); return { read: ok, write: ok }; }
   if (kind === "schedule" || kind === "customer_jobs" || kind === "campaigns") return { read: true, write: managers.includes(role) };
   const ok = role === "owner" || role === "office";
