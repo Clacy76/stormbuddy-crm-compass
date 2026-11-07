@@ -37,8 +37,8 @@ function PhoneAgents() {
   const refresh = () => qc.invalidateQueries({ queryKey: ["phone-inventory"] });
 
   const d = inv.data;
-  const coName = useMemo(() => new Map((d?.companies ?? []).map((c: any) => [c.id, c.name])), [d]);
-  const agentName = useMemo(() => new Map((d?.agents ?? []).map((a: any) => [a.id, `${a.name} · ${coName.get(a.company_id) ?? "?"}`])), [d, coName]);
+  const coName = useMemo(() => new Map<string, string>((d?.companies ?? []).map((c: any) => [c.id, c.name])), [d]);
+  const agentName = useMemo(() => new Map<string, string>((d?.agents ?? []).map((a: any): [string, string] => [a.id, `${a.name} · ${coName.get(a.company_id) ?? "?"}`])), [d, coName]);
 
   if (inv.isPending) return <p className="p-6 text-sm text-muted-foreground">Checking access…</p>;
   if (inv.error || !d) return <div className="mx-auto max-w-lg p-8"><ShieldCheck className="mb-4 h-10 w-10 text-muted-foreground" /><h1 className="text-2xl font-bold">Super admin required</h1><p className="my-4 text-muted-foreground">Phone agent provisioning is limited to StormBuddy super admins.</p><Button asChild variant="outline"><Link to="/dashboard">Back to CRM</Link></Button></div>;

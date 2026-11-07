@@ -19,7 +19,7 @@ async function guard(context: any) {
 async function twilio(method: string, path: string, body?: Record<string, string>) {
   const lk = process.env["LOVABLE_API_KEY"], tk = process.env["TWILIO_API_KEY"];
   if (!lk || !tk) throw new Error("Twilio connection is not linked to this project");
-  const res = await fetch(`${GATEWAY}${path}`, { method, headers: { Authorization: `Bearer ${lk}`, "X-Connection-Api-Key": tk, ...(body ? { "Content-Type": "application/x-www-form-urlencoded" } : {}) }, body: body ? new URLSearchParams(body) : undefined });
+  const res = await fetch(`${GATEWAY}${path}`, { method, headers: { Authorization: `Bearer ${lk}`, "X-Connection-Api-Key": tk, ...(body ? { "Content-Type": "application/x-www-form-urlencoded" } : {}) }, body: body ? new URLSearchParams(body) : null });
   const text = await res.text();
   if (!res.ok) throw new Error(`Twilio [${res.status}]: ${text.slice(0, 300)}`);
   return text ? JSON.parse(text) : {};
