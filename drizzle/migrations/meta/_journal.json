@@ -435,6 +435,13 @@
       "when": 1794089746655,
       "tag": "0061_phone_agent_provisioning",
       "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1794090063710,
+      "tag": "0062_outbound_voice_campaigns",
+      "breakpoints": true
     }
   ]
 }

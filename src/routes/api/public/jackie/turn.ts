@@ -1,3 +1,4 @@
+import { isOptOut } from "@/lib/outbound";
 import { createFileRoute } from "@tanstack/react-router";
 import { readVerified, admin, lineFor, aiTurn, finalizeCall, MAX_TURNS, mergeFields } from "@/lib/jackie.server";
 import { twiml, say, gather, xmlEscape, type Turn } from "@/lib/jackie";
@@ -18,6 +19,11 @@ export const Route = createFileRoute("/api/public/jackie/turn")({
     const transcript: Turn[] = Array.isArray(call.transcript) ? call.transcript : [];
     const heard = (SpeechResult ?? "").trim().slice(0, 600);
     if (heard) transcript.push({ who: "caller", text: heard });
+    // Opt-out processing: a caller asking not to be called goes on this company's do-not-call list immediately.
+    if (heard && isOptOut(heard) && call.from_number && /^\+1[0-9]{10}$/.test(call.from_number)) {
+      await db.from("outbound_dnc").insert({ company_id: call.company_id, phone: call.from_number, source: "opt_out_request", note: `Said on inbound call ${CallSid}` }); // unique index: duplicate means already listed
+      await db.from("outbound_audit").insert({ company_id: call.company_id, action: "dnc:opt_out_inbound", detail: { call_sid: CallSid } });
+    }
     const turns = call.turns + 1;
     const ai = heard ? await aiTurn(line.business_name, transcript, call.collected ?? {}, call.from_number ?? undefined, line.agent_name) : null;
     const fields = ai ? mergeFields(call.collected ?? {}, ai.fields) : (call.collected ?? {});
