@@ -13,6 +13,7 @@ import { RoofTrace } from "@/components/app/RoofTrace";
 import { roofQuantities } from "@/lib/roof-quantities";
 import { LINEAR_FIELDS, linearByStructure, type SavedRoofLinesRow } from "@/lib/roof-linear";
 import { Card } from "@/components/ui/card";
+import { panelCorners, solarLayout } from "@/lib/solar-layout";
 import type { Tables } from "@/integrations/supabase/types";
 
 type M = Tables<"roof_measurements">;
@@ -57,6 +58,13 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
   const [saving, setSaving] = useState(false);
   const [drag, setDrag] = useState<{ i: number; corner: number } | null>(null);
   const [zoom, setZoom] = useState(1);
+  const [solarN, setSolarN] = useState(0);
+  const [showSolar, setShowSolar] = useState(true);
+  useEffect(() => {
+    const on = (e: Event) => { const n = (e as CustomEvent<number>).detail; if (Number.isFinite(n)) setSolarN(n); };
+    window.addEventListener("solar-panel-count", on);
+    return () => window.removeEventListener("solar-panel-count", on);
+  }, []);
   const svgRef = useRef<SVGSVGElement>(null);
   useEffect(() => { if (focusReport) setOpen(true); }, [focusReport, leadId]);
   useEffect(() => { setCanImg(!/-devserver-.*\.lovableproject\.com$/.test(window.location.hostname)); }, []);
@@ -167,6 +175,7 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
   };
 
   const shown = editing ? draft : planes;
+  const layout = m ? solarLayout(m.solar) : null;
 
   const report = ok && m && (
     <div id="roof-report" className={full ? "fixed inset-0 z-50 overflow-y-auto bg-background p-4 sm:p-8" : "mt-4 space-y-4 border-t pt-4"}>
@@ -227,6 +236,7 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
                               </>}
                             </g>;
                           })}
+                          {showSolar && layout && layout.panels.slice(0, solarN).map((sp, k) => <polygon key={`sp${k}`} data-solar-panel={k + 1} points={panelCorners(sp, layout.panelHeightM, layout.panelWidthM).map((v) => { const pos = px(v.lat, v.lng, m.lat ?? 0, m.lng ?? 0); return `${pos.x},${pos.y}`; }).join(" ")} className="fill-primary stroke-primary-foreground" fillOpacity={0.85} strokeWidth={0.6} pointerEvents="none" />)}
                         </svg>
                       )}
                     </div>
@@ -239,6 +249,13 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
               : traced ? "Labeled hand-traced outlines; dashed guides/excluded facets do not count. Property boundaries require verification." : "Google plane bounding boxes are approximate extents, not roof edges or proof of detached-building coverage."}</p>
           </div>
           <div className="space-y-3 lg:col-span-2">
+            {layout ? <div className="no-print rounded-md border p-3 text-sm" aria-label="Solar panel layout">
+              <div className="flex items-center justify-between"><b>Solar panel layout</b>
+                <label className="flex items-center gap-1.5 text-xs text-muted-foreground"><input type="checkbox" checked={showSolar} onChange={(e) => setShowSolar(e.target.checked)} />Show on map</label></div>
+              <p className="mt-1 text-2xl font-bold tabular-nums">{solarN} <span className="text-sm font-normal">of {layout.panels.length} panels that fit</span></p>
+              <input type="range" aria-label="Number of solar panels" min={0} max={layout.panels.length} value={solarN} onChange={(e) => { const n = +e.target.value; setSolarN(n); window.dispatchEvent(new CustomEvent("solar-panel-count", { detail: n })); }} className="mt-2 h-8 w-full accent-primary" />
+              <p className="mt-1 text-xs text-muted-foreground">Same as Buddy Scope: Google's suggested panel spots, best-producing first ({layout.panelWidthM.toFixed(2)} × {layout.panelHeightM.toFixed(2)} m panels). The count feeds the Solar estimate below.</p>
+            </div> : m.solar ? <p className="no-print rounded-md border p-3 text-xs text-muted-foreground">This report was saved before panel spots were stored. Re-measure the roof to see the solar panel layout.</p> : null}
             <div className="grid grid-cols-2 gap-2 text-sm">
               <Stat k={editing ? "Adjusted base roof area" : "Base roof area · no waste"} v={`${fmtSqft(shownSqft)} sq ft`} />
               <Stat k="Exact base squares · no waste" v={fmtSquares(squares(shownSqft))} />

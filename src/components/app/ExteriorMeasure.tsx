@@ -55,7 +55,12 @@ export function ExteriorMeasure({ companyId, leadId, address, canEdit }: { compa
     setSd((x) => ({ ...x, perimeterFt: fp ? Math.round(fp.perimeterFt) : 0, gableWidthFt: fp ? Math.round(fp.short) : 0, rise: r }));
     setRl((x) => ({ ...x, long: fp ? Math.round(fp.long) : 0, short: fp ? Math.round(fp.short) : 0, rise: r }));
   }, [fp?.structure, fp?.perimeterFt]);
-  useEffect(() => { setSo((x) => ({ ...x, panels: Math.min(kwh.length, 20), panelWatts: solar?.panelWatts ?? 400 })); }, [kwh.length]);
+  useEffect(() => { const n = Math.min(kwh.length, 20); setSo((x) => ({ ...x, panels: n, panelWatts: solar?.panelWatts ?? 400 })); window.dispatchEvent(new CustomEvent("solar-panel-count", { detail: n })); }, [kwh.length]);
+  useEffect(() => {
+    const on = (e: Event) => { const n = (e as CustomEvent<number>).detail; if (Number.isFinite(n)) setSo((x) => (x.panels === n ? x : { ...x, panels: n })); };
+    window.addEventListener("solar-panel-count", on);
+    return () => window.removeEventListener("solar-panel-count", on);
+  }, []);
 
   const source = (k: ExteriorKind) => k === "wall" ? "Wall sizes entered from site photos / tape" : k === "solar" ? "Google Solar API per-panel yield + user pricing" : fp ? (fp.basis === "traced" ? "Outline traced on the map" : "Google footprint area, rectangle assumption") : "Entered by user";
   const submit = async () => {
@@ -135,7 +140,7 @@ export function ExteriorMeasure({ companyId, leadId, address, canEdit }: { compa
         </div>}
 
         {kind === "solar" && (kwh.length ? <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-          <N label={`Panels (max ${kwh.length})`} v={so.panels} set={(n) => setSo({ ...so, panels: n })} />
+          <N label={`Panels (max ${kwh.length})`} v={so.panels} set={(n) => { setSo({ ...so, panels: n }); window.dispatchEvent(new CustomEvent("solar-panel-count", { detail: n })); }} />
           <N label="Panel watts" v={so.panelWatts} set={(n) => setSo({ ...so, panelWatts: n })} />
           <N label="Price per watt ($)" v={so.pricePerWatt} step={0.05} set={(n) => setSo({ ...so, pricePerWatt: n })} />
           <N label="Monthly bill ($)" v={so.monthlyBill} set={(n) => setSo({ ...so, monthlyBill: n })} />
