@@ -1,5 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { onLeadForm } from "@/lib/lead-form-bus";
 import { supabase } from "@/integrations/supabase/client";
 import { useCompany } from "@/lib/company";
 import { usePerms } from "@/lib/dash-role";
@@ -60,6 +61,26 @@ function Leads() {
   const [measure, setMeasure] = useState<string | null>(null);
   const [ptype, setPtype] = useState<PropertyType>("Residential");
   const [ptypeFilter, setPtypeFilter] = useState("all");
+  const formRef = useRef<HTMLFormElement | null>(null);
+  const [voiceFilled, setVoiceFilled] = useState(false);
+  // Stormy's voice call drives this same form: open it, fill fields, then save once the person says yes.
+  useEffect(() => onLeadForm((c) => {
+    if (c.action === "cancel") { setOpen(false); setVoiceFilled(false); return; }
+    setOpen(true);
+    const apply = (tries = 0) => {
+      const f = formRef.current;
+      if (!f) { if (tries < 20) setTimeout(() => apply(tries + 1), 50); return; }
+      const fields = c.fields ?? {};
+      for (const k of ["name", "street", "city", "state", "zip", "source", "value"] as const) {
+        const v = fields[k]; const el = f.elements.namedItem(k) as HTMLInputElement | HTMLSelectElement | null;
+        if (el && v !== undefined && v !== null && String(v).trim()) el.value = k === "state" ? normalizeState(String(v)) || el.value : String(v);
+      }
+      if (fields.propertyType) setPtype(fields.propertyType);
+      if (c.action === "fill") setVoiceFilled(true);
+      if (c.action === "save") { if (f.reportValidity()) { f.requestSubmit(); setVoiceFilled(false); } }
+    };
+    apply();
+  }), []);
 
   const view = useMemo(() => rows
     .filter((r) => (status === "all" || r.status === status) && (ptypeFilter === "all" || (r.propertyType ?? "Not set") === ptypeFilter) && `${r.name} ${r.address} ${r.rep} ${r.propertyType ?? ""}`.toLowerCase().includes(q.toLowerCase()))
@@ -119,7 +140,8 @@ function Leads() {
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-h-[90vh] overflow-y-auto">
           <DialogHeader><DialogTitle>Add lead</DialogTitle></DialogHeader>
-          <form id="lead" className="grid gap-3" onSubmit={(e) => {
+          {voiceFilled && <p role="status" className="rounded-md bg-muted px-3 py-2 text-xs text-muted-foreground">Stormy is filling this in from your voice. Say "save it" when it looks right.</p>}
+          <form id="lead" ref={formRef} className="grid gap-3" onSubmit={(e) => {
             e.preventDefault(); const f = new FormData(e.currentTarget);
             const street = String(f.get("street") ?? "").trim(); const city = String(f.get("city") ?? "").trim(); const stateRaw = String(f.get("state") ?? ""); const zip = String(f.get("zip") ?? "").trim();
             const state = normalizeState(stateRaw); const address = composeAddress({ street, city, state, zip });
