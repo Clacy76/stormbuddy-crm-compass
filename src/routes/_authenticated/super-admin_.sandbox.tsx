@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
+import { PartnerAccessCodes } from "@/components/app/PartnerAccessCodes";
 
 export const Route = createFileRoute("/_authenticated/super-admin_/sandbox")({
   head: () => ({ meta: [{ title: "QXO Partner Sandbox — StormBuddy Admin" }, { name: "description", content: "Issue QXO demo logins, reset demo data and review demo analytics and feedback." }, { property: "og:title", content: "QXO Partner Sandbox — StormBuddy Admin" }, { property: "og:description", content: "Protected QXO partner demo administration." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" }] }),
@@ -25,7 +26,7 @@ function SandboxAdmin() {
     const { data: admin } = await supabase.rpc("is_super_admin"); setOk(!!admin); if (!admin) return;
     const [a, b, c, d] = await Promise.all([
       supabase.from("sandbox_invites").select("code,rep_name,rep_email,expires_at,used_at,company_id,partner").order("created_at", { ascending: false }),
-      supabase.from("sandbox_users").select("user_id,company_id,rep_name,created_at,partner"),
+      supabase.from("sandbox_users").select("user_id,company_id,rep_name,created_at,partner,via_partner_code"),
       supabase.from("sandbox_events").select("user_id,event,detail,created_at").order("created_at", { ascending: false }).limit(2000),
       supabase.from("sandbox_feedback").select("*").order("created_at", { ascending: false }),
     ]);
@@ -56,8 +57,9 @@ function SandboxAdmin() {
   return (
     <div className="mx-auto max-w-6xl space-y-8 p-5">
       <div className="flex flex-wrap items-center justify-between gap-3"><div className="flex items-center gap-3"><FlaskConical className="h-8 w-8 text-primary" /><div><h1 className="text-2xl font-bold">Partner Sandbox (QXO · SRS · ABC)</h1><p className="text-sm text-muted-foreground">Each rep gets a private demo company with fictional data. Charges, emails, texts, real phone calls, supplier orders and paid lookups are blocked on the server. The AI Phone demo is simulated only.</p></div></div><Button asChild variant="outline"><Link to="/super-admin"><ArrowLeft />Super Admin</Link></Button></div>
+      <PartnerAccessCodes reps={reps as (Rep & { partner?: string; via_partner_code?: boolean })[]} lastActive={(uid) => stats(uid).last} onReset={(c) => void reset(c)} />
       <section className="space-y-3 rounded-lg border border-border bg-card p-4">
-        <h2 className="font-bold">Issue a demo login code</h2>
+        <h2 className="font-bold">Issue a single-use demo login code</h2>
         <div className="flex flex-wrap gap-2"><select aria-label="Partner" className="h-9 rounded-md border border-input bg-background px-2 text-sm" value={partner} onChange={(e) => setPartner(e.target.value as "QXO")}><option>QXO</option><option>SRS</option><option>ABC</option></select><Input className="max-w-xs" aria-label="Rep name" placeholder="Rep name" value={name} onChange={(e) => setName(e.target.value)} /><Input className="max-w-xs" aria-label="Rep email (for your records)" placeholder="Rep email (records only)" value={email} onChange={(e) => setEmail(e.target.value)} /><Button onClick={() => void create()}>Create code</Button></div>
         <p className="text-xs text-muted-foreground">Rep steps: open /qxo-demo → create a new login → enter the code. Codes are single-use and expire in 30 days. Existing company accounts can't use a demo code.</p>
         <div className="divide-y divide-border text-sm">{inv.map((i) => <div key={i.code} className="flex flex-wrap items-center gap-3 py-2"><code className="font-mono font-semibold">{i.code}</code><Badge variant="outline">{(i as any).partner ?? "QXO"}</Badge><span className="text-xs text-muted-foreground">expires {new Date(i.expires_at).toLocaleDateString()}</span><span>{i.rep_name}</span><span className="text-muted-foreground">{i.rep_email}</span><Badge variant={i.used_at ? "secondary" : "outline"}>{i.used_at ? "Used" : new Date(i.expires_at) < new Date() ? "Expired" : "Unused"}</Badge></div>)}{!inv.length && <p className="py-2 text-muted-foreground">No codes yet.</p>}</div>
