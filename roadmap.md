@@ -144,5 +144,5 @@ Approved plan: .lovable/plan/storm-buddy-platform-optimization-plan-2026-11-01.m
 - [x] Putting Green saved scan/UI diagnosed: 53.945459 base vs 59.666667 order squares at 10% waste. Explicit quantities/export, manual structure groups/inclusion, preserved traced paths, excluded guides and server overlap guard; 48 roof tests pass, signed-in desktop/mobile controls verified, original record unchanged; build OK. Not published.
 - [ ] Putting Green: fresh upstream/imagery, GAF diagram scope, actual main/shed outlines and corrected persistence require authorized-origin imagery and full report diagram; sandbox live Google validation unavailable.
 
-- [ ] Stormy can start Macy analysis (approval, dedupe, audit, status back)
-- [ ] iOS release prep: entitlement, AASA, deep links, privacy manifest, prototype wording, camera/auth, validation
+- [x] Stormy can start Macy analysis (approval, dedupe, audit, status back)
+- [x] iOS release prep (owner values pending): entitlement, AASA, deep links, privacy manifest, prototype wording, camera/auth, validation
