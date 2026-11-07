@@ -128,8 +128,8 @@ export const initialTickets: Ticket[] = [
 export const kb = [
   { q: "How are additional seats priced?", a: "StormBuddy CIP Core is $249/month with one user included, or $225/month when billed yearly. Extra team seats are $75 each for users 2–9, $70 each for users 10–19, and $60 each for users 20 and up. Current pricing is always listed at stormbuddy.co/pricing.", cat: "Billing & Seats" },
   { q: "Which suppliers can I order from?", a: "StormBuddy is designed to support supplier ordering with SRS Distribution, ABC Supply and QXO. Availability depends on your supplier accounts, branch and integration permissions.", cat: "Material Ordering" },
-  { q: "Where does storm data come from?", a: "Storm Center is built around NOAA-sourced severe weather reports. In this demo, every storm shown is simulated.", cat: "Storm Center" },
-  { q: "How much does a supplement cost?", a: "Supplement orders are $150 per order, charged separately from your subscription. Insurer approval and payment are never guaranteed.", cat: "Supplements" },
+  { q: "Where does storm data come from?", a: "Storm Center uses NOAA and National Weather Service data, including MRMS radar hail estimates, storm reports and live alerts.", cat: "Storm Center" },
+  { q: "How much does a supplement cost?", a: "Supplements are $125 each when done by Macy, our AI supplement writer, or $150 each when done by a human supplement writer. They are charged separately from your subscription. Insurer approval and payment are never guaranteed.", cat: "Supplements" },
   { q: "How do I resend an e-sign proposal?", a: "Open the proposal, choose ⋯ › Resend. You can adjust the expiry window before resending.", cat: "Proposals & E-sign" },
   { q: "What are assistant agents?", a: "Stormy AI assistants are $75/month each and help with follow-ups, scheduling and paperwork. Jackie, the phone receptionist, is $100/month.", cat: "Billing & Seats" },
   { q: "Can distributors white-label StormBuddy?", a: "Yes — the white-label distributor program lets distributors offer the platform under their own brand to their contractor network.", cat: "White-label" },

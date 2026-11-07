@@ -7,7 +7,7 @@ import { simulateAnswer, suggestedQuestions } from "@/lib/assistant";
 interface Msg { role: "user" | "bot"; text: string; }
 
 export function AskStormBuddy({ context, onEscalate, compact }: { context?: string; onEscalate: (lastQuestion: string) => void; compact?: boolean }) {
-  const [msgs, setMsgs] = useState<Msg[]>([{ role: "bot", text: "Hi! I'm the Ask StormBuddy demo assistant. I answer from a small sample knowledge base using simulated, rule-based replies — I'm not connected to an AI model or your account." }]);
+  const [msgs, setMsgs] = useState<Msg[]>([{ role: "bot", text: "Hi! I'm Ask StormBuddy. Ask me about pricing, supplements, storm data, e-signing and more." }]);
   const [q, setQ] = useState("");
   const [typing, setTyping] = useState(false);
   const end = useRef<HTMLDivElement>(null);
