@@ -393,6 +393,13 @@
       "when": 1794064202137,
       "tag": "0055_exterior_measurements",
       "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1794065045258,
+      "tag": "0056_restrict_marketing_settings_read",
+      "breakpoints": true
     }
   ]
 }
