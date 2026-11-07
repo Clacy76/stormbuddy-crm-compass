@@ -24,6 +24,11 @@ export function StormyVoice({ compact = false }: { compact?: boolean } = {}) {
       sendLeadForm({ action: cmd.action, fields: cmd.fields ?? {} });
       return;
     }
+    if (event.type === "app.openLead") {
+      const e = event as unknown as { leadId?: string; section?: string };
+      if (e.leadId) void navigate({ to: "/dashboard/leads/$leadId", params: { leadId: e.leadId }, search: e.section === "measurements" ? { measurements: true } : {} } as never);
+      return;
+    }
     if (event.type === "session.input_transcript.delta" || event.type === "session.output_transcript.delta") {
       const role = event.type === "session.input_transcript.delta" ? "user" : "assistant";
       const raw = (event as unknown as { delta?: unknown }).delta;

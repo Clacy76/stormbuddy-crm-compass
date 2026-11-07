@@ -27,6 +27,9 @@ import { Shimmer } from "@/components/ai-elements/shimmer";
 import { Tool, ToolContent, ToolHeader, ToolInput, ToolOutput } from "@/components/ai-elements/tool";
 import { StormyAvatarImg } from "@/components/app/StormyAvatarContext";
 import { WRITE_TOOLS } from "@/lib/stormy-skills";
+import { findDuplicateLead } from "@/lib/stormy-leads";
+import { measureRoof } from "@/lib/measure.functions";
+import { useServerFn } from "@tanstack/react-start";
 import { stormyMacyStatus, stormyStartMacy } from "@/lib/macy.functions";
 import { conflicts, validAppointment } from "@/lib/stormy-insights";
 import { isTrustedStormyLink } from "@/lib/stormy-links";
@@ -49,6 +52,12 @@ const SUGGESTIONS = [
 
 const TOOL_TITLES: Record<string, string> = {
   checkHail: "Checking the storm reports",
+  findLead: "Searching your leads",
+  openLead: "Opening the lead",
+  updateLead: "Updating the lead",
+  measureRoofForLead: "Running the roof measurement",
+  hailHistory: "Pulling radar hail history",
+  operationsLookup: "Reading crews, schedules & materials",
   stormSummary: "Reading the weather tool",
   listLeads: "Looking at your leads",
   addLead: "Adding the lead",
@@ -91,6 +100,8 @@ function EnabledStormy() {
   const companyId = useCompany().active.companyId;
   const crmRef = useRef(crm);
   const [pending, setPending] = useState<{ text: string; resolve: (ok: boolean) => void } | null>(null);
+  const handled = useRef(new Map<string, unknown>());
+  const runMeasure = useServerFn(measureRoof);
   const askConfirm = (text: string) => new Promise<boolean>((resolve) => { setOpen(true); setPending({ text, resolve }); });
   crmRef.current = crm;
 
@@ -103,7 +114,15 @@ function EnabledStormy() {
       const input = (toolCall.input ?? {}) as { name?: string; address?: string; customer?: string; page?: string; body?: string; summary?: string; leadId?: string; source?: string; stage?: string };
       const text = (v?: string) => (typeof v === "string" ? v.trim() : "");
       const id = toolCall.toolCallId;
-      const done = (output: unknown) => addToolOutput({ tool: toolCall.toolName, toolCallId: id, output });
+      // Idempotent: a tool call that already ran (retry/re-render) returns its first result and never runs twice.
+      if (handled.current.has(id)) { addToolOutput({ tool: toolCall.toolName, toolCallId: id, output: handled.current.get(id) }); return; }
+      const done = (output: unknown) => { handled.current.set(id, output); addToolOutput({ tool: toolCall.toolName, toolCallId: id, output }); };
+
+      if (toolCall.toolName === "addLead") {
+        const li = toolCall.input as { name?: string; street?: string; city?: string; state?: string; zip?: string };
+        const dup = findDuplicateLead(crmRef.current.leads, text(li.name), composeAddress({ street: text(li.street), city: text(li.city), state: normalizeState(text(li.state)), zip: text(li.zip) }));
+        if (dup) { done({ ok: false, duplicate: { id: dup.id, name: dup.name, address: dup.address }, reason: "A lead already exists at this address. Nothing was created. Offer to open it with openLead." }); return; }
+      }
 
       // Anything that changes records waits for the person to press Confirm.
       if (WRITE_TOOLS.has(toolCall.toolName)) {
@@ -113,6 +132,8 @@ function EnabledStormy() {
           toolCall.toolName === "addAppointment" ? `Book "${text(inp["title"])}"${inp["client"] ? ` with ${text(inp["client"])}` : ""} on ${text(inp["date"])} at ${text(inp["time"])}?`
           : toolCall.toolName === "rescheduleAppointment" ? `Move "${ev?.title ?? inp["id"]}" from ${ev ? `${ev.date} ${ev.time}` : "?"} to ${text(inp["date"])} at ${text(inp["time"])}?`
           : toolCall.toolName === "addLead" ? `Add lead ${text(inp["name"])} at ${[text(inp["street"]), text(inp["city"]), [text(inp["state"]), text(inp["zip"])].filter(Boolean).join(" ")].filter(Boolean).join(", ")}?`
+          : toolCall.toolName === "updateLead" ? `Update ${crmRef.current.leads.find((l) => l.id === inp["leadId"])?.name ?? inp["leadId"]}: ${Object.entries(inp).filter(([k, v]) => k !== "leadId" && v !== undefined && v !== "").map(([k, v]) => `${k} → ${v}`).join(", ")}?`
+          : toolCall.toolName === "measureRoofForLead" ? `Run a roof measurement for ${crmRef.current.leads.find((l) => l.id === inp["leadId"])?.name ?? "this lead"} at ${text(inp["address"])}? It uses a paid roof-data lookup and saves the result to the lead.`
           : toolCall.toolName === "addJob" ? `Create a job at ${text(inp["address"])}?`
           : toolCall.toolName === "startMacyAnalysis" ? `Start Macy's analysis on supplement ${text(inp["label"]) || text(inp["supplementId"])}? It uses AI credits. Nothing is paid, submitted or emailed to an adjuster.`
           : "Make this change?";
@@ -160,6 +181,42 @@ function EnabledStormy() {
         if (ri.report === "health_report") navigate({ to: "/dashboard/health-reports", search: { lead: lead.id } });
         else navigate({ to: "/dashboard/leads/$leadId", params: { leadId: lead.id }, search: { measurements: true } });
         done({ ok: true, opened: ri.report, lead: lead.name, address: lead.address });
+        return;
+      }
+
+      if (toolCall.toolName === "openLead") {
+        const oi = input as { leadId?: string; section?: string };
+        const lead = crmRef.current.leads.find((l) => l.id === text(oi.leadId));
+        if (!lead) { done({ ok: false, reason: "That lead isn't in this company or you can't see it. Use findLead first." }); return; }
+        navigate({ to: "/dashboard/leads/$leadId", params: { leadId: lead.id }, search: oi.section === "measurements" ? { measurements: true } : {} } as never);
+        done({ ok: true, opened: lead.name, address: lead.address, id: lead.id });
+        return;
+      }
+
+      if (toolCall.toolName === "updateLead") {
+        const { leadId, ...patch } = input as Record<string, unknown> & { leadId?: string };
+        const lead = crmRef.current.leads.find((l) => l.id === text(leadId));
+        if (!lead) { done({ ok: false, reason: "No lead with that id that you can see." }); return; }
+        const clean = Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== undefined && v !== ""));
+        if (!Object.keys(clean).length) { done({ ok: false, reason: "Nothing to change." }); return; }
+        crmRef.current.setLeads((prev) => prev.map((l) => (l.id === lead.id ? { ...l, ...clean } : l)));
+        toast.success(`${lead.name} updated`);
+        done({ ok: true, id: lead.id, changed: clean });
+        return;
+      }
+
+      if (toolCall.toolName === "measureRoofForLead") {
+        const mi = input as { leadId?: string; address?: string };
+        const lead = crmRef.current.leads.find((l) => l.id === text(mi.leadId));
+        if (!lead) { done({ ok: false, reason: "No lead with that id that you can see." }); return; }
+        toast.message("Measuring the roof…");
+        try {
+          const r = await runMeasure({ data: { companyId, leadRecId: lead.id, address: text(mi.address) || lead.address } }) as Record<string, unknown>;
+          const ok = r["status"] === "done";
+          if (ok) toast.success(`Roof measured: ${r["squares_waste"]} squares with waste`); else toast.error(String(r["message"] ?? "No roof data"));
+          done({ ok, savedToLead: lead.id, status: r["status"], message: r["message"], roofSqft: r["sqft"], squares: r["squares"], squaresWithWaste: r["squares_waste"], wastePct: r["waste_pct"], pitchDegrees: r["pitch_degrees"], facets: r["facets"], imageryDate: r["imagery_date"], solarAvailable: !!r["solar"],
+            note: ok ? "Saved to the lead. Estimates from Google roof data; verify on site. Siding/walls/roof lines/solar estimates are in the lead's More measurements panel." : "Nothing measured. Offer to trace the roof by hand on the lead's measurements screen." });
+        } catch (e) { const reason = e instanceof Error ? e.message : "The measurement failed."; toast.error(reason); done({ ok: false, reason, retryable: !/permission|limit|connected/i.test(reason) }); }
         return;
       }
 
