@@ -4083,6 +4083,64 @@ export type Database = {
           },
         ]
       }
+      stormy_avatar_defaults: {
+        Row: {
+          avatar: string
+          company_id: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          avatar: string
+          company_id: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          avatar?: string
+          company_id?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stormy_avatar_defaults_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: true
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      stormy_avatar_prefs: {
+        Row: {
+          avatar: string
+          company_id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          avatar: string
+          company_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          avatar?: string
+          company_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stormy_avatar_prefs_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       supplements: {
         Row: {
           address: string
