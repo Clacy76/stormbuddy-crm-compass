@@ -1,3 +1,4 @@
+import { StormyAvatarProvider } from "@/components/app/StormyAvatarContext";
 import { createFileRoute, Link, Outlet, useRouterState } from "@tanstack/react-router";
 import { Library, CloudLightning, Globe, Headset, LayoutDashboard, Package, Settings, Store, Users, Hammer, CalendarDays, MapPinned, MessageSquare, ShieldCheck, Contact, Bot, LineChart, UserCog, Puzzle, Mail, FileSignature, FileText, Megaphone, Landmark, GraduationCap, ScanLine, Handshake, ChevronDown, ChevronRight, Wallet, Star, UsersRound, ClipboardCheck, HardHat, Home, BookOpen, Building2, Lightbulb } from "lucide-react";
 import { useDashRole, usePerms } from "@/lib/dash-role";
@@ -141,7 +142,7 @@ function Workspace() {
           </div>
         </div>
         <SupportWidget />
-        <Stormy />
+        <StormyAvatarProvider><Stormy /></StormyAvatarProvider>
       </SidebarProvider>
     </SupportProvider></StormWatchProvider></LanguageProvider></CrmProvider>
   );
