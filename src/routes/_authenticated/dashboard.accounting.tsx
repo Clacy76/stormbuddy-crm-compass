@@ -125,6 +125,15 @@ function Books({ role, payroll }: { role: Role; payroll: boolean }) {
     toast.success(`${e.id} paid`);
   };
 
+  const markPayablePaid = (p: Payable) => {
+    if (!canApprove(role)) return;
+    setLedger((prev) => { const l = normalizeLedger(prev); return { ...l,
+      payables: l.payables.map((x) => (x.id === p.id ? { ...x, status: "Paid" } : x)),
+      expenses: l.expenses.map((x) => (x.id === p.id.replace(/^AP-/, "PAY-") ? { ...x, status: "Paid" } : x)) }; });
+    log(`Marked ${p.id} paid to ${p.vendor} ${money(p.amount)}`);
+    toast.success(`${p.vendor} marked paid`);
+  };
+
   const recordPayment = (inv: Invoice) => {
     if (!canApprove(role)) return;
     setInvoices((prev) => prev.map((x) => (x.id === inv.id ? { ...x, paid: x.billed } : x)));
@@ -500,12 +509,13 @@ function Books({ role, payroll }: { role: Role; payroll: boolean }) {
                         <TableCell className="font-medium">{p.vendor}</TableCell>
                         <TableCell>{p.due}</TableCell>
                         <TableCell>{money(p.amount)}</TableCell>
-                        <TableCell>{p.status}</TableCell>
+                        <TableCell>{p.status}{p.status !== "Paid" && canApprove(role) && <Button size="sm" variant="outline" className="ml-2 h-7" onClick={() => markPayablePaid(p)}>Mark paid</Button>}</TableCell>
                       </TableRow>
                     ))}
+                    {!payables.length && <TableRow><TableCell colSpan={4} className="text-sm text-muted-foreground">No bills or payouts recorded yet.</TableCell></TableRow>}
                   </TableBody>
                 </Table>
-                <p className="mt-2 text-xs text-muted-foreground">Payments are scheduled here but never sent automatically.</p>
+                <p className="mt-2 text-xs text-muted-foreground">Mark a payout paid only after you have paid it outside StormBuddy. Payments are scheduled here but never sent automatically.</p>
               </section>
             </div>
 
