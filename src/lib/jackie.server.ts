@@ -47,7 +47,7 @@ export async function aiTurn(business: string, transcript: Turn[], fields: Jacki
   try {
     const { text } = await generateText({
       model: provider.responses("openai/gpt-6-astra"),
-      providerOptions: { openai: { reasoningEffort: "low", store: false } },
+      providerOptions: { openai: { store: false } },
       system: SYSTEM(business),
       prompt: `Caller ID: ${callerId ?? "unknown"} (confirm before using as callback number).\nCollected so far: ${JSON.stringify(fields)}\nStill missing: ${missingFields(fields).join(", ") || "none"}\nConversation:\n${transcript.map((t) => `${t.who}: ${t.text}`).join("\n")}`,
     });
