@@ -3,7 +3,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { AREA_CODE, E164_US, PHONE_LIMITS, buyPhrase, releasePhrase } from "@/lib/phone-agents";
+import { AREA_CODE, E164_US, PHONE_LIMITS, OUTBOUND_AGENT_NAME, buyPhrase, releasePhrase } from "@/lib/phone-agents";
 
 const GATEWAY = "https://connector-gateway.lovable.dev/twilio";
 
@@ -34,7 +34,7 @@ export const getPhoneInventory = createServerFn({ method: "GET" }).middleware([r
     db.from("phone_numbers").select("*").order("purchased_at", { ascending: false }),
     db.from("companies").select("id, name, is_sandbox").order("name"),
     db.from("jackie_calls").select("id, company_id, agent_id, from_number, status, duration_seconds, summary, created_at").order("created_at", { ascending: false }).limit(50),
-    db.from("voice_usage").select("company_id, connected_seconds, cycle_start"),
+    db.from("voice_usage").select("company_id, connected_seconds, cycle_start, product"),
     db.from("phone_admin_audit").select("*").order("at", { ascending: false }).limit(50),
   ]);
   return { agents: agents.data ?? [], numbers: numbers.data ?? [], companies: (companies.data ?? []).filter((c: any) => !c.is_sandbox), calls: calls.data ?? [], usage: usage.data ?? [], audit: audit.data ?? [],
@@ -42,7 +42,7 @@ export const getPhoneInventory = createServerFn({ method: "GET" }).middleware([r
 });
 
 const agentInput = z.object({
-  id: z.string().uuid().optional(), companyId: z.string().uuid(),
+  id: z.string().uuid().optional(), companyId: z.string().uuid(), kind: z.enum(["inbound", "outbound"]),
   name: z.string().trim().min(1).max(40), voice: z.string().trim().max(80).default("Google.en-US-Chirp3-HD-Aoede"),
   greeting: z.string().trim().max(400).nullable(), businessName: z.string().trim().max(120),
   hours: z.string().trim().max(200), timezone: z.string().trim().max(60),
@@ -53,10 +53,13 @@ export const saveAgent = createServerFn({ method: "POST" }).middleware([requireS
   const { db, audit } = await guard(context);
   const { data: co } = await db.from("companies").select("is_sandbox").eq("id", data.companyId).maybeSingle();
   if (!co || co.is_sandbox) throw new Error("Choose a real (non-demo) company");
-  const row = { company_id: data.companyId, name: data.name, voice: data.voice, greeting: data.greeting || null, business_name: data.businessName, hours: { text: data.hours }, timezone: data.timezone, forwarding_number: data.forwardingNumber, monthly_minute_cap: data.monthlyMinuteCap, allow_overage: data.allowOverage, updated_at: new Date().toISOString() };
+  // Jackie Outbound has a fixed identity; inbound receptionists keep whatever name the company chose.
+  const name = data.kind === "outbound" ? OUTBOUND_AGENT_NAME : data.name;
+  const row = { company_id: data.companyId, name, voice: data.voice, greeting: data.greeting || null, business_name: data.businessName, hours: { text: data.hours }, timezone: data.timezone, forwarding_number: data.forwardingNumber, monthly_minute_cap: data.monthlyMinuteCap, allow_overage: data.allowOverage, updated_at: new Date().toISOString() };
   if (data.id) {
-    const { data: cur } = await db.from("phone_agents").select("company_id").eq("id", data.id).maybeSingle();
+    const { data: cur } = await db.from("phone_agents").select("company_id, kind").eq("id", data.id).maybeSingle();
     if (!cur) throw new Error("Agent not found");
+    if (cur.kind !== data.kind) throw new Error("An agent can't switch between Inbound Receptionist and Jackie Outbound");
     if (cur.company_id !== data.companyId) {
       const { count } = await db.from("phone_numbers").select("id", { count: "exact", head: true }).eq("agent_id", data.id).eq("status", "assigned");
       if (count) throw new Error("Unassign this agent's numbers before moving it to another company");
@@ -66,8 +69,8 @@ export const saveAgent = createServerFn({ method: "POST" }).middleware([requireS
     await audit("agent:update", { company_id: data.companyId, agent_id: data.id, detail: row });
     return { id: data.id };
   }
-  const { data: ins, error } = await db.from("phone_agents").insert({ ...row, created_by: context.userId }).select("id").single();
-  if (error) throw new Error(error.message);
+  const { data: ins, error } = await db.from("phone_agents").insert({ ...row, kind: data.kind, created_by: context.userId }).select("id").single();
+  if (error) throw new Error(error.message.includes("one_outbound") ? "This company already has Jackie Outbound" : error.message);
   await audit("agent:create", { company_id: data.companyId, agent_id: ins.id, detail: row });
   return { id: ins.id as string };
 });
@@ -100,7 +103,7 @@ export const searchNumbers = createServerFn({ method: "POST" }).middleware([requ
 export const purchaseNumber = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator((d) => z.object({ phone: z.string().regex(E164_US), type: z.enum(["local", "toll_free"]), agentId: z.string().uuid(), primary: z.boolean(), confirm: z.string(), monthlyCostCents: z.number().int().min(0).max(100000).nullable() }).parse(d)).handler(async ({ data, context }) => {
   const { db, audit } = await guard(context);
   if (data.confirm !== buyPhrase(data.phone)) return { error: `Type exactly: ${buyPhrase(data.phone)}` };
-  const { data: a } = await db.from("phone_agents").select("id, company_id").eq("id", data.agentId).maybeSingle();
+  const { data: a } = await db.from("phone_agents").select("id, company_id, kind").eq("id", data.agentId).maybeSingle();
   if (!a) return { error: "Agent not found" };
   const { count: have } = await db.from("phone_numbers").select("id", { count: "exact", head: true }).eq("agent_id", a.id).eq("status", "assigned");
   if ((have ?? 0) >= PHONE_LIMITS.maxNumbersPerAgent) return { error: `Limit: ${PHONE_LIMITS.maxNumbersPerAgent} numbers per agent` };
@@ -115,7 +118,9 @@ export const purchaseNumber = createServerFn({ method: "POST" }).middleware([req
   await audit("number:purchase_attempt", { company_id: a.company_id, agent_id: a.id, phone_number: data.phone });
   let bought: any;
   try {
-    bought = await twilio("POST", "/IncomingPhoneNumbers.json", { PhoneNumber: data.phone, VoiceUrl: `${base}/api/public/jackie/voice`, VoiceMethod: "POST", StatusCallback: `${base}/api/public/jackie/status`, StatusCallbackMethod: "POST", FriendlyName: `StormBuddy agent ${a.id.slice(0, 8)}` });
+    // Inbound Receptionist numbers answer calls; Jackie Outbound caller IDs are not wired to the receptionist.
+    const hooks = a.kind === "inbound" ? { VoiceUrl: `${base}/api/public/jackie/voice`, VoiceMethod: "POST", StatusCallback: `${base}/api/public/jackie/status`, StatusCallbackMethod: "POST" } : {};
+    bought = await twilio("POST", "/IncomingPhoneNumbers.json", { PhoneNumber: data.phone, ...hooks, FriendlyName: `StormBuddy ${a.kind === "inbound" ? "Inbound Receptionist" : "Jackie Outbound"} ${a.id.slice(0, 8)}` });
   } catch (e) { await audit("number:purchase_failed", { company_id: a.company_id, agent_id: a.id, phone_number: data.phone, detail: { error: (e as Error).message } }); return { error: (e as Error).message }; }
   const { error } = await db.from("phone_numbers").insert({ phone_number: bought.phone_number, twilio_sid: bought.sid, number_type: data.type, company_id: a.company_id, agent_id: a.id, is_primary: data.primary, capabilities: bought.capabilities ?? {}, monthly_cost_cents: data.monthlyCostCents, purchased_by: context.userId });
   await audit("number:purchase", { company_id: a.company_id, agent_id: a.id, phone_number: bought.phone_number, detail: { sid: bought.sid, saveError: error?.message } });
@@ -128,7 +133,12 @@ export const reassignNumber = createServerFn({ method: "POST" }).middleware([req
   const { data: n } = await db.from("phone_numbers").select("*").eq("id", data.numberId).maybeSingle();
   if (!n || n.status === "released") return { error: "Number not found" };
   let company: string | null = null;
-  if (data.agentId) { const { data: a } = await db.from("phone_agents").select("company_id").eq("id", data.agentId).maybeSingle(); if (!a) return { error: "Agent not found" }; company = a.company_id; }
+  if (data.agentId) {
+    const { data: a } = await db.from("phone_agents").select("company_id, kind").eq("id", data.agentId).maybeSingle();
+    if (!a) return { error: "Agent not found" };
+    if (n.purpose && n.purpose !== a.kind) return { error: "Inbound and outbound numbers can't be swapped between products — buy a separate number" };
+    company = a.company_id;
+  }
   // Clearing calls history linkage is not needed: calls keep their original company_id, so the new tenant never sees old calls.
   const { error } = await db.from("phone_numbers").update({ agent_id: data.agentId, company_id: company, is_primary: data.agentId ? data.primary : false, status: data.agentId ? "assigned" : "unassigned", updated_at: new Date().toISOString() }).eq("id", n.id);
   if (error) return { error: error.message.includes("one_primary") ? "That agent already has a primary number" : error.message };
@@ -152,6 +162,7 @@ export const configureWebhook = createServerFn({ method: "POST" }).middleware([r
   const { db, audit } = await guard(context);
   const { data: n } = await db.from("phone_numbers").select("*").eq("id", data.numberId).maybeSingle();
   if (!n?.twilio_sid) return { error: "Number has no Twilio record" };
+  if (n.purpose !== "inbound") return { error: "Only Inbound Receptionist numbers get answering webhooks" };
   const base = webhookBase();
   try { await twilio("POST", `/IncomingPhoneNumbers/${n.twilio_sid}.json`, { VoiceUrl: `${base}/api/public/jackie/voice`, VoiceMethod: "POST", StatusCallback: `${base}/api/public/jackie/status`, StatusCallbackMethod: "POST" }); }
   catch (e) { return { error: (e as Error).message }; }

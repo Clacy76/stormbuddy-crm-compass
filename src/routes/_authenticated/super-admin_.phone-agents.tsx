@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { getPhoneInventory, saveAgent, setAgentStatus, searchNumbers, purchaseNumber, reassignNumber, releaseNumber, configureWebhook } from "@/lib/phone-admin.functions";
-import { PHONE_AGENT_TERMS, PHONE_LIMITS, buyPhrase, releasePhrase, money, phoneEstimate } from "@/lib/phone-agents";
+import { PRODUCT_LABEL, OUTBOUND_AGENT_TERMS, OUTBOUND_AGENT_NAME, usageForProduct, PHONE_AGENT_TERMS, PHONE_LIMITS, buyPhrase, releasePhrase, money, phoneEstimate } from "@/lib/phone-agents";
 
 export const Route = createFileRoute("/_authenticated/super-admin_/phone-agents")({
   head: () => ({ meta: [
@@ -22,7 +22,7 @@ export const Route = createFileRoute("/_authenticated/super-admin_/phone-agents"
   component: PhoneAgents,
 });
 
-const blank = { id: undefined as string | undefined, companyId: "", name: "Jackie", voice: "Google.en-US-Chirp3-HD-Aoede", greeting: "", businessName: "", hours: "Mon–Fri 8am–6pm", timezone: "America/Chicago", forwardingNumber: "", monthlyMinuteCap: 300, allowOverage: false };
+const blank = { id: undefined as string | undefined, kind: "inbound" as "inbound" | "outbound", companyId: "", name: "", voice: "Google.en-US-Chirp3-HD-Aoede", greeting: "", businessName: "", hours: "Mon–Fri 8am–6pm", timezone: "America/Chicago", forwardingNumber: "", monthlyMinuteCap: 300, allowOverage: false };
 const sel = "h-9 rounded-md border border-input bg-background px-2 text-sm";
 
 function PhoneAgents() {
@@ -38,14 +38,14 @@ function PhoneAgents() {
 
   const d = inv.data;
   const coName = useMemo(() => new Map<string, string>((d?.companies ?? []).map((c: any) => [c.id, c.name])), [d]);
-  const agentName = useMemo(() => new Map<string, string>((d?.agents ?? []).map((a: any): [string, string] => [a.id, `${a.name} · ${coName.get(a.company_id) ?? "?"}`])), [d, coName]);
+  const agentName = useMemo(() => new Map<string, string>((d?.agents ?? []).map((a: any): [string, string] => [a.id, `${PRODUCT_LABEL[a.kind as "inbound"]} (${a.name}) · ${coName.get(a.company_id) ?? "?"}`])), [d, coName]);
 
   if (inv.isPending) return <p className="p-6 text-sm text-muted-foreground">Checking access…</p>;
   if (inv.error || !d) return <div className="mx-auto max-w-lg p-8"><ShieldCheck className="mb-4 h-10 w-10 text-muted-foreground" /><h1 className="text-2xl font-bold">Super admin required</h1><p className="my-4 text-muted-foreground">Phone agent provisioning is limited to StormBuddy super admins.</p><Button asChild variant="outline"><Link to="/dashboard">Back to CRM</Link></Button></div>;
 
   const live = d.numbers.filter((n: any) => n.status !== "released");
   const cycle = new Date(); const cycleKey = new Date(Date.UTC(cycle.getUTCFullYear(), cycle.getUTCMonth(), 1)).toISOString().slice(0, 10);
-  const secsBy = (co: string) => d.usage.filter((u: any) => u.company_id === co && String(u.cycle_start).slice(0, 10) === cycleKey).reduce((t: number, u: any) => t + (u.connected_seconds ?? 0), 0);
+  const secsBy = (co: string, kind: "inbound" | "outbound") => usageForProduct(d.usage.filter((u: any) => u.company_id === co && String(u.cycle_start).slice(0, 10) === cycleKey), kind);
 
   const run = async (p: Promise<any>, ok: string) => { try { const r = await p; if (r?.error) { toast.error(r.error); return false; } toast.success(ok); refresh(); return true; } catch (e) { toast.error((e as Error).message); return false; } };
 
@@ -60,15 +60,16 @@ function PhoneAgents() {
           <p>Twilio connection: <Badge variant={d.twilioLinked ? "default" : "destructive"}>{d.twilioLinked ? "Linked" : "Not linked"}</Badge></p>
           <p>Call signature check: <Badge variant={d.authTokenSet ? "default" : "destructive"}>{d.authTokenSet ? "Ready" : "Auth token missing — calls refused"}</Badge></p>
           <p>Webhooks point to: <span className="font-mono text-xs">{d.webhookBase}</span></p>
-          <p className="sm:col-span-3 text-xs text-muted-foreground">Draft package (not for sale yet): {money(PHONE_AGENT_TERMS.monthlyCentsPerAgent)}/mo per agent incl. 1 local number + {PHONE_AGENT_TERMS.includedInboundMinutesPerAgent} inbound minutes, {money(PHONE_AGENT_TERMS.overageCentsPerMinute)}/min overage, {money(PHONE_AGENT_TERMS.extraNumberCentsPerMonth)}/mo extra number. Not billed to anyone. Outbound is separate and off.</p>
+          <p className="sm:col-span-3 text-xs text-muted-foreground">Two separate products, both draft and not billed. <b>Inbound Receptionist</b>: {money(PHONE_AGENT_TERMS.monthlyCentsPerAgent)}/mo incl. 1 local number + {PHONE_AGENT_TERMS.includedInboundMinutesPerAgent} inbound minutes, {money(PHONE_AGENT_TERMS.overageCentsPerMinute)}/min overage, {money(PHONE_AGENT_TERMS.extraNumberCentsPerMonth)}/mo extra number; company picks the name. <b>Jackie Outbound</b> (First on the Door Voice): {money(OUTBOUND_AGENT_TERMS.monthlyCents)}/mo plus usage, always named Jackie, own number and caller ID; calling is off.</p>
         </section>
 
         <div className="grid gap-5 lg:grid-cols-2">
           <section className="space-y-3 rounded-lg border border-border bg-card p-4">
-            <h2 className="font-semibold">{form.id ? "Edit agent" : "Create agent"}</h2>
+            <h2 className="font-semibold">{form.id ? `Edit ${PRODUCT_LABEL[form.kind]}` : "Create agent"}</h2>
+            <div className="flex gap-2">{(["inbound", "outbound"] as const).map((k) => <Button key={k} size="sm" variant={form.kind === k ? "default" : "outline"} disabled={!!form.id} onClick={() => setForm({ ...form, kind: k, name: k === "outbound" ? OUTBOUND_AGENT_NAME : "" })}>{PRODUCT_LABEL[k]}</Button>)}</div>
             <div className="grid gap-3 sm:grid-cols-2">
               <div><Label>Company</Label><select className={sel + " w-full"} value={form.companyId} onChange={(e) => setForm({ ...form, companyId: e.target.value })}><option value="">Choose…</option>{d.companies.map((c: any) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div>
-              <div><Label>Agent name</Label><Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></div>
+              <div><Label>Agent name</Label><Input value={form.kind === "outbound" ? OUTBOUND_AGENT_NAME : form.name} disabled={form.kind === "outbound"} placeholder="e.g. Sarah" onChange={(e) => setForm({ ...form, name: e.target.value })} />{form.kind === "outbound" && <p className="text-xs text-muted-foreground">Jackie Outbound is always named Jackie. The inbound receptionist keeps its own name.</p>}</div>
               <div><Label>Business name spoken</Label><Input value={form.businessName} onChange={(e) => setForm({ ...form, businessName: e.target.value })} /></div>
               <div><Label>Voice (saved; built-in voice used for now)</Label><Input value={form.voice} onChange={(e) => setForm({ ...form, voice: e.target.value })} /></div>
               <div><Label>Hours</Label><Input value={form.hours} onChange={(e) => setForm({ ...form, hours: e.target.value })} /></div>
@@ -79,7 +80,7 @@ function PhoneAgents() {
             <div><Label>Custom greeting (optional — recording notice is always added)</Label><Textarea rows={2} value={form.greeting} onChange={(e) => setForm({ ...form, greeting: e.target.value })} /></div>
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.allowOverage} onChange={(e) => setForm({ ...form, allowOverage: e.target.checked })} />Keep answering past the limit (overage). Off = pause at limit.</label>
             <div className="flex gap-2">
-              <Button disabled={!form.companyId} onClick={async () => { if (await run(saveAgent({ data: { ...form, greeting: form.greeting || null, forwardingNumber: form.forwardingNumber || null } }), "Agent saved")) setForm(blank); }}>Save agent</Button>
+              <Button disabled={!form.companyId || (form.kind === "inbound" && !form.name.trim())} onClick={async () => { if (await run(saveAgent({ data: { ...form, greeting: form.greeting || null, forwardingNumber: form.forwardingNumber || null } }), "Agent saved")) setForm(blank); }}>Save agent</Button>
               {form.id && <Button variant="outline" onClick={() => setForm(blank)}>Cancel</Button>}
             </div>
           </section>
@@ -110,17 +111,17 @@ function PhoneAgents() {
         </div>
 
         <section className="rounded-lg border border-border bg-card p-4">
-          <h2 className="mb-3 font-semibold">Agents</h2>
+          <h2 className="mb-3 font-semibold">Agents — Inbound Receptionist and Jackie Outbound are listed and billed separately</h2>
           {!d.agents.length ? <p className="text-sm text-muted-foreground">No agents yet.</p> :
-          <div className="overflow-x-auto"><table className="w-full text-sm"><thead className="text-left text-muted-foreground"><tr><th className="p-2">Agent</th><th>Company</th><th>Status</th><th>Numbers</th><th>Minutes this month</th><th>Draft estimate</th><th></th></tr></thead><tbody>
-            {d.agents.map((a: any) => { const nums = live.filter((n: any) => n.agent_id === a.id); const secs = secsBy(a.company_id); const est = phoneEstimate([{ numbers: nums.length, connectedSeconds: secs }]); const pct = a.monthly_minute_cap ? Math.round(secs / 60 / a.monthly_minute_cap * 100) : 0; return (
-              <tr key={a.id} className="border-t border-border"><td className="p-2 font-medium">{a.name}</td><td>{coName.get(a.company_id)}</td>
+          <div className="overflow-x-auto"><table className="w-full text-sm"><thead className="text-left text-muted-foreground"><tr><th className="p-2">Product</th><th>Agent</th><th>Company</th><th>Status</th><th>Numbers</th><th>Minutes this month</th><th>Draft estimate</th><th></th></tr></thead><tbody>
+            {d.agents.map((a: any) => { const nums = live.filter((n: any) => n.agent_id === a.id); const secs = secsBy(a.company_id, a.kind); const est = a.kind === "inbound" ? phoneEstimate([{ numbers: nums.length, connectedSeconds: secs }]).totalCents : OUTBOUND_AGENT_TERMS.monthlyCents; const pct = a.monthly_minute_cap ? Math.round(secs / 60 / a.monthly_minute_cap * 100) : 0; return (
+              <tr key={a.id} className="border-t border-border"><td className="p-2"><Badge variant={a.kind === "outbound" ? "destructive" : "default"}>{PRODUCT_LABEL[a.kind as "inbound"]}</Badge></td><td className="font-medium">{a.name}</td><td>{coName.get(a.company_id)}</td>
                 <td><Badge variant={a.status === "active" ? "default" : "secondary"}>{a.status}</Badge></td>
                 <td>{nums.map((n: any) => <div key={n.id}>{n.phone_number}{n.is_primary ? " (primary)" : ""}</div>)}</td>
                 <td>{Math.ceil(secs / 60)} / {a.monthly_minute_cap}{pct >= 80 && <Badge variant="destructive" className="ml-1">{pct}%</Badge>}</td>
-                <td>{money(est.totalCents)}</td>
+                <td>{money(est)}{a.kind === "outbound" ? " + usage" : ""}</td>
                 <td className="space-x-1 whitespace-nowrap">
-                  <Button size="sm" variant="outline" onClick={() => setForm({ id: a.id, companyId: a.company_id, name: a.name, voice: a.voice, greeting: a.greeting ?? "", businessName: a.business_name, hours: a.hours?.text ?? "", timezone: a.timezone, forwardingNumber: a.forwarding_number ?? "", monthlyMinuteCap: a.monthly_minute_cap, allowOverage: a.allow_overage })}>Edit</Button>
+                  <Button size="sm" variant="outline" onClick={() => setForm({ id: a.id, kind: a.kind, companyId: a.company_id, name: a.name, voice: a.voice, greeting: a.greeting ?? "", businessName: a.business_name, hours: a.hours?.text ?? "", timezone: a.timezone, forwardingNumber: a.forwarding_number ?? "", monthlyMinuteCap: a.monthly_minute_cap, allowOverage: a.allow_overage })}>Edit</Button>
                   {a.status === "active" ? <Button size="sm" variant="outline" onClick={() => confirm(`Pause ${a.name}? Calls will hear "not available".`) && run(setAgentStatus({ data: { id: a.id, status: "paused" } }), "Paused")}>Pause</Button>
                     : <Button size="sm" onClick={() => confirm(`Activate ${a.name}? Real callers will reach this agent.`) && run(setAgentStatus({ data: { id: a.id, status: "active" } }), "Active")}>Activate</Button>}
                 </td></tr>); })}
@@ -132,18 +133,18 @@ function PhoneAgents() {
           {!d.numbers.length ? <p className="text-sm text-muted-foreground">No numbers bought here yet.</p> :
           <ul className="divide-y divide-border text-sm">{d.numbers.map((n: any) => (
             <li key={n.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-              <span><b>{n.phone_number}</b> · {n.number_type} · {n.status} · {n.agent_id ? agentName.get(n.agent_id) : coName.get(n.company_id) ?? "unassigned"} · {n.monthly_cost_cents != null ? `${money(n.monthly_cost_cents)}/mo` : "cost not recorded"}</span>
+              <span><b>{n.phone_number}</b> · {n.purpose ? PRODUCT_LABEL[n.purpose as "inbound"] : "no product"} · {n.number_type} · {n.status} · {n.agent_id ? agentName.get(n.agent_id) : coName.get(n.company_id) ?? "unassigned"} · {n.monthly_cost_cents != null ? `${money(n.monthly_cost_cents)}/mo` : "cost not recorded"}</span>
               {n.status !== "released" && <span className="flex flex-wrap gap-1">
                 <select className={sel} defaultValue="" onChange={(e) => { const v = e.target.value; e.target.value = ""; if (v && confirm("Reassign this number? Callers will reach the new agent.")) run(reassignNumber({ data: { numberId: n.id, agentId: v === "none" ? null : v, primary: !live.some((x: any) => x.agent_id === v && x.is_primary) } }), "Reassigned"); }}>
-                  <option value="">Reassign…</option><option value="none">Unassign</option>{d.agents.filter((a: any) => a.id !== n.agent_id).map((a: any) => <option key={a.id} value={a.id}>{agentName.get(a.id)}</option>)}</select>
-                <Button size="sm" variant="outline" onClick={() => run(configureWebhook({ data: { numberId: n.id } }), "Webhooks set")}>Set webhooks</Button>
+                  <option value="">Reassign…</option><option value="none">Unassign</option>{d.agents.filter((a: any) => a.id !== n.agent_id && (!n.purpose || a.kind === n.purpose)).map((a: any) => <option key={a.id} value={a.id}>{agentName.get(a.id)}</option>)}</select>
+                {n.purpose === "inbound" && <Button size="sm" variant="outline" onClick={() => run(configureWebhook({ data: { numberId: n.id } }), "Webhooks set")}>Set webhooks</Button>}
                 <Button size="sm" variant="destructive" onClick={() => setRel({ id: n.id, phone: n.phone_number, confirm: "" })}>Release…</Button>
               </span>}
             </li>))}</ul>}
           {rel && <div className="mt-3 space-y-2 rounded-md border border-destructive p-3 text-sm"><p>Releasing returns {rel.phone} to Twilio. It may be impossible to get back.</p>
             <Input placeholder={`Type ${releasePhrase(rel.phone)}`} value={rel.confirm} onChange={(e) => setRel({ ...rel, confirm: e.target.value })} />
             <div className="flex gap-2"><Button variant="destructive" disabled={rel.confirm !== releasePhrase(rel.phone)} onClick={async () => { if (await run(releaseNumber({ data: { numberId: rel.id, confirm: rel.confirm } }), "Released")) setRel(null); }}>Release</Button><Button variant="outline" onClick={() => setRel(null)}>Cancel</Button></div></div>}
-          <p className="mt-3 text-xs text-muted-foreground">Test call: activate the agent, then call its primary number from your own phone. Calls are answered only after Twilio's signature is verified.</p>
+          <p className="mt-3 text-xs text-muted-foreground">Inbound test: activate the Inbound Receptionist, then call its main number from your own phone. Calls are answered only after Twilio's signature is verified.</p>
         </section>
 
         <div className="grid gap-5 lg:grid-cols-2">

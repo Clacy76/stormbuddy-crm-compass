@@ -48,8 +48,8 @@ async function agentLineFor(db: any, to: string) {
   const { data: num } = await db.from("phone_numbers").select("company_id, agent_id, status").eq("phone_number", to).maybeSingle();
   if (!num || num.status !== "assigned" || !num.agent_id) return null;
   const { data: a } = await db.from("phone_agents").select("*").eq("id", num.agent_id).eq("company_id", num.company_id).maybeSingle();
-  if (!a || a.status !== "active") return null;
-  const { data: use } = await db.from("voice_usage").select("connected_seconds").eq("company_id", a.company_id).eq("cycle_start", cycleStart());
+  if (!a || a.status !== "active" || a.kind !== "inbound") return null; // outbound Jackie never answers inbound lines
+  const { data: use } = await db.from("voice_usage").select("connected_seconds").eq("company_id", a.company_id).eq("product", "inbound_receptionist").eq("cycle_start", cycleStart());
   const used = (use ?? []).reduce((t: number, r: any) => t + (r.connected_seconds ?? 0), 0);
   if (!a.allow_overage && used >= a.monthly_minute_cap * 60) return null;
   return { company_id: a.company_id, business_name: a.business_name, transfer_number: a.forwarding_number, agent_id: a.id, agent_name: a.name, greeting: a.greeting };
@@ -97,7 +97,7 @@ export async function finalizeCall(db: any, call: any): Promise<void> {
 /** Records minutes exactly once per call (unique company_id+call_id), connected calls only. */
 export async function recordUsage(db: any, call: any, callStatus: string, duration: string | undefined) {
   const secs = billableSeconds(callStatus, duration);
-  const { error } = await db.from("voice_usage").upsert({ company_id: call.company_id, cycle_start: cycleStart(), call_id: call.call_sid, connected: secs > 0, is_retry: false, connected_seconds: secs, destination_country: "US", source: "jackie" }, { onConflict: "company_id,call_id", ignoreDuplicates: true });
+  const { error } = await db.from("voice_usage").upsert({ company_id: call.company_id, cycle_start: cycleStart(), call_id: call.call_sid, connected: secs > 0, is_retry: false, connected_seconds: secs, destination_country: "US", source: "jackie", product: "inbound_receptionist" }, { onConflict: "company_id,call_id", ignoreDuplicates: true });
   if (error) { console.error("Jackie usage failed", error); return; }
   await db.from("jackie_calls").update({ duration_seconds: secs, usage_recorded: true, status: callStatus === "completed" ? (call.status === "in_progress" ? "completed" : call.status) : callStatus, updated_at: new Date().toISOString() }).eq("id", call.id);
 }

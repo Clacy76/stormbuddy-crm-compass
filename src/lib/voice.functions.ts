@@ -34,6 +34,7 @@ export const getVoiceUsage = createServerFn({ method: "POST" })
       .from("voice_usage")
       .select("connected, is_retry, connected_seconds")
       .eq("company_id", data.companyId)
+      .eq("product", "outbound_jackie") // inbound receptionist minutes are a separate allowance
       .eq("cycle_start", cycle);
     const connectedSeconds = (calls ?? []).reduce(
       (sum: number, c: any) => sum + (callCountsTowardUsage(c) ? c.connected_seconds : 0), 0,
@@ -104,7 +105,8 @@ export const recordVoiceCall = createServerFn({ method: "POST" })
       is_retry: data.isRetry ?? false,
       connected_seconds: data.connected ? Math.max(0, Math.floor(data.connectedSeconds)) : 0,
       destination_country: "US",
-      source: data.source === "jackie" ? "jackie" : "first_on_door",
+      source: "first_on_door",
+      product: "outbound_jackie",
     }, { onConflict: "company_id,call_id" });
     if (error) throw new Error(error.message);
     return { ok: true };

@@ -4,7 +4,7 @@
  * only a recorded, unrevoked, channel-specific AI-voice consent for that exact number counts.
  * Outbound is OFF by default and every gate below must pass before any dial.
  */
-export const OUTBOUND_VOICE_TERMS = { status: "draft" as const, monthlyCents: 19900, separateFromInboundPackage: true, billingActive: false };
+export { OUTBOUND_AGENT_TERMS as OUTBOUND_VOICE_TERMS } from "@/lib/phone-agents";
 
 /** Federal TCPA window is 8am–9pm local; some states are stricter. Unknown state = ineligible. */
 export const STATE_RULES: Record<string, { tz: string; start: number; end: number; blocked?: string }> = {
