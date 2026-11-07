@@ -147,6 +147,22 @@ function EnabledStormy() {
         return;
       }
 
+      if (toolCall.toolName === "openLeadReport") {
+        const ri = toolCall.input as { report?: string; address?: string };
+        const norm = (v: string) => v.toLowerCase().replace(/[^a-z0-9]/g, "");
+        const want = norm(text(ri.address).split(",")[0] ?? "");
+        const lead = want ? crmRef.current.leads.find((l) => norm(l.address).includes(want) || want.includes(norm(l.address.split(",")[0] ?? "x"))) : undefined;
+        if (!lead) {
+          if (ri.report === "measurements") navigate({ to: "/dashboard/measurements", search: { q: text(ri.address) } });
+          done({ ok: false, reason: `No lead found at ${text(ri.address)}. Offer to create the lead first.` });
+          return;
+        }
+        if (ri.report === "health_report") navigate({ to: "/dashboard/health-reports", search: { lead: lead.id } });
+        else navigate({ to: "/dashboard/leads/$leadId", params: { leadId: lead.id }, search: { measurements: true } });
+        done({ ok: true, opened: ri.report, lead: lead.name, address: lead.address });
+        return;
+      }
+
       if (toolCall.toolName === "openPage") {
         navigate({ to: text(input.page) as "/dashboard" });
         done({ ok: true, opened: text(input.page) });
