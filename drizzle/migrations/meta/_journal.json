@@ -414,6 +414,13 @@
       "when": 1794087348461,
       "tag": "0058_owner_tasks_record_access",
       "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1794087368049,
+      "tag": "0059_restore_can_record_with_tasks",
+      "breakpoints": true
     }
   ]
 }
