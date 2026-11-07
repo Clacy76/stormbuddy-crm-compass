@@ -48,8 +48,8 @@ export function linearByStructure(rows: SavedRoofLinesRow[], planes: ReportPlane
       const style = styles[structure] ?? "gable";
       const autoInputs = { long: Math.round(fp.long), short: Math.round(fp.short), rise: Math.round(fp.rise * 10) / 10, style, wings: [] as number[] };
       const l = roofLines({ long: Math.max(autoInputs.long, autoInputs.short), short: Math.min(autoInputs.long, autoInputs.short), rise: autoInputs.rise, style });
-      const { valleys: _v, ...rest } = { ...l, valleys: undefined };
-      return { ...base, status: "auto_estimate", values: rest, style, autoInputs };
+      const values: Partial<Record<LinearKey, number>> = { ...l };
+      return { ...base, status: "auto_estimate", values, style, autoInputs };
     }
     const res = (row.results ?? {}) as Record<string, unknown>;
     const values: Partial<Record<LinearKey, number>> = {};
