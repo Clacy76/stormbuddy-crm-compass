@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useCompany } from "@/lib/company";
 import { useLiveVoice, type LiveEvent } from "@/hooks/use-live-voice";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
+import { readVoicePref } from "@/lib/stormy-voice";
 import { sendLeadForm, type LeadFormCommand } from "@/lib/lead-form-bus";
 
 type Caption = { role: "user" | "assistant"; text: string };
@@ -50,7 +51,7 @@ export function StormyVoice({ compact = false }: { compact?: boolean } = {}) {
     onEvent,
     startData: async () => {
       const { data } = await supabase.auth.getSession();
-      return { token: data.session?.access_token ?? "", companyId };
+      return { token: data.session?.access_token ?? "", companyId, ...readVoicePref() };
     },
   });
   const active = ["connecting", "connected", "stopping"].includes(call.status);

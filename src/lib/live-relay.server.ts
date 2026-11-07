@@ -11,6 +11,7 @@ import {
   type ResponsesResponse,
 } from "@lovable.dev/ai-gateway";
 import { asSchema } from "ai";
+import { resolveVoice, languageInstruction } from "./stormy-voice";
 import { authorizeChat, voiceTools, STORMY_VOICE_SYSTEM, type ChatAuth } from "./buddy.server";
 
 export type LiveConfig = {
@@ -136,7 +137,7 @@ async function answerQuestion(
           "Continue from completed tool results; do not repeat completed actions. Use tools before any factual answer. " +
           "Reply in at most 120 words of plain spoken text: no markdown, links, tables or lists. " +
           "Creating a lead: the person may have no hands, so do it all by voice with the leadForm tool. Call leadForm action open right away, then ask one short question at a time: name, street address, city, state, then ZIP, residential or commercial, lead source and estimated value (they may skip the last four). After each answer call leadForm action fill with everything known so far so it appears on screen. Use what they already said; a full address gives street, city, state and ZIP. Never invent a value. When done, read every field back and ask 'Should I save it?'. Call leadForm action save only after a clear yes; on no, ask what to change. Other than leads, only read tools are available here; for booking, changing, sending or ordering, tell them to type it in the Stormy chat to confirm, or open the page.\n\n" +
-          "Skills for this user:\n" + stormy.skills,
+          (langNote ? langNote + "\n\n" : "") + "Skills for this user:\n" + stormy.skills,
         ...(!["openai/chat-latest"].includes(config.backendModel)
           ? {
               reasoning: { effort: "low", summary: "auto" },
@@ -501,7 +502,8 @@ export function bindLiveConnection(
     }
   }
 
-  async function startSession(sdp: string, token: string, companyId: string) {
+  async function startSession(sdp: string, token: string, companyId: string, voice?: unknown, language?: unknown) {
+    langNote = languageInstruction(language);
     if (closing || browser.readyState !== 1) return;
     clearTimeout(startTimer);
     // Same checks as the Stormy chat: signed in, company member, AI not switched off, demo cap.
@@ -518,8 +520,8 @@ export function bindLiveConnection(
         type: "session.start",
         session: {
           model: config.liveModel,
-          instructions: conversationInstructions,
-          audio: { output: { voice: "marin" } },
+          instructions: conversationInstructions + (langNote ? "\n" + langNote : ""),
+          audio: { output: { voice: resolveVoice(voice) } },
           delegation: { type: "client" },
         },
         transport: { type: "webrtc", sdp },
@@ -556,7 +558,7 @@ export function bindLiveConnection(
         }
         starting = true;
         execution.waitUntil(
-          startSession(event.sdp, typeof event.token === "string" ? event.token : "", typeof event.companyId === "string" ? event.companyId : "").catch((error) => {
+          startSession(event.sdp, typeof event.token === "string" ? event.token : "", typeof event.companyId === "string" ? event.companyId : "", event.voice, event.language).catch((error) => {
             if (!closing)
               emit({
                 type: "app.error",
