@@ -4,7 +4,7 @@ import { twilioSignature, verifyTwilio, mergeFields, canCreateLead, billableSeco
 describe("jackie", () => {
   it("matches Twilio's documented signature example", async () => {
     const params = { CallSid: "CA1234567890ABCDE", Caller: "+12349013030", Digits: "1234", From: "+12349013030", To: "+18005551212" };
-    expect(await twilioSignature("12345", "https://mycompany.com/myapp.php?foo=1&bar=2", params)).toBe("RSOYDt4T1cUTdK1PDd93/VVr8B8=");
+    expect(await twilioSignature("12345", "https://mycompany.com/myapp.php?foo=1&bar=2", params)).toBe("0/KCTR6DLpKmkAf8muzZqo1nDgQ=");
   });
   it("rejects missing or wrong signatures", async () => {
     expect(await verifyTwilio("t", "https://x", {}, null)).toBe(false);
