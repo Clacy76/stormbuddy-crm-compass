@@ -25,7 +25,7 @@ import { Message, MessageContent, MessageResponse } from "@/components/ai-elemen
 import { PromptInput, PromptInputTextarea, PromptInputFooter, PromptInputSubmit, PromptInputButton, PromptInputHeader, PromptInputTools, usePromptInputAttachments, PromptInputProvider, usePromptInputController } from "@/components/ai-elements/prompt-input";
 import { Shimmer } from "@/components/ai-elements/shimmer";
 import { Tool, ToolContent, ToolHeader, ToolInput, ToolOutput } from "@/components/ai-elements/tool";
-import buddyIcon from "@/assets/buddy-storm.png";
+import { StormyAvatarImg } from "@/components/app/StormyAvatarContext";
 import { WRITE_TOOLS } from "@/lib/stormy-skills";
 import { stormyMacyStatus, stormyStartMacy } from "@/lib/macy.functions";
 import { conflicts, validAppointment } from "@/lib/stormy-insights";
@@ -327,12 +327,12 @@ function EnabledStormy() {
         aria-label={open ? "Close Stormy" : "Open Stormy"}
         className="fixed bottom-20 right-5 z-50 flex h-14 w-14 items-center justify-center rounded-full border border-border bg-card shadow-lg transition hover:scale-105"
       >
-        <img src={buddyIcon} alt="" loading="lazy" width={816} height={816} className="h-9 w-9" />
+        <StormyAvatarImg className="h-9 w-9" />
       </button>
 
       <section className={`fixed bottom-36 right-5 z-50 flex h-[68vh] w-[420px] max-w-[calc(100vw-2.5rem)] flex-col overflow-hidden rounded-xl border border-border bg-card shadow-2xl ${open ? "flex" : "hidden"}`}>
         <header className="flex items-center gap-2 border-b border-border bg-muted/40 px-3 py-2">
-          <img src={buddyIcon} alt="" loading="lazy" width={816} height={816} className="h-7 w-7" />
+          <StormyAvatarImg className="h-7 w-7" />
           <div className="min-w-0">
             <p className="font-display text-sm font-bold text-ink">Stormy</p>
             <p className="truncate text-[11px] text-muted-foreground">Storms, leads, jobs, calendar and reports</p>
@@ -345,7 +345,7 @@ function EnabledStormy() {
           <ConversationContent className="gap-4 p-3">
             {messages.length === 0 && (
               <ConversationEmptyState className="gap-3">
-                <img src={buddyIcon} alt="" loading="lazy" width={816} height={816} className="h-14 w-14" />
+                <StormyAvatarImg className="h-14 w-14" />
                 <p className="max-w-[26ch] text-sm text-muted-foreground">Ask about a storm hit, add a lead, or get a proposal going.</p>
                 <div className="flex w-full flex-col gap-1.5">
                   {SUGGESTIONS.map((s) => (

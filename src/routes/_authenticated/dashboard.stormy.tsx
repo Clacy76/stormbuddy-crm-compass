@@ -9,6 +9,7 @@ import { receptionistAgent } from "@/lib/ai-agents";
 import { useSiteContent } from "@/components/site/SiteContentContext";
 import { usd } from "@/lib/demo-data";
 import { StormyVoice } from "@/components/app/StormyVoice";
+import { StormyAvatarImg } from "@/components/app/StormyAvatarContext";
 
 export const Route = createFileRoute("/_authenticated/dashboard/stormy")({
   head: () => ({ meta: [
@@ -31,9 +32,12 @@ function StormyPage() {
   const match = q.trim() ? routeIntent(q) : null;
   return (
     <div className="space-y-6">
-      <header>
+      <header className="flex items-start gap-3">
+        <StormyAvatarImg className="h-14 w-14 shrink-0 sm:h-16 sm:w-16" />
+        <div className="min-w-0">
         <h1 className="font-display text-2xl font-black text-ink">Stormy AI Assistant</h1>
-        <p className="mt-1 max-w-3xl text-sm text-muted-foreground">Stormy is your one assistant. Ask in plain words; Stormy only uses what your role allows. Anything that sends a message, orders material, spends money, approves something or can't be undone always stays with you.</p>
+        <p className="mt-1 max-w-3xl text-sm text-muted-foreground">Stormy is your one assistant. Ask in plain words; Stormy only uses what your role allows. Anything that sends a message, orders material, spends money, approves something or can't be undone always stays with you. <Link to="/dashboard/admin" className="underline">Change Stormy's look</Link></p>
+        </div>
       </header>
 
       <StormyVoice />

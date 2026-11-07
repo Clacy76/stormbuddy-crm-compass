@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
+import { StormyAvatarPicker } from "@/components/app/StormyAvatarPicker";
 
 export const Route = createFileRoute("/_authenticated/dashboard/admin")({
   head: () => ({ meta: [
@@ -30,6 +31,7 @@ function Admin() {
   const [brand, setBrand] = useState("Demo Roofing Co.");
   return (
     <div className="grid gap-4 lg:grid-cols-2">
+      <StormyAvatarPicker />
       <Card>
         <CardHeader><CardTitle>Brand</CardTitle></CardHeader>
         <CardContent className="space-y-3">
