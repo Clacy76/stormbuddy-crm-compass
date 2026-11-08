@@ -98,11 +98,11 @@ async function analyze(supabase: Db, sup: Sup, extra: { city: string; county: st
   return report;
 }
 
-/** Atomically moves a Draft (or abandoned run) to "Macy Analyzing"; returns null when another run holds it. */
+/** Atomically moves a Draft (any non-running status when re-running from the Supplements page, or an abandoned run) to "Macy Analyzing"; returns null when another run holds it. */
 async function claimRun(supabase: Db, id: string, allowRerun: boolean) {
   const stale = new Date(Date.now() - MACY_STALE_MS).toISOString();
   const { data } = await supabase.from("supplements").update({ status: "Macy Analyzing" }).eq("id", id)
-    .or(`status.eq.Draft,${allowRerun ? 'status.eq."Contractor Review",' : ""}and(status.eq."Macy Analyzing",updated_at.lt.${stale})`).select("*").maybeSingle();
+    .or(`${allowRerun ? 'status.neq."Macy Analyzing"' : "status.eq.Draft"},and(status.eq."Macy Analyzing",updated_at.lt.${stale})`).select("*").maybeSingle();
   return data as Sup | null;
 }
 
@@ -118,7 +118,7 @@ export const runMacyOnSupplement = createServerFn({ method: "POST" })
     const { data: canEdit } = await supabase.rpc("has_perm", { _company: sup.company_id, _area: "jobs", _action: "edit" });
     if (!canEdit) throw new Error("You don't have permission to edit this supplement.");
     const claimed = await claimRun(supabase, sup.id, true);
-    if (!claimed) throw new Error("Macy is already working on this supplement.");
+    if (!claimed) throw new Error("Macy is already working on this supplement. Try again in a few minutes.");
     const { supplementId: _id, photos, ...extra } = data;
     await analyze(supabase, claimed, extra, photos, "Macy analysis started");
     return { ok: true };
