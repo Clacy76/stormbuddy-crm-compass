@@ -32,9 +32,21 @@ try{
  check((await other.from('marketing_content_versions').select('id').eq('content_id',row.id)).data?.length===0,'other tenant cannot read versions');
  await owner.from('marketing_content').update({body:'Hail hit this community yesterday.',facts:''}).eq('id',row.id);
  check(!!(await owner.from('marketing_content').update({status:'approved',review_checks:checks}).eq('id',row.id)).error,'weather approval blocked without evidence');
+ const entitlement=await admin.from('marketing_addon_entitlements').insert({company_id:id,package:'starter',status:'active',environment:'live',verified_event_id:`QA-${crypto.randomUUID()}`,paid_through:'2099-01-01T00:00:00Z'});check(!entitlement.error,'synthetic paid entitlement fixture');
+ const request=crypto.randomUUID();
+ const reserve1=await owner.rpc('reserve_marketing_ai',{_company:id,_request:request,_kind:'blog'});check(!reserve1.error&&!!reserve1.data,'first Starter blog reservation');
+ check(!!(await owner.rpc('reserve_marketing_ai',{_company:id,_request:request,_kind:'blog'})).error,'same request cannot reserve twice');
+ check(!(await owner.rpc('reserve_marketing_ai',{_company:id,_request:crypto.randomUUID(),_kind:'blog'})).error,'second Starter blog reservation');
+ check(!!(await owner.rpc('reserve_marketing_ai',{_company:id,_request:crypto.randomUUID(),_kind:'blog'})).error,'third Starter blog blocked at exact two allowance');
+ await admin.from('marketing_addon_entitlements').update({package:'pro'}).eq('company_id',id);
+ check(!(await owner.rpc('reserve_marketing_ai',{_company:id,_request:crypto.randomUUID(),_kind:'blog'})).error,'third Pro blog allowed');
+ check(!(await owner.rpc('reserve_marketing_ai',{_company:id,_request:crypto.randomUUID(),_kind:'blog'})).error,'fourth Pro blog allowed');
+ check(!!(await owner.rpc('reserve_marketing_ai',{_company:id,_request:crypto.randomUUID(),_kind:'blog'})).error,'fifth Pro blog blocked at exact four allowance');
+ await admin.from('marketing_addon_entitlements').update({package:'growth'}).eq('company_id',id);
+ check(!!(await owner.rpc('reserve_marketing_ai',{_company:id,_request:crypto.randomUUID(),_kind:'blog'})).error,'Growth does not invent blog allowance');
  console.log('No AI inference, external posting or charges performed');
 }finally{
- for(const id of companies){for(const table of ['marketing_ai_runs','marketing_content','marketing_brand','marketing_addon_entitlements','marketing_events']){const r=await admin.from(table).delete().eq('company_id',id);if(r.error)console.log('Cleanup needs review:',table);}await admin.from('companies').delete().eq('id',id);}
- for(const id of userIds)await admin.auth.admin.deleteUser(id);
- console.log('Synthetic fixture cleanup attempted');
+ for(const id of companies){for(const table of ['marketing_ai_runs','marketing_content','marketing_brand','marketing_addon_entitlements','marketing_events']){const r=await admin.from(table).delete().eq('company_id',id);if(r.error)throw new Error(`Cleanup failed: ${table}`);}const removed=await admin.from('companies').delete().eq('id',id);if(removed.error)throw new Error('Company cleanup failed');}
+ for(const id of userIds){const removed=await admin.auth.admin.deleteUser(id);if(removed.error)throw new Error('User cleanup failed');}
+ console.log('Synthetic fixtures cleaned');
 }
