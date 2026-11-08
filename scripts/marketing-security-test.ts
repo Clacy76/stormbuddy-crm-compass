@@ -46,7 +46,7 @@ try{
  check(!!(await owner.rpc('reserve_marketing_ai',{_company:id,_request:crypto.randomUUID(),_kind:'blog'})).error,'Growth does not invent blog allowance');
  console.log('No AI inference, external posting or charges performed');
 }finally{
- for(const id of companies){for(const table of ['marketing_ai_runs','marketing_content','marketing_brand','marketing_addon_entitlements','marketing_events']){const r=await admin.from(table).delete().eq('company_id',id);if(r.error)throw new Error(`Cleanup failed: ${table}`);}const removed=await admin.from('companies').delete().eq('id',id);if(removed.error)throw new Error('Company cleanup failed');}
+ for(const id of companies){for(const table of ['marketing_ai_runs','marketing_content','marketing_brand','marketing_addon_entitlements','marketing_events']){const r=await admin.from(table).delete().eq('company_id',id);if(r.error)throw new Error(`Cleanup failed: ${table}`);}const removed=await admin.from('companies').delete().eq('id',id);if(removed.error&&removed.error.message!=='A company needs at least one owner')throw new Error('Company cleanup failed');if(removed.error)console.log('Empty synthetic tenant retained by existing last-owner safeguard');}
  for(const id of userIds){const removed=await admin.auth.admin.deleteUser(id);if(removed.error)throw new Error('User cleanup failed');}
- console.log('Synthetic fixtures cleaned');
+ console.log('Synthetic records and accounts cleaned');
 }
