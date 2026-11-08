@@ -2300,36 +2300,137 @@ export type Database = {
           },
         ]
       }
+      marketing_addon_entitlements: {
+        Row: {
+          company_id: string
+          environment: string
+          package: string
+          paid_through: string | null
+          status: string
+          updated_at: string
+          verified_event_id: string | null
+        }
+        Insert: {
+          company_id: string
+          environment?: string
+          package: string
+          paid_through?: string | null
+          status?: string
+          updated_at?: string
+          verified_event_id?: string | null
+        }
+        Update: {
+          company_id?: string
+          environment?: string
+          package?: string
+          paid_through?: string | null
+          status?: string
+          updated_at?: string
+          verified_event_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "marketing_addon_entitlements_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: true
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      marketing_ai_runs: {
+        Row: {
+          actor: string
+          company_id: string
+          content_id: string | null
+          created_at: string
+          id: string
+          kind: string
+          request_key: string
+          state: string
+        }
+        Insert: {
+          actor: string
+          company_id: string
+          content_id?: string | null
+          created_at?: string
+          id?: string
+          kind: string
+          request_key: string
+          state?: string
+        }
+        Update: {
+          actor?: string
+          company_id?: string
+          content_id?: string | null
+          created_at?: string
+          id?: string
+          kind?: string
+          request_key?: string
+          state?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "marketing_ai_runs_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "marketing_ai_runs_content_id_fkey"
+            columns: ["content_id"]
+            isOneToOne: false
+            referencedRelation: "marketing_content"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       marketing_brand: {
         Row: {
+          approved_logos: string[]
           brand_color: string | null
           company_id: string
           from_name: string | null
           logo_url: string | null
           postal_address: string | null
+          proposed_package: string | null
           reply_to: string | null
+          service_areas: string
+          services: string
+          timezone: string
           tone: string | null
           updated_at: string
           website_url: string | null
         }
         Insert: {
+          approved_logos?: string[]
           brand_color?: string | null
           company_id: string
           from_name?: string | null
           logo_url?: string | null
           postal_address?: string | null
+          proposed_package?: string | null
           reply_to?: string | null
+          service_areas?: string
+          services?: string
+          timezone?: string
           tone?: string | null
           updated_at?: string
           website_url?: string | null
         }
         Update: {
+          approved_logos?: string[]
           brand_color?: string | null
           company_id?: string
           from_name?: string | null
           logo_url?: string | null
           postal_address?: string | null
+          proposed_package?: string | null
           reply_to?: string | null
+          service_areas?: string
+          services?: string
+          timezone?: string
           tone?: string | null
           updated_at?: string
           website_url?: string | null
@@ -2471,44 +2572,74 @@ export type Database = {
       }
       marketing_content: {
         Row: {
+          ai_disclosure: boolean
+          approved_at: string | null
+          approved_by: string | null
+          approved_revision: number | null
           body: string
+          channel: string
           company_id: string
           created_at: string
           created_by: string | null
+          facts: string
           id: string
           kind: string
+          planned_at: string | null
+          review_checks: Json
+          revision: number
           scheduled_for: string | null
           source: string
           source_ref: string | null
           status: string
+          timezone: string
           title: string
           updated_at: string
         }
         Insert: {
+          ai_disclosure?: boolean
+          approved_at?: string | null
+          approved_by?: string | null
+          approved_revision?: number | null
           body?: string
+          channel?: string
           company_id: string
           created_at?: string
           created_by?: string | null
+          facts?: string
           id?: string
           kind: string
+          planned_at?: string | null
+          review_checks?: Json
+          revision?: number
           scheduled_for?: string | null
           source?: string
           source_ref?: string | null
           status?: string
+          timezone?: string
           title: string
           updated_at?: string
         }
         Update: {
+          ai_disclosure?: boolean
+          approved_at?: string | null
+          approved_by?: string | null
+          approved_revision?: number | null
           body?: string
+          channel?: string
           company_id?: string
           created_at?: string
           created_by?: string | null
+          facts?: string
           id?: string
           kind?: string
+          planned_at?: string | null
+          review_checks?: Json
+          revision?: number
           scheduled_for?: string | null
           source?: string
           source_ref?: string | null
           status?: string
+          timezone?: string
           title?: string
           updated_at?: string
         }
@@ -2518,6 +2649,51 @@ export type Database = {
             columns: ["company_id"]
             isOneToOne: false
             referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      marketing_content_versions: {
+        Row: {
+          actor: string | null
+          company_id: string
+          content_id: string
+          created_at: string
+          id: string
+          revision: number
+          snapshot: Json
+        }
+        Insert: {
+          actor?: string | null
+          company_id: string
+          content_id: string
+          created_at?: string
+          id?: string
+          revision: number
+          snapshot: Json
+        }
+        Update: {
+          actor?: string | null
+          company_id?: string
+          content_id?: string
+          created_at?: string
+          id?: string
+          revision?: number
+          snapshot?: Json
+        }
+        Relationships: [
+          {
+            foreignKeyName: "marketing_content_versions_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "marketing_content_versions_content_id_fkey"
+            columns: ["content_id"]
+            isOneToOne: false
+            referencedRelation: "marketing_content"
             referencedColumns: ["id"]
           },
         ]
@@ -5494,6 +5670,10 @@ export type Database = {
       redeem_partner_code: { Args: { _code: string }; Returns: string }
       register_monitored_property: {
         Args: { _company: string; _lead: string }
+        Returns: string
+      }
+      reserve_marketing_ai: {
+        Args: { _company: string; _kind: string; _request: string }
         Returns: string
       }
       reset_sandbox_company: { Args: { _company: string }; Returns: undefined }

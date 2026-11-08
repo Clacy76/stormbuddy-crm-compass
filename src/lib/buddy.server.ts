@@ -320,6 +320,23 @@ const todayIso = () => new Date().toISOString().slice(0, 10);
 
 function makeReadTools(auth: ChatAuth) {
   return {
+    marketingWorkspace: tool({
+      description: "Read this company's real marketing drafts, approval status, calendar, proposed package and entitlement/connectivity blockers. Marketing is a separate optional paid add-on; never claim connected performance or publishing.",
+      inputSchema: z.object({}),
+      execute: async () => {
+        const { readMarketingWorkspace } = await import("./stormy-marketing.server");
+        const state = await readMarketingWorkspace(db(auth.token), auth.companyId);
+        return { content: state.content.map((c) => ({ id: c.id, title: c.title, channel: c.channel, revision: c.revision, status: c.status, plannedAt: c.planned_at, timezone: c.timezone })), entitlement: state.entitlement, proposedPackage: state.brand?.proposed_package, connectors: state.connectors, publicationEnabled: false, page: "/dashboard/marketing" };
+      },
+    }),
+    draftMarketingContent: tool({
+      description: "Generate and SAVE an original useful local marketing draft using approved company brand and supplied facts. Requires separate verified paid Stormy Marketing entitlement and marketing edit permission; counts blog allowance. Request must ask for a draft. Never approves, posts, charges, creates accounts, or schedules external delivery. Review responses require actual review text. Use a unique request UUID, never retry ambiguous failures.",
+      inputSchema: z.object({ requestKey: z.string().uuid(), kind: z.enum(["social_post", "blog", "service_page", "email_template"]), channel: z.enum(["manual", "facebook", "instagram", "linkedin", "gbp", "review_response", "seo"]), topic: z.string().min(3).max(500), facts: z.string().max(6000) }),
+      execute: async (input) => {
+        try { const { generateMarketingDraft } = await import("./stormy-marketing.server"); return await generateMarketingDraft(db(auth.token), auth.userId, { ...input, companyId: auth.companyId }); }
+        catch (error) { return { ok: false, message: error instanceof Error ? error.message : "Marketing draft failed; nothing published" }; }
+      },
+    }),
     findLead: tool({
       description: "Look up leads by customer name, street address or phone. Returns real lead ids the user can see. Call before openLead, updateLead or measureRoofForLead, and before addLead to avoid duplicates.",
       inputSchema: z.object({ query: z.string().describe("Name, street address or phone the person said") }),
@@ -617,7 +634,7 @@ export async function handleChat(request: Request, auth: ChatAuth) {
 }
 
 /** Read-only Stormy tools the voice call may use, filtered by the user's permissions. Writes stay in the text chat's Confirm card. */
-export const VOICE_TOOL_NAMES = ["checkHail", "stormSummary", "jobSummaries", "pipelineQuestion", "businessReport", "calendarAvailability", "trainingPaths", "stormResponsePlan", "listLeads", "findLead", "hailHistory", "operationsLookup"] as const;
+export const VOICE_TOOL_NAMES = ["checkHail", "stormSummary", "jobSummaries", "pipelineQuestion", "businessReport", "calendarAvailability", "trainingPaths", "stormResponsePlan", "listLeads", "findLead", "hailHistory", "operationsLookup", "marketingWorkspace"] as const;
 export async function voiceTools(auth: ChatAuth, emit?: (event: object) => void) {
   const allowed = await permittedTools(auth);
   const listLeadsTool = tool({

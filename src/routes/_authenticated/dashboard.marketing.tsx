@@ -7,10 +7,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { demoPageMeta } from "@/lib/page-meta";
-import { Kpi, PageHead, Panel } from "@/components/app/P2";
+import { Kpi, Panel } from "@/components/app/P2";
 import { useCompany } from "@/lib/company";
 import { WEBSITE_PACKAGES, packagePriceLabel } from "@/lib/marketing";
+import { StormyMarketingWorkspace } from "@/components/app/StormyMarketingWorkspace";
 import {isNative} from '@/lib/mobile';
 import {
   audiencePreview, cancelCampaign, confirmAndSendCampaign,
@@ -19,11 +19,19 @@ import {
 } from "@/lib/marketing.functions";
 
 export const Route = createFileRoute("/_authenticated/dashboard/marketing")({
-  head: () => demoPageMeta("Marketing Center", "Brand profile, content drafts, paid email campaigns and website service requests."),
+  head: () => ({ meta: [
+    { title: "Stormy Marketing Center — StormBuddy" },
+    { name: "description", content: "Optional Stormy Marketing packages, approved content drafts, local SEO review and company marketing calendar." },
+    { property: "og:title", content: "Stormy Marketing Center — StormBuddy" },
+    { property: "og:description", content: "Company marketing drafts, approval workflows and local content planning." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: MarketingCenter,
 });
 
 const TABS = [
+  { id: "stormy", label: "Stormy Marketing", icon: Megaphone },
   { id: "brand", label: "Brand profile", icon: Palette },
   { id: "content", label: "Content & calendar", icon: Megaphone },
   { id: "campaigns", label: "Email campaigns", icon: Mail },
@@ -33,7 +41,7 @@ const TABS = [
 function MarketingCenter() {
   const { active } = useCompany();
   const qc = useQueryClient();
-  const [tab, setTab] = useState<(typeof TABS)[number]["id"]>("campaigns");
+  const [tab, setTab] = useState<(typeof TABS)[number]["id"]>("stormy");
   const key = ["marketing", active.companyId];
   const { data, isPending, error } = useQuery({
     queryKey: key,
@@ -47,7 +55,7 @@ function MarketingCenter() {
 
   return (
     <div className="flex flex-col gap-4">
-      <PageHead title="Marketing Center" sub="Brand, content, paid email campaigns and website service — Stormy drafts, you approve and send." />
+      <header><h1 className="font-display text-xl font-bold text-ink">Marketing Center</h1><p className="mt-1 text-sm text-muted-foreground">Company brand, content drafts, email campaigns and Buddy Build requests.</p></header>
 
       <div className="grid gap-3 sm:grid-cols-3">
         <Kpi label="Credit balance" value={`${data.creditBalance} recipients`} {...(data.credits.some((c: any) => c.environment === "sandbox") ? { note: "includes test credits" } : {})} />
@@ -63,6 +71,7 @@ function MarketingCenter() {
         ))}
       </div>
 
+      {tab === "stormy" && <StormyMarketingWorkspace key={active.companyId} />}
       {tab === "brand" && <BrandTab companyId={active.companyId} brand={data.brand} canEdit={canEdit} onSaved={refresh} />}
       {tab === "content" && <ContentTab companyId={active.companyId} content={data.content} canEdit={canEdit} onSaved={refresh} />}
       {tab === "campaigns" && <CampaignsTab companyId={active.companyId} data={data} canEdit={canEdit} onChanged={refresh} />}

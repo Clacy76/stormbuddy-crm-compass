@@ -1,7 +1,7 @@
 # Storm Buddy optimization roadmap
 
-- [ ] Stormy Marketing: extend existing workspace with proposed separate packages, brand onboarding, versioned approval-first content/calendar, SEO/review drafts, honest reporting and conversational tools; QA tenant isolation and workflows.
-- [ ] Marketing social activation: official tenant OAuth clients, provider permissions and verified billing/owner approval required; no live charges or publishing.
+- [x] Stormy Marketing foundation: proposed separate packages, brand onboarding, versioned approval-first drafts/calendar, metadata suggestions, manual export, recorded activity and conversational tools; 41 unit tests, 25 database checks and signed-in desktop/mobile draft/reload/approval/edit/cancel flow passed. Preview only. Report: docs/stormy-marketing-development-report.md.
+- [ ] Marketing activation: verified billing bridge for the new product, owner approval, official tenant OAuth clients/provider permissions, publishing adapters and connected performance/attribution sources required. AI inference not verified without paid entitlement; Growth blog allowance needs owner definition. No live charges or publishing.
 
 - [x] Collapse controls for lead widgets and individual roof/exterior measurement sections; signed-in collapse/reopen and unsaved input preservation verified desktop/mobile, 42 measurement tests passed, build OK; preview only. Report: docs/measurement-collapse-report.md.
 
