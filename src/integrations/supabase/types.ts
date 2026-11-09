@@ -3514,28 +3514,40 @@ export type Database = {
       platform_admin_audit: {
         Row: {
           action: string
-          actor: string
+          actor: string | null
+          actor_source: string
           at: string
           details: Json
           id: string
+          remote_actor_aal: string | null
+          remote_actor_email: string | null
+          remote_actor_id: string | null
           target_email: string | null
           target_user: string | null
         }
         Insert: {
           action: string
-          actor: string
+          actor?: string | null
+          actor_source?: string
           at?: string
           details?: Json
           id?: string
+          remote_actor_aal?: string | null
+          remote_actor_email?: string | null
+          remote_actor_id?: string | null
           target_email?: string | null
           target_user?: string | null
         }
         Update: {
           action?: string
-          actor?: string
+          actor?: string | null
+          actor_source?: string
           at?: string
           details?: Json
           id?: string
+          remote_actor_aal?: string | null
+          remote_actor_email?: string | null
+          remote_actor_id?: string | null
           target_email?: string | null
           target_user?: string | null
         }
