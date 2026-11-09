@@ -1,6 +1,5 @@
 -- Rolled-back fixtures for public.renquest_apply_access. Run: psql -f (whole file is one transaction, rolled back).
 BEGIN;
-SET LOCAL role postgres;
 DO $$
 DECLARE r jsonb; u1 uuid:=gen_random_uuid(); u2 uuid:=gen_random_uuid(); cid uuid:=gen_random_uuid(); ok boolean; owner_id uuid; act jsonb:='{"user_id":"hub","email":"hub@x","aal":"aal2"}';
 BEGIN
