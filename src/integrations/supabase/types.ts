@@ -3516,22 +3516,67 @@ export type Database = {
           action: string
           actor: string
           at: string
+          details: Json
           id: string
+          target_email: string | null
           target_user: string | null
         }
         Insert: {
           action: string
           actor: string
           at?: string
+          details?: Json
           id?: string
+          target_email?: string | null
           target_user?: string | null
         }
         Update: {
           action?: string
           actor?: string
           at?: string
+          details?: Json
           id?: string
+          target_email?: string | null
           target_user?: string | null
+        }
+        Relationships: []
+      }
+      platform_admin_invites: {
+        Row: {
+          accepted_at: string | null
+          accepted_by: string | null
+          created_at: string
+          created_by: string
+          email: string
+          expires_at: string
+          id: string
+          revoked_at: string | null
+          role: string
+          token_hash: string
+        }
+        Insert: {
+          accepted_at?: string | null
+          accepted_by?: string | null
+          created_at?: string
+          created_by: string
+          email: string
+          expires_at: string
+          id?: string
+          revoked_at?: string | null
+          role: string
+          token_hash: string
+        }
+        Update: {
+          accepted_at?: string | null
+          accepted_by?: string | null
+          created_at?: string
+          created_by?: string
+          email?: string
+          expires_at?: string
+          id?: string
+          revoked_at?: string | null
+          role?: string
+          token_hash?: string
         }
         Relationships: []
       }
@@ -3580,18 +3625,21 @@ export type Database = {
         Row: {
           granted_at: string
           granted_by: string | null
+          is_owner: boolean
           role: string
           user_id: string
         }
         Insert: {
           granted_at?: string
           granted_by?: string | null
+          is_owner?: boolean
           role: string
           user_id: string
         }
         Update: {
           granted_at?: string
           granted_by?: string | null
+          is_owner?: boolean
           role?: string
           user_id?: string
         }
@@ -5531,6 +5579,7 @@ export type Database = {
     Functions: {
       accept_homeowner_invite: { Args: { _token: string }; Returns: Json }
       accept_invite: { Args: { _code: string }; Returns: string }
+      accept_platform_invite: { Args: { _token: string }; Returns: string }
       accept_room_invite: { Args: { _token: string }; Returns: Json }
       accept_sandbox_invite: { Args: { _code: string }; Returns: string }
       account_operational: { Args: { _company: string }; Returns: boolean }
@@ -5590,6 +5639,10 @@ export type Database = {
         }
         Returns: string
       }
+      create_platform_invite: {
+        Args: { _days?: number; _email: string; _role: string }
+        Returns: string
+      }
       default_scope: {
         Args: { _action: string; _area: string; _role: string }
         Returns: string
@@ -5629,6 +5682,17 @@ export type Database = {
       is_sandbox_company: { Args: { _company: string }; Returns: boolean }
       is_sandbox_user: { Args: never; Returns: boolean }
       is_super_admin: { Args: never; Returns: boolean }
+      list_platform_admins: {
+        Args: never
+        Returns: {
+          email: string
+          granted_at: string
+          granted_by_email: string
+          is_owner: boolean
+          role: string
+          user_id: string
+        }[]
+      }
       manage_platform_access: {
         Args: { _email: string; _role: string }
         Returns: undefined
@@ -5677,6 +5741,7 @@ export type Database = {
         Returns: string
       }
       reset_sandbox_company: { Args: { _company: string }; Returns: undefined }
+      revoke_platform_invite: { Args: { _id: string }; Returns: undefined }
       room_admin: { Args: { _room: string }; Returns: boolean }
       room_staff: { Args: { _room: string }; Returns: boolean }
       rotate_partner_code: { Args: { _partner: string }; Returns: string }
