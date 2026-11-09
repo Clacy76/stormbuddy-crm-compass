@@ -4220,6 +4220,93 @@ export type Database = {
         }
         Relationships: []
       }
+      renquest_access_requests: {
+        Row: {
+          action: string
+          actor: Json
+          created_at: string
+          email: string
+          idempotency_key: string
+          key_id: string
+          request_id: string
+          result: Json
+          role: string
+          tenant: string
+        }
+        Insert: {
+          action: string
+          actor: Json
+          created_at?: string
+          email: string
+          idempotency_key: string
+          key_id: string
+          request_id: string
+          result: Json
+          role: string
+          tenant: string
+        }
+        Update: {
+          action?: string
+          actor?: Json
+          created_at?: string
+          email?: string
+          idempotency_key?: string
+          key_id?: string
+          request_id?: string
+          result?: Json
+          role?: string
+          tenant?: string
+        }
+        Relationships: []
+      }
+      renquest_connection: {
+        Row: {
+          capabilities: Json
+          handshake_ok_at: string | null
+          key_id: string
+          last_challenge: string | null
+          last_error: string | null
+          last_grant_at: string | null
+          updated_at: string
+        }
+        Insert: {
+          capabilities?: Json
+          handshake_ok_at?: string | null
+          key_id: string
+          last_challenge?: string | null
+          last_error?: string | null
+          last_grant_at?: string | null
+          updated_at?: string
+        }
+        Update: {
+          capabilities?: Json
+          handshake_ok_at?: string | null
+          key_id?: string
+          last_challenge?: string | null
+          last_error?: string | null
+          last_grant_at?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      renquest_nonces: {
+        Row: {
+          created_at: string
+          direction: string
+          nonce: string
+        }
+        Insert: {
+          created_at?: string
+          direction: string
+          nonce: string
+        }
+        Update: {
+          created_at?: string
+          direction?: string
+          nonce?: string
+        }
+        Relationships: []
+      }
       role_permissions: {
         Row: {
           action: string
@@ -5735,6 +5822,19 @@ export type Database = {
       register_monitored_property: {
         Args: { _company: string; _lead: string }
         Returns: string
+      }
+      renquest_apply_access: {
+        Args: {
+          _action: string
+          _actor: Json
+          _email: string
+          _idem: string
+          _key_id: string
+          _request_id: string
+          _role: string
+          _tenant: string
+        }
+        Returns: Json
       }
       reserve_marketing_ai: {
         Args: { _company: string; _kind: string; _request: string }
