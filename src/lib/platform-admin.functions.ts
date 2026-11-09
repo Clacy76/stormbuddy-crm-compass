@@ -82,3 +82,14 @@ export const revokePlatformInvite=createServerFn({method:'POST'}).middleware([re
 export const acceptPlatformInvite=createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator((d)=>z.object({token:z.string().min(20).max(200)}).parse(d)).handler(async({data,context})=>{
  const r=await context.supabase.rpc('accept_platform_invite',{_token:data.token}); if(r.error)throw new Error(r.error.message); return {role:r.data as string};
 });
+
+export const getRenquestConnector = createServerFn({method:'GET'}).middleware([requireSupabaseAuth]).handler(async ({context}) => {
+  const {data:isSuper}=await context.supabase.rpc('is_super_admin');
+  if(!isSuper) throw new Error('Super admin access required');
+  const configured={RENQUEST_KEY_ID:!!process.env['RENQUEST_KEY_ID'],RENQUEST_KEY_SECRET:!!process.env['RENQUEST_KEY_SECRET'],RENQUEST_HUB:/^https:\/\//.test(process.env['RENQUEST_HUB']??'')};
+  const [conn,reqs]=await Promise.all([
+    context.supabase.from('renquest_connection').select('key_id,handshake_ok_at,capabilities,last_grant_at,last_error'),
+    context.supabase.from('renquest_access_requests').select('request_id,action,email,role,tenant,created_at').order('created_at',{ascending:false}).limit(20),
+  ]);
+  return {configured,connections:conn.data??[],requests:reqs.data??[]};
+});
