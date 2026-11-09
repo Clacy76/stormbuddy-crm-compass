@@ -67,3 +67,18 @@ export const managePlatformAccess = createServerFn({method:'POST'}).middleware([
   if(result.error) throw new Error(result.error.message);
   return {saved:true};
 });
+export const listPlatformAdmins=createServerFn({method:'GET'}).middleware([requireSupabaseAuth]).handler(async({context})=>{
+ const [admins,invites,audit]=await Promise.all([context.supabase.rpc('list_platform_admins'),context.supabase.from('platform_admin_invites').select('id,email,role,expires_at,created_at,accepted_at,revoked_at').order('created_at',{ascending:false}).limit(50),context.supabase.from('platform_admin_audit').select('action,at,target_email,actor').order('at',{ascending:false}).limit(50)]);
+ if(admins.error)throw new Error('Super admin access required');
+ return {admins:admins.data??[],invites:invites.data??[],audit:audit.data??[],me:context.userId};
+});
+export const createPlatformInvite=createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator((d)=>z.object({email:z.string().email(),role:z.enum(['super_admin','partner'])}).parse(d)).handler(async({data,context})=>{
+ const r=await context.supabase.rpc('create_platform_invite',{_email:data.email,_role:data.role,_days:7});
+ if(r.error)throw new Error(r.error.message); return {token:r.data as string};
+});
+export const revokePlatformInvite=createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator((d)=>z.object({id:z.string().uuid()}).parse(d)).handler(async({data,context})=>{
+ const r=await context.supabase.rpc('revoke_platform_invite',{_id:data.id}); if(r.error)throw new Error(r.error.message); return {saved:true};
+});
+export const acceptPlatformInvite=createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator((d)=>z.object({token:z.string().min(20).max(200)}).parse(d)).handler(async({data,context})=>{
+ const r=await context.supabase.rpc('accept_platform_invite',{_token:data.token}); if(r.error)throw new Error(r.error.message); return {role:r.data as string};
+});
