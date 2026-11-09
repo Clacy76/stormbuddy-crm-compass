@@ -88,7 +88,10 @@ export function validateAccessRequest(r: any, origin: string, now = Date.now()):
 }
 
 export function introspectionMatches(reply: any, r: AccessRequest) {
-  return !!reply && reply.active === true && reply.request_id === r.request_id && reply.action === r.action
-    && String(reply.target_email).toLowerCase() === r.email.toLowerCase() && reply.role === r.role && reply.tenant === r.tenant
-    && (reply.actor?.user_id ?? reply.actor) === (typeof reply.actor === 'string' ? r.actor.email : r.actor.user_id);
+  if (!reply || reply.active !== true) return false;
+  const a = reply.actor;
+  const actorOk = typeof a === 'string' ? (a === r.actor.user_id || a.toLowerCase() === r.actor.email.toLowerCase())
+    : !!a && a.user_id === r.actor.user_id && (!a.email || String(a.email).toLowerCase() === r.actor.email.toLowerCase());
+  return actorOk && reply.request_id === r.request_id && reply.action === r.action
+    && String(reply.target_email ?? '').toLowerCase() === r.email.toLowerCase() && reply.role === r.role && reply.tenant === r.tenant;
 }
