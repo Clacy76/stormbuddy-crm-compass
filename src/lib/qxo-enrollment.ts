@@ -5,7 +5,7 @@ export function normalizeCorporateEmail(value: string): CorporateEmail | null {
   const email = value.trim().toLowerCase();
   if (email.length > 254 || (email.match(/@/g) ?? []).length !== 1) return null;
   const [local, domain] = email.split("@");
-  if (!local || local.length > 64 || !normalizeExactDomain(domain)) return null;
+  if (!local || !domain || local.length > 64 || !normalizeExactDomain(domain)) return null;
   return { email, domain };
 }
 

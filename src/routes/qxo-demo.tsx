@@ -1,4 +1,5 @@
-import { createFileRoute, Link, useNavigate, useServerFn } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState } from "react";
 import { CloudLightning, Ruler, FileText, Package, Bot, ShieldCheck, MailCheck, FlaskConical } from "lucide-react";
 import { Button } from "@/components/ui/button";

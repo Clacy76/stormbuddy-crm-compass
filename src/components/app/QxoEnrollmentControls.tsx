@@ -30,7 +30,7 @@ export function QxoEnrollmentControls() {
     const workspaceLimit = max.trim() ? Number(max) : null; const emailHour = Number(hour); const domainDay = Number(day);
     if (workspaceLimit !== null && (!Number.isInteger(workspaceLimit) || workspaceLimit < 1 || workspaceLimit > 10000)) return void toast.error("Workspace limit must be 1–10000 or blank for unlimited");
     if (!Number.isInteger(emailHour) || emailHour < 1 || emailHour > 100 || !Number.isInteger(domainDay) || domainDay < 1 || domainDay > 10000) return void toast.error("Enter valid email and domain rate limits");
-    const { error } = await supabase.rpc("configure_qxo_enrollment", { _enabled: enabled, _max: workspaceLimit, _email_hour: emailHour, _domain_day: domainDay });
+    const { error } = await supabase.rpc("configure_qxo_enrollment", { _enabled: enabled, _max: workspaceLimit as number, _email_hour: emailHour, _domain_day: domainDay });
     if (error) return void toast.error(error.message);
     toast.success(enabled ? "QXO self-service enrollment enabled" : "QXO self-service enrollment and workspaces stopped"); void load();
   };
