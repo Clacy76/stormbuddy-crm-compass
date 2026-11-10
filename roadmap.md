@@ -1,5 +1,7 @@
 # Storm Buddy optimization roadmap
 
+- [ ] QXO self-service enrollment: exact Super Admin-approved domains, expiring magic links, automatic isolated demo provisioning, controlled capacity/rate limits/audit/revocation/emergency stop, non-QXO code fallback, two verified-user/rejected-domain/isolation/Jackie/navigation QA, cleanup and blockers report. Do not publish until real tests pass.
+
 - [x] Urgent QXO launch hardening: email-bound/forwardable personal invites, team expiry/limits/revocation, separate tenant roles, seeded demo/reset/navigation/Stormy/Jackie/QXO simulations verified with two QXO users plus personal-recipient and unauthorized QA users; 23 tests/build pass, all created fixtures cleaned, final 25-workspace/30-day code packet issued. Preview only, not published. A–J report: docs/qxo-sandbox-launch-hardening-2026-11-10.md.
 
 - [ ] Owner explicitly authorized publishing on Nov 10: finish current storm-date and sandbox fixes, run security/build/tests, remove all QA fixtures, publish and report the deployment result accurately.
