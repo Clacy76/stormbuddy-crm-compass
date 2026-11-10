@@ -2,6 +2,13 @@
 export const SANDBOX_DAILY_STORMY_LIMIT = 30;
 export const SANDBOX_BLOCKED = "Demo mode — this action is simulated. Nothing was charged, sent or ordered.";
 export function stormyCapReached(usedToday: number, limit = SANDBOX_DAILY_STORMY_LIMIT) { return usedToday >= limit; }
+
+export function sandboxInviteEmailAllowed(input: { accountEmail: string; invitedEmail: string; allowForwarding: boolean }) {
+  if (input.allowForwarding) return true;
+  const invited = input.invitedEmail.trim().toLowerCase();
+  return invited.length > 0 && input.accountEmail.trim().toLowerCase() === invited;
+}
+
 /** Deterministic sample roof for an address, so demos never call Google. Clearly a sample, not a measurement. */
 export function demoRoof(address: string) {
   let h = 0; for (const c of address.toLowerCase()) h = (h * 31 + c.charCodeAt(0)) >>> 0;
