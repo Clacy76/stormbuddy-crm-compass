@@ -2,7 +2,7 @@
 
 - [ ] Owner explicitly authorized publishing on Nov 10: finish current storm-date and sandbox fixes, run security/build/tests, remove all QA fixtures, publish and report the deployment result accurately.
 
-- [ ] Verify the Duval County 1.75-inch hail marker's actual source/date and correct any misleading day/filter display; user cannot see a corresponding storm on `day=today`.
+- [ ] Verify the Duval County 1.75-inch hail marker's actual source/date/unit and correct misleading displays; NOAA SPC confirms 1.75-inch hail diameter at 1 W Benavides on Nov 10 at 14:15 UTC, while other layers may not corroborate the single preliminary ground report.
 
 - [ ] Partner sandbox end-to-end QA: temporary isolated rep verified signup/code redemption and fictional dashboard; fix Help/tour overlap, then verify tour, phone simulations, measurement, QXO simulation, Stormy, isolation/reset and clean up all fixtures. Preview only.
 
