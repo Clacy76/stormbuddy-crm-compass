@@ -59,7 +59,7 @@ export function SandboxBanner() {
         </div>
       </div>
       {step && tour !== null && (
-        <div className="fixed bottom-24 right-4 z-50 w-80 max-w-[calc(100vw-2rem)] rounded-xl border border-border bg-card p-4 shadow-lg">
+        <div className="fixed bottom-40 right-4 z-50 w-80 max-w-[calc(100vw-2rem)] rounded-xl border border-border bg-card p-4 shadow-lg sm:bottom-4 sm:right-28">
           <div className="mb-1 flex items-center justify-between text-xs text-muted-foreground"><span>Step {tour + 1} of {TOUR.length}</span><button aria-label="Close tour" onClick={() => setTour(null)}><X className="h-4 w-4" /></button></div>
           <h3 className="font-semibold">{step.title}</h3><p className="mb-3 text-sm text-muted-foreground">{step.body}</p>
           <div className="flex justify-between gap-2">
