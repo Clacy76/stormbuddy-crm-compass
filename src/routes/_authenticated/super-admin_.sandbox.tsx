@@ -23,7 +23,7 @@ type Fb = { id: string; user_id: string; kind: string; rating: number | null; me
 function SandboxAdmin() {
   const [ok, setOk] = useState<boolean | null>(null);
   const [inv, setInv] = useState<Invite[]>([]); const [reps, setReps] = useState<Rep[]>([]); const [ev, setEv] = useState<Ev[]>([]); const [fb, setFb] = useState<Fb[]>([]);
-  const [name, setName] = useState(""); const [email, setEmail] = useState(""); const [partner, setPartner] = useState<"QXO" | "SRS" | "ABC">("QXO");
+  const [name, setName] = useState(""); const [email, setEmail] = useState(""); const [partner, setPartner] = useState<"SRS" | "ABC">("SRS");
   const [forwardable, setForwardable] = useState(false); const [days, setDays] = useState("30");
   const load = useCallback(async () => {
     const { data: admin } = await supabase.rpc("is_super_admin"); setOk(!!admin); if (!admin) return;
