@@ -45,10 +45,12 @@ Magic-link sends were accepted by Cloud Auth. The configured sender `notify.stor
 - `src/routes/qxo-demo.tsx`, `src/components/app/CrmContext.tsx`
 - migrations `0074_qxo_self_service_enrollment`, `0075_fix_qxo_enrollment_domain_ambiguity`, `0076_seed_permissions_for_qxo_demo_sales`
 
-## I. Deployment — NO-GO
-Not published. Working preview: `https://id-preview--57bab958-80ba-4682-a74a-cdec72e772d6.lovable.app/qxo-demo`; admin path: `/super-admin/sandbox`. The public `https://newlook.stormbuddy.co/qxo-demo` does not contain this revision.
+## I. Deployment — APP LIVE; EMAIL DELIVERY NO-GO
+The owner authorized deployment on November 10. The live page `https://newlook.stormbuddy.co/qxo-demo` returned HTTP 200 and rendered the verified-email form. Desktop and 390×844 phone browser checks found no horizontal overflow or page errors; a Gmail address was rejected live without sending email. Admin path: `/super-admin/sandbox`. Actual QXO inbox delivery remains NO-GO until sender DNS and a real inbox/link-click are verified.
 
 Release recheck at 19:27 UTC: 22 focused tests, type check, and preview build passed; basic security scan completed with no issues. Existing configuration confirms exact `qxo.com`, but no existing QXO invite contains Nathan Heinz's name/email and public QXO sources did not verify his address. No address was guessed and no invitation was sent. Email logs showed no delivery events for the two QA magic-link sends; sender DNS still needs attention.
 
 ## J. Remaining action
-Obtain Nathan's exact `@qxo.com` address, correct the sender records shown in More → Emails, and verify one real QXO inbox receives and opens the expiring link successfully. Then publish and verify the deployed URL. No live calls, orders, SMS, payments, publishing, or customer-record changes occurred.
+At 21:19 UTC the owner authorized deployment. Exact `qxo.com`, disabled QXO shared code, unlimited workspaces, 5/email/hour and 100/domain/day were re-read from the live configuration. All 22 focused tests, type checking, preview HTTP 200, and the basic security scan passed. Auth's return allowlist contains `https://newlook.stormbuddy.co/**`; the QXO flow explicitly returns to `/qxo-demo` on the requesting approved origin. Production deployment completed sufficiently for the live URL to return HTTP 200 and pass signed-out desktop/phone browser checks.
+
+Public DNS queries through 1.1.1.1, 8.8.8.8, and 9.9.9.9 returned no NS, TXT, or MX records for `notify.stormbuddy.co`. The required external action is to add both `notify.stormbuddy.co NS ns3.lovable.cloud` and `notify.stormbuddy.co NS ns4.lovable.cloud` at the DNS provider, then use More → Emails to verify. No real inbox was available, so inbox receipt and link-click remain unverified. Nathan's exact address was not guessed and no invitation was sent. No live calls, orders, SMS, payments, or customer-record changes occurred.
