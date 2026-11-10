@@ -25,7 +25,7 @@ export function PartnerAccessCodes({ reps, lastActive, onReset }: { reps: Rep[];
       supabase.from("partner_access_codes").select("partner,code_hint,status,expires_at,max_workspaces,redemptions,last_used_at,rotated_at"),
       supabase.from("partner_access_audit").select("id,partner,action,at").order("at", { ascending: false }).limit(40),
     ]);
-    const c = ((a.data ?? []) as Code[]).sort((x, y) => ["QXO", "ABC", "SRS"].indexOf(x.partner) - ["QXO", "ABC", "SRS"].indexOf(y.partner));
+    const c = ((a.data ?? []) as Code[]).filter((x) => x.partner !== "QXO").sort((x, y) => ["ABC", "SRS"].indexOf(x.partner) - ["ABC", "SRS"].indexOf(y.partner));
     setCodes(c); setAudit((b.data ?? []) as Audit[]);
     setLimits(Object.fromEntries(c.map((x) => [x.partner, x.max_workspaces ? String(x.max_workspaces) : ""])));
     setExpiries(Object.fromEntries(c.map((x) => [x.partner, x.expires_at?.slice(0, 10) ?? defaultExpiry()])));
@@ -56,9 +56,9 @@ export function PartnerAccessCodes({ reps, lastActive, onReset }: { reps: Rep[];
 
   return (
     <section className="space-y-3 rounded-lg border border-border bg-card p-4">
-      <div className="flex items-center gap-2"><KeyRound className="h-5 w-5 text-primary" /><h2 className="font-bold">Partner Sandbox Access — reusable team codes</h2></div>
-      <p className="text-xs text-muted-foreground">One controlled code per organization. Each colleague uses their own work email and gets a separate private training workspace with an owner role only in that demo company. Set an expiry and workspace limit to control forwarding; disable stops new redemptions, rotate replaces the code, and revoke also suspends workspaces created from it. The full code is shown only once — only a secure hash is stored. 5 wrong tries locks a login out for 15 minutes.</p>
-      <div className="grid gap-3 md:grid-cols-3">
+      <div className="flex items-center gap-2"><KeyRound className="h-5 w-5 text-primary" /><h2 className="font-bold">Non-QXO partner fallback — reusable team codes</h2></div>
+      <p className="text-xs text-muted-foreground">For SRS and ABC only. QXO uses verified corporate email above. Each colleague gets a separate private training workspace. Set an expiry and workspace limit; disable stops new redemptions, rotate replaces the code, and revoke also suspends workspaces created from it. The full code is shown only once — only a secure hash is stored.</p>
+      <div className="grid gap-3 md:grid-cols-2">
         {codes.map((c) => {
           const mine = reps.filter((r) => r.partner === c.partner && r.via_partner_code);
           return (

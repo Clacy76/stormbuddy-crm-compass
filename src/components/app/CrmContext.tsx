@@ -34,7 +34,7 @@ const emptyRows = (): Rows => ({ leads: {}, jobs: {}, customers: {}, appointment
  * so the database can limit people to their own / assigned / team records. Screens keep using simple arrays.
  */
 export function CrmProvider({ children }: { children: ReactNode }) {
-  const { active } = useCompany();
+  const { active, userId } = useCompany();
   const companyId = active.companyId;
   const [leads, setLeads] = useState<Lead[]>([]);
   const [jobs, setJobs] = useState<Job[]>([]);
@@ -63,8 +63,13 @@ export function CrmProvider({ children }: { children: ReactNode }) {
       else (by[k] ??= []).push(r.data);
     }
     let seed = false;
-    if (rows.length === 0 && active.role === "owner") {
-      // Brand-new company: start from labeled sample records the owner can edit or delete.
+    let canSeed = active.role === "owner";
+    if (rows.length === 0 && !canSeed) {
+      const { data: demo } = await supabase.from("sandbox_users").select("user_id").eq("company_id", companyId).eq("user_id", userId).maybeSingle();
+      canSeed = !!demo;
+    }
+    if (rows.length === 0 && canSeed) {
+      // New real owners and isolated demo reps start from labeled sample records they can edit or delete.
       const { count } = await supabase.from("crm_state").select("id", { count: "exact", head: true }).eq("id", companyId);
       seed = !count;
     }
@@ -78,7 +83,7 @@ export function CrmProvider({ children }: { children: ReactNode }) {
     setThreads(seed ? sampleThreads : th);
     loadedFor.current = companyId;
     setLoaded(true);
-  }, [companyId, active.role]);
+  }, [companyId, active.role, userId]);
   useEffect(() => { void load(); }, [load]);
 
   useEffect(() => {
