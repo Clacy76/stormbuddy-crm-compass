@@ -44,6 +44,15 @@ export function formatMagnitude(r: StormReport) {
 /** "1903" in UTC → "19:03 UTC" */
 export function formatReportTime(t: string) { return /^\d{4}$/.test(t) ? `${t.slice(0, 2)}:${t.slice(2)} UTC` : t; }
 
+/** Includes the observation date so a historical ground report is not mistaken for a storm happening now. */
+export function formatReportDateTime(r: StormReport) {
+  if (!r.observedAt) return formatReportTime(r.time);
+  const d = new Date(r.observedAt);
+  if (!Number.isFinite(d.getTime())) return formatReportTime(r.time);
+  const date = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric", year: "numeric" }).format(d);
+  return `${date} · ${formatReportTime(r.time)}`;
+}
+
 export function milesBetween(aLat: number, aLng: number, bLat: number, bLng: number) {
   const toRad = (d: number) => (d * Math.PI) / 180;
   const dLat = toRad(bLat - aLat); const dLng = toRad(bLng - aLng);
