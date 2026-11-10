@@ -43,8 +43,10 @@ Magic-link sends were accepted by Cloud Auth. The configured sender `notify.stor
 - `src/routes/qxo-demo.tsx`, `src/components/app/CrmContext.tsx`
 - migrations `0074_qxo_self_service_enrollment`, `0075_fix_qxo_enrollment_domain_ambiguity`, `0076_seed_permissions_for_qxo_demo_sales`
 
-## I. Deployment
-Not published. Working preview path: `/qxo-demo`; admin path: `/super-admin/sandbox`. The public `https://newlook.stormbuddy.co/qxo-demo` will not contain this revision until an authorized publish.
+## I. Deployment — NO-GO
+Not published. Working preview: `https://id-preview--57bab958-80ba-4682-a74a-cdec72e772d6.lovable.app/qxo-demo`; admin path: `/super-admin/sandbox`. The public `https://newlook.stormbuddy.co/qxo-demo` does not contain this revision.
+
+Release recheck at 19:18 UTC: 22 focused tests and type check passed; basic security scan completed with no issues. Existing configuration confirms exact `qxo.com`, but no existing QXO invite contains Nathan Heinz's name/email and public QXO sources did not verify his address. No address was guessed and no invitation was sent. Email logs showed no delivery events for the two QA magic-link sends; sender DNS still needs attention.
 
 ## J. Remaining action
-Verify one real QXO inbox receives and opens the expiring link successfully, and correct sender DNS. Then run the publish checklist. No live calls, orders, SMS, payments, or customer-record changes occurred.
+Obtain Nathan's exact `@qxo.com` address, correct the sender records shown in More → Emails, and verify one real QXO inbox receives and opens the expiring link successfully. Then publish and verify the deployed URL. No live calls, orders, SMS, payments, publishing, or customer-record changes occurred.

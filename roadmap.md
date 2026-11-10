@@ -1,5 +1,7 @@
 # Storm Buddy optimization roadmap
 
+- [ ] QXO self-service production release — BLOCKED: exact qxo.com configuration, 22 tests, type check, and basic security scan passed; Nathan Heinz's email is absent from existing invites and could not be verified publicly, sender DNS still needs attention, and no delivery events prove inbox receipt. No invitation sent and no publish. Requires Nathan's exact address, sender DNS correction, and one real QXO inbox/link-click verification.
+
 - [x] QXO self-service enrollment: exact qxo.com approval, magic-link sends, automatic isolated restricted-sales demo provisioning, unlimited/controlled capacity/rate limits/audit/revocation/emergency stop, non-QXO fallback. Two confirmed-user/rejected-domain/isolation/Jackie/navigation/repeat-login/cap/emergency QA and cleanup passed; 22 tests/typecheck/build pass. Actual QXO inbox receipt/link click remains unverified and sender DNS needs attention. Preview only; A–J report: docs/qxo-self-service-enrollment-2026-11-10.md.
 
 - [x] Urgent QXO launch hardening: email-bound/forwardable personal invites, team expiry/limits/revocation, separate tenant roles, seeded demo/reset/navigation/Stormy/Jackie/QXO simulations verified with two QXO users plus personal-recipient and unauthorized QA users; 23 tests/build pass, all created fixtures cleaned, final 25-workspace/30-day code packet issued. Preview only, not published. A–J report: docs/qxo-sandbox-launch-hardening-2026-11-10.md.
