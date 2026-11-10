@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useCrm } from "@/components/app/CrmContext";
 import { getActiveAlerts, getStormReports } from "@/lib/noaa.functions";
-import { CLIENT_HAIL_RADIUS_MILES, formatMagnitude, formatReportTime, type ReportKind, type StormReport } from "@/lib/noaa";
+import { CLIENT_HAIL_RADIUS_MILES, formatMagnitude, formatReportDateTime, formatReportTime, type ReportKind, type StormReport } from "@/lib/noaa";
 import { AddressAutocomplete } from "@/components/app/AddressAutocomplete";
 import { geocodeAddress, reverseGeocode } from "@/lib/geocode.functions";
 import type { StormMapFocus, MapPin } from "@/components/app/StormMap";
@@ -352,7 +352,7 @@ function Storm() {
             <CardContent className="space-y-1 text-sm">
               {reportsQ.isLoading ? <p className="text-muted-foreground">Loading NOAA reports…</p> : largest.length === 0 ? <p className="text-muted-foreground">No hail reported for this day.</p> : largest.map((r, i) => (
                 <button key={i} className="flex w-full justify-between gap-2 rounded px-1 py-1 text-left hover:bg-muted" onClick={() => go(r.lat, r.lng)}>
-                  <span>{r.location === "Simulated storm" ? "SIMULATED TEST · not a real storm" : `${r.location}, ${r.state}`}</span><span className="shrink-0 font-semibold">{formatMagnitude(r).replace(" hail", "")} · {formatReportTime(r.time)}</span>
+                  <span>{r.location === "Simulated storm" ? "SIMULATED TEST · not a real storm" : `${r.location}, ${r.state}`}</span><span className="shrink-0 font-semibold">{formatMagnitude(r).replace(" hail", "")} · {formatReportDateTime(r)}</span>
                 </button>
               ))}
             </CardContent></Card>

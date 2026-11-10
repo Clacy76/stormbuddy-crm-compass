@@ -7,7 +7,7 @@ import { HAIL_SCALE, hailBand } from "@/lib/hail-colors";
 import type { Map as LeafletMap } from "leaflet";
 import "leaflet/dist/leaflet.css";
 import type { HailCell } from "@/lib/mrms";
-import { formatMagnitude, formatReportTime, type StormReport, type WeatherAlert } from "@/lib/noaa";
+import { formatMagnitude, formatReportDateTime, type StormReport, type WeatherAlert } from "@/lib/noaa";
 
 export interface MapPin { id: string; name: string; address: string; lat: number; lng: number; marker: string; markerClass: string; hit?: { report: StormReport; miles: number } | undefined; /** Glyph for a pin that isn't a lead, e.g. a checked address. */ icon?: string | undefined; /** Replaces the "Monitored · no hail nearby" tooltip line. */ statusText?: string | undefined; /** Sales rep who picked this home, plus their color and initials chip. */ rep?: string | undefined; repColor?: string | undefined; repInitials?: string | undefined }
 export interface StormMapFocus { lat: number; lng: number; zoom: number; key: number; bounds?: [number,number][] }
@@ -212,7 +212,7 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
         const radius = r.kind === "hail" ? Math.min(14, 4 + (Number(r.magnitude) || 100) / 40) : 6;
         const tip = document.createElement("div");
         const s = document.createElement("strong"); s.textContent = formatMagnitude(r);
-        const p = document.createElement("div"); p.textContent = `${r.location}, ${r.county} Co., ${r.state} · ${formatReportTime(r.time)}`;
+        const p = document.createElement("div"); p.textContent = `${r.location}, ${r.county} Co., ${r.state} · ${formatReportDateTime(r)}`;
         tip.append(s, p);
         L.circleMarker([r.lat, r.lng], { radius, color: "#fff", fillColor: color[r.kind], fillOpacity: 1, weight: 2 }).bindTooltip(tip).addTo(map);
       }
@@ -229,7 +229,7 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
         const n = document.createElement("strong"); n.textContent = c.name;
         const ad = document.createElement("div"); ad.textContent = c.address;
         const st = document.createElement("div");
-        st.textContent = hit ? `${hit.report.location === "Simulated storm" ? "SIMULATED TEST · not a real storm · " : "Hit by "}${formatMagnitude(hit.report)} · ${hit.miles.toFixed(1)} mi away · ${formatReportTime(hit.report.time)}` : (c.statusText ?? "Monitored · no hail nearby");
+        st.textContent = hit ? `${hit.report.location === "Simulated storm" ? "SIMULATED TEST · not a real storm · " : "Hit by "}${formatMagnitude(hit.report)} · ${hit.miles.toFixed(1)} mi away · ${formatReportDateTime(hit.report)}` : (c.statusText ?? "Monitored · no hail nearby");
         st.style.fontWeight = hit ? "700" : "400";
         const mk = document.createElement("div"); mk.textContent = `Marker: ${c.marker}`;
         tip.append(n, ad, ...(c.rep ? [`Picked by: ${c.rep}`] : []), mk, st);
