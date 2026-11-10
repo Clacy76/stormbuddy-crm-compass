@@ -29,10 +29,12 @@ Two confirmed QA users each received an accepted magic-link send response and si
 - 11 major pages loaded; repeat login reopened the same workspace;
 - request cap blocked another send; emergency stop blocked completion; re-enable restored access.
 
+Fresh continuation at 19:27 UTC repeated the full pass with two approved QA reps and one signed-in unauthorized QA user. It also verified a simulated QXO pickup order (`Simulated · not sent`), 11 major navigation pages, and successful own-workspace reset. QXO enrollment and CRM sign-in passed 390×844 phone checks with no horizontal overflow; QXO verification now appears before the condensed introduction and collapsible feature list.
+
 The environment did not provide access to a real recipient inbox, and direct link minting/session minting was not used. Therefore actual inbox receipt and link-click behavior remain unverified, not claimed as passing.
 
 ## F. Cleanup and preservation
-Exactly the two created QA auth users and companies were deleted. Verification found zero QA auth users, sandbox users, or companies. The temporary QA domain and audit fixtures were revoked/removed. Unknown earlier demo data and existing customer data were preserved. `qxo.com` remains active; QXO's old code remains disabled.
+The first two and continuation's three created QA auth users (including one unauthorized user) plus two continuation demo companies were deleted. Verification found zero continuation QA logins, companies, enrollment events, or temporary domains. Unknown earlier demo data and existing customer data were preserved. `qxo.com` remains active; QXO's old code remains disabled.
 
 ## G. Email blocker
 Magic-link sends were accepted by Cloud Auth. The configured sender `notify.stormbuddy.co` currently needs DNS attention. Check **More → Emails** for exact failing records. Actual delivery to Nathan or another real QXO inbox must be verified before launch; do not claim inbox delivery from these tests.
@@ -46,7 +48,7 @@ Magic-link sends were accepted by Cloud Auth. The configured sender `notify.stor
 ## I. Deployment — NO-GO
 Not published. Working preview: `https://id-preview--57bab958-80ba-4682-a74a-cdec72e772d6.lovable.app/qxo-demo`; admin path: `/super-admin/sandbox`. The public `https://newlook.stormbuddy.co/qxo-demo` does not contain this revision.
 
-Release recheck at 19:18 UTC: 22 focused tests and type check passed; basic security scan completed with no issues. Existing configuration confirms exact `qxo.com`, but no existing QXO invite contains Nathan Heinz's name/email and public QXO sources did not verify his address. No address was guessed and no invitation was sent. Email logs showed no delivery events for the two QA magic-link sends; sender DNS still needs attention.
+Release recheck at 19:27 UTC: 22 focused tests, type check, and preview build passed; basic security scan completed with no issues. Existing configuration confirms exact `qxo.com`, but no existing QXO invite contains Nathan Heinz's name/email and public QXO sources did not verify his address. No address was guessed and no invitation was sent. Email logs showed no delivery events for the two QA magic-link sends; sender DNS still needs attention.
 
 ## J. Remaining action
 Obtain Nathan's exact `@qxo.com` address, correct the sender records shown in More → Emails, and verify one real QXO inbox receives and opens the expiring link successfully. Then publish and verify the deployed URL. No live calls, orders, SMS, payments, publishing, or customer-record changes occurred.
