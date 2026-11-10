@@ -83,7 +83,7 @@ export function CrmProvider({ children }: { children: ReactNode }) {
     setThreads(seed ? sampleThreads : th);
     loadedFor.current = companyId;
     setLoaded(true);
-  }, [companyId, active.role]);
+  }, [companyId, active.role, userId]);
   useEffect(() => { void load(); }, [load]);
 
   useEffect(() => {
