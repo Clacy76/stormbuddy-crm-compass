@@ -73,7 +73,7 @@ export function StormWatchProvider({ children }: { children: ReactNode }) {
   // Radar hail measured right at a lead's roof counts as a hit, placed at the home itself.
   const radarHits = useMemo<StormReport[]>(() => (liveQ.data?.hits ?? []).flatMap((h) => {
     const p = points.find((x) => x.id === h.id); if (!p) return [];
-    return [{ kind: "hail" as const, time: "Radar, last 24h", magnitude: String(Math.round(h.inches * 100)), location: "Radar hail map (NOAA MRMS)", county: "", state: "", lat: p.lat, lng: p.lng, comments: "Radar-estimated hail at this address" }];
+    return [{ kind: "hail" as const, time: "Radar, last 24h", magnitude: String(Math.round(h.inches * 100)), location: "Radar estimate (NOAA MRMS)", county: "", state: "", lat: p.lat, lng: p.lng, comments: `Radar-estimated hail within ${h.miles.toFixed(1)} mi of this address — not a confirmed roof hit` }];
   }), [liveQ.data, points]);
   const reports = useMemo(() => [...(todayQ.data?.reports ?? []).map(r=>({...r,day:'today'})), ...(yesterdayQ.data?.reports ?? []).map(r=>({...r,day:'yesterday'})), ...radarHits.map(r=>({...r,day:'today'})), ...simulated.map(r=>({...r,day:'today'}))], [todayQ.data, yesterdayQ.data, radarHits, simulated]);
   const hits = useMemo(() => findLeadHits(leads, reports), [leads, reports]);
@@ -84,7 +84,7 @@ export function StormWatchProvider({ children }: { children: ReactNode }) {
       const key = `${h.lead.id}:${h.report.lat}:${h.report.lng}:${h.report.time}`;
       if (notified.current.has(key)) continue;
       notified.current.add(key);
-      toast.warning(`${h.lead.name} was hit by ${formatMagnitude(h.report)}`, { description: `${h.lead.address} · ${h.miles.toFixed(1)} mi away`, duration: 8000,action:{label:'View affected area',onClick:()=>void navigate({to:'/dashboard/storm',search:stormFocusSearch(h.report)})} });
+      toast.warning(`${h.lead.name}: ${formatMagnitude(h.report)} ${h.report.time.startsWith("Radar") ? "radar estimate" : "reported"} nearby`, { description: `${h.lead.address} · ${h.miles.toFixed(1)} mi away`, duration: 8000,action:{label:'View affected area',onClick:()=>void navigate({to:'/dashboard/storm',search:stormFocusSearch(h.report)})} });
     }
   }, [hits]);
 

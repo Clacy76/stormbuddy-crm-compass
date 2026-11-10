@@ -229,7 +229,7 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
         const n = document.createElement("strong"); n.textContent = c.name;
         const ad = document.createElement("div"); ad.textContent = c.address;
         const st = document.createElement("div");
-        st.textContent = hit ? `${hit.report.location === "Simulated storm" ? "SIMULATED TEST · not a real storm · " : "Hit by "}${formatMagnitude(hit.report)} · ${hit.miles.toFixed(1)} mi away · ${formatReportDateTime(hit.report)}` : (c.statusText ?? "Monitored · no hail nearby");
+        st.textContent = hit ? `${hit.report.location === "Simulated storm" ? "SIMULATED TEST · not a real storm · " : "Hail near · "}${formatMagnitude(hit.report)} · ${hit.miles.toFixed(1)} mi away · ${formatReportDateTime(hit.report)}` : (c.statusText ?? "Monitored · no hail nearby");
         st.style.fontWeight = hit ? "700" : "400";
         const mk = document.createElement("div"); mk.textContent = `Marker: ${c.marker}`;
         tip.append(n, ad, ...(c.rep ? [`Picked by: ${c.rep}`] : []), mk, st);

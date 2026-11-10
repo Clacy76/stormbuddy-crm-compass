@@ -40,7 +40,7 @@ export function PinSpotlight({ pin, onClose }: { pin: Pin; onClose: () => void }
             : <p className="font-semibold">{pin.address || "No address on file"}</p>}
         </div>
         <p className={`text-xs ${hit ? "font-bold text-destructive" : "text-muted-foreground"}`}>
-          {hit ? `Hit by ${formatMagnitude(hit.report)} · ${hit.miles.toFixed(1)} mi away · ${formatReportTime(hit.report.time)}` : pin.statusText ?? "Monitored · no hail nearby"}
+          {hit ? `Hail near · ${formatMagnitude(hit.report)} · ${hit.miles.toFixed(1)} mi away · ${formatReportTime(hit.report.time)}` : pin.statusText ?? "Monitored · no hail nearby"}
         </p>
         {pin.rep && <p className="text-xs text-muted-foreground">Picked by {pin.rep}</p>}
         {canEmbed && KEY
