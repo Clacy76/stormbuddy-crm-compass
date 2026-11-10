@@ -38,7 +38,7 @@ export function PartnerAccessCodes({ reps, lastActive, onReset }: { reps: Rep[];
     const day = expiries[partner]?.trim();
     const expiresAt = day ? new Date(`${day}T23:59:59.999Z`) : null;
     if (expiresAt && Number.isNaN(expiresAt.getTime())) { toast.error("Enter a valid expiry date"); return false; }
-    const { error } = await supabase.rpc("configure_partner_code", { _partner: partner, _status: status, _max: max as number, _expires_at: expiresAt?.toISOString() ?? null });
+    const { error } = await supabase.rpc("configure_partner_code", { _partner: partner, _status: status, _max: max as number, _expires_at: expiresAt?.toISOString() as string });
     if (error) { toast.error(error.message); return false; }
     toast.success("Saved"); void load(); return true;
   };
