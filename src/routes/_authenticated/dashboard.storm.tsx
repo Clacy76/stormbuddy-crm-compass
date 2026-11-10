@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useCrm } from "@/components/app/CrmContext";
 import { getActiveAlerts, getStormReports } from "@/lib/noaa.functions";
-import { CLIENT_HAIL_RADIUS_MILES, formatMagnitude, formatReportTime, type ReportKind, type StormReport } from "@/lib/noaa";
+import { CLIENT_HAIL_RADIUS_MILES, formatMagnitude, formatReportDateTime, formatReportTime, type ReportKind, type StormReport } from "@/lib/noaa";
 import { AddressAutocomplete } from "@/components/app/AddressAutocomplete";
 import { geocodeAddress, reverseGeocode } from "@/lib/geocode.functions";
 import type { StormMapFocus, MapPin } from "@/components/app/StormMap";
@@ -222,6 +222,11 @@ function Storm() {
         <span className="text-xs text-muted-foreground">Company-area radar: {liveHailAt ? `${liveHail.length} hail spots · refreshed ${new Date(liveHailAt).toLocaleTimeString()}` : "waiting for NOAA update"}. Map hail follows the viewed area · last 24h.</span>
       </CardContent></Card>
 
+      {simulated.length > 0 && <div className="flex flex-wrap items-center gap-3 rounded-md border-2 border-dashed border-primary bg-primary/10 p-3 text-sm">
+        <p><strong>Simulated test hits are on this map.</strong> They are not real storms or NOAA reports, and their time is only when the test was created.</p>
+        <Button size="sm" variant="outline" onClick={clearSimulated}>Clear simulated test hits</Button>
+      </div>}
+
       {(reportsQ.data?.error || alertsQ.data?.error) && <p className="rounded-md border border-border bg-muted p-3 text-sm">{reportsQ.data?.error} {alertsQ.data?.error}</p>}
       <OfficialStormFeed reports={officialReports} alerts={alerts} reportError={reportsQ.data?.error ?? null} alertError={alertsQ.data?.error ?? null} loading={reportsQ.isLoading || alertsQ.isLoading} checkedAt={Math.min(reportsQ.dataUpdatedAt, alertsQ.dataUpdatedAt)} day={convectiveDay(day)} onGo={(lat, lng) => {go(lat, lng, 12);mapSection.current?.scrollIntoView({block:'start'});}} onLocateAlert={a=>{const bounds=a.polygons.flat();const first=bounds[0];if(!first)return;setFocus({lat:first[0],lng:first[1],zoom:12,key:Date.now(),bounds});mapSection.current?.scrollIntoView({block:'start'});}} />
 
@@ -347,7 +352,7 @@ function Storm() {
             <CardContent className="space-y-1 text-sm">
               {reportsQ.isLoading ? <p className="text-muted-foreground">Loading NOAA reports…</p> : largest.length === 0 ? <p className="text-muted-foreground">No hail reported for this day.</p> : largest.map((r, i) => (
                 <button key={i} className="flex w-full justify-between gap-2 rounded px-1 py-1 text-left hover:bg-muted" onClick={() => go(r.lat, r.lng)}>
-                  <span>{r.location}, {r.state}</span><span className="shrink-0 font-semibold">{formatMagnitude(r).replace(" hail", "")} · {formatReportTime(r.time)}</span>
+                  <span>{r.location === "Simulated storm" ? "SIMULATED TEST · not a real storm" : `${r.location}, ${r.state}`}</span><span className="shrink-0 font-semibold">{formatMagnitude(r).replace(" hail", "")} · {formatReportDateTime(r)}</span>
                 </button>
               ))}
             </CardContent></Card>

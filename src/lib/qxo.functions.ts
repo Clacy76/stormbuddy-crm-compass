@@ -20,12 +20,12 @@ const Company = z.object({ companyId: z.string().uuid() });
 export const qxoStatus = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
   .inputValidator((d) => Company.parse(d))
   .handler(async ({ data, context }) => {
-    if (await (await import("./sandbox.server")).sandboxCompanyOf(context.userId)) return { environment: "uat" as QxoEnv, authReady: true, verified: true, submitEnabled: true, message: "Demo mode — QXO orders are simulated and never sent." };
+    if (await (await import("./sandbox.server")).sandboxCompanyOf(context.userId)) return { environment: "uat" as QxoEnv, authReady: true, verified: true, submitEnabled: true, simulated: true, message: "Demo mode — QXO orders are simulated and never sent." };
     await requirePerm(context, data.companyId, "purchasing", "view");
     const c = await connection(context, data.companyId);
     const env: QxoEnv = c?.environment === "production" ? "production" : "uat";
     const authReady = !!(await getQxoAuth(env));
-    return { environment: env, authReady, verified: !!c?.verified_at, submitEnabled: !!(c?.submit_enabled && c.verified_at && authReady), message: authReady ? null : QXO_NOT_CONNECTED };
+    return { environment: env, authReady, verified: !!c?.verified_at, submitEnabled: !!(c?.submit_enabled && c.verified_at && authReady), simulated: false, message: authReady ? null : QXO_NOT_CONNECTED };
   });
 
 export const qxoAccounts = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
@@ -62,7 +62,11 @@ export const qxoSubmit = createServerFn({ method: "POST" }).middleware([requireS
       await requirePerm(context, data.companyId, "purchasing", "edit");
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
       const id = demoOrderId(data.orderId);
-      const { data: up } = await supabaseAdmin.from("material_orders").update({ qxo_state: "confirmed", qxo_order_id: id, qxo_message: "DEMO — simulated order, nothing was sent to QXO.", status: "Ordered" }).eq("id", data.orderId).eq("company_id", data.companyId).select("id");
+      const { data: up, error } = await supabaseAdmin.from("material_orders").update({ qxo_state: "confirmed", qxo_order_id: id, qxo_message: "DEMO — simulated order, nothing was sent to QXO.", status: "submitted" }).eq("id", data.orderId).eq("company_id", data.companyId).select("id");
+      if (error) {
+        console.error("Sandbox QXO simulation update failed", { code: error.code, message: error.message, orderId: data.orderId, companyId: data.companyId });
+        return { state: null, message: "The simulated order could not be saved. Nothing was sent to QXO." };
+      }
       if (!up?.length) return { state: null, message: "Order not found." };
       await sbx.logSandbox(context.userId, data.companyId, "qxo_order", { id });
       return { state: "confirmed" as QxoState, message: "Demo mode — simulated order. Nothing was sent to QXO.", qxoOrderId: id };
@@ -87,7 +91,7 @@ export const qxoSubmit = createServerFn({ method: "POST" }).middleware([requireS
     const r = await qxoPost(env, "/v2/rest/com/becn/submitOrder", built.body);
     const result = classifySubmit(r.ok ? 200 : r.status === "not_connected" ? 401 : r.status, r.ok ? r.data : null);
     const message = result.state === "confirmed" ? null : result.state === "rejected" ? "QXO did not accept this order. Nothing was placed." : "We couldn't confirm whether QXO received this order. It won't be resent automatically — check with QXO before trying again.";
-    await supabaseAdmin.from("material_orders").update({ qxo_state: result.state, qxo_order_id: result.orderId, qxo_message: message, ...(result.state === "confirmed" ? { status: "Ordered" } : {}) }).eq("id", o.id);
+    await supabaseAdmin.from("material_orders").update({ qxo_state: result.state, qxo_order_id: result.orderId, qxo_message: message, ...(result.state === "confirmed" ? { status: "submitted" } : {}) }).eq("id", o.id);
     return { state: result.state, message, qxoOrderId: result.orderId };
   });
 

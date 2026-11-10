@@ -46,6 +46,10 @@ function QxoOrdering() {
   const [cart, setCart] = useState<Line[]>([]); const [confirm, setConfirm] = useState(false); const [busy, setBusy] = useState(false);
   const [orders, setOrders] = useState<Order[]>([]);
 
+  useEffect(() => {
+    if (!jobs.some((j) => j.id === job)) setJob(jobs[0]?.id ?? "");
+  }, [jobs, job]);
+
   const loadOrders = async () => {
     const { data } = await supabase.from("material_orders").select("id, po, job_rec_id, created_at, items, qxo_state, qxo_order_id, qxo_message").eq("company_id", companyId).eq("supplier", "QXO").order("created_at", { ascending: false }).limit(50);
     setOrders((data ?? []) as unknown as Order[]);
@@ -80,7 +84,7 @@ function QxoOrdering() {
   };
   const send = async (orderId: string) => {
     setBusy(true);
-    try { const r = await submit$({ data: { companyId, orderId, confirmed: true } }); r.state === "confirmed" ? toast.success(`QXO confirmed order ${r.qxoOrderId}`) : toast.error(r.message ?? "Not sent"); }
+    try { const r = await submit$({ data: { companyId, orderId, confirmed: true } }); r.state === "confirmed" ? toast.success(status?.simulated ? `Simulated order ${r.qxoOrderId} · nothing sent to QXO` : `QXO confirmed order ${r.qxoOrderId}`) : toast.error(r.message ?? "Not sent"); }
     catch (e) { toast.error((e as Error).message); }
     setBusy(false); setConfirm(false); loadOrders();
   };
@@ -89,7 +93,8 @@ function QxoOrdering() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-xl font-bold">QXO ordering</h2>
-        <Badge variant={status?.submitEnabled ? "default" : "outline"}>{status?.submitEnabled ? `Live · ${status.environment === "uat" ? "test" : "production"}` : "Not connected · drafts only"}</Badge></div>
+        <Badge variant={status?.submitEnabled ? "default" : "outline"}>{status?.simulated ? "Simulated · nothing sent" : status?.submitEnabled ? `Live · ${status.environment === "uat" ? "test" : "production"}` : "Not connected · drafts only"}</Badge></div>
+      {status?.simulated && <p className="border-2 border-dashed border-primary bg-primary/10 p-3 text-sm"><strong>SIMULATED QXO SANDBOX.</strong> Sample accounts and prices only. No order is sent to QXO.</p>}
       {status && !status.authReady && <p className="border-l-2 border-primary bg-primary/5 p-3 text-xs text-muted-foreground">{status.message} Until then you can build and save job carts as drafts; nothing is sent and no QXO prices are shown.</p>}
 
       <Card><CardHeader><CardTitle className="text-base">1 · Account and branch</CardTitle></CardHeader><CardContent className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
@@ -120,9 +125,9 @@ function QxoOrdering() {
           {cart.length === 0 ? <p className="text-muted-foreground">No items yet.</p> : cart.map((l, i) => <div key={`${l.sku}-${l.unit}`} className="flex items-center gap-2 border-b border-border py-1"><div className="flex-1"><p className="font-medium">{l.name || l.sku}</p><p className="text-xs text-muted-foreground">{l.sku} · {l.unit} · {l.price != null ? `$${l.price.toFixed(2)}` : "price from QXO"}</p></div>
             <Button size="icon" variant="ghost" onClick={() => setQty(i, -1)}><Minus /></Button><span className="w-8 text-center">{l.qty}</span><Button size="icon" variant="ghost" onClick={() => setQty(i, 1)}><Plus /></Button><Button size="icon" variant="ghost" onClick={() => setCart((c) => c.filter((_, n) => n !== i))}><Trash2 /></Button></div>)}
           <p className="text-right font-semibold">Estimated total: ${total.toFixed(2)}{unpriced ? " + unpriced items" : ""}</p>
-          <label className="flex items-start gap-2 text-xs"><Checkbox checked={confirm} onCheckedChange={(v) => setConfirm(!!v)} disabled={!status?.submitEnabled} />I reviewed this order and want QXO to place it on account {conn.account_id || "—"}. QXO's confirmed price and total are final.</label>
+          <label className="flex items-start gap-2 text-xs"><Checkbox checked={confirm} onCheckedChange={(v) => setConfirm(!!v)} disabled={!status?.submitEnabled} />{status?.simulated ? "I reviewed this test order and want to simulate it. Nothing will be sent to QXO." : `I reviewed this order and want QXO to place it on account ${conn.account_id || "—"}. QXO's confirmed price and total are final.`}</label>
           <div className="flex flex-wrap justify-end gap-2"><Button variant="outline" disabled={busy} onClick={saveDraft}><Save />Save draft</Button>
-            <Button disabled={busy || !confirm || !status?.submitEnabled} onClick={reviewAndSend}><Send />Send to QXO</Button></div>
+            <Button disabled={busy || !confirm || !status?.submitEnabled} onClick={reviewAndSend}><Send />{status?.simulated ? "Simulate QXO order" : "Send to QXO"}</Button></div>
           {!status?.submitEnabled && <p className="text-xs text-muted-foreground">Sending stays off until QXO is connected and verified.</p>}
         </CardContent></Card>
       </div>
@@ -130,7 +135,7 @@ function QxoOrdering() {
       <Card><CardHeader><CardTitle className="text-base">QXO order history</CardTitle></CardHeader><CardContent className="space-y-2 text-sm">
         {orders.length === 0 ? <p className="text-muted-foreground">No QXO orders yet.</p> : orders.map((o) => <div key={o.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-border py-2">
           <div><p className="font-medium">{o.po} · {o.job_rec_id}</p><p className="text-xs text-muted-foreground">{new Date(o.created_at).toLocaleString()} · {(o.items ?? []).length} items{o.qxo_order_id ? ` · QXO order ${o.qxo_order_id}` : ""}</p>{o.qxo_message && <p className="text-xs text-destructive">{o.qxo_message}</p>}</div>
-          <div className="flex items-center gap-2"><Badge variant={o.qxo_state === "confirmed" ? "default" : o.qxo_state === "unknown" || o.qxo_state === "rejected" ? "destructive" : "outline"}>{stateLabel[o.qxo_state ?? "draft"] ?? o.qxo_state}</Badge>
+          <div className="flex items-center gap-2"><Badge variant={o.qxo_state === "confirmed" ? "default" : o.qxo_state === "unknown" || o.qxo_state === "rejected" ? "destructive" : "outline"}>{status?.simulated && o.qxo_state === "confirmed" ? "Simulated · not sent" : stateLabel[o.qxo_state ?? "draft"] ?? o.qxo_state}</Badge>
             {(o.qxo_state === "draft" || o.qxo_state === "rejected" || !o.qxo_state) && <Button size="sm" variant="outline" disabled={busy || !status?.submitEnabled} onClick={() => window.confirm(`Send PO ${o.po} to QXO now?`) && send(o.id)}>Send</Button>}</div></div>)}
         <p className="text-xs text-muted-foreground">Only orders marked "Confirmed by QXO" carry a real QXO order number. Invoices appear here once QXO is connected.</p>
       </CardContent></Card>
