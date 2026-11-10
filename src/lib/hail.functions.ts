@@ -10,10 +10,18 @@ export const AT_HOME_MILES = 0.5;
 /** Live radar older than this is treated as stale: no address flags are produced. */
 export const LIVE_MAX_AGE_MINUTES = 90;
 
-export function isLiveStale(validAt: string | null, now = Date.now()) {
+/** True when a tile timestamp is missing, unparseable, more than 5 minutes in the future, or older than LIVE_MAX_AGE_MINUTES. */
+export function isLiveStale(validAt: string | null | undefined, now = Date.now()) {
   if (!validAt) return true;
   const t = new Date(validAt).getTime();
-  return !Number.isFinite(t) || now - t > LIVE_MAX_AGE_MINUTES * 60_000;
+  return !Number.isFinite(t) || t - now > 5 * 60_000 || now - t > LIVE_MAX_AGE_MINUTES * 60_000;
+}
+
+/** Keeps only tiles whose own timestamp is fresh, so one fresh tile never revives another tile's old hail. */
+export function freshTiles<T extends { valid_at: string | null }>(rows: T[], now = Date.now()) {
+  const fresh = rows.filter((r) => !isLiveStale(r.valid_at, now));
+  const validAt = fresh.reduce<string | null>((m, r) => (!m || r.valid_at! > m ? r.valid_at : m), null);
+  return { fresh, validAt, staleCount: rows.length - fresh.length };
 }
 
 /** Live radar hail (last 24h, NOAA MRMS): map cells around the company area plus the size at each watched home. */
@@ -34,15 +42,14 @@ export const getLiveHail = createServerFn({ method: "POST" })
     const { data: rows, error } = await context.supabase.from("hail_live").select("tile_lat,tile_lon,cells,valid_at").in("tile_lat", lats).in("tile_lon", lons);
     if (error) { console.error(error); return { cells: [], hits: [], validAt: null, stale: true, error: "Live hail unavailable." }; }
     const byTile = new Map<string, HailCell[]>();
-    let validAt: string | null = null;
-    for (const r of rows ?? []) {
+    const { fresh, validAt, staleCount } = freshTiles(rows ?? []);
+    for (const r of fresh) {
       const k = `${r.tile_lat},${r.tile_lon}`; if (!keys.has(k)) continue;
       byTile.set(k, tileCells(r.tile_lat, r.tile_lon, fromHex(r.cells as unknown as string)));
-      if (!validAt || r.valid_at > validAt) validAt = r.valid_at;
     }
-    const stale = isLiveStale(validAt);
+    const stale = (rows ?? []).length > 0 && fresh.length === 0;
     const hits: { id: string; inches: number; miles: number }[] = [];
-    if (!stale) for (const p of data.points) {
+    for (const p of data.points) {
       let best: { inches: number; miles: number } | null = null;
       for (const t of tilesAround(p.lat, p.lng, AT_HOME_MILES)) for (const c of byTile.get(`${t.lat},${t.lon}`) ?? []) {
         const m = milesBetween(p.lat, p.lng, c.lat, c.lng);
@@ -56,7 +63,7 @@ export const getLiveHail = createServerFn({ method: "POST" })
       const k = `${Math.round(c.lat / 0.03)},${Math.round(c.lng / 0.03)}`; const o = thin.get(k);
       if (!o || c.inches > o.inches) thin.set(k, c);
     }
-    return { cells: [...thin.values()].slice(0, 20000), hits, validAt, stale, error: stale ? "Live radar hail is out of date; address alerts are paused." : null as string | null };
+    return { cells: [...thin.values()].slice(0, 20000), hits, validAt, stale, staleTiles: staleCount, error: stale ? "Live radar hail is out of date; address alerts are paused." : null as string | null };
   });
 
 /** Two-year radar hail at one address from stored daily MRMS maps: largest size per day at home and within 1, 3, 10 miles. */
