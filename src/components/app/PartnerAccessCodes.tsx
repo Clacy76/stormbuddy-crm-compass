@@ -25,7 +25,7 @@ export function PartnerAccessCodes({ reps, lastActive, onReset }: { reps: Rep[];
       supabase.from("partner_access_codes").select("partner,code_hint,status,expires_at,max_workspaces,redemptions,last_used_at,rotated_at"),
       supabase.from("partner_access_audit").select("id,partner,action,at").order("at", { ascending: false }).limit(40),
     ]);
-    const c = ((a.data ?? []) as Code[]).sort((x, y) => ["QXO", "ABC", "SRS"].indexOf(x.partner) - ["QXO", "ABC", "SRS"].indexOf(y.partner));
+    const c = ((a.data ?? []) as Code[]).filter((x) => x.partner !== "QXO").sort((x, y) => ["ABC", "SRS"].indexOf(x.partner) - ["ABC", "SRS"].indexOf(y.partner));
     setCodes(c); setAudit((b.data ?? []) as Audit[]);
     setLimits(Object.fromEntries(c.map((x) => [x.partner, x.max_workspaces ? String(x.max_workspaces) : ""])));
     setExpiries(Object.fromEntries(c.map((x) => [x.partner, x.expires_at?.slice(0, 10) ?? defaultExpiry()])));

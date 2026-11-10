@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { PartnerAccessCodes } from "@/components/app/PartnerAccessCodes";
+import { QxoEnrollmentControls } from "@/components/app/QxoEnrollmentControls";
 import { sandboxInviteEmailAllowed } from "@/lib/sandbox-rules";
 
 export const Route = createFileRoute("/_authenticated/super-admin_/sandbox")({
