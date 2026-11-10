@@ -1,5 +1,7 @@
 # Storm Buddy optimization roadmap
 
+- [x] Urgent QXO launch hardening: email-bound/forwardable personal invites, team expiry/limits/revocation, separate tenant roles, seeded demo/reset/navigation/Stormy/Jackie/QXO simulations verified with two QXO users plus personal-recipient and unauthorized QA users; 23 tests/build pass, all created fixtures cleaned, final 25-workspace/30-day code packet issued. Preview only, not published. A–J report: docs/qxo-sandbox-launch-hardening-2026-11-10.md.
+
 - [ ] Owner explicitly authorized publishing on Nov 10: finish current storm-date and sandbox fixes, run security/build/tests, remove all QA fixtures, publish and report the deployment result accurately.
 
 - [ ] Verify the Duval County 1.75-inch hail marker's actual source/date/unit and correct misleading displays; NOAA SPC confirms 1.75-inch hail diameter at 1 W Benavides on Nov 10 at 14:15 UTC, while other layers may not corroborate the single preliminary ground report.

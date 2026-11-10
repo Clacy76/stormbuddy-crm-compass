@@ -40,9 +40,12 @@ export function repInitials(rep: string) {
 }
 
 /** Every rep on the team: how many homes they picked and the color their pins carry. */
-export function repRoster<T extends { rep: string }>(leads: T[]) {
+export function repRoster<T extends { rep?: string | null }>(leads: T[]) {
   const counts = new Map<string, number>();
-  for (const l of leads) counts.set(l.rep, (counts.get(l.rep) ?? 0) + 1);
+  for (const l of leads) {
+    const rep = l.rep?.trim() || "Unassigned";
+    counts.set(rep, (counts.get(rep) ?? 0) + 1);
+  }
   return [...counts.entries()]
     .sort((a, b) => a[0].localeCompare(b[0]))
     .map(([rep, count], i) => ({ rep, count, color: rep.trim() === "" || rep === "Unassigned" ? "var(--muted-foreground)" : REP_COLORS[i % REP_COLORS.length]! }));

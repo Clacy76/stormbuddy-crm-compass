@@ -4617,6 +4617,7 @@ export type Database = {
       }
       sandbox_invites: {
         Row: {
+          allow_forwarding: boolean
           code: string
           company_id: string | null
           created_at: string
@@ -4629,6 +4630,7 @@ export type Database = {
           used_by: string | null
         }
         Insert: {
+          allow_forwarding?: boolean
           code?: string
           company_id?: string | null
           created_at?: string
@@ -4641,6 +4643,7 @@ export type Database = {
           used_by?: string | null
         }
         Update: {
+          allow_forwarding?: boolean
           code?: string
           company_id?: string | null
           created_at?: string
@@ -5719,6 +5722,15 @@ export type Database = {
       }
       cancel_storm_response: { Args: { _response: string }; Returns: undefined }
       claim_unclaimed: { Args: { _company: string }; Returns: Json }
+      configure_partner_code: {
+        Args: {
+          _expires_at: string
+          _max: number
+          _partner: string
+          _status: string
+        }
+        Returns: undefined
+      }
       confirm_monitoring_location: {
         Args: { _lat: number; _lng: number; _property: string }
         Returns: undefined
