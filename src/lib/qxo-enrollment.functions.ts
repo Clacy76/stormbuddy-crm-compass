@@ -10,7 +10,7 @@ export const requestQxoMagicLink = createServerFn({ method: "POST" })
     const parsed = normalizeCorporateEmail(data.email);
     if (!parsed) return { ok: false, message: "Enter a valid work email address." };
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const rpc = supabaseAdmin.rpc as unknown as (name: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: { message: string } | null }>;
+    const rpc = (supabaseAdmin.rpc as unknown as (name: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: { message: string } | null }>).bind(supabaseAdmin);
     const { data: rows, error } = await rpc("authorize_qxo_enrollment", { _email: parsed.email });
     const decision = Array.isArray(rows) ? rows[0] as { allowed?: boolean; message?: string } | undefined : undefined;
     if (error) {
@@ -38,7 +38,7 @@ export const requestQxoMagicLink = createServerFn({ method: "POST" })
 export const completeQxoEnrollment = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<{ companyId: string }> => {
-    const rpc = context.supabase.rpc as unknown as (name: string) => Promise<{ data: string | null; error: { message: string } | null }>;
+    const rpc = (context.supabase.rpc as unknown as (name: string) => Promise<{ data: string | null; error: { message: string } | null }>).bind(context.supabase);
     const { data, error } = await rpc("complete_qxo_enrollment");
     if (error || !data) throw new Error(error?.message ?? "Could not open the QXO demo");
     return { companyId: data };
