@@ -533,6 +533,13 @@
       "when": 1794337775599,
       "tag": "0075_fix_qxo_enrollment_domain_ambiguity",
       "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "7",
+      "when": 1794337988534,
+      "tag": "0076_seed_permissions_for_qxo_demo_sales",
+      "breakpoints": true
     }
   ]
 }

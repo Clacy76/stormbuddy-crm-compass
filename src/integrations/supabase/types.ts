@@ -5947,6 +5947,10 @@ export type Database = {
         Args: { _binding: string; _key: string; _payload: Json; _type: string }
         Returns: string
       }
+      qxo_demo_sales_permissions: {
+        Args: { _company: string }
+        Returns: undefined
+      }
       qxo_email_domain: { Args: { _email: string }; Returns: string }
       record_qxo_enrollment_event: {
         Args: { _action: string; _detail?: Json; _email: string }
