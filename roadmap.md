@@ -1,5 +1,7 @@
 # Storm Buddy optimization roadmap
 
+- [ ] Verify the Duval County 1.75-inch hail marker's actual source/date and correct any misleading day/filter display; user cannot see a corresponding storm on `day=today`.
+
 - [ ] Partner sandbox end-to-end QA: temporary isolated rep verified signup/code redemption and fictional dashboard; fix Help/tour overlap, then verify tour, phone simulations, measurement, QXO simulation, Stormy, isolation/reset and clean up all fixtures. Preview only.
 
 - [x] SEO review: corrected redirected-entry search/share defaults; initial HTTP metadata checks and signed-out browser entry passed, build OK. Sitemap intentionally not created: this CRM has no discoverable public content (entry redirects, partner/token pages are noindex, remaining pages are auth/account actions); sitemap finding left unchanged. No deployment.
