@@ -1,6 +1,6 @@
 # Storm Buddy optimization roadmap
 
-- [ ] QXO readiness continuation: preserve live production; rerun secure verified-email multi-user/Jackie/navigation/isolation smoke tests with identified QA cleanup, make QXO and CRM sign-in onboarding concise mobile-first, and report accurate go/no-go with real-inbox/DNS blocker unchanged.
+- [x] QXO readiness continuation: live production preserved; fresh two-rep plus unauthorized-user smoke passed magic-link acceptance, isolated seeded workspaces, denied cross-tenant access/reset, Jackie inbound/outbound, simulated QXO order, 11 pages, repeat login and own reset. QXO sign-up moved first and condensed on phones; CRM sign-in checked at 390px with no overflow. 22 tests/typecheck/build passed; exactly three QA logins/two workspaces and QA domain/events removed and verified zero. Real QXO inbox/link click and sender DNS remain launch blockers; no publish.
 
 - [ ] QXO self-service production release — BLOCKED: exact qxo.com configuration, 22 tests, type check, and basic security scan passed; Nathan Heinz's email is absent from existing invites and could not be verified publicly, sender DNS still needs attention, and no delivery events prove inbox receipt. No invitation sent and no publish. Requires Nathan's exact address, sender DNS correction, and one real QXO inbox/link-click verification.
 
