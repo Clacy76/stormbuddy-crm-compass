@@ -71,8 +71,8 @@ function AuthPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-muted/40 px-4">
-      <div className="w-full max-w-sm rounded-xl border border-border bg-card p-6 shadow-sm">
+    <div className="flex min-h-screen items-center justify-center bg-muted/40 px-4 py-6">
+      <div className="w-full max-w-sm rounded-xl border border-border bg-card p-5 shadow-sm sm:p-6">
         <h1 className="font-display text-2xl font-extrabold">Storm<span className="text-primary">Buddy</span></h1>
         <p className="mt-1 text-sm text-muted-foreground">{mode === "in" ? "Sign in to your company" : mode === "up" ? "Create your account" : "Reset your password"}</p>
         {sent ? <p className="mt-4 rounded-md bg-muted p-3 text-sm">{sent}</p> : (
@@ -80,7 +80,7 @@ function AuthPage() {
             {mode === "up" && <div><Label htmlFor="nm">Your name</Label><Input id="nm" value={name} onChange={(e) => setName(e.target.value)} required /></div>}
             <div><Label htmlFor="em">Email</Label><Input id="em" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required /></div>
             {mode !== "forgot" && <div><Label htmlFor="pw">Password</Label><div className="relative"><Input id="pw" type={showPw ? "text" : "password"} autoComplete={mode === "up" ? "new-password" : "current-password"} minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} required className="pr-10" /><button type="button" aria-label={showPw ? "Hide password" : "Show password"} onClick={() => setShowPw((v) => !v)} className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">{showPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</button></div></div>}
-            <Button type="submit" disabled={busy}>{mode === "in" ? "Sign in" : mode === "up" ? "Create account" : "Send reset link"}</Button>
+            <Button className="w-full" type="submit" disabled={busy}>{mode === "in" ? "Sign in" : mode === "up" ? "Create account" : "Send reset link"}</Button>
           </form>
         )}
         {mode !== "forgot" && !sent && <div className="mt-4 grid gap-2">
