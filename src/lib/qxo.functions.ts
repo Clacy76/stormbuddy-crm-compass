@@ -20,12 +20,12 @@ const Company = z.object({ companyId: z.string().uuid() });
 export const qxoStatus = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
   .inputValidator((d) => Company.parse(d))
   .handler(async ({ data, context }) => {
-    if (await (await import("./sandbox.server")).sandboxCompanyOf(context.userId)) return { environment: "uat" as QxoEnv, authReady: true, verified: true, submitEnabled: true, message: "Demo mode — QXO orders are simulated and never sent." };
+    if (await (await import("./sandbox.server")).sandboxCompanyOf(context.userId)) return { environment: "uat" as QxoEnv, authReady: true, verified: true, submitEnabled: true, simulated: true, message: "Demo mode — QXO orders are simulated and never sent." };
     await requirePerm(context, data.companyId, "purchasing", "view");
     const c = await connection(context, data.companyId);
     const env: QxoEnv = c?.environment === "production" ? "production" : "uat";
     const authReady = !!(await getQxoAuth(env));
-    return { environment: env, authReady, verified: !!c?.verified_at, submitEnabled: !!(c?.submit_enabled && c.verified_at && authReady), message: authReady ? null : QXO_NOT_CONNECTED };
+    return { environment: env, authReady, verified: !!c?.verified_at, submitEnabled: !!(c?.submit_enabled && c.verified_at && authReady), simulated: false, message: authReady ? null : QXO_NOT_CONNECTED };
   });
 
 export const qxoAccounts = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
