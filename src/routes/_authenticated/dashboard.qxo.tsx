@@ -46,6 +46,10 @@ function QxoOrdering() {
   const [cart, setCart] = useState<Line[]>([]); const [confirm, setConfirm] = useState(false); const [busy, setBusy] = useState(false);
   const [orders, setOrders] = useState<Order[]>([]);
 
+  useEffect(() => {
+    if (!jobs.some((j) => j.id === job)) setJob(jobs[0]?.id ?? "");
+  }, [jobs, job]);
+
   const loadOrders = async () => {
     const { data } = await supabase.from("material_orders").select("id, po, job_rec_id, created_at, items, qxo_state, qxo_order_id, qxo_message").eq("company_id", companyId).eq("supplier", "QXO").order("created_at", { ascending: false }).limit(50);
     setOrders((data ?? []) as unknown as Order[]);
