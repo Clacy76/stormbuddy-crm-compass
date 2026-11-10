@@ -159,11 +159,12 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
       };
       player.addTo(map);
       for (const r of reports) {
-        const radius = r.kind === "hail" ? Math.min(14, 4 + (Number(r.magnitude) || 100) / 40) : 6;
+        const radius = 7; // fixed screen size: a report is a point, not an area
         const tip = document.createElement("div");
         const s = document.createElement("strong"); s.textContent = formatMagnitude(r);
         const p = document.createElement("div"); p.textContent = `${r.location}, ${r.county} Co., ${r.state} · ${formatReportDateTime(r)}`;
-        tip.append(s, p);
+        const src = document.createElement("div"); src.textContent = r.location === "Simulated storm" ? "SIMULATED TEST · not a real storm" : r.time.startsWith("Radar") ? "Radar estimate (NOAA MRMS)" : "Ground report · NOAA SPC (preliminary)";
+        tip.append(s, p, src);
         L.circleMarker([r.lat, r.lng], { radius, color: "#fff", fillColor: color[r.kind], fillOpacity: 1, weight: 2 }).bindTooltip(tip).addTo(map);
       }
       for (const c of pins) {
