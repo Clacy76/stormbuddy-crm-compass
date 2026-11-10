@@ -95,7 +95,7 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
         if (visibleHail.length) box.classList.add("sb-hail-flash");
         box.style.cssText = "background:var(--card);color:var(--foreground);border:1px solid var(--border);border-radius:8px;padding:6px 8px;font-size:11px;line-height:1.2;box-shadow:var(--shadow-lift, 0 1px 3px rgb(0 0 0 / .15))";
         const h = document.createElement("div"); h.style.cssText = "font-weight:600;margin-bottom:4px"; h.textContent = radarPeriodLabel(hailValidAt, hailStale); box.appendChild(h);
-        const sub = document.createElement("div"); sub.style.cssText = "font-size:10px;margin-bottom:4px;opacity:.8"; sub.textContent = `${visibleHail.length ? `${visibleHail.length.toLocaleString()} radar cells (~1 km squares)` : "No radar hail cells nearby"}${hailTruncated ? " · area truncated, zoom in" : ""} · dots = ground reports (size, time, NOAA SPC)`; box.appendChild(sub);
+        const sub = document.createElement("div"); sub.style.cssText = "font-size:10px;margin-bottom:4px;opacity:.8"; sub.textContent = `${visibleHail.length ? `${visibleHail.length.toLocaleString()} raw MRMS MESH cells · 0.01° grid (~1 km) · sizes to 0.05″, not smoothed or scaled` : "No radar hail cells nearby"}${hailTruncated ? " · area truncated, zoom in" : ""} · dots = ground reports (size, time, NOAA SPC)`; box.appendChild(sub);
         const row = document.createElement("div"); row.style.cssText = "display:flex;gap:2px;flex-wrap:nowrap";
         HAIL_SCALE.forEach((s, i) => {
           const cell = document.createElement("div"); cell.style.cssText = "text-align:center;min-width:30px;flex:0 0 auto;white-space:nowrap";
