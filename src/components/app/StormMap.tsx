@@ -205,7 +205,7 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
     const observer = new MutationObserver(() => { teardown?.(); teardown = undefined; void build(); });
     observer.observe(document.documentElement, { attributeFilter: ["data-theme"] });
     return () => { disposed = true; teardown?.(); observer.disconnect(); };
-  }, [reports, alerts, pins, home?.lat, home?.lng, visibleHail]);
+  }, [reports, alerts, pins, home?.lat, home?.lng, visibleHail, hailValidAt, hailStale, hailTruncated]);
 
   // Re-center when the company location changes.
   useEffect(() => {
