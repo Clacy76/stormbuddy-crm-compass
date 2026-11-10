@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { getLiveHail } from "@/lib/hail.functions";
 import { HAIL_SCALE, hailBand } from "@/lib/hail-colors";
+import { cellAt, cellRuns, radarPeriodLabel } from "@/lib/hail-cells";
 import type { Map as LeafletMap } from "leaflet";
 import "leaflet/dist/leaflet.css";
 import type { HailCell } from "@/lib/mrms";
@@ -26,7 +27,10 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
   const [hailCenter, setHailCenter] = useState({ lat: viewRef.current.center[0], lng: viewRef.current.center[1] });
   const fetchHail = useServerFn(getLiveHail);
   const mapHail = useQuery({ queryKey: ["map-hail", hailCenter.lat, hailCenter.lng], queryFn: () => fetchHail({ data: { center: hailCenter, points: [] } }), staleTime: 4 * 60_000, refetchInterval: 5 * 60_000 });
-  const visibleHail = mapHail.data?.error ? liveHail : mapHail.data?.cells ?? liveHail;
+  const visibleHail = mapHail.data ? mapHail.data.cells : liveHail;
+  const hailValidAt = mapHail.data?.validAt ?? null;
+  const hailStale = mapHail.data ? !!mapHail.data.stale : false;
+  const hailTruncated = !!(mapHail.data && "truncated" in mapHail.data && mapHail.data.truncated);
 
   useEffect(() => {
     let disposed = false;
@@ -73,79 +77,25 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
         const c = a.event.includes("Tornado") ? color.tornado : a.event.includes("Flood") ? color.success : color.wind;
         for (const poly of a.polygons) if (poly.length > 2) L.polygon(poly, { color: c, weight: 2, fillOpacity: .12, dashArray: a.event.includes("Watch") ? "6 6" : undefined }).bindTooltip(a.event).addTo(map);
       }
-      // Hail swath layer: radar cells (NOAA MRMS, last 24h) plus spotter hail reports painted as
-      // nested size bands along the storm track — pale wide envelope outside, darker cores inside.
+      // Radar hail footprint: each NOAA MRMS 0.01° cell drawn as its true grid square (adjacent
+      // same-size cells merged per row). Ground reports stay as point markers below — they never
+      // create or reshape footprint geometry, and nothing is smoothed across gaps.
       const hailColor = (n: number) => t(`--hail-${hailBand(n)}`);
-      // Hail colors share one see-through pane: shapes are solid inside it so overlaps don't
-      // stack into an opaque blob, and the whole pane is faded so streets and roofs show through.
-      if (!map.getPane("hail")) { const hp = map.createPane("hail"); hp.style.opacity = "0.35"; hp.style.zIndex = "390"; hp.style.pointerEvents = "none"; }
+      if (!map.getPane("hail")) { const hp = map.createPane("hail"); hp.style.opacity = "0.55"; hp.style.zIndex = "390"; hp.style.pointerEvents = "none"; }
       const hailLayer = L.layerGroup();
-      const blobs: { lat: number; lng: number; inches: number; r: number }[] = visibleHail.map((c) => ({ lat: c.lat, lng: c.lng, inches: c.inches, r: 0.14 }));
-      for (const r of reports) if (r.kind === "hail") { const inch = (Number(r.magnitude) || 100) / 100; blobs.push({ lat: r.lat, lng: r.lng, inches: inch, r: 0.07 + inch * 0.05 }); }
-      let sizeAt: (lat: number, lng: number) => number = () => 0;
-      if (blobs.length) {
-        // Nested contour bands drawn as vector polygons, so every band edge stays crisp at any zoom
-        // (a stretched raster overlay had turned them into soft gradients). Each swath is an
-        // elongated pod along its storm track: smallest-hail band widest, each bigger band inside it.
-        const bandsOf = (inch: number) => HAIL_SCALE.map((s, i) => ({ i, min: Math.max(s.min, 0.5) })).filter((s) => inch >= s.min || s.i === 0);
-        const cosLat = (lat: number) => Math.max(0.2, Math.cos((lat * Math.PI) / 180));
-        // Storm track: each pod points toward its nearest neighbouring cell, so bands stretch into
-        // corridors and pinch off into separate cores instead of stacking as plain circles.
-        const ang = blobs.map((b, i) => {
-          let best = -1, bd = Infinity;
-          blobs.forEach((o, j) => { if (i === j) return; const dx = (o.lng - b.lng) * cosLat(b.lat), dy = o.lat - b.lat, d = dx * dx + dy * dy; if (d < bd) { bd = d; best = j; } });
-          if (best < 0) return 0;
-          const o = blobs[best];
-          if (!o) return 0;
-          return Math.atan2(o.lat - b.lat, (o.lng - b.lng) * cosLat(b.lat));
-        });
-        const ring = (b: { lat: number; lng: number }, A: number, B: number, a: number): [number, number][] => {
-          const pts: [number, number][] = [];
-          for (let k = 0; k < 30; k++) {
-            const t2 = (k / 30) * Math.PI * 2;
-            const dx = A * Math.cos(t2) * Math.cos(a) - B * Math.sin(t2) * Math.sin(a);
-            const dy = A * Math.cos(t2) * Math.sin(a) + B * Math.sin(t2) * Math.cos(a);
-            pts.push([b.lat + dy, b.lng + dx / cosLat(b.lat)]);
-          }
-          return pts;
-        };
-        for (let level = 0; level < HAIL_SCALE.length; level++) {
-          const hits = blobs.map((b, i) => ({ b, i, bands: bandsOf(b.inches) })).filter((h) => level < h.bands.length);
-          if (!hits.length) continue;
-          for (const { b, i, bands } of hits) {
-            const frac = (bands.length - level) / bands.length; // outer band full size, each core shrinks
-            const r = b.r * frac;
-            const band = bands[level];
-            if (!band) continue;
-            L.polygon(ring(b, r * 2.0, r * 0.66, ang[i] ?? 0), { stroke: false, fillColor: t(`--hail-${band.i + 1}`), fillOpacity: 1, interactive: false, pane: "hail" }).addTo(hailLayer);
-          }
-        }
-        // Size under the cursor = the band actually painted there (same pod geometry as above):
-        // outer yellow reads the small size, only the core reads the storm's peak size.
-        sizeAt = (lat, lng) => {
-          let best = 0;
-          blobs.forEach((b, i) => {
-            const a = ang[i] ?? 0, c = cosLat(b.lat);
-            const dx = (lng - b.lng) * c, dy = lat - b.lat;
-            const u = dx * Math.cos(a) + dy * Math.sin(a), v = -dx * Math.sin(a) + dy * Math.cos(a);
-            const e = Math.hypot(u / (b.r * 2.0), v / (b.r * 0.66));
-            if (e > 1) return;
-            const bands = bandsOf(b.inches), n = bands.length;
-            const lvl = Math.min(n - 1, Math.floor(n - e * n));
-            const size = lvl === n - 1 ? b.inches : bands[lvl]?.min ?? 0;
-            if (size > best) best = size;
-          });
-          return best;
-        };
-      }
+      const renderer = L.canvas({ pane: "hail", padding: 0.3 });
+      for (const run of cellRuns(visibleHail)) L.rectangle(run.bounds, { renderer, stroke: false, fillColor: t(`--hail-${run.band}`), fillOpacity: 1, interactive: false, pane: "hail" }).addTo(hailLayer);
+      const sizeAt = (lat: number, lng: number) => cellAt(visibleHail, lat, lng);
+      const blobs = visibleHail;
       hailLayer.addTo(map);
-      L.control.layers(undefined, { "Hail swaths (size)": hailLayer }, { position: "bottomleft", collapsed: true }).addTo(map);
+      L.control.layers(undefined, { "Radar hail footprint (MRMS cells)": hailLayer }, { position: "bottomleft", collapsed: true }).addTo(map);
       const legend = new L.Control({ position: "bottomright" });
       legend.onAdd = () => {
         const box = L.DomUtil.create("div");
         if (visibleHail.length) box.classList.add("sb-hail-flash");
         box.style.cssText = "background:var(--card);color:var(--foreground);border:1px solid var(--border);border-radius:8px;padding:6px 8px;font-size:11px;line-height:1.2;box-shadow:var(--shadow-lift, 0 1px 3px rgb(0 0 0 / .15))";
-        const h = document.createElement("div"); h.style.cssText = "font-weight:600;margin-bottom:4px"; h.textContent = visibleHail.length ? `Hail detected · ${visibleHail.length} radar cells · last 24h` : "Hail size · no cells loaded nearby"; box.appendChild(h);
+        const h = document.createElement("div"); h.style.cssText = "font-weight:600;margin-bottom:4px"; h.textContent = radarPeriodLabel(hailValidAt, hailStale); box.appendChild(h);
+        const sub = document.createElement("div"); sub.style.cssText = "font-size:10px;margin-bottom:4px;opacity:.8"; sub.textContent = `${visibleHail.length ? `${visibleHail.length.toLocaleString()} radar cells (~1 km squares)` : "No radar hail cells nearby"}${hailTruncated ? " · area truncated, zoom in" : ""} · dots = ground reports (size, time, NOAA SPC)`; box.appendChild(sub);
         const row = document.createElement("div"); row.style.cssText = "display:flex;gap:2px;flex-wrap:nowrap";
         HAIL_SCALE.forEach((s, i) => {
           const cell = document.createElement("div"); cell.style.cssText = "text-align:center;min-width:30px;flex:0 0 auto;white-space:nowrap";
@@ -177,7 +127,7 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
             const sw = document.createElement("span");
             sw.style.cssText = `width:12px;height:12px;border-radius:3px;background:${hailColor(best)}`;
             const tx = document.createElement("span");
-            tx.textContent = `Hail at cursor: ~${best.toFixed(2)}"`;
+            tx.textContent = `Radar estimate in this cell: ~${best.toFixed(2)}"`;
             pill.append(sw, tx);
           } else pill.style.display = "none";
         });
@@ -209,11 +159,12 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
       };
       player.addTo(map);
       for (const r of reports) {
-        const radius = r.kind === "hail" ? Math.min(14, 4 + (Number(r.magnitude) || 100) / 40) : 6;
+        const radius = 7; // fixed screen size: a report is a point, not an area
         const tip = document.createElement("div");
         const s = document.createElement("strong"); s.textContent = formatMagnitude(r);
         const p = document.createElement("div"); p.textContent = `${r.location}, ${r.county} Co., ${r.state} · ${formatReportDateTime(r)}`;
-        tip.append(s, p);
+        const src = document.createElement("div"); src.textContent = r.location === "Simulated storm" ? "SIMULATED TEST · not a real storm" : r.time.startsWith("Radar") ? "Radar estimate (NOAA MRMS)" : "Ground report · NOAA SPC (preliminary)";
+        tip.append(s, p, src);
         L.circleMarker([r.lat, r.lng], { radius, color: "#fff", fillColor: color[r.kind], fillOpacity: 1, weight: 2 }).bindTooltip(tip).addTo(map);
       }
       for (const c of pins) {
@@ -255,7 +206,7 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
     const observer = new MutationObserver(() => { teardown?.(); teardown = undefined; void build(); });
     observer.observe(document.documentElement, { attributeFilter: ["data-theme"] });
     return () => { disposed = true; teardown?.(); observer.disconnect(); };
-  }, [reports, alerts, pins, home?.lat, home?.lng, visibleHail]);
+  }, [reports, alerts, pins, home?.lat, home?.lng, visibleHail, hailValidAt, hailStale, hailTruncated]);
 
   // Re-center when the company location changes.
   useEffect(() => {
