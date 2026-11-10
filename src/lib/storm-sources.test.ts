@@ -22,3 +22,10 @@ describe("official storm sources", () => {
     expect(filterOfficialAlerts(rows, "OK", { hail: true, wind: true, tornado: false })).toEqual([]);
   });
 });
+import { isLiveStale } from "./hail.functions";
+describe("live radar freshness", () => {
+  const now = Date.parse("2026-11-10T17:30:00Z");
+  it("accepts radar updated 4 minutes ago", () => { expect(isLiveStale("2026-11-10T17:26:00Z", now)).toBe(false); });
+  it("rejects radar older than 90 minutes", () => { expect(isLiveStale("2026-11-10T15:59:00Z", now)).toBe(true); });
+  it("rejects missing timestamps", () => { expect(isLiveStale(null, now)).toBe(true); });
+});
