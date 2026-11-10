@@ -9,6 +9,8 @@ import { mrmsDayBands } from "@/lib/hail-history";
 export const AT_HOME_MILES = 0.5;
 /** Live radar older than this is treated as stale: no address flags are produced. */
 export const LIVE_MAX_AGE_MINUTES = 90;
+/** Most full-resolution cells sent to the map in one response. */
+export const MAP_CELL_CAP = 60000;
 
 /** True when a tile timestamp is missing, unparseable, more than 5 minutes in the future, or older than LIVE_MAX_AGE_MINUTES. */
 export function isLiveStale(validAt: string | null | undefined, now = Date.now()) {
@@ -40,7 +42,7 @@ export const getLiveHail = createServerFn({ method: "POST" })
     const lats = [...new Set([...keys.values()].map((k) => k.lat))];
     const lons = [...new Set([...keys.values()].map((k) => k.lon))];
     const { data: rows, error } = await context.supabase.from("hail_live").select("tile_lat,tile_lon,cells,valid_at").in("tile_lat", lats).in("tile_lon", lons);
-    if (error) { console.error(error); return { cells: [], hits: [], validAt: null, stale: true, error: "Live hail unavailable." }; }
+    if (error) { console.error(error); return { cells: [], truncated: false, hits: [], validAt: null, stale: true, error: "Live hail unavailable." }; }
     const byTile = new Map<string, HailCell[]>();
     const { fresh, validAt, staleCount } = freshTiles(rows ?? []);
     for (const r of fresh) {
@@ -57,13 +59,14 @@ export const getLiveHail = createServerFn({ method: "POST" })
       }
       if (best) hits.push({ id: p.id, ...best });
     }
-    // Map layer: thin to a 0.03° grid (max size kept) so the browser stays fast.
-    const thin = new Map<string, HailCell>();
+    // Map layer: full-resolution 0.01° cells (no thinning, which widened paths by up to 3x).
+    const mapCells: HailCell[] = [];
+    let truncated = false;
     for (const t of tilesAround(data.center.lat, data.center.lng, 250)) for (const c of byTile.get(`${t.lat},${t.lon}`) ?? []) {
-      const k = `${Math.round(c.lat / 0.03)},${Math.round(c.lng / 0.03)}`; const o = thin.get(k);
-      if (!o || c.inches > o.inches) thin.set(k, c);
+      if (mapCells.length >= MAP_CELL_CAP) { truncated = true; break; }
+      mapCells.push(c);
     }
-    return { cells: [...thin.values()].slice(0, 20000), hits, validAt, stale, staleTiles: staleCount, error: stale ? "Live radar hail is out of date; address alerts are paused." : null as string | null };
+    return { cells: mapCells, truncated, hits, validAt, stale, staleTiles: staleCount, error: stale ? "Live radar hail is out of date; address alerts are paused." : null as string | null };
   });
 
 /** Two-year radar hail at one address from stored daily MRMS maps: largest size per day at home and within 1, 3, 10 miles. */
