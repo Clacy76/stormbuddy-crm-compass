@@ -62,7 +62,11 @@ export const qxoSubmit = createServerFn({ method: "POST" }).middleware([requireS
       await requirePerm(context, data.companyId, "purchasing", "edit");
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
       const id = demoOrderId(data.orderId);
-      const { data: up } = await supabaseAdmin.from("material_orders").update({ qxo_state: "confirmed", qxo_order_id: id, qxo_message: "DEMO — simulated order, nothing was sent to QXO.", status: "Ordered" }).eq("id", data.orderId).eq("company_id", data.companyId).select("id");
+      const { data: up, error } = await supabaseAdmin.from("material_orders").update({ qxo_state: "confirmed", qxo_order_id: id, qxo_message: "DEMO — simulated order, nothing was sent to QXO.", status: "Ordered" }).eq("id", data.orderId).eq("company_id", data.companyId).select("id");
+      if (error) {
+        console.error("Sandbox QXO simulation update failed", { code: error.code, message: error.message, orderId: data.orderId, companyId: data.companyId });
+        return { state: null, message: "The simulated order could not be saved. Nothing was sent to QXO." };
+      }
       if (!up?.length) return { state: null, message: "Order not found." };
       await sbx.logSandbox(context.userId, data.companyId, "qxo_order", { id });
       return { state: "confirmed" as QxoState, message: "Demo mode — simulated order. Nothing was sent to QXO.", qxoOrderId: id };
