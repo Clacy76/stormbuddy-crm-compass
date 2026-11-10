@@ -4232,6 +4232,96 @@ export type Database = {
         }
         Relationships: []
       }
+      qxo_enrollment_domains: {
+        Row: {
+          active: boolean
+          approved_at: string | null
+          approved_by: string | null
+          created_at: string
+          domain: string
+          revoked_at: string | null
+        }
+        Insert: {
+          active?: boolean
+          approved_at?: string | null
+          approved_by?: string | null
+          created_at?: string
+          domain: string
+          revoked_at?: string | null
+        }
+        Update: {
+          active?: boolean
+          approved_at?: string | null
+          approved_by?: string | null
+          created_at?: string
+          domain?: string
+          revoked_at?: string | null
+        }
+        Relationships: []
+      }
+      qxo_enrollment_events: {
+        Row: {
+          action: string
+          actor: string | null
+          company_id: string | null
+          created_at: string
+          detail: Json
+          domain: string | null
+          email: string | null
+          id: string
+        }
+        Insert: {
+          action: string
+          actor?: string | null
+          company_id?: string | null
+          created_at?: string
+          detail?: Json
+          domain?: string | null
+          email?: string | null
+          id?: string
+        }
+        Update: {
+          action?: string
+          actor?: string | null
+          company_id?: string | null
+          created_at?: string
+          detail?: Json
+          domain?: string | null
+          email?: string | null
+          id?: string
+        }
+        Relationships: []
+      }
+      qxo_enrollment_settings: {
+        Row: {
+          enabled: boolean
+          max_workspaces: number | null
+          partner: string
+          per_domain_day: number
+          per_email_hour: number
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          enabled?: boolean
+          max_workspaces?: number | null
+          partner: string
+          per_domain_day?: number
+          per_email_hour?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          enabled?: boolean
+          max_workspaces?: number | null
+          partner?: string
+          per_domain_day?: number
+          per_email_hour?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       renquest_access_requests: {
         Row: {
           action: string
@@ -4661,6 +4751,8 @@ export type Database = {
         Row: {
           company_id: string
           created_at: string
+          enrollment_domain: string | null
+          enrollment_method: string
           last_seen_at: string | null
           partner: string
           rep_name: string
@@ -4671,6 +4763,8 @@ export type Database = {
         Insert: {
           company_id: string
           created_at?: string
+          enrollment_domain?: string | null
+          enrollment_method?: string
           last_seen_at?: string | null
           partner?: string
           rep_name?: string
@@ -4681,6 +4775,8 @@ export type Database = {
         Update: {
           company_id?: string
           created_at?: string
+          enrollment_domain?: string | null
+          enrollment_method?: string
           last_seen_at?: string | null
           partner?: string
           rep_name?: string
@@ -5712,6 +5808,14 @@ export type Database = {
         }
         Returns: Json
       }
+      authorize_qxo_enrollment: {
+        Args: { _email: string }
+        Returns: {
+          allowed: boolean
+          domain: string
+          message: string
+        }[]
+      }
       can_monitor_lead: {
         Args: { _action: string; _company: string; _lead: string }
         Returns: boolean
@@ -5722,12 +5826,22 @@ export type Database = {
       }
       cancel_storm_response: { Args: { _response: string }; Returns: undefined }
       claim_unclaimed: { Args: { _company: string }; Returns: Json }
+      complete_qxo_enrollment: { Args: never; Returns: string }
       configure_partner_code: {
         Args: {
           _expires_at: string
           _max: number
           _partner: string
           _status: string
+        }
+        Returns: undefined
+      }
+      configure_qxo_enrollment: {
+        Args: {
+          _domain_day: number
+          _email_hour: number
+          _enabled: boolean
+          _max: number
         }
         Returns: undefined
       }
@@ -5833,6 +5947,11 @@ export type Database = {
         Args: { _binding: string; _key: string; _payload: Json; _type: string }
         Returns: string
       }
+      qxo_email_domain: { Args: { _email: string }; Returns: string }
+      record_qxo_enrollment_event: {
+        Args: { _action: string; _detail?: Json; _email: string }
+        Returns: undefined
+      }
       record_storm_automation_decision: {
         Args: {
           _action: string
@@ -5915,6 +6034,10 @@ export type Database = {
           _property: string
           _sms: boolean
         }
+        Returns: undefined
+      }
+      set_qxo_enrollment_domain: {
+        Args: { _active: boolean; _domain: string }
         Returns: undefined
       }
       shares_company: { Args: { _other: string }; Returns: boolean }

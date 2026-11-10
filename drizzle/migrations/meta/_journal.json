@@ -519,6 +519,13 @@
       "when": 1794335834554,
       "tag": "0073_harden_partner_sandbox_invites",
       "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1794337365537,
+      "tag": "0074_qxo_self_service_enrollment",
+      "breakpoints": true
     }
   ]
 }
