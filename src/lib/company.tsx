@@ -90,7 +90,7 @@ function Onboarding({ onDone }: { onDone: (id: string) => Promise<void> }) {
           <Button type="submit" disabled={busy}>Create company (you'll be the owner)</Button>
         </form>
         <form className="grid gap-2 border-t border-border pt-4" onSubmit={(e) => { e.preventDefault(); void run(async () => /^(SRS|ABC)-/i.test(code.trim()) ? await supabase.rpc("accept_sandbox_invite", { _code: code }) : await supabase.rpc("accept_invite", { _code: code })); }}>
-          <Input aria-label="Invite code" placeholder="Invite code (partner demo codes start with QXO-, SRS- or ABC-)" value={code} onChange={(e) => setCode(e.target.value)} required />
+          <Input aria-label="Invite code" placeholder="Invite code (non-QXO partner codes start with SRS- or ABC-)" value={code} onChange={(e) => setCode(e.target.value)} required />
           <Button type="submit" variant="outline" disabled={busy}>Join with invite code</Button>
         </form>
         <button className="text-xs text-muted-foreground underline" onClick={() => void signOut()}>Sign out</button>

@@ -34,7 +34,7 @@ const emptyRows = (): Rows => ({ leads: {}, jobs: {}, customers: {}, appointment
  * so the database can limit people to their own / assigned / team records. Screens keep using simple arrays.
  */
 export function CrmProvider({ children }: { children: ReactNode }) {
-  const { active } = useCompany();
+  const { active, userId } = useCompany();
   const companyId = active.companyId;
   const [leads, setLeads] = useState<Lead[]>([]);
   const [jobs, setJobs] = useState<Job[]>([]);
