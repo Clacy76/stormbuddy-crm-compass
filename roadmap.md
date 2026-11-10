@@ -1,5 +1,7 @@
 # Storm Buddy optimization roadmap
 
+- [x] SEO review: corrected redirected-entry search/share defaults; initial HTTP metadata checks and signed-out browser entry passed, build OK. Sitemap intentionally not created: this CRM has no discoverable public content (entry redirects, partner/token pages are noindex, remaining pages are auth/account actions); sitemap finding left unchanged. No deployment.
+
 - [x] Stormy Marketing foundation: proposed separate packages, brand onboarding, versioned approval-first drafts/calendar, metadata suggestions, manual export, recorded activity and conversational tools; 41 unit tests, 25 database checks and signed-in desktop/mobile draft/reload/approval/edit/cancel flow passed. Preview only. Report: docs/stormy-marketing-development-report.md.
 - [ ] Marketing activation: verified billing bridge for the new product, owner approval, official tenant OAuth clients/provider permissions, publishing adapters and connected performance/attribution sources required. AI inference not verified without paid entitlement; Growth blog allowance needs owner definition. No live charges or publishing.
 

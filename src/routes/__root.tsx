@@ -84,6 +84,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
+      // Client-only authenticated routes have no leaf head in the initial HTML.
+      // Public, non-sensitive defaults keep the redirected entry identifiable.
+      { title: "StormBuddy CRM" },
+      { name: "description", content: "StormBuddy roofing CRM for managing company leads, jobs, roof measurements, proposals and storm workflows." },
+      { property: "og:title", content: "StormBuddy CRM" },
+      { property: "og:description", content: "Manage your roofing company's leads, jobs, roof measurements, proposals and storm workflows with StormBuddy CRM." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
     links: [
       {
