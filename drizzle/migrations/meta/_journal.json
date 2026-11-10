@@ -526,6 +526,13 @@
       "when": 1794337365537,
       "tag": "0074_qxo_self_service_enrollment",
       "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1794337775599,
+      "tag": "0075_fix_qxo_enrollment_domain_ambiguity",
+      "breakpoints": true
     }
   ]
 }
