@@ -1,6 +1,6 @@
 # Storm Buddy optimization roadmap
 
-- [ ] Urgent QXO launch hardening: secure admin-issued onboarding for Nathan Heinz and colleagues, controlled forwarding/expiry/revocation/limits, tenant and role isolation, seeded demo/reset/navigation/Stormy/Jackie simulations, automated tests, two-user plus unauthorized browser QA, fixture cleanup and exact access report. Preview only; preserve production data and do not publish.
+- [x] Urgent QXO launch hardening: email-bound/forwardable personal invites, team expiry/limits/revocation, separate tenant roles, seeded demo/reset/navigation/Stormy/Jackie/QXO simulations verified with two QXO users plus personal-recipient and unauthorized QA users; 23 tests/build pass, all created fixtures cleaned, final 25-workspace/30-day code packet issued. Preview only, not published. A–J report: docs/qxo-sandbox-launch-hardening-2026-11-10.md.
 
 - [ ] Owner explicitly authorized publishing on Nov 10: finish current storm-date and sandbox fixes, run security/build/tests, remove all QA fixtures, publish and report the deployment result accurately.
 
