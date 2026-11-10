@@ -1,6 +1,6 @@
 # Storm Buddy optimization roadmap
 
-- [ ] Finish QXO self-service release: confirm qxo.com and Nathan Heinz details from existing configuration, recheck email/security/tests, publish once if secure, request Nathan's magic link only if his exact existing email is confirmed, verify deployed URL, and report precise go/no-go without guessing.
+- [ ] QXO self-service production release — BLOCKED: exact qxo.com configuration, 22 tests, type check, and basic security scan passed; Nathan Heinz's email is absent from existing invites and could not be verified publicly, sender DNS still needs attention, and no delivery events prove inbox receipt. No invitation sent and no publish. Requires Nathan's exact address, sender DNS correction, and one real QXO inbox/link-click verification.
 
 - [x] QXO self-service enrollment: exact qxo.com approval, magic-link sends, automatic isolated restricted-sales demo provisioning, unlimited/controlled capacity/rate limits/audit/revocation/emergency stop, non-QXO fallback. Two confirmed-user/rejected-domain/isolation/Jackie/navigation/repeat-login/cap/emergency QA and cleanup passed; 22 tests/typecheck/build pass. Actual QXO inbox receipt/link click remains unverified and sender DNS needs attention. Preview only; A–J report: docs/qxo-self-service-enrollment-2026-11-10.md.
 
