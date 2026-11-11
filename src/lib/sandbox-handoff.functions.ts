@@ -12,7 +12,7 @@ export const redeemSandboxHandoff = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) => z.object({ token: z.string().min(10).max(4096) }).parse(d))
   .handler(async ({ data, context }): Promise<{ companyId: string }> => {
-    const v = await verifyHandoff(data.token, process.env.SANDBOX_HANDOFF_SECRET ?? "");
+    const v = await verifyHandoff(data.token, process.env["SANDBOX_HANDOFF_SECRET"] ?? "");
     if (!v.ok) throw new Error(MESSAGES[v.reason] ?? "This sandbox link is not valid. Request a new one from stormbuddy.co/sandbox.");
     const c = v.claims;
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
