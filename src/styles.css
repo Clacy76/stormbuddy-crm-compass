@@ -958,4 +958,4 @@ html[data-native="true"] body {padding-top:env(safe-area-inset-top);padding-bott
 .crm-topbar > div > :is(button, a):not([class*="bg-"]):not(:has([class*="bg-"])) { color: var(--wb-ink); border-color: color-mix(in oklab, var(--wb-ink) 35%, transparent); }
 .crm-topbar > div > :is(button, a, div):not([class*="bg-"]) > svg, .crm-topbar > div > div:not([class*="bg-"]) > button:not([class*="bg-"]) svg { color: var(--wb-ink) !important; }
 .crm-topbar { --foreground: var(--wb-ink); --muted-foreground: var(--wb-ink-soft); --ink: var(--wb-ink); --border: color-mix(in oklab, var(--wb-ink) 30%, transparent); --accent: oklch(0.88 0.03 85); --accent-foreground: var(--wb-ink); color: var(--wb-ink); }
-.crm-topbar [class*="bg-"]:not([class*="bg-transparent"]) { --foreground: oklch(0.97 0.01 240); --muted-foreground: oklch(0.85 0.03 245); color: oklch(0.97 0.01 240); }
+.crm-topbar :is([class^="bg-"], [class*=" bg-"]):not([class*="bg-transparent"]) { --foreground: oklch(0.97 0.01 240); --muted-foreground: oklch(0.85 0.03 245); color: oklch(0.97 0.01 240); }
