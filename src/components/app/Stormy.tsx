@@ -482,6 +482,7 @@ function EnabledStormy() {
   const onStormyPointerDown = (e: ReactPointerEvent<HTMLButtonElement>) => {
     if (e.pointerType === "mouse" && e.button !== 0) return;
     const r = e.currentTarget.getBoundingClientRect();
+    downRef.current = { x: e.clientX, y: e.clientY };
     dragRef.current = { px: e.clientX, py: e.clientY, ox: r.left, oy: r.top, moved: false };
     e.currentTarget.setPointerCapture(e.pointerId);
   };
@@ -493,15 +494,15 @@ function EnabledStormy() {
     const dy = e.clientY - d.py;
     if (!d.moved && Math.hypot(dx, dy) < 6) return;
     d.moved = true;
-    draggedRef.current = true;
-    setPos({
+    const next = {
       x: clamp(d.ox + dx, 8, vp.w - STORMY_BTN - 8),
       y: clamp(d.oy + dy, 8, vp.h - STORMY_BTN - 8),
-    });
+    };
+    setPos(next);
+    savePos(next);
   };
 
   const onStormyPointerUp = () => {
-    if (dragRef.current?.moved) savePos(posRef.current);
     dragRef.current = null;
   };
 
@@ -538,11 +539,11 @@ function EnabledStormy() {
     <>
       <button
         type="button"
-        onClick={() => {
-          if (draggedRef.current) {
-            draggedRef.current = false;
-            return;
-          }
+        onClick={(e) => {
+          const d = downRef.current;
+          downRef.current = null;
+          // a press that travelled is the end of a drag, not a click
+          if (d && Math.hypot(e.clientX - d.x, e.clientY - d.y) > 6) return;
           setOpen((v) => !v);
         }}
         onPointerDown={onStormyPointerDown}
