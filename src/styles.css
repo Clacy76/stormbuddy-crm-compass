@@ -1092,10 +1092,10 @@ html[data-style="workbench"] {
   .wbk-folder::before, .wbk-folder-back, .wbk-clip-metal, .wbk-rings, .wbk-paperclip { display: none; }
   .wbk-folder { padding: 0; border-style: solid; border-color: transparent; border-width: 46px 34px 20px 26px; border-image: url("./assets/lead/folder.webp") 46 34 20 26 fill / 46px 34px 20px 26px stretch; filter: drop-shadow(0 8px 10px oklch(0.2 0.03 60 / .35)); }
   .wbk-folder-paper { padding: .2rem .6rem .4rem; }
-  .wbk-graph { border: solid transparent; border-width: 18px; border-image: url("./assets/lead/graph.webp") 18 fill / 18px round; filter: drop-shadow(0 5px 6px oklch(0.2 0.03 60 / .3)); }
+  .wbk-graph { border: solid transparent; border-width: 18px; border-image: url("./assets/lead/graph.webp") 18 fill / 18px stretch; filter: drop-shadow(0 5px 6px oklch(0.2 0.03 60 / .3)); }
   .wbk-graph .wbk-pad { padding: .4rem .3rem; }
   .wbk-ruler { margin: -10px -12px 4px; height: 40px; background: url("./assets/lead/ruler.webp") center / 100% 100%; box-shadow: 0 4px 5px -2px oklch(0 0 0 / .4); padding-bottom: 4px; align-items: flex-end; }
-  .wbk-ruler span { padding-top: 14px; }
+  .wbk-ruler span { padding-top: 14px; } .wbk-ruler span:first-child { visibility: hidden; }
   .wbk-clip { padding: 0; border: solid transparent; border-width: 78px 34px 30px 30px; border-image: url("./assets/lead/clip.webp") 78 34 30 30 fill / 78px 34px 30px 30px stretch; filter: drop-shadow(0 8px 10px oklch(0.15 0.03 60 / .4)); }
   .wbk-clip-paper { padding: .1rem .6rem .5rem; }
   .wbk-chalk { padding: 0; border: solid transparent; border-width: 30px; border-image: url("./assets/lead/chalk.webp") 30 fill / 30px stretch; filter: drop-shadow(0 8px 10px oklch(0 0 0 / .45)); }
@@ -1103,7 +1103,7 @@ html[data-style="workbench"] {
   .wbk-binder { padding: 0; border: solid transparent; border-width: 26px 26px 26px 50px; border-image: url("./assets/lead/binder.webp") 26 26 26 50 fill / 26px 26px 26px 50px stretch; filter: drop-shadow(0 8px 10px oklch(0.2 0.03 60 / .35)); }
   .wbk-binder-paper { padding: .1rem .4rem .3rem; }
   .wbk-slip { padding: .2rem .6rem .5rem 1.2rem; border: solid transparent; border-width: 26px 60px 24px 26px; border-image: url("./assets/lead/slip.webp") 26 60 24 26 fill / 26px 60px 24px 26px stretch; filter: drop-shadow(0 6px 8px oklch(0.2 0.03 60 / .3)); }
-  .wbk-ledger { border: solid transparent; border-width: 20px 20px 20px 40px; border-image: url("./assets/lead/ledger.webp") 20 20 20 40 fill / 20px 20px 20px 40px round; filter: drop-shadow(0 6px 8px oklch(0.2 0.03 60 / .3)); }
+  .wbk-ledger { border: solid transparent; border-width: 20px 20px 20px 40px; border-image: url("./assets/lead/ledger.webp") 20 20 20 40 fill / 20px 20px 20px 40px stretch; filter: drop-shadow(0 6px 8px oklch(0.2 0.03 60 / .3)); }
   .wbk-ledger .wbk-pad { padding: .2rem .6rem .4rem 1rem; }
   .wbk-tab { background: url("./assets/lead/tab-blue.webp") center / 100% 100% no-repeat !important; box-shadow: none; text-shadow: 0 1px 1px oklch(0 0 0 / .5); }
   .wbk-tab-2 { background-image: url("./assets/lead/tab-orange.webp") !important; }
