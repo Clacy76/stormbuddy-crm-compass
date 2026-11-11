@@ -703,3 +703,21 @@ html[data-native="true"] body {padding-top:env(safe-area-inset-top);padding-bott
 .cb-sub { text-shadow: 0 0 1px oklch(0.82 0.09 230 / .6), 0 1px 2px oklch(0 0 0 / .45); }
 .cb-row:hover { background: oklch(1 0 0 / .08); }
 @media (min-width: 640px) { .cb-frame { padding: 16px 16px 0; } .cb-tray { margin: 0 -16px; height: 26px; } }
+
+/* Workbench scruff: believable wear overlay under the labels (owner: "a little scruff") */
+.wb-face::before, .wb-plate::before, .wb-seg::before { content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none; border-radius: inherit;
+  background: url("./assets/workbench-scuff.jpg") 0 0 / 360px auto; mix-blend-mode: overlay; opacity: .55; }
+.wb-face > *, .wb-plate > .relative { position: relative; z-index: 1; }
+.wb-face > .wb-hole { position: relative; }
+/* rubbed edges: lighter worn rim on covers */
+.wb-lead .wb-face::before, .wb-job .wb-face::before { opacity: .7; box-shadow: inset 0 0 6px 1px oklch(1 0 0 / .18); }
+.wb-job .wb-face::before { background-position: 120px 40px; }
+.wb-estimate .wb-face::before { mix-blend-mode: multiply; opacity: .18; background-size: 280px auto; }
+.wb-measure .wb-face::before { opacity: .5; background-position: 60px 200px; box-shadow: inset 0 0 5px 1px oklch(0.5 0.1 70 / .35); }
+.wb-plate::before { opacity: .45; background-size: 300px auto; }
+[data-theme="dark"] .wb-plate::before { opacity: .3; }
+.wb-seg::before { opacity: .6; background-position: 90px 30px; }
+.wb-seg svg { position: relative; z-index: 1; }
+.wb-screws i { background: radial-gradient(circle at 35% 30%, oklch(0.95 0 0), oklch(0.6 0.01 250) 55%, oklch(0.38 0.01 250)), url("./assets/workbench-scuff.jpg") 0 0 / 60px; background-blend-mode: overlay; }
+.wb-paper, .wb-lead::after, .wb-lead::before { background-image: linear-gradient(oklch(0.5 0.02 80 / .06), oklch(0.5 0.02 80 / .06)), url("./assets/workbench-scuff.jpg"); background-size: auto, 220px; background-blend-mode: soft-light; }
+.wb-tab::after { content: none; }
