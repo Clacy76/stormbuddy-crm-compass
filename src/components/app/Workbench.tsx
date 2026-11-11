@@ -29,7 +29,7 @@ export const toolClass = (kind: ToolKind) => `wb-tool wb-${kind}`;
 
 export type PlateTone = "blue" | "orange" | "green" | "yellow" | "slate";
 
-export function PlateFace({ tone, label, value, sub, icon: Icon, extra }: { tone: PlateTone; label: string; value: ReactNode; sub?: string; icon: ComponentType<{ className?: string }>; extra?: ReactNode }) {
+export function PlateFace({ tone, label, value, sub, icon: Icon, extra }: { tone: PlateTone; label: string; value: ReactNode; sub?: string | undefined; icon: ComponentType<{ className?: string }>; extra?: ReactNode | undefined }) {
   return <>
     <span aria-hidden="true" className="wb-screws"><i /><i /><i /><i /></span>
     <span className="relative z-[1] min-w-0 flex-1">
