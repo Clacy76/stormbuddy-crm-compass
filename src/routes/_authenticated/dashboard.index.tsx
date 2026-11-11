@@ -26,6 +26,7 @@ import { CURRENT_REP, people as staff, repDeals, repPay, totals as bookTotals, e
 import { latestSaleDate, payMood, daysLeftInMonth, goalKey } from "@/lib/pay-bar";
 import { Target, ChevronDown, ChevronUp } from "lucide-react";
 import { Zap, CheckSquare, ScanLine, ChevronRight, GripVertical, ArrowUp, ArrowDown, LayoutGrid, RotateCcw, Ruler } from "lucide-react";
+import { ToolFace, toolClass, PlateFace } from "@/components/app/Workbench";
 import { QuickMeasure } from "@/components/app/QuickMeasure";
 import { stormActivity } from "@/lib/storm-activity";
 import { stormFocusSearch } from '@/lib/storm-focus';
@@ -43,7 +44,8 @@ export const Route = createFileRoute("/_authenticated/dashboard/")({
 });
 
 // KPI order: leads (blue), active jobs (orange), revenue (green), tasks/scheduling (purple), storm opportunities (orange priority).
-const tones = ["bg-kpi-blue", "bg-kpi-orange", "bg-kpi-green", "bg-kpi-purple", "bg-kpi-orange"];
+const plateTones = ["blue", "orange", "green", "yellow", "slate"] as const;
+const tones = ["bg-kpi-blue", "bg-kpi-orange", "bg-kpi-green", "bg-warning", "bg-muted-foreground"];
 const soft = ["bg-kpi-blue/12 text-kpi-blue", "bg-kpi-orange/15 text-kpi-orange", "bg-kpi-green/15 text-kpi-green", "bg-kpi-purple/12 text-kpi-purple", "bg-kpi-orange/15 text-kpi-orange"];
 const stageTone = ["bg-primary/10", "bg-success/10", "bg-warning/15", "bg-cyan/15", "bg-muted"];
 
@@ -152,8 +154,8 @@ function Overview() {
   const urgencyTone = { high: "bg-destructive/10 text-destructive", medium: "bg-warning/20 text-warning-ink", low: "bg-primary/10 text-ink-primary" };
 
   const blocks: Record<DashUnit, ReactNode> = {
-    kpis: <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-      {kpis.map((k, i) => <Link key={k.label} to={k.to} onClick={clearHailFlash} className={`group relative flex items-center gap-3 overflow-hidden rounded-xl border border-border bg-card p-4 pt-5 shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lift focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring${k.label === "Storm opportunities" && hailFlash ? " sb-hail-flash" : ""}`}><span className={`absolute inset-x-0 top-0 h-1 ${tones[i]}`} /><span className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl shadow-sm transition-transform group-hover:scale-105 ${soft[i]}`}><k.icon className="h-5 w-5" /></span><div className="min-w-0 flex-1"><p className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">{k.label}</p><p className="text-xl font-extrabold">{k.value}</p>{k.sub && <p className="truncate text-[10px] text-muted-foreground">{k.sub}</p>}</div>{mode === "advanced" && (i === 0 || i === 1 || i === 3) && <Bars tone={tones[i]!} />}<ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" /></Link>)}
+    kpis: <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-5">
+      {kpis.map((k, i) => <Link key={k.label} to={k.to} onClick={clearHailFlash} className={`group wb-plate${k.label === "Storm opportunities" && hailFlash ? " sb-hail-flash" : ""}`}><PlateFace tone={plateTones[i]!} label={k.label} value={k.value} sub={k.sub} icon={k.icon} extra={mode === "advanced" && (i === 0 || i === 1 || i === 3) ? <span className="hidden sm:block"><Bars tone={tones[i]!} /></span> : undefined} /></Link>)}
     </div>,
     map: <div>
       <section className="relative isolate min-w-0 overflow-hidden rounded-xl">
@@ -254,15 +256,15 @@ function Overview() {
     <RoleStrip role={role} />
     <DailyBriefing role={role} newLeads={leads.filter((l) => l.status === "New").length} activeJobs={jobs.filter((j) => j.stage < 5).length} stormHits={leadHits.length} />
 
-    <section className="grid gap-3 lg:grid-cols-[1.4fr_1fr] lg:items-center">
+    <section className="grid gap-4 lg:grid-cols-[1fr_1.15fr] xl:grid-cols-[0.9fr_1.6fr] lg:items-center">
       <div className="rounded-xl border-2 border-primary bg-card p-4 shadow-sm">
         <p className="flex items-center gap-1 text-[11px] font-bold uppercase tracking-widest text-ink-primary"><Zap className="h-3.5 w-3.5" />Your next action</p>
         {top ? <ActionLink a={top} className="mt-2 flex items-center justify-between gap-3"><div><p className="text-xl font-extrabold">{top.title}</p><p className="text-sm text-muted-foreground">{top.detail}</p></div><ChevronRight className="h-6 w-6 shrink-0 text-ink-primary" /></ActionLink> : <p className="mt-2 text-lg font-bold">You're all caught up.</p>}
         {actions.length > 1 && <ul className="mt-3 space-y-1 border-t border-border pt-3">{actions.slice(1, mode === "simple" ? 3 : 5).map((a) => <li key={a.id}><ActionLink a={a} className="flex items-center gap-2 rounded px-1 py-1 text-sm hover:bg-muted"><span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${urgencyTone[a.urgency]}`}>{a.urgency}</span><span className="flex-1 truncate font-medium">{a.title}</span><span className="hidden truncate text-xs text-muted-foreground sm:inline">{a.detail}</span></ActionLink></li>)}</ul>}
       </div>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {([{ to: "/dashboard/leads", label: "Add Lead", hint: "New prospect", icon: UserPlus, tile: "bg-kpi-blue/12 text-kpi-blue", edge: "hover:border-kpi-blue/50" }, { to: "/dashboard/jobs", label: "Create Job", hint: "Book the work", icon: Hammer, tile: "bg-kpi-orange/15 text-kpi-orange", edge: "hover:border-kpi-orange/50" }, { to: "/dashboard/buddyscope", label: "Create Estimate", hint: "Measure & quote", icon: ScanLine, tile: "bg-kpi-green/15 text-kpi-green", edge: "hover:border-kpi-green/50" }] as const).map((a) => <Link key={a.label} to={a.to} className={`group flex min-h-24 flex-col gap-2 rounded-xl border border-border bg-card p-3 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-lift focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${a.edge}`}><span className="flex items-start justify-between gap-2"><span className={`grid h-9 w-9 place-items-center rounded-lg transition-transform group-hover:scale-105 ${a.tile}`}><a.icon className="h-4 w-4" /></span><ArrowRight className="h-4 w-4 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" /></span><span className="mt-auto"><p className="text-sm font-bold">{a.label}</p><p className="text-[11px] text-muted-foreground">{a.hint}</p></span></Link>)}
-        <button type="button" onClick={() => setMeasureOpen(true)} className="group flex min-h-24 flex-col gap-2 rounded-xl border border-border bg-card p-3 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-kpi-purple/50 hover:shadow-lift focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><span className="flex items-start justify-between gap-2"><span className="grid h-9 w-9 place-items-center rounded-lg bg-kpi-purple/12 text-kpi-purple transition-transform group-hover:scale-105"><Ruler className="h-4 w-4" /></span><ArrowRight className="h-4 w-4 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" /></span><span className="mt-auto"><p className="text-sm font-bold">Measure a Roof</p><p className="text-[11px] text-muted-foreground">Address only, no lead</p></span></button>
+      <div className="grid grid-cols-2 gap-x-3 gap-y-4 xl:grid-cols-4">
+        {([{ to: "/dashboard/leads", label: "Add Lead", hint: "New prospect", kind: "lead" }, { to: "/dashboard/jobs", label: "Create Job", hint: "Book the work", kind: "job" }, { to: "/dashboard/buddyscope", label: "Create Estimate", hint: "Measure & quote", kind: "estimate" }] as const).map((a) => <Link key={a.label} to={a.to} className={toolClass(a.kind)}><ToolFace kind={a.kind} label={a.label} hint={a.hint} /></Link>)}
+        <button type="button" onClick={() => setMeasureOpen(true)} className={toolClass("measure")}><ToolFace kind="measure" label="Measure a Roof" hint="Address only, no lead" /></button>
       </div>
     </section>
 

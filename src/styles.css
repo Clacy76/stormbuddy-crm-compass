@@ -561,14 +561,11 @@ html[data-native="true"] body {padding-top:env(safe-area-inset-top);padding-bott
 .wb-rings i { width: 0.55rem; height: 1.05rem; border: 2px solid oklch(0.62 0.01 250); border-bottom-color: transparent; border-radius: 999px 999px 0 0; }
 /* Create Job: tabbed folder with paper */
 .wb-job .wb-face { background-color: var(--wb-orange); border-top-left-radius: 0; }
-.wb-tab { position: absolute; top: 0; left: 0; z-index: 2; padding: 0.15rem 0.7rem 0.1rem; border-radius: 0.45rem 0.45rem 0 0; background: var(--wb-orange); color: var(--wb-on); font-family: var(--font-display); font-size: 0.6rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; line-height: 1rem; height: 0.85rem; }
-.wb-tab { height: auto; top: -0.25rem; padding-bottom: .35rem; }
+.wb-tab { position: absolute; top: 0; left: 0; z-index: 2; padding: 0.15rem 0.7rem 0.1rem; border-radius: 0.45rem 0.45rem 0 0; background: var(--wb-orange); color: var(--wb-on); font-family: var(--font-display); font-size: 0.6rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; line-height: 1rem; top: -0.25rem; padding-bottom: .35rem; }
 .wb-paper { position: absolute; top: 0.3rem; left: 30%; right: 8%; height: 1.2rem; z-index: 0; border-radius: 3px 3px 0 0; background: var(--wb-paper); box-shadow: 0 -1px 0 oklch(0.8 0.01 90), 6px 3px 0 -1px oklch(0.94 0.01 90); }
 /* Create Estimate: clipboard with paper and clip */
-.wb-estimate .wb-face { background-color: var(--wb-green); padding: 0.55rem; }
-.wb-estimate .wb-face > :not(.wb-hole) { position: relative; }
-.wb-estimate .wb-face { color: var(--wb-navy); background-image: linear-gradient(var(--wb-paper), var(--wb-paper)); background-clip: content-box; padding: 0.55rem; }
-.wb-estimate .wb-face { box-shadow: inset 0 0 0 0.55rem var(--wb-green), var(--wb-shadow); padding: 1rem 0.9rem 0.8rem; }
+.wb-estimate .wb-face { background-color: var(--wb-paper); color: var(--wb-navy); box-shadow: inset 0 0 0 0.5rem var(--wb-green), var(--wb-shadow); padding: 1.05rem 0.95rem 0.85rem; }
+.wb-estimate:focus-visible .wb-face { box-shadow: inset 0 0 0 0.5rem var(--wb-green), 0 0 0 2px var(--background), 0 0 0 4px var(--ring); }
 .wb-estimate .wb-glyph { color: var(--wb-green); }
 .wb-estimate .wb-hint { opacity: .75; }
 .wb-clip { position: absolute; top: 0.05rem; left: 50%; z-index: 2; width: 2.6rem; height: 1.05rem; transform: translateX(-50%); border-radius: 0.4rem 0.4rem 0.2rem 0.2rem; background: linear-gradient(oklch(0.7 0.01 250), oklch(0.5 0.015 250)); box-shadow: 0 1px 0 oklch(0.2 0.03 250 / .35); }
