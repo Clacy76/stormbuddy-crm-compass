@@ -860,7 +860,7 @@ html[data-native="true"] body {padding-top:env(safe-area-inset-top);padding-bott
 .crm-workspace [data-sidebar="sidebar"] [data-active="true"] { background: url("./assets/wb-navy-cloth.jpg") center / 300px, var(--brand-orange); background-blend-mode: soft-light; border-radius: 6px; box-shadow: inset 0 0 0 1px oklch(1 0 0 / .18), 0 3px 8px -3px oklch(0 0 0 / .6); }
 .crm-topbar { background: url("./assets/wb-paper.jpg") center / 768px, var(--card) !important; background-blend-mode: multiply; border-bottom: 2px solid var(--wb-edge); }
 /* Every Card becomes a sheet of used paper (light/dark via multiply over the card token). */
-.crm-workspace .wb-card { background: url("./assets/wb-paper.jpg") var(--wb-px, 0) var(--wb-py, 0) / 640px, var(--card); background-blend-mode: multiply; border-color: color-mix(in oklab, var(--wb-edge) 70%, transparent); box-shadow: var(--wbk-shadow); border-radius: 6px 9px 5px 8px; }
+.crm-workspace :is(.wb-card, main .bg-card:not(.wbp, [class*="wbk-"])) { background: url("./assets/wb-paper.jpg") var(--wb-px, 0) var(--wb-py, 0) / 640px, var(--card); background-blend-mode: multiply; border-color: color-mix(in oklab, var(--wb-edge) 70%, transparent); box-shadow: var(--wbk-shadow); border-radius: 6px 9px 5px 8px; }
 [data-theme="dark"] .crm-workspace .wb-card, [data-theme="dark"] .crm-workspace { --wbk-shadow: 0 2px 0 -1px oklch(0.4 0.03 70), 0 10px 18px -8px oklch(0 0 0 / .6); }
 .crm-workspace .wb-card:nth-child(2n) { --wb-px: 210px; --wb-py: 130px; }
 .crm-workspace .wb-card:nth-child(3n) { --wb-px: 410px; --wb-py: 330px; }
@@ -946,7 +946,11 @@ html[data-native="true"] body {padding-top:env(safe-area-inset-top);padding-bott
 .crm-workspace [data-sidebar="sidebar"] { background-color: var(--wb-navy) !important; color: oklch(0.95 0.02 85); --sidebar-foreground: oklch(0.95 0.02 85); --nav-muted: oklch(0.82 0.03 85); --sidebar-accent: oklch(1 0 0 / .1); --sidebar-accent-foreground: oklch(1 0 0); }
 .crm-workspace [data-sidebar="sidebar"] .sb-bg { opacity: .12; mix-blend-mode: luminosity; }
 .crm-topbar { color: var(--wb-ink); --foreground: var(--wb-ink); --muted-foreground: var(--wb-ink-soft); --ink: var(--wb-ink); }
-.crm-topbar :is(a, span, button) { color: inherit; }
+.crm-topbar nav :is(a, span) { color: inherit; }
+[data-theme="dark"] .crm-topbar { --wb-ink: oklch(0.93 0.02 85); --wb-ink-soft: oklch(0.78 0.02 85); }
 .wbk-clip { display: flex; flex-direction: column; } .wbk-clip-paper { flex: 1; }
 .wbk-head { flex-wrap: wrap; }
 .wbk-chalk-act :is(a, button) { background: transparent !important; color: var(--wb-chalk-yellow) !important; border: 2.5px solid var(--wb-chalk-yellow); border-radius: 4px 8px 5px 9px; font-family: "Patrick Hand", cursive; font-size: 1.2rem; min-height: 44px; margin-top: .5rem; }
+
+/* Kit papers stay light in dark mode: reset form tokens inside them. */
+[data-theme="dark"] :is(.wbk-folder-paper, .wbk-graph, .wbk-clip-paper, .wbk-binder-paper, .wbk-slip, .wbk-ledger) { color-scheme: light; --background: oklch(0.98 0.01 85); --foreground: var(--wb-ink); --card: oklch(0.98 0.01 85); --input: oklch(0.78 0.03 80); --muted: oklch(0.92 0.02 85); --muted-foreground: var(--wb-ink-soft); --border: oklch(0.78 0.03 80); --ink: var(--wb-ink); }
