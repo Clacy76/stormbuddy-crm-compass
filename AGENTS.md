@@ -27,7 +27,6 @@
 - Roof correction: server-recomputed lat/lng traces group structures and reject overlap; approximate scan guides are excluded, saved paths retained, pitch applied once. Why: source bounding boxes are not actual facet boundaries.
 - Macy supplements: supplements table (company RLS via has_perm jobs; trigger locks price_cents/paid/order_no and requires approval_note for approved_amount); engine in src/lib/macy.functions.ts copied from Writer Market behind requireSupabaseAuth; rules in src/lib/macy-rules.ts with tests. Why: one job record, server-enforced pricing and documented approvals.
 - Native Lead Generation uses Roof Lead Matchmaker's versioned public catalog; private leadgen_* activity is company/user-scoped via authenticated server functions; delivery stays pending until source receipts exist; platform roles live in leadgen_platform_roles. Why: one catalog, tenant privacy, no company-owner platform admin.
-- User-rearrangeable panels use src/lib/widget-order.ts with src/components/app/WidgetArrange.tsx, one localStorage key per page. Why: one reorder model, not per-page copies.
 - QXO ordering: all QXO calls go through src/lib/qxo.server.ts (getQxoAuth returns null until the confirmed auth method is supplied) via authenticated server functions in src/lib/qxo.functions.ts; submissions claim the order atomically and never auto-retry ambiguous results. Why: no guessed auth, no duplicate or fabricated orders.
 - CRM measurement navigation reuses company-scoped leads and RoofMeasure; lead search parameters open saved reports and preserve the selector return search, without automatically ordering a measurement. Why: one measurement workflow and no unintended provider calls.
 - Material-order ship-to suggestions reuse AddressAutocomplete with field labeling and required delivery validation; why: keeps address lookup consistent without another provider.
@@ -38,4 +37,3 @@
 
 - Billing bridge: /api/public/billing/entitlement accepts only HMAC-signed entitlement events from Stormbuddy 2.0 (BILLING_BRIDGE_SECRET, docs/billing-bridge-contract.md); sandbox events provision but never count as live access; BuddyScope products are recorded but never create CRM access. Why: payments live on the marketing site, and the CRM must trust only verified server-to-server events.
 - Storm response reuses RLS-held queues, channel evidence, signed receipts and CRM calendar/outbox; delivery stays off. Why: Core alerts and private providers stay isolated.
-

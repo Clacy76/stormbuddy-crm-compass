@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { AlertTriangle, ArrowLeft, ArrowRight, CalendarDays, Camera, Check, ChevronDown, ChevronRight, ClipboardCheck, DollarSign, FileSignature, FileText, FolderOpen, Hammer, LayoutDashboard, Mail, MapPin, Pencil, Phone, Printer, ScanLine, CloudLightning } from "lucide-react";
+import { AlertTriangle, ArrowLeft, ArrowRight, CalendarDays, Camera, Check, ChevronDown, ChevronRight, ClipboardCheck, DollarSign, FileSignature, FileText, FolderOpen, Hammer, LayoutDashboard, Mail, MapPin, MessageSquare, Pencil, Phone, Printer, ScanLine, CloudLightning } from "lucide-react";
 import { AppointmentEditor } from "@/components/app/AppointmentEditor";
 import type { CalendarEvent } from "@/lib/crm-demo";
 import { JobFiles } from "@/components/app/JobFiles";
@@ -18,6 +18,8 @@ import { SalesWorkflow } from "@/components/app/SalesWorkflow";
 import { RoofMeasure } from "@/components/app/RoofMeasure";
 import { ExteriorMeasure } from "@/components/app/ExteriorMeasure";
 import { CollapseSection } from "@/components/app/CollapseSection";
+import { WbBinder, WbChalk, WbClipboard, WbFileTabs, WbFolder, WbGraph, WbLedger, WbSlip, WbStages } from "@/components/app/WorkbenchKit";
+import { totals } from "@/lib/proposal-builder";
 import { ProposalBuilder, ProposalDocument, printProposal } from "@/components/app/ProposalBuilder";
 import type { ProposalDetails } from "@/lib/proposal-builder";
 import { ArrangeBar, ArrangeProvider, useWidgetOrder, WidgetFrame } from "@/components/app/WidgetArrange";
@@ -57,6 +59,10 @@ export const Route = createFileRoute("/_authenticated/dashboard/leads_/$leadId")
 });
 
 const statuses: LeadStatus[] = ["New", "Contacted", "Inspection", "Proposal", "Won", "Lost"];
+const STAGES = statuses.filter((x) => x !== "Lost");
+/** Roof pitch in rise-over-12 from degrees (display only). */
+const pitchOf = (deg: number) => `${Math.round(Math.tan((deg * Math.PI) / 180) * 12)}/12`;
+type RoofRow = { squares: number | null; squares_waste: number | null; waste_pct: number; pitch_degrees: number | null; facets: number | null; provider: string; created_at: string };
 type NoteEntry = { at: string; text: string };
 type Note = { notes?: string; noteLog?: NoteEntry[]; phone?: string; email?: string; jobType?: JobType; claimFiled?: boolean };
 
@@ -85,6 +91,12 @@ function LeadWorkspace() {
 
   useEffect(() => { setNotes(""); }, [lead?.id]);
   const [myPhotos, setMyPhotos] = useState(0);
+  const [roofM, setRoofM] = useState<RoofRow | null>(null);
+  useEffect(() => {
+    if (!lead) return;
+    void supabase.from("roof_measurements").select("squares,squares_waste,waste_pct,pitch_degrees,facets,provider,created_at").eq("company_id", active.companyId).eq("lead_rec_id", lead.id).not("squares", "is", null).order("created_at", { ascending: false }).limit(1)
+      .then(({ data }) => setRoofM((data?.[0] as RoofRow | undefined) ?? null));
+  }, [lead?.id, active.companyId]);
   const [tick, setTick] = useState(0);
   useEffect(() => {
     if (measurements && lead) roofRef.current?.scrollIntoView({ block: "center" });
@@ -157,6 +169,10 @@ function LeadWorkspace() {
   ].sort((x, y) => y.d.localeCompare(x.d)).slice(0, 6);
   const todayISO = new Date().toISOString().slice(0, 10);
   const upcoming = [...appts].filter((a) => a.date >= todayISO).sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`))[0];
+  const photoUrls = [...uploads.flatMap((u) => u.photos.map((p) => urls[p]).filter((x): x is string => !!x)), ...reports.flatMap((r) => r.photos ?? [])];
+  const roofPhoto = photoUrls[0];
+  const withItems = [...proposals].filter((p) => p.details?.items?.length).sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
+  const estimate = withItems?.details ? { p: withItems, t: totals(withItems.details) } : null;
   const actionLink = (id: string) => {
     const cls = "inline-flex items-center gap-1.5 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground";
     const label = <>{next?.label} <ChevronRight className="h-4 w-4" /></>;
@@ -280,12 +296,12 @@ function LeadWorkspace() {
     <div className="space-y-4">
       <Link to={measurements ? "/dashboard/measurements" : "/dashboard/leads"} search={measurements ? { q: measurementQuery ?? "" } : {}} className="inline-flex items-center gap-1 text-sm text-primary underline"><ArrowLeft className="h-4 w-4" />{measurements ? "Back to measurements" : "Back to leads"}</Link>
 
-      <Card className="p-4">
+      <WbFolder>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <p className="text-xs text-muted-foreground">{lead.id}{job ? ` · Job ${job.id}` : ""} · {lead.source} · created {lead.created}</p>
-            <h1 className="font-display text-2xl font-bold text-ink">{lead.name}</h1>
-            <p className="mt-1 flex items-center gap-1 text-sm text-muted-foreground"><MapPin className="h-4 w-4 shrink-0" />{lead.address}</p>
+            <p className="text-xs wbk-muted">{lead.id}{job ? ` · Job ${job.id}` : ""} · {lead.source} · created {lead.created}</p>
+            <h1>{lead.name}</h1>
+            <p className="mt-1 flex items-center gap-1 text-sm wbk-muted"><MapPin className="h-4 w-4 shrink-0" />{lead.address}</p>
             {canEdit ? (
               <select aria-label="Property type" className="mt-1.5 h-7 rounded-md border border-input bg-background px-1.5 text-xs font-medium" value={lead.propertyType ?? ""} onChange={(e) => { if (!e.target.value) return; update({ propertyType: e.target.value as PropertyType }); toast.success(`Property type: ${e.target.value}`); }}>
                 {!lead.propertyType && <option value="">Property type</option>}
@@ -294,7 +310,7 @@ function LeadWorkspace() {
             ) : lead.propertyType ? (
               <Badge className="mt-1.5" variant={lead.propertyType === "Commercial" ? "secondary" : "info"}>{lead.propertyType}</Badge>
             ) : (
-              <p className="mt-1.5 text-xs text-muted-foreground">{propertyTypeLabel(lead.propertyType)}</p>
+              <p className="mt-1.5 text-xs wbk-muted">{propertyTypeLabel(lead.propertyType)}</p>
             )}
             {editContact ? (
               <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -304,9 +320,9 @@ function LeadWorkspace() {
               </div>
             ) : (
               <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
-                {lead.phone ? <a href={`tel:${lead.phone}`} className="inline-flex items-center gap-1 font-medium text-primary hover:underline"><Phone className="h-4 w-4" />{lead.phone}</a> : null}
-                {lead.email ? <a href={`mailto:${lead.email}`} className="inline-flex items-center gap-1 font-medium text-primary hover:underline"><Mail className="h-4 w-4" />{lead.email}</a> : null}
-                {canEdit && <button onClick={() => setEditContact(true)} className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-ink"><Pencil className="h-3 w-3" />{lead.phone || lead.email ? "Edit contact" : "Add phone or email"}</button>}
+                {lead.phone ? <a href={`tel:${lead.phone}`} className="inline-flex items-center gap-1 font-medium wbk-link hover:underline"><Phone className="h-4 w-4" />{lead.phone}</a> : null}
+                {lead.email ? <a href={`mailto:${lead.email}`} className="inline-flex items-center gap-1 font-medium wbk-link hover:underline"><Mail className="h-4 w-4" />{lead.email}</a> : null}
+                {canEdit && <button onClick={() => setEditContact(true)} className="inline-flex items-center gap-1 text-xs wbk-muted hover:text-ink"><Pencil className="h-3 w-3" />{lead.phone || lead.email ? "Edit contact" : "Add phone or email"}</button>}
               </div>
             )}
           </div>
@@ -321,16 +337,69 @@ function LeadWorkspace() {
             <Button size="sm" variant="outline" onClick={() => { setSection("sales"); window.setTimeout(() => document.getElementById("proposal-builder")?.scrollIntoView({ behavior: "smooth", block: "start" }), 120); }}><FileText className="h-4 w-4" />Proposals</Button>
           </div>
         </div>
-        <div className="mt-4 flex flex-wrap items-center gap-3 rounded-md border border-primary/40 bg-primary/5 p-3">
-          <div className="min-w-0 flex-1"><p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Next action</p><p className="font-semibold text-ink">{next ? next.label : "All steps complete"}{blockers[0]?.note ? <span className="ml-2 text-sm font-normal text-destructive">· {blockers[0].note}</span> : null}</p></div>
-          {next && actionLink(next.id)}
+        <div className="mt-3 flex flex-wrap gap-2">
+          {lead.phone ? <><a className="wbk-btn" href={`tel:${lead.phone}`}><Phone className="h-4 w-4" />Call</a><a className="wbk-btn" href={`sms:${lead.phone}`}><MessageSquare className="h-4 w-4" />Text</a></> : null}
+          {lead.email ? <a className="wbk-btn" href={`mailto:${lead.email}`}><Mail className="h-4 w-4" />Email</a> : null}
+          {!lead.phone && !lead.email && <span className="wbk-muted">No phone or email on file yet.</span>}
         </div>
-      </Card>
+        {lead.status === "Lost" ? <p className="mt-3"><span className="wbk-stamp">Lost</span></p> : <WbStages stages={STAGES} current={lead.status} />}
+      </WbFolder>
 
+      <div className="pt-2"><WbFileTabs label="Job sections" tabs={visible} value={tab} onChange={setSection} /></div>
 
-      <nav aria-label="Job sections" className="sticky top-0 z-10 -mx-1 grid grid-cols-3 gap-1 bg-background/95 px-1 py-1 backdrop-blur sm:flex sm:flex-wrap">
-        {visible.map((x) => <button key={x.id} onClick={() => setSection(x.id)} className={`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-md px-2 text-xs sm:px-3 sm:text-sm font-medium ${tab === x.id ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}><x.icon className="h-4 w-4" />{x.label}</button>)}
-      </nav>
+      {tab === "overview" && (
+        <div className="grid gap-4 xl:grid-cols-[1fr_1fr_minmax(260px,0.9fr)]">
+          <WbGraph ruler title="Roof measurements" actions={<button type="button" className="wbk-btn wbk-btn-solid" onClick={() => roofRef.current?.scrollIntoView({ block: "center", behavior: "smooth" })}>Open measurements »</button>}>
+            {roofM ? <div className="flex flex-wrap items-center gap-4">
+              {roofPhoto && <img src={roofPhoto} alt={`Roof at ${lead.address}`} loading="lazy" width={150} height={150} className="wbk-photo h-36 w-36 object-cover" />}
+              <dl className="space-y-1">
+                {roofM.squares != null && <div><dd className="wbk-big inline">{roofM.squares.toFixed(1)}</dd> <dt className="inline">squares{roofM.squares_waste != null ? ` (${roofM.squares_waste.toFixed(1)} with ${roofM.waste_pct}% waste)` : ""}</dt></div>}
+                {roofM.pitch_degrees != null && <div><dd className="wbk-big inline">{pitchOf(roofM.pitch_degrees)}</dd> <dt className="inline">pitch</dt></div>}
+                {roofM.facets != null && <div><dd className="wbk-big inline">{roofM.facets}</dd> <dt className="inline">facets</dt></div>}
+                <p className="wbk-muted">{roofM.provider} · {new Date(roofM.created_at).toLocaleDateString()}</p>
+              </dl>
+            </div> : <p className="wbk-muted">No roof measurement saved for this lead yet.</p>}
+          </WbGraph>
+          <WbClipboard title="Estimate summary">
+            {estimate ? <div>
+              <div className="wbk-money"><span>Subtotal</span><span>{usd(estimate.t.subtotal)}</span></div>
+              {estimate.t.discount > 0 && <div className="wbk-money"><span>Discount</span><span>−{usd(estimate.t.discount)}</span></div>}
+              <div className="wbk-money"><span>Tax</span><span>{usd(estimate.t.tax)}</span></div>
+              <div className="wbk-total"><span>Total</span><b>{usd(estimate.t.total)}</b></div>
+              <p className="wbk-muted mt-1">From “{estimate.p.summary || "Proposal"}” · {new Date(estimate.p.created_at).toLocaleDateString()}</p>
+            </div> : <p className="wbk-muted">No saved estimate with line items yet.</p>}
+            {perms("proposals") !== "none" && <div className="mt-3 text-center"><button type="button" className="wbk-btn wbk-btn-green" onClick={() => setSection("sales")}>{estimate ? "Open proposals »" : "Build proposal »"}</button></div>}
+          </WbClipboard>
+          <div className="space-y-4 xl:row-span-2">
+            <WbChalk title="Next action">
+              <p className="wbk-chalk-big">{next ? next.label : "All steps complete"}</p>
+              {blockers[0]?.note ? <p className="wbk-chalk-sub">{blockers[0].note}</p> : upcoming ? <p className="wbk-chalk-sub">{upcoming.date} · {upcoming.time}</p> : null}
+              {next && <div className="wbk-chalk-act">{actionLink(next.id)}</div>}
+            </WbChalk>
+            <WbBinder title="Customer details">
+              <dl className="wbk-dl text-sm">
+                <dt>Phone:</dt><dd>{lead.phone || <span className="wbk-muted">Not on file</span>}</dd>
+                <dt>Email:</dt><dd>{lead.email ? <a className="wbk-link" href={`mailto:${lead.email}`}>{lead.email}</a> : <span className="wbk-muted">Not on file</span>}</dd>
+                <dt>Assigned rep:</dt><dd>{lead.rep}</dd>
+                <dt>Lead source:</dt><dd>{lead.source}</dd>
+              </dl>
+            </WbBinder>
+            <WbSlip title="Next appointment">
+              {upcoming ? <button type="button" onClick={() => setEditEvent(upcoming)} className="wbk-row w-full text-left"><CalendarDays className="h-5 w-5 shrink-0" /><span><b className="block">{upcoming.title}</b>{upcoming.date} · {upcoming.time}</span></button>
+                : <p className="wbk-muted">Nothing scheduled. <Link to="/dashboard/calendar" className="wbk-link">Schedule one</Link></p>}
+            </WbSlip>
+          </div>
+          <WbLedger title="Job activity" className="xl:col-span-2">
+            <div className="grid gap-4 md:grid-cols-[1fr_1.2fr]">
+              {activity.length ? <ol>{activity.map((a, i) => <li key={i} className="wbk-row"><span className="wbk-dot" style={i ? { opacity: .45 } : undefined} /><span className="min-w-0 flex-1">{a.t}</span><span className="wbk-muted shrink-0">{new Date(a.d).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</span></li>)}</ol> : <p className="wbk-muted">No activity yet.</p>}
+              <div><h3 className="wbk-title mb-2 text-base">Property photos</h3>
+                {photoUrls.length ? <div className="grid grid-cols-3 gap-2">{photoUrls.slice(0, 3).map((u) => <a key={u} href={u} target="_blank" rel="noreferrer"><img src={u} alt={`Property photo at ${lead.address}`} loading="lazy" className="wbk-photo aspect-square w-full object-cover" /></a>)}</div>
+                  : <p className="wbk-muted">No property photos yet. Add them on the Inspection tab.</p>}
+              </div>
+            </div>
+          </WbLedger>
+        </div>
+      )}
 
       {tab !== "overview" && <>{roofCard}{roadmapCard}</>}
 
