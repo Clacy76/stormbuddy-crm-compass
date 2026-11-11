@@ -25,7 +25,7 @@ function Handoff() {
   useEffect(() => {
     if (ran.current) return; ran.current = true;
     const m = /token=([A-Za-z0-9_.-]+)/.exec(window.location.hash);
-    if (m) { sessionStorage.setItem(KEY, m[1]); history.replaceState(null, "", window.location.pathname); }
+    if (m?.[1]) { sessionStorage.setItem(KEY, m[1]); history.replaceState(null, "", window.location.pathname); }
     const token = sessionStorage.getItem(KEY);
     if (!token) { setMsg("No sandbox link found. Start again at stormbuddy.co/sandbox."); return; }
     void (async () => {

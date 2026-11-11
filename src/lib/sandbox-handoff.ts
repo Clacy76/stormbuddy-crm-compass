@@ -6,15 +6,15 @@ export const MAX_LIFETIME_S = 300;
 export const CLOCK_SKEW_S = 60;
 export const PARTNERS = ["qxo", "srs", "abc"] as const;
 
-const fromB64url = (s: string) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)), (c) => c.charCodeAt(0));
+const fromB64url = (s: string): Uint8Array<ArrayBuffer> => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)), (c) => c.charCodeAt(0));
 
 export async function verifyHandoff(token: string, secret: string, nowS = Math.floor(Date.now() / 1000)): Promise<{ ok: true; claims: HandoffClaims } | { ok: false; reason: string }> {
   if (secret.length < 32) return { ok: false, reason: "not_configured" };
-  const parts = token.split(".");
+  const parts = token.split(".") as [string, string];
   if (parts.length !== 2 || !/^[A-Za-z0-9_-]+$/.test(parts[0]) || !/^[A-Za-z0-9_-]+$/.test(parts[1]) || token.length > 4096) return { ok: false, reason: "malformed" };
   const enc = new TextEncoder();
   const key = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["verify"]);
-  let sig: Uint8Array;
+  let sig: Uint8Array<ArrayBuffer>;
   try { sig = fromB64url(parts[1]); } catch { return { ok: false, reason: "malformed" }; }
   if (!(await crypto.subtle.verify("HMAC", key, sig, enc.encode(parts[0])))) return { ok: false, reason: "bad_signature" };
   let c: HandoffClaims;
