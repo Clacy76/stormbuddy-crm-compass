@@ -24,6 +24,7 @@ import { Route as ApiTranscribeRouteImport } from './routes/api/transcribe'
 import { Route as ApiTranslateRouteImport } from './routes/api/translate'
 import { Route as CrewTokenRouteImport } from './routes/crew.$token'
 import { Route as JoinTokenRouteImport } from './routes/join.$token'
+import { Route as SandboxHandoffRouteImport } from './routes/sandbox/handoff'
 import { Route as SignTokenRouteImport } from './routes/sign.$token'
 import { Route as AuthenticatedAdminInviteTokenRouteImport } from './routes/_authenticated/admin-invite.$token'
 import { Route as AuthenticatedDashboardIndexRouteImport } from './routes/_authenticated/dashboard.index'
@@ -178,6 +179,11 @@ const CrewTokenRoute = CrewTokenRouteImport.update({
 const JoinTokenRoute = JoinTokenRouteImport.update({
   id: '/join/$token',
   path: '/join/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SandboxHandoffRoute = SandboxHandoffRouteImport.update({
+  id: '/sandbox/handoff',
+  path: '/sandbox/handoff',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SignTokenRoute = SignTokenRouteImport.update({
@@ -667,6 +673,7 @@ export interface FileRoutesByFullPath {
   '/api/translate': typeof ApiTranslateRoute
   '/crew/$token': typeof CrewTokenRoute
   '/join/$token': typeof JoinTokenRoute
+  '/sandbox/handoff': typeof SandboxHandoffRoute
   '/sign/$token': typeof SignTokenRoute
   '/admin-invite/$token': typeof AuthenticatedAdminInviteTokenRoute
   '/dashboard/academy': typeof AuthenticatedDashboardAcademyRoute
@@ -762,6 +769,7 @@ export interface FileRoutesByTo {
   '/api/translate': typeof ApiTranslateRoute
   '/crew/$token': typeof CrewTokenRoute
   '/join/$token': typeof JoinTokenRoute
+  '/sandbox/handoff': typeof SandboxHandoffRoute
   '/sign/$token': typeof SignTokenRoute
   '/admin-invite/$token': typeof AuthenticatedAdminInviteTokenRoute
   '/dashboard/academy': typeof AuthenticatedDashboardAcademyRoute
@@ -860,6 +868,7 @@ export interface FileRoutesById {
   '/api/translate': typeof ApiTranslateRoute
   '/crew/$token': typeof CrewTokenRoute
   '/join/$token': typeof JoinTokenRoute
+  '/sandbox/handoff': typeof SandboxHandoffRoute
   '/sign/$token': typeof SignTokenRoute
   '/_authenticated/admin-invite/$token': typeof AuthenticatedAdminInviteTokenRoute
   '/_authenticated/dashboard/academy': typeof AuthenticatedDashboardAcademyRoute
@@ -958,6 +967,7 @@ export interface FileRouteTypes {
     | '/api/translate'
     | '/crew/$token'
     | '/join/$token'
+    | '/sandbox/handoff'
     | '/sign/$token'
     | '/admin-invite/$token'
     | '/dashboard/academy'
@@ -1053,6 +1063,7 @@ export interface FileRouteTypes {
     | '/api/translate'
     | '/crew/$token'
     | '/join/$token'
+    | '/sandbox/handoff'
     | '/sign/$token'
     | '/admin-invite/$token'
     | '/dashboard/academy'
@@ -1150,6 +1161,7 @@ export interface FileRouteTypes {
     | '/api/translate'
     | '/crew/$token'
     | '/join/$token'
+    | '/sandbox/handoff'
     | '/sign/$token'
     | '/_authenticated/admin-invite/$token'
     | '/_authenticated/dashboard/academy'
@@ -1245,6 +1257,7 @@ export interface RootRouteChildren {
   ApiTranslateRoute: typeof ApiTranslateRoute
   CrewTokenRoute: typeof CrewTokenRoute
   JoinTokenRoute: typeof JoinTokenRoute
+  SandboxHandoffRoute: typeof SandboxHandoffRoute
   SignTokenRoute: typeof SignTokenRoute
   ApiPublicBillingEntitlementRoute: typeof ApiPublicBillingEntitlementRoute
   ApiPublicBuddyscopeIntakeRoute: typeof ApiPublicBuddyscopeIntakeRoute
@@ -1370,6 +1383,13 @@ declare module '@tanstack/react-router' {
       path: '/join/$token'
       fullPath: '/join/$token'
       preLoaderRoute: typeof JoinTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sandbox/handoff': {
+      id: '/sandbox/handoff'
+      path: '/sandbox/handoff'
+      fullPath: '/sandbox/handoff'
+      preLoaderRoute: typeof SandboxHandoffRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sign/$token': {
@@ -2127,6 +2147,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiTranslateRoute: ApiTranslateRoute,
   CrewTokenRoute: CrewTokenRoute,
   JoinTokenRoute: JoinTokenRoute,
+  SandboxHandoffRoute: SandboxHandoffRoute,
   SignTokenRoute: SignTokenRoute,
   ApiPublicBillingEntitlementRoute: ApiPublicBillingEntitlementRoute,
   ApiPublicBuddyscopeIntakeRoute: ApiPublicBuddyscopeIntakeRoute,
