@@ -1111,3 +1111,19 @@ html[data-style="workbench"] {
   .wbk-tab[aria-pressed="true"] { background-image: url("./assets/lead/tab-cream.webp") !important; text-shadow: none; }
   &[data-theme="dark"] :is(.wbk-folder, .wbk-graph, .wbk-clip, .wbk-binder, .wbk-slip, .wbk-ledger) { filter: brightness(.92) drop-shadow(0 8px 10px oklch(0 0 0 / .5)); }
 }
+
+/* Workbench lead page — material/edge fidelity pass 2 */
+html[data-style="workbench"] {
+  /* lighter, handled (not tea-stained) page surface */
+  & .crm-workspace { background: linear-gradient(oklch(0.95 0.025 85 / .72), oklch(0.95 0.025 85 / .72)), url("./assets/wb-paper.jpg") 0 0 / 1400px, var(--background); background-blend-mode: normal, multiply, normal; }
+  &[data-theme="dark"] .crm-workspace { background: linear-gradient(oklch(0.2 0.02 250 / .78), oklch(0.2 0.02 250 / .78)), url("./assets/wb-navy-cloth.jpg") 0 0 / 600px, var(--background); }
+  /* stage strip: solid kraft tags with paper grain and ink edge */
+  & .wbk-stage { color: oklch(0.32 0.03 60); background: url("./assets/wb-paper.jpg") center / 260px, oklch(0.83 0.05 75); background-blend-mode: multiply; box-shadow: inset 0 -2px 0 oklch(0.55 0.05 60 / .45), inset 0 1px 0 oklch(1 0 0 / .4); filter: drop-shadow(0 1px 1px oklch(0 0 0 / .35)); }
+  & .wbk-stage[data-state="done"] { color: oklch(0.36 0.1 150); background: url("./assets/wb-paper.jpg") center / 260px, oklch(0.84 0.07 135); }
+  & .wbk-stage[data-state="current"] { color: oklch(0.99 0 0); text-shadow: 0 1px 0 oklch(0 0 0 / .35); background: url("./assets/wb-paper.jpg") center / 260px, var(--wb-orange); background-blend-mode: multiply; }
+  /* native controls in folder/paper: kraft paper chips instead of white boxes */
+  & :is(.wbk-folder, .wbk-binder, .wbk-clip, .wbk-graph) :is(select, button:not(.wbk-btn):not(.wbk-tab), input) { background: url("./assets/wb-paper.jpg") center / 260px, oklch(0.93 0.03 82) !important; background-blend-mode: multiply; border: 1.5px solid oklch(0.5 0.05 60 / .7) !important; color: var(--wb-ink) !important; box-shadow: 0 2px 0 oklch(0.45 0.05 60 / .45) !important; border-radius: 5px 7px 4px 6px !important; }
+  & .wbk-btn:not(.wbk-btn-solid):not(.wbk-btn-green) { background: url("./assets/wb-paper.jpg") center / 260px, oklch(0.92 0.04 82); }
+  /* keep Stormy/Help clear of the right-hand column */
+  @media (min-width: 1024px) { & main:has(.wbk-folder) { padding-right: 5.5rem; padding-bottom: 8rem; } }
+}
