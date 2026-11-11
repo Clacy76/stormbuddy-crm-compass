@@ -1,5 +1,5 @@
 import { composeAddress, normalizeState, type PropertyType } from "@/lib/lead-address";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { mergePhotoNames } from "@/lib/proposal-facts";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, lastAssistantMessageIsCompleteWithToolCalls, type UIMessage } from "ai";
@@ -43,6 +43,25 @@ const stormyLinkSafety = {
 
 /** Parts arrive as a wide union; this view only needs a few common fields. */
 type AnyPart = { type: string; text?: string; filename?: string; mediaType?: string; state?: string; input?: unknown; output?: unknown; errorText?: string; toolName?: string };
+
+/** Where the user dropped Stormy's button (viewport px, top-left). */
+const STORMY_POS_KEY = "stormbuddy-stormy-pos";
+const STORMY_BTN = 80; // h-20 w-20
+const STORMY_GAP = 12;
+
+const clamp = (v: number, min: number, max: number) => (max < min ? min : Math.min(max, Math.max(min, v)));
+
+function readStormyPos(): { x: number; y: number } | null {
+  try {
+    const raw = localStorage.getItem(STORMY_POS_KEY);
+    if (!raw) return null;
+    const p = JSON.parse(raw) as { x?: unknown; y?: unknown };
+    if (typeof p.x === "number" && typeof p.y === "number") return { x: p.x, y: p.y };
+  } catch {
+    /* ignore a bad saved value */
+  }
+  return null;
+}
 
 const SUGGESTIONS = [
   "Which jobs are blocked and what's the next step?",
@@ -427,18 +446,123 @@ function EnabledStormy() {
     await fetch("/api/chat", { method: "DELETE", headers: await authHeaders(companyId) }).catch(() => {});
   };
 
+  // Stormy's button can be dragged anywhere; the chat opens next to wherever it sits.
+  const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
+  const [vp, setVp] = useState({ w: 1280, h: 800 });
+  const posRef = useRef(pos);
+  posRef.current = pos;
+  const dragRef = useRef<{ px: number; py: number; ox: number; oy: number; moved: boolean } | null>(null);
+  const draggedRef = useRef(false);
+
+  const savePos = (p: { x: number; y: number } | null) => {
+    try {
+      if (p) localStorage.setItem(STORMY_POS_KEY, JSON.stringify(p));
+      else localStorage.removeItem(STORMY_POS_KEY);
+    } catch {
+      /* private mode: keep the position for this visit only */
+    }
+  };
+
+  useEffect(() => {
+    const sync = () => {
+      setVp({ w: window.innerWidth, h: window.innerHeight });
+      const saved = readStormyPos();
+      if (saved) {
+        const x = clamp(saved.x, 8, window.innerWidth - STORMY_BTN - 8);
+        const y = clamp(saved.y, 8, window.innerHeight - STORMY_BTN - 8);
+        if (x !== saved.x || y !== saved.y) savePos({ x, y });
+        setPos({ x, y });
+      }
+    };
+    sync();
+    window.addEventListener("resize", sync);
+    return () => window.removeEventListener("resize", sync);
+  }, []);
+
+  const onStormyPointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    dragRef.current = { px: e.clientX, py: e.clientY, ox: r.left, oy: r.top, moved: false };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+
+  const onStormyPointerMove = (e: React.PointerEvent<HTMLButtonElement>) => {
+    const d = dragRef.current;
+    if (!d) return;
+    const dx = e.clientX - d.px;
+    const dy = e.clientY - d.py;
+    if (!d.moved && Math.hypot(dx, dy) < 6) return;
+    d.moved = true;
+    draggedRef.current = true;
+    setPos({
+      x: clamp(d.ox + dx, 8, vp.w - STORMY_BTN - 8),
+      y: clamp(d.oy + dy, 8, vp.h - STORMY_BTN - 8),
+    });
+  };
+
+  const onStormyPointerUp = () => {
+    if (dragRef.current?.moved) savePos(posRef.current);
+    dragRef.current = null;
+  };
+
+  const onStormyKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
+    const step = e.shiftKey ? 48 : 16;
+    const deltas: Record<string, [number, number]> = {
+      ArrowUp: [0, -step], ArrowDown: [0, step], ArrowLeft: [-step, 0], ArrowRight: [step, 0],
+    };
+    const d = deltas[e.key];
+    if (!d) return;
+    e.preventDefault();
+    const base = pos ?? { x: vp.w - STORMY_BTN - 20, y: vp.h - STORMY_BTN - 80 };
+    const next = { x: clamp(base.x + d[0], 8, vp.w - STORMY_BTN - 8), y: clamp(base.y + d[1], 8, vp.h - STORMY_BTN - 8) };
+    setPos(next);
+    savePos(next);
+  };
+
+  const btnStyle: CSSProperties | undefined = pos
+    ? { left: pos.x, top: pos.y, right: "auto", bottom: "auto", touchAction: "none" }
+    : { touchAction: "none" };
+
+  const panelStyle: CSSProperties | undefined = (() => {
+    if (!pos) return undefined;
+    const w = Math.min(420, vp.w - 16);
+    const h = Math.round(vp.h * 0.68);
+    const left = clamp(pos.x + STORMY_BTN - w, 8, Math.max(8, vp.w - w - 8));
+    let top = pos.y - STORMY_GAP - h;
+    if (top < 8) top = pos.y + STORMY_BTN + STORMY_GAP;
+    top = clamp(top, 8, Math.max(8, vp.h - h - 8));
+    return { left, top, width: w, height: h, right: "auto", bottom: "auto" };
+  })();
+
   return (
     <>
       <button
         type="button"
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => {
+          if (draggedRef.current) {
+            draggedRef.current = false;
+            return;
+          }
+          setOpen((v) => !v);
+        }}
+        onPointerDown={onStormyPointerDown}
+        onPointerMove={onStormyPointerMove}
+        onPointerUp={onStormyPointerUp}
+        onPointerCancel={onStormyPointerUp}
+        onDoubleClick={() => {
+          setPos(null);
+          savePos(null);
+        }}
+        onKeyDown={onStormyKeyDown}
         aria-label={open ? "Close Stormy" : "Open Stormy"}
-        className="fixed bottom-20 right-5 z-50 flex h-20 w-20 items-center justify-center rounded-full border border-border bg-card shadow-lg transition hover:scale-105"
+        title="Drag to move Stormy · double-click to put him back"
+        style={btnStyle}
+        className="fixed bottom-20 right-5 z-50 flex h-20 w-20 cursor-grab items-center justify-center rounded-full border border-border bg-card shadow-lg transition hover:scale-105 active:cursor-grabbing"
       >
         <StormyAvatarImg className="h-14 w-14" />
       </button>
 
-      <section className={`fixed bottom-44 right-5 z-50 flex h-[68vh] w-[420px] max-w-[calc(100vw-2.5rem)] flex-col overflow-hidden rounded-xl border border-border bg-card shadow-2xl ${open ? "flex" : "hidden"}`}>
+      <section style={panelStyle} className={`fixed bottom-44 right-5 z-50 flex h-[68vh] w-[420px] max-w-[calc(100vw-2.5rem)] flex-col overflow-hidden rounded-xl border border-border bg-card shadow-2xl ${open ? "flex" : "hidden"}`}>
         <header className="flex items-center gap-2 border-b border-border bg-muted/40 px-3 py-2">
           <StormyAvatarImg className="h-7 w-7" />
           <div className="min-w-0">
