@@ -727,3 +727,16 @@ html[data-native="true"] body {padding-top:env(safe-area-inset-top);padding-bott
 .wb-plate::before { opacity: .65; }
 .wb-estimate .wb-face::before { opacity: .22; }
 .wb-lead .wb-face::before, .wb-job .wb-face::before { opacity: .75; } .wb-seg::before { opacity: .7; }
+/* Extra "used" character on Add Lead + Measure a Roof (owner acceptance requirement) */
+.wb-lead .wb-face::before { opacity: 1; filter: contrast(2.8); background-size: 240px auto;
+  box-shadow: inset 0 0 0 1px oklch(0.75 0.06 255 / .5), inset 0 0 10px 2px oklch(0.85 0.04 255 / .35); }
+.wb-lead .wb-face { background-image: radial-gradient(ellipse 30% 40% at 85% 85%, oklch(1 0 0 / .14), transparent 70%), radial-gradient(ellipse 25% 35% at 12% 15%, oklch(1 0 0 / .12), transparent 70%), linear-gradient(180deg, oklch(1 0 0 / .2), transparent 35%, oklch(0 0 0 / .16)), repeating-linear-gradient(115deg, oklch(1 0 0 / .06) 0 1px, transparent 1px 4px);
+  clip-path: polygon(0 1%, 18% 0, 46% .6%, 72% 0, 100% .8%, 99.6% 30%, 100% 62%, 99.5% 100%, 66% 99.3%, 34% 100%, 0 99.4%, .4% 55%); }
+.wb-lead .wb-face::after { right: 0; }
+.wb-lead::after { clip-path: polygon(0 0, 100% 0, 100% 96%, 82% 100%, 56% 97%, 30% 100%, 8% 97%, 0 100%); background-color: oklch(0.96 0.02 85); }
+.wb-lead::before { clip-path: polygon(0 0, 100% 0, 99% 100%, 70% 96%, 40% 100%, 12% 97%, 0 99%); background-color: oklch(0.9 0.03 80); }
+.wb-rings i { border-color: oklch(0.5 0.01 250) oklch(0.62 0.01 250) transparent oklch(0.45 0.02 60); }
+.wb-measure .wb-face::before { opacity: .95; filter: contrast(3) ; background-size: 220px auto; mix-blend-mode: multiply; opacity: .35; }
+.wb-measure .wb-face { box-shadow: inset 0 1px 0 oklch(1 0 0 / .6), inset 0 -4px 0 oklch(0.66 0.14 80), inset 0 0 12px 1px oklch(0.6 0.13 75 / .45), var(--wb-shadow); }
+.wb-measure .wb-face::after { content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none; border-radius: inherit;
+  background: url("./assets/workbench-scuff.jpg") 140px 60px / 260px auto; mix-blend-mode: screen; filter: contrast(3) brightness(.55); opacity: .5; }
