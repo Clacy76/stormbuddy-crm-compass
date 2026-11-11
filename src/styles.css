@@ -660,6 +660,6 @@ html[data-native="true"] body {padding-top:env(safe-area-inset-top);padding-bott
 .wb-screws i::after { content: ""; position: absolute; left: 1.5px; right: 1.5px; top: 3.5px; height: 1px; background: oklch(0.35 0.01 250); transform: rotate(-35deg); }
 .wb-screws i:nth-child(1) { top: 7px; left: 7px; } .wb-screws i:nth-child(2) { top: 7px; right: 7px; } .wb-screws i:nth-child(3) { bottom: 7px; left: 7px; } .wb-screws i:nth-child(4) { bottom: 7px; right: 7px; }
 .wb-plate { container-type: inline-size; }
-.wb-plate-value { font-size: clamp(1.25rem, 13cqi, 2.15rem); }
+.wb-plate-value { font-size: clamp(1.3rem, 14.5cqi, 2.15rem); }
 .wb-plate-label { font-size: clamp(0.62rem, 5.5cqi, 0.8rem); }
 .wb-seg { width: clamp(3.25rem, 30cqi, 4.75rem); }
