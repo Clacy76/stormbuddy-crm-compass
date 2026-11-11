@@ -153,7 +153,7 @@ function Overview() {
   const urgencyTone = { high: "bg-destructive/10 text-destructive", medium: "bg-warning/20 text-warning-ink", low: "bg-primary/10 text-ink-primary" };
 
   const blocks: Record<DashUnit, ReactNode> = {
-    kpis: <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+    kpis: <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-5 [&>*:last-child]:col-span-2 lg:[&>*:last-child]:col-span-1">
       {kpis.map((k, i) => <Link key={k.label} to={k.to} onClick={clearHailFlash} className={`group wb-plate${k.label === "Storm opportunities" && hailFlash ? " sb-hail-flash" : ""}`}><PlateFace tone={plateTones[i]!} label={k.label} value={k.value} sub={k.sub} icon={k.icon} extra={mode === "advanced" && (i === 0 || i === 1 || i === 3) ? <span className="hidden sm:block"><Bars tone={tones[i]!} /></span> : undefined} /></Link>)}
     </div>,
     map: <div>
