@@ -254,7 +254,7 @@ function Overview() {
     <RoleStrip role={role} />
     <DailyBriefing role={role} newLeads={leads.filter((l) => l.status === "New").length} activeJobs={jobs.filter((j) => j.stage < 5).length} stormHits={leadHits.length} />
 
-    <section className="grid gap-4 2xl:grid-cols-[0.85fr_1.6fr] 2xl:items-center">
+    <section className="grid gap-6 2xl:grid-cols-[0.85fr_1.6fr] 2xl:items-center">
       <div className="cb-frame">
         <div className="cb-board">
           <p className="cb-kicker"><Zap className="cb-bolt" aria-hidden="true" />Your next action</p>
