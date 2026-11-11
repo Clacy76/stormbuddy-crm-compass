@@ -433,12 +433,12 @@ function EnabledStormy() {
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-label={open ? "Close Stormy" : "Open Stormy"}
-        className="fixed bottom-20 right-5 z-50 flex h-14 w-14 items-center justify-center rounded-full border border-border bg-card shadow-lg transition hover:scale-105"
+        className="fixed bottom-20 right-5 z-50 flex h-20 w-20 items-center justify-center rounded-full border border-border bg-card shadow-lg transition hover:scale-105"
       >
-        <StormyAvatarImg className="h-9 w-9" />
+        <StormyAvatarImg className="h-14 w-14" />
       </button>
 
-      <section className={`fixed bottom-36 right-5 z-50 flex h-[68vh] w-[420px] max-w-[calc(100vw-2.5rem)] flex-col overflow-hidden rounded-xl border border-border bg-card shadow-2xl ${open ? "flex" : "hidden"}`}>
+      <section className={`fixed bottom-44 right-5 z-50 flex h-[68vh] w-[420px] max-w-[calc(100vw-2.5rem)] flex-col overflow-hidden rounded-xl border border-border bg-card shadow-2xl ${open ? "flex" : "hidden"}`}>
         <header className="flex items-center gap-2 border-b border-border bg-muted/40 px-3 py-2">
           <StormyAvatarImg className="h-7 w-7" />
           <div className="min-w-0">
