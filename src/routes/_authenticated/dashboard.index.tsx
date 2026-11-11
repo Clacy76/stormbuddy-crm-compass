@@ -46,7 +46,6 @@ export const Route = createFileRoute("/_authenticated/dashboard/")({
 // KPI order: leads (blue), active jobs (orange), revenue (green), tasks/scheduling (purple), storm opportunities (orange priority).
 const plateTones = ["blue", "orange", "green", "yellow", "slate"] as const;
 const tones = ["bg-kpi-blue", "bg-kpi-orange", "bg-kpi-green", "bg-warning", "bg-muted-foreground"];
-const soft = ["bg-kpi-blue/12 text-kpi-blue", "bg-kpi-orange/15 text-kpi-orange", "bg-kpi-green/15 text-kpi-green", "bg-kpi-purple/12 text-kpi-purple", "bg-kpi-orange/15 text-kpi-orange"];
 const stageTone = ["bg-primary/10", "bg-success/10", "bg-warning/15", "bg-cyan/15", "bg-muted"];
 
 function Bars({ tone }: { tone: string }) {
