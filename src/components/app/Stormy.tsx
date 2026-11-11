@@ -449,8 +449,6 @@ function EnabledStormy() {
   // Stormy's button can be dragged anywhere; the chat opens next to wherever it sits.
   const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
   const [vp, setVp] = useState({ w: 1280, h: 800 });
-  const posRef = useRef(pos);
-  posRef.current = pos;
   const dragRef = useRef<{ px: number; py: number; ox: number; oy: number; moved: boolean } | null>(null);
   const downRef = useRef<{ x: number; y: number } | null>(null);
 
