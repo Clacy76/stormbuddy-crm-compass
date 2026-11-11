@@ -150,7 +150,6 @@ function Overview() {
   ];
   const actions = nextActions({ leads, hitLeadNames: leadHits.map((h) => h.lead.name), eventsToday: events.slice(0, 1), role });
   const top = actions[0];
-  const urgencyTone = { high: "bg-destructive/10 text-destructive", medium: "bg-warning/20 text-warning-ink", low: "bg-primary/10 text-ink-primary" };
 
   const blocks: Record<DashUnit, ReactNode> = {
     kpis: <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-5 [&>*:last-child]:col-span-2 lg:[&>*:last-child]:col-span-1">
