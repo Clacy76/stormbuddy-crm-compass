@@ -299,12 +299,29 @@ function RoleStrip({ role }: { role: DashRole }) {
     const pay = repPay(CURRENT_REP, staff.find((p) => p.name === CURRENT_REP)?.rate ?? 0, repDeals);
     const { mood, days } = payMood(latestSaleDate(mine));
     const note = days === null ? "No sale on record yet" : days === 0 ? "Sold today" : `Last sale ${days} day${days === 1 ? "" : "s"} ago`;
-    return <div className="flex flex-wrap items-stretch gap-3"><Link to="/dashboard/accounting" className={`sb-pay-bar sb-pay-${mood} inline-flex max-w-full items-center gap-3 self-start rounded-xl border-2 px-4 py-2.5 shadow-sm`}>
+    const waiting = pay.owed + pay.pending;
+    return <><div className="sbw-modern flex flex-wrap items-stretch gap-3"><Link to="/dashboard/accounting" className={`sb-pay-bar sb-pay-${mood} inline-flex max-w-full items-center gap-3 self-start rounded-xl border-2 px-4 py-2.5 shadow-sm`}>
       <span className="sb-pay-chip grid h-9 w-9 shrink-0 place-items-center rounded-lg"><DollarSign className="h-5 w-5" /></span>
       <span className="min-w-0"><p className="sb-pay-tag text-[11px] font-bold uppercase tracking-widest">My pay</p><p className="truncate text-sm text-muted-foreground">{money(pay.paid)} paid · {money(pay.owed + pay.pending)} waiting</p></span>
       <span className="sb-pay-tag whitespace-nowrap text-xs font-bold">{mood === "red" ? "Sell something — " : ""}{note}</span>
       <ChevronRight className="h-5 w-5 shrink-0 text-ink-primary" />
-    </Link><GoalBox /></div>;
+    </Link><GoalBox view="modern" /></div>
+    <div className="sbw-wb grid gap-5 md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+      <section aria-label="My pay" className={`sbw-ledger sbw-mood-${mood}`}>
+        <div className="sbw-ledger-paper">
+          <h2 className="sbw-h">My Pay</h2>
+          <div className="sbw-pay-grid">
+            <div><span className="sbw-stamp sbw-stamp-paid">Paid</span><p className="sbw-amt">{money(pay.paid)} <small>paid</small></p></div>
+            <div><span className="sbw-stamp sbw-stamp-pending">Pending</span><p className="sbw-amt">{money(waiting)} <small>waiting</small></p></div>
+          </div>
+          <div className="sbw-foot">
+            <p className="sbw-note" role={mood === "red" ? "status" : undefined}>{mood === "red" ? "Sell something — " : ""}{note}</p>
+            <Link to="/dashboard/accounting" className="sbw-link">View earnings <ChevronRight className="h-4 w-4" /></Link>
+          </div>
+        </div>
+      </section>
+      <GoalBox view="workbench" />
+    </div></>;
   }
   if (role === "pm") return <Link to="/dashboard/team" className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 shadow-sm hover:border-primary"><div><p className="text-[11px] font-bold uppercase tracking-widest text-ink-primary">My team</p><p className="text-sm text-muted-foreground">Add teammates under you and watch their jobs move.</p></div><ChevronRight className="h-5 w-5 text-ink-primary" /></Link>;
   if (role === "office") {
@@ -314,13 +331,35 @@ function RoleStrip({ role }: { role: DashRole }) {
   return null;
 }
 
-function GoalBox() {
+function GoalBox({ view }: { view: "modern" | "workbench" }) {
   const [goal, setGoal] = useState<string>("");
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
   const [left, setLeft] = useState<number | null>(null);
   useEffect(() => { setGoal(localStorage.getItem(goalKey()) ?? ""); setLeft(daysLeftInMonth()); }, []);
   const save = () => { const v = draft.trim(); if (v) localStorage.setItem(goalKey(), v); else localStorage.removeItem(goalKey()); setGoal(v); setEditing(false); };
+  const countdown = left === null ? null : left === 0 ? "Last day of the month" : `${left} day${left === 1 ? "" : "s"} left this month`;
+  if (view === "workbench") return <section aria-label="Goal for this month" className="sbw-goal">
+    <div className="sbw-goal-inset">
+      <h2 className="sbw-h sbw-h-goal">Goal for this month</h2>
+      <div className="sbw-goal-body">
+        <div className="sbw-gauge" role="img" aria-label={goal ? `Goal set: ${goal}. Progress is not tracked yet.` : "No goal set"}>
+          <svg viewBox="0 0 300 314" aria-hidden="true"><g transform="rotate(-76 150 168)"><path d="M147 168 L150 62 L153 168 Z" fill="oklch(0.22 0.02 260)" /><path d="M150 62 L150 76" stroke="oklch(0.5 0.18 28)" strokeWidth="4" /></g><circle cx="150" cy="168" r="13" fill="oklch(0.25 0.01 260)" /><circle cx="146" cy="164" r="4" fill="oklch(0.6 0.01 260)" /></svg>
+        </div>
+        <div className="sbw-goal-text">
+          {editing ? <form className="flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); save(); }}>
+      <input autoFocus aria-label="Goal for this month" value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="e.g. 25" className="w-24 rounded-md border border-input bg-background px-2 py-1 text-sm" />
+      <Button type="submit" size="sm">Save</Button><Button type="button" size="sm" variant="ghost" onClick={() => setEditing(false)}>Cancel</Button>
+    </form> : <>
+            <p className="sbw-goal-val">{goal || "Set your goal"}</p>
+            <p className="sbw-goal-sub">{goal ? "Progress isn't tracked yet" : "No goal set"}</p>
+            {countdown && <p className="sbw-goal-sub">{countdown}</p>}
+            <button type="button" className="sbw-goal-btn" onClick={() => { setDraft(goal); setEditing(true); }}>{goal ? "Edit goal" : "Set goal"} <ChevronRight className="h-4 w-4" /></button>
+          </>}
+        </div>
+      </div>
+    </div>
+  </section>;
   return <div className="inline-flex items-center gap-3 rounded-xl border-2 border-primary/40 bg-card px-4 py-2.5 shadow-sm">
     <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-primary/15 text-ink-primary"><Target className="h-5 w-5" /></span>
     {editing ? <form className="flex items-center gap-2" onSubmit={(e) => { e.preventDefault(); save(); }}>
