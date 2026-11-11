@@ -86,11 +86,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
       // Client-only authenticated routes have no leaf head in the initial HTML.
       // Public, non-sensitive defaults keep the redirected entry identifiable.
-      { title: "StormBuddy CRM" },
+      { title: "Storm Buddy CRM | Construction Intelligence Platform" },
       { name: "description", content: "StormBuddy roofing CRM for managing company leads, jobs, roof measurements, proposals and storm workflows." },
-      { property: "og:title", content: "StormBuddy CRM" },
+      { property: "og:title", content: "Storm Buddy CRM | Construction Intelligence Platform" },
       { property: "og:description", content: "Manage your roofing company's leads, jobs, roof measurements, proposals and storm workflows with StormBuddy CRM." },
       { property: "og:type", content: "website" },
+      { property: "og:site_name", content: "Storm Buddy CRM" },
+      { name: "theme-color", content: "#172C47" },
       { name: "twitter:card", content: "summary" },
     ],
     links: [
@@ -98,7 +100,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         rel: "stylesheet",
         href: appCss,
       },
-      { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
+      { rel: "icon", href: "/favicon.png", type: "image/png" },
+      { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
+      { rel: "manifest", href: "/manifest.webmanifest" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800;900&family=IBM+Plex+Sans:wght@400;500;600&display=swap" },
