@@ -1128,3 +1128,43 @@ html[data-style="workbench"] {
   @media (min-width: 1024px) { & main:has(.wbk-folder) { padding-right: 6.5rem; padding-bottom: 11rem; } }
 }
 html[data-style="workbench"]:not([data-theme="dark"]) .crm-workspace main .bg-card:not(.wbp, [class*="wbk-"]) { background: linear-gradient(oklch(0.97 0.02 85 / .6), oklch(0.97 0.02 85 / .6)), url("./assets/wb-paper.jpg") 0 0 / 1100px, var(--card); background-blend-mode: normal, multiply, normal; }
+
+/* Sales-rep My Pay ledger + monthly goal gauge (artwork cut from approved mockup) */
+html:not([data-style="workbench"]) .sbw-wb { display: none; }
+html[data-style="workbench"] .sbw-modern { display: none; }
+html[data-style="workbench"] {
+  .sbw-h { font-family: "Zilla Slab", Georgia, serif; font-weight: 700; text-transform: uppercase; color: oklch(0.27 0.08 262); line-height: 1; letter-spacing: .01em; }
+  .sbw-ledger { position: relative; border: solid transparent; border-width: 40px 46px 40px 170px; border-image: url("./assets/lead/pay-ledger.webp") 76 58 50 174 fill / 40px 46px 40px 170px stretch; filter: drop-shadow(0 8px 10px oklch(0.2 0.03 60 / .35)); min-height: 230px; }
+  .sbw-ledger-paper { display: flex; flex-direction: column; gap: .7rem; height: 100%; padding: .2rem .4rem 0 0; color: oklch(0.25 0.06 262); }
+  .sbw-ledger .sbw-h { font-size: clamp(1.7rem, 2.6vw, 2.4rem); padding-bottom: .45rem; border-bottom: 1.5px solid oklch(0.45 0.03 70 / .45); }
+  .sbw-pay-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  .sbw-pay-grid > div + div { border-left: 1.5px solid oklch(0.45 0.03 70 / .4); padding-left: 1rem; }
+  .sbw-stamp { display: inline-block; transform: rotate(-3deg); border: 3px solid currentColor; border-radius: 6px; padding: 0 .6rem; font-family: "Zilla Slab", serif; font-weight: 700; text-transform: uppercase; font-size: 1.05rem; letter-spacing: .03em; opacity: .9; mask: url("./assets/wb-paper.jpg") center / 180px; mask-mode: luminance; }
+  .sbw-stamp-paid { color: oklch(0.48 0.13 145); }
+  .sbw-stamp-pending { color: oklch(0.65 0.15 70); }
+  .sbw-amt { margin-top: .35rem; font-family: "Oswald", "Zilla Slab", sans-serif; font-weight: 700; font-size: clamp(1.25rem, 2.1vw, 1.9rem); line-height: 1.1; color: oklch(0.25 0.08 262); overflow-wrap: anywhere; }
+  .sbw-amt small { font-size: .8em; }
+  .sbw-foot { margin-top: auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; border-top: 1.5px solid oklch(0.45 0.03 70 / .45); padding-top: .55rem; }
+  .sbw-note { font-family: "Zilla Slab", serif; font-weight: 700; font-size: 1.05rem; }
+  .sbw-mood-green .sbw-note { color: oklch(0.45 0.12 145); }
+  .sbw-mood-yellow .sbw-note { color: oklch(0.52 0.13 70); }
+  .sbw-mood-red .sbw-note { color: oklch(0.45 0.16 28); }
+  .sbw-link { display: inline-flex; align-items: center; gap: .3rem; min-height: 44px; font-family: "Zilla Slab", serif; font-weight: 700; font-size: 1.2rem; color: oklch(0.27 0.08 262); }
+  .sbw-link:hover { text-decoration: underline; }
+  .sbw-goal { border: solid transparent; border-width: 36px; border-image: url("./assets/lead/goal-frame.webp") 54 fill / 36px stretch; filter: drop-shadow(0 8px 10px oklch(0.2 0.03 60 / .35)); min-height: 230px; }
+  .sbw-goal-inset { padding: 0 .3rem; color: oklch(0.25 0.06 262); }
+  .sbw-h-goal { font-size: clamp(1.15rem, 1.7vw, 1.55rem); text-align: center; padding-bottom: .4rem; border-bottom: 1.5px solid oklch(0.45 0.03 70 / .45); }
+  .sbw-goal-body { display: flex; align-items: center; gap: .8rem; margin-top: .6rem; }
+  .sbw-gauge { flex: 0 0 auto; width: clamp(96px, 9vw, 130px); aspect-ratio: 300 / 314; background: url("./assets/lead/goal-gauge.webp") center / contain no-repeat; filter: drop-shadow(0 3px 3px oklch(0.2 0.02 60 / .35)); }
+  .sbw-gauge svg { width: 100%; height: 100%; }
+  .sbw-goal-text { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: .25rem; }
+  .sbw-goal-val { font-family: "Oswald", "Zilla Slab", sans-serif; font-weight: 700; font-size: clamp(1.2rem, 1.9vw, 1.75rem); line-height: 1.1; overflow-wrap: anywhere; }
+  .sbw-goal-sub { font-family: "Zilla Slab", serif; font-weight: 600; font-size: .9rem; }
+  .sbw-goal-btn { margin-top: .3rem; align-self: flex-start; display: inline-flex; align-items: center; gap: .3rem; min-height: 40px; padding: .3rem .9rem; border-radius: 6px; font-family: "Oswald", "Zilla Slab", sans-serif; font-weight: 700; font-size: 1.05rem; color: oklch(0.97 0.02 90); background: url("./assets/wb-paper.jpg") center / 200px, oklch(0.47 0.12 148); background-blend-mode: soft-light, normal; box-shadow: inset 0 1px 0 oklch(1 0 0 / .3), 0 2px 0 oklch(0.3 0.08 148), 0 3px 5px oklch(0.2 0.03 60 / .3); }
+  .sbw-goal-btn:focus-visible, .sbw-link:focus-visible { outline: 3px solid oklch(0.65 0.17 50); outline-offset: 2px; }
+  &.dark .sbw-ledger, &.dark .sbw-goal { filter: brightness(.94) drop-shadow(0 8px 10px oklch(0 0 0 / .5)); }
+  @media (max-width: 520px) {
+    .sbw-ledger { border-width: 30px 28px 30px 92px; border-image-width: 30px 28px 30px 92px; }
+    .sbw-pay-grid { grid-template-columns: 1fr; } .sbw-pay-grid > div + div { border-left: 0; padding-left: 0; }
+  }
+}

@@ -300,12 +300,12 @@ function RoleStrip({ role }: { role: DashRole }) {
     const { mood, days } = payMood(latestSaleDate(mine));
     const note = days === null ? "No sale on record yet" : days === 0 ? "Sold today" : `Last sale ${days} day${days === 1 ? "" : "s"} ago`;
     const waiting = pay.owed + pay.pending;
-    return <>{    return <div className="sbw-modern flex flex-wrap items-stretch gap-3"><Link to="/dashboard/accounting" className={`sb-pay-bar sb-pay-${mood} inline-flex max-w-full items-center gap-3 self-start rounded-xl border-2 px-4 py-2.5 shadow-sm`}>
+    return <><div className="sbw-modern flex flex-wrap items-stretch gap-3"><Link to="/dashboard/accounting" className={`sb-pay-bar sb-pay-${mood} inline-flex max-w-full items-center gap-3 self-start rounded-xl border-2 px-4 py-2.5 shadow-sm`}>
       <span className="sb-pay-chip grid h-9 w-9 shrink-0 place-items-center rounded-lg"><DollarSign className="h-5 w-5" /></span>
       <span className="min-w-0"><p className="sb-pay-tag text-[11px] font-bold uppercase tracking-widest">My pay</p><p className="truncate text-sm text-muted-foreground">{money(pay.paid)} paid · {money(pay.owed + pay.pending)} waiting</p></span>
       <span className="sb-pay-tag whitespace-nowrap text-xs font-bold">{mood === "red" ? "Sell something — " : ""}{note}</span>
       <ChevronRight className="h-5 w-5 shrink-0 text-ink-primary" />
-    </Link><GoalBox view="modern" /></div>}
+    </Link><GoalBox view="modern" /></div>
     <div className="sbw-wb grid gap-5 md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
       <section aria-label="My pay" className={`sbw-ledger sbw-mood-${mood}`}>
         <div className="sbw-ledger-paper">
