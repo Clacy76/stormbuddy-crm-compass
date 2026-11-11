@@ -153,7 +153,7 @@ function Overview() {
   const urgencyTone = { high: "bg-destructive/10 text-destructive", medium: "bg-warning/20 text-warning-ink", low: "bg-primary/10 text-ink-primary" };
 
   const blocks: Record<DashUnit, ReactNode> = {
-    kpis: <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-5">
+    kpis: <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
       {kpis.map((k, i) => <Link key={k.label} to={k.to} onClick={clearHailFlash} className={`group wb-plate${k.label === "Storm opportunities" && hailFlash ? " sb-hail-flash" : ""}`}><PlateFace tone={plateTones[i]!} label={k.label} value={k.value} sub={k.sub} icon={k.icon} extra={mode === "advanced" && (i === 0 || i === 1 || i === 3) ? <span className="hidden sm:block"><Bars tone={tones[i]!} /></span> : undefined} /></Link>)}
     </div>,
     map: <div>
@@ -255,7 +255,7 @@ function Overview() {
     <RoleStrip role={role} />
     <DailyBriefing role={role} newLeads={leads.filter((l) => l.status === "New").length} activeJobs={jobs.filter((j) => j.stage < 5).length} stormHits={leadHits.length} />
 
-    <section className="grid gap-4 lg:grid-cols-[1fr_1.15fr] xl:grid-cols-[0.9fr_1.6fr] lg:items-center">
+    <section className="grid gap-4 2xl:grid-cols-[0.85fr_1.6fr] 2xl:items-center">
       <div className="rounded-xl border-2 border-primary bg-card p-4 shadow-sm">
         <p className="flex items-center gap-1 text-[11px] font-bold uppercase tracking-widest text-ink-primary"><Zap className="h-3.5 w-3.5" />Your next action</p>
         {top ? <ActionLink a={top} className="mt-2 flex items-center justify-between gap-3"><div><p className="text-xl font-extrabold">{top.title}</p><p className="text-sm text-muted-foreground">{top.detail}</p></div><ChevronRight className="h-6 w-6 shrink-0 text-ink-primary" /></ActionLink> : <p className="mt-2 text-lg font-bold">You're all caught up.</p>}
