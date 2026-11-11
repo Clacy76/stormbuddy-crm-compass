@@ -261,7 +261,7 @@ function Overview() {
         {top ? <ActionLink a={top} className="mt-2 flex items-center justify-between gap-3"><div><p className="text-xl font-extrabold">{top.title}</p><p className="text-sm text-muted-foreground">{top.detail}</p></div><ChevronRight className="h-6 w-6 shrink-0 text-ink-primary" /></ActionLink> : <p className="mt-2 text-lg font-bold">You're all caught up.</p>}
         {actions.length > 1 && <ul className="mt-3 space-y-1 border-t border-border pt-3">{actions.slice(1, mode === "simple" ? 3 : 5).map((a) => <li key={a.id}><ActionLink a={a} className="flex items-center gap-2 rounded px-1 py-1 text-sm hover:bg-muted"><span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${urgencyTone[a.urgency]}`}>{a.urgency}</span><span className="flex-1 truncate font-medium">{a.title}</span><span className="hidden truncate text-xs text-muted-foreground sm:inline">{a.detail}</span></ActionLink></li>)}</ul>}
       </div>
-      <div className="grid grid-cols-2 gap-x-3 gap-y-4 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-x-3 gap-y-6 xl:grid-cols-4">
         {([{ to: "/dashboard/leads", label: "Add Lead", hint: "New prospect", kind: "lead" }, { to: "/dashboard/jobs", label: "Create Job", hint: "Book the work", kind: "job" }, { to: "/dashboard/buddyscope", label: "Create Estimate", hint: "Measure & quote", kind: "estimate" }] as const).map((a) => <Link key={a.label} to={a.to} className={toolClass(a.kind)}><ToolFace kind={a.kind} label={a.label} hint={a.hint} /></Link>)}
         <button type="button" onClick={() => setMeasureOpen(true)} className={toolClass("measure")}><ToolFace kind="measure" label="Measure a Roof" hint="Address only, no lead" /></button>
       </div>

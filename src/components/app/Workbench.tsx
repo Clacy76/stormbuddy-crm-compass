@@ -4,7 +4,7 @@ import type { ComponentType, ReactNode } from "react";
 export type ToolKind = "lead" | "job" | "estimate" | "measure";
 
 const Person = () => <svg viewBox="0 0 24 24" className="wb-glyph" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="currentColor" /><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z" fill="currentColor" /></svg>;
-const Hardhat = () => <svg viewBox="0 0 24 24" className="wb-glyph" aria-hidden="true"><path d="M4 16a8 8 0 0 1 16 0z" fill="currentColor" /><rect x="10.5" y="5" width="3" height="6" rx="1" fill="currentColor" opacity=".75" /><rect x="2" y="16" width="20" height="3" rx="1.5" fill="currentColor" /></svg>;
+const Hardhat = () => <svg viewBox="0 0 24 24" className="wb-glyph" aria-hidden="true"><path d="M5 15.5V14a7 7 0 0 1 4.5-6.5V11h1V6.6a7 7 0 0 1 3 0V11h1V7.5A7 7 0 0 1 19 14v1.5z" fill="currentColor" /><path d="M2 16.5h20a1.5 1.5 0 0 1-1.5 1.5h-17A1.5 1.5 0 0 1 2 16.5z" fill="currentColor" /></svg>;
 const Check = () => <svg viewBox="0 0 24 24" className="wb-glyph" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" /><path d="m7.5 12.5 3 3 6-7" /></svg>;
 const Roof = () => <svg viewBox="0 0 24 24" className="wb-glyph" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M2 15 12 6l10 9" /></svg>;
 const GLYPH: Record<ToolKind, () => ReactNode> = { lead: Person, job: Hardhat, estimate: Check, measure: Roof };
