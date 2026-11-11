@@ -1142,7 +1142,7 @@ html[data-style="workbench"] {
   .sbw-stamp { display: inline-block; transform: rotate(-3deg); border: 3px solid currentColor; border-radius: 6px; padding: 0 .6rem; font-family: "Zilla Slab", serif; font-weight: 700; text-transform: uppercase; font-size: 1.05rem; letter-spacing: .03em; opacity: .9; mask: url("./assets/wb-paper.jpg") center / 180px; mask-mode: luminance; }
   .sbw-stamp-paid { color: oklch(0.48 0.13 145); }
   .sbw-stamp-pending { color: oklch(0.65 0.15 70); }
-  .sbw-amt { margin-top: .35rem; font-family: "Oswald", "Zilla Slab", sans-serif; font-weight: 700; font-size: clamp(1.25rem, 2.1vw, 1.9rem); line-height: 1.1; color: oklch(0.25 0.08 262); overflow-wrap: anywhere; }
+  .sbw-amt { margin-top: .35rem; font-family: "Archivo", sans-serif; font-weight: 800; font-stretch: condensed; font-size: clamp(1.25rem, 2.1vw, 1.9rem); line-height: 1.1; color: oklch(0.25 0.08 262); overflow-wrap: anywhere; }
   .sbw-amt small { font-size: .8em; }
   .sbw-foot { margin-top: auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; border-top: 1.5px solid oklch(0.45 0.03 70 / .45); padding-top: .55rem; }
   .sbw-note { font-family: "Zilla Slab", serif; font-weight: 700; font-size: 1.05rem; }
@@ -1158,9 +1158,9 @@ html[data-style="workbench"] {
   .sbw-gauge { flex: 0 0 auto; width: clamp(96px, 9vw, 130px); aspect-ratio: 300 / 314; background: url("./assets/lead/goal-gauge.webp") center / contain no-repeat; filter: drop-shadow(0 3px 3px oklch(0.2 0.02 60 / .35)); }
   .sbw-gauge svg { width: 100%; height: 100%; }
   .sbw-goal-text { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: .25rem; }
-  .sbw-goal-val { font-family: "Oswald", "Zilla Slab", sans-serif; font-weight: 700; font-size: clamp(1.2rem, 1.9vw, 1.75rem); line-height: 1.1; overflow-wrap: anywhere; }
+  .sbw-goal-val { font-family: "Archivo", sans-serif; font-weight: 800; font-stretch: condensed; font-size: clamp(1.2rem, 1.9vw, 1.75rem); line-height: 1.1; overflow-wrap: anywhere; }
   .sbw-goal-sub { font-family: "Zilla Slab", serif; font-weight: 600; font-size: .9rem; }
-  .sbw-goal-btn { margin-top: .3rem; align-self: flex-start; display: inline-flex; align-items: center; gap: .3rem; min-height: 40px; padding: .3rem .9rem; border-radius: 6px; font-family: "Oswald", "Zilla Slab", sans-serif; font-weight: 700; font-size: 1.05rem; color: oklch(0.97 0.02 90); background: url("./assets/wb-paper.jpg") center / 200px, oklch(0.47 0.12 148); background-blend-mode: soft-light, normal; box-shadow: inset 0 1px 0 oklch(1 0 0 / .3), 0 2px 0 oklch(0.3 0.08 148), 0 3px 5px oklch(0.2 0.03 60 / .3); }
+  .sbw-goal-btn { margin-top: .3rem; align-self: flex-start; display: inline-flex; align-items: center; gap: .3rem; min-height: 40px; padding: .3rem .9rem; border-radius: 6px; font-family: "Archivo", sans-serif; font-weight: 800; font-stretch: condensed; font-size: 1.05rem; color: oklch(0.97 0.02 90); background: url("./assets/wb-paper.jpg") center / 200px, oklch(0.47 0.12 148); background-blend-mode: soft-light, normal; box-shadow: inset 0 1px 0 oklch(1 0 0 / .3), 0 2px 0 oklch(0.3 0.08 148), 0 3px 5px oklch(0.2 0.03 60 / .3); }
   .sbw-goal-btn:focus-visible, .sbw-link:focus-visible { outline: 3px solid oklch(0.65 0.17 50); outline-offset: 2px; }
   &.dark .sbw-ledger, &.dark .sbw-goal { filter: brightness(.94) drop-shadow(0 8px 10px oklch(0 0 0 / .5)); }
   @media (max-width: 520px) {
