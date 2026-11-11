@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
+import { AppearanceSettings } from "@/components/app/AppearanceSettings";
 import { StormyAvatarPicker } from "@/components/app/StormyAvatarPicker";
 import { StormyVoicePicker } from "@/components/app/StormyVoicePicker";
 
@@ -34,6 +35,10 @@ function Admin() {
     <div className="grid gap-4 lg:grid-cols-2">
       <StormyAvatarPicker />
       <StormyVoicePicker />
+      <Card id="appearance" className="scroll-mt-20">
+        <CardHeader><CardTitle>Appearance</CardTitle></CardHeader>
+        <CardContent><AppearanceSettings /></CardContent>
+      </Card>
       <Card>
         <CardHeader><CardTitle>Brand</CardTitle></CardHeader>
         <CardContent className="space-y-3">
