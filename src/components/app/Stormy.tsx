@@ -452,7 +452,7 @@ function EnabledStormy() {
   const posRef = useRef(pos);
   posRef.current = pos;
   const dragRef = useRef<{ px: number; py: number; ox: number; oy: number; moved: boolean } | null>(null);
-  const draggedRef = useRef(false);
+  const downRef = useRef<{ x: number; y: number } | null>(null);
 
   const savePos = (p: { x: number; y: number } | null) => {
     try {
