@@ -955,3 +955,4 @@ html[data-native="true"] body {padding-top:env(safe-area-inset-top);padding-bott
 
 /* Kit papers stay light in dark mode: reset form tokens inside them. */
 [data-theme="dark"] :is(.wbk-folder-paper, .wbk-graph, .wbk-clip-paper, .wbk-binder-paper, .wbk-slip, .wbk-ledger) { color-scheme: light; --background: oklch(0.98 0.01 85); --foreground: var(--wb-ink); --card: oklch(0.98 0.01 85); --input: oklch(0.78 0.03 80); --muted: oklch(0.92 0.02 85); --muted-foreground: var(--wb-ink-soft); --border: oklch(0.78 0.03 80); --ink: var(--wb-ink); }
+.crm-topbar > div > :is(button, a):not([class*="bg-"]):not(:has([class*="bg-"])) { color: var(--wb-ink); border-color: color-mix(in oklab, var(--wb-ink) 35%, transparent); }
