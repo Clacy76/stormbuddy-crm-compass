@@ -726,3 +726,4 @@ html[data-native="true"] body {padding-top:env(safe-area-inset-top);padding-bott
 .wb-measure .wb-face::before { opacity: .75; }
 .wb-plate::before { opacity: .65; }
 .wb-estimate .wb-face::before { opacity: .22; }
+.wb-lead .wb-face::before, .wb-job .wb-face::before { opacity: .75; } .wb-seg::before { opacity: .7; }
