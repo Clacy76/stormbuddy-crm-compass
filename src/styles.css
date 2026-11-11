@@ -694,3 +694,11 @@ html[data-native="true"] body {padding-top:env(safe-area-inset-top);padding-bott
 .cb-eraser { width: 92px; height: 22px; margin-left: 18px; margin-bottom: -2px; border-radius: 3px; background: linear-gradient(180deg, oklch(0.42 0.01 250) 0 55%, oklch(0.5 0.08 55) 55%, oklch(0.4 0.07 50)); box-shadow: 0 2px 2px oklch(0 0 0 / .45), inset 0 1px 0 oklch(0.6 0.01 250); }
 @media (max-width: 639px) { .cb-chalk:nth-child(2) { display: none; } .cb-eraser { width: 64px; } }
 @media (prefers-reduced-motion: reduce) { .cb-arrow, .cb-main:hover .cb-arrow { transition: none; transform: none; } }
+/* Chalkboard fidelity pass: real erased-chalk surface + grained wood */
+.cb-board { background: radial-gradient(ellipse 120% 90% at 50% 50%, transparent 55%, oklch(0 0 0 / .25)), url("./assets/chalkboard-surface.jpg") center / cover, var(--cb-board);
+  box-shadow: inset 0 4px 8px oklch(0 0 0 / .6), inset 0 0 0 1px oklch(0.2 0.03 50 / .9), inset 0 0 18px oklch(0.9 0.01 120 / .12); }
+.cb-frame { background: linear-gradient(180deg, oklch(1 0 0 / .12), transparent 30%, oklch(0 0 0 / .2)), url("./assets/chalkboard-wood.jpg") center / 900px auto, var(--cb-wood); }
+.cb-tray { background: radial-gradient(ellipse 30% 60% at 35% 20%, oklch(0.95 0 0 / .35), transparent 70%), radial-gradient(ellipse 20% 50% at 70% 25%, oklch(0.95 0 0 / .28), transparent 70%), linear-gradient(180deg, oklch(0 0 0 / .4), transparent 35%, oklch(0 0 0 / .25)), url("./assets/chalkboard-wood.jpg") 0 40% / 900px auto, var(--cb-wood); }
+.cb-title, .cb-kicker, .cb-row-title { text-shadow: 0 0 1px oklch(1 0 0 / .55), 0.5px 0.5px 0 oklch(1 0 0 / .18), 0 1px 2px oklch(0 0 0 / .45); }
+.cb-sub { text-shadow: 0 0 1px oklch(0.82 0.09 230 / .6), 0 1px 2px oklch(0 0 0 / .45); }
+.cb-row:hover { background: oklch(1 0 0 / .08); }
