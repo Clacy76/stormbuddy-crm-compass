@@ -175,3 +175,5 @@ Approved plan: .lovable/plan/storm-buddy-platform-optimization-plan-2026-11-01.m
 
 - [x] Make Stormy button bigger than Help button (Help smaller)
 - [ ] Let user drag Stormy anywhere on screen; position persists; panel stays on-screen
+
+- [x] Let user drag Stormy anywhere on screen; position persists; panel stays on-screen
