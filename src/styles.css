@@ -783,3 +783,6 @@ html[data-native="true"] body {padding-top:env(safe-area-inset-top);padding-bott
 .wb-logbook .wb-log { border-bottom: 0; }
 .wb-stamp { display: grid; place-items: center; width: 2.1rem; height: 2.1rem; flex-shrink: 0; border-radius: 999px; border: 2px solid var(--wb-green); color: var(--wb-green); font: 800 .68rem/1 var(--font-display); transform: rotate(-6deg); }
 .wb-stamp.is-job { border-color: var(--wb-orange); color: oklch(0.5 0.17 45); transform: rotate(5deg); }
+.wb-sheet::before { opacity: .09; }
+.wb-sheet-link { white-space: nowrap; }
+.wb-sheet-title { min-width: 0; }
