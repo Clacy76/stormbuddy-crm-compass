@@ -721,3 +721,8 @@ html[data-native="true"] body {padding-top:env(safe-area-inset-top);padding-bott
 .wb-screws i { background: radial-gradient(circle at 35% 30%, oklch(0.95 0 0), oklch(0.6 0.01 250) 55%, oklch(0.38 0.01 250)), url("./assets/workbench-scuff.jpg") 0 0 / 60px; background-blend-mode: overlay; }
 .wb-paper, .wb-lead::after, .wb-lead::before { background-image: linear-gradient(oklch(0.5 0.02 80 / .06), oklch(0.5 0.02 80 / .06)), url("./assets/workbench-scuff.jpg"); background-size: auto, 220px; background-blend-mode: soft-light; }
 .wb-tab::after { content: none; }
+.wb-face::before, .wb-plate::before, .wb-seg::before { filter: contrast(2.4) brightness(1.02); background-size: 300px auto; }
+.wb-lead .wb-face::before, .wb-job .wb-face::before, .wb-seg::before { opacity: .9; }
+.wb-measure .wb-face::before { opacity: .75; }
+.wb-plate::before { opacity: .65; }
+.wb-estimate .wb-face::before { opacity: .22; }
