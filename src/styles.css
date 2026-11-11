@@ -831,3 +831,11 @@ html[data-native="true"] body {padding-top:env(safe-area-inset-top);padding-bott
 .wbp-avatar { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; flex-shrink: 0; border-radius: 999px; color: oklch(0.99 0 0); font: 700 .85rem/1 var(--font-sans); box-shadow: inset 0 -2px 0 oklch(0 0 0 / .2); }
 .wbp-av0 { background: oklch(0.5 0.1 250); } .wbp-av1 { background: oklch(0.45 0.13 20); } .wbp-av2 { background: oklch(0.5 0.1 120); } .wbp-av3 { background: oklch(0.4 0.09 320); }
 @media (max-width: 767px) { .wbp-clipboard { margin-top: 2rem; } .wbp-logbook { margin-top: 1.4rem; } }
+
+/* Approved artwork surfaces (text-free crops of the approved reference) */
+.wbp { background: url("./assets/wbp-planner.png") center / 100% 100% no-repeat !important; box-shadow: none !important; border-radius: 0; filter: drop-shadow(0 10px 12px oklch(0.2 0.03 60 / .35)); aspect-ratio: 620 / 750; padding: 13% 9% 11% 13%; margin-top: 0 !important; }
+.wbp-clipboard { background-image: url("./assets/wbp-clipboard.png") !important; aspect-ratio: 552 / 866; padding: 38% 8% 12% 8%; }
+.wbp-logbook { background-image: url("./assets/wbp-logbook.png") !important; aspect-ratio: 586 / 766; padding: 16% 8% 10% 11%; }
+.wbp::after, .wbp-rings, .wbp-ribbon, .wbp-clip { display: none !important; }
+.wbp-page { background: none !important; clip-path: none; box-shadow: none; padding: 0 .4rem; height: auto; }
+.wbp-tab { top: 1.2%; right: 15%; background: none !important; padding: .35rem .9rem; }
