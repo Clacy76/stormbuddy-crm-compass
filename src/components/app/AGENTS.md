@@ -1,0 +1,2 @@
+- User-rearrangeable panels use src/lib/widget-order.ts with src/components/app/WidgetArrange.tsx, one localStorage key per page. Why: one reorder model, not per-page copies.
+- Workbench theme: shared textured surfaces in src/components/app/WorkbenchKit.tsx (.wbk-* styles); Cards get `wb-card` paper. Inline texture urls, never in CSS vars (Lightning CSS rejects them). Why: one cached texture set CRM-wide.
