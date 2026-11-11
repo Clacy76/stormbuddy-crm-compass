@@ -1127,3 +1127,4 @@ html[data-style="workbench"] {
   /* keep Stormy/Help clear of the right-hand column */
   @media (min-width: 1024px) { & main:has(.wbk-folder) { padding-right: 5.5rem; padding-bottom: 8rem; } }
 }
+html[data-style="workbench"]:not([data-theme="dark"]) .crm-workspace main .bg-card:not(.wbp, [class*="wbk-"]) { background: linear-gradient(oklch(0.97 0.02 85 / .6), oklch(0.97 0.02 85 / .6)), url("./assets/wb-paper.jpg") 0 0 / 1100px, var(--card); background-blend-mode: normal, multiply, normal; }
