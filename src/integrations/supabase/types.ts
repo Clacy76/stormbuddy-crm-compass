@@ -4705,6 +4705,60 @@ export type Database = {
         }
         Relationships: []
       }
+      sandbox_handoff_redemptions: {
+        Row: {
+          code_id: string | null
+          company_id: string | null
+          created_at: string
+          jti: string
+          outcome: string
+          partner: string
+          token_exp: string | null
+          user_id: string | null
+        }
+        Insert: {
+          code_id?: string | null
+          company_id?: string | null
+          created_at?: string
+          jti: string
+          outcome: string
+          partner: string
+          token_exp?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          code_id?: string | null
+          company_id?: string | null
+          created_at?: string
+          jti?: string
+          outcome?: string
+          partner?: string
+          token_exp?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      sandbox_handoff_settings: {
+        Row: {
+          enabled: boolean
+          partner: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          enabled?: boolean
+          partner: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          enabled?: boolean
+          partner?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       sandbox_invites: {
         Row: {
           allow_forwarding: boolean
@@ -5966,6 +6020,17 @@ export type Database = {
         Returns: Json
       }
       redeem_partner_code: { Args: { _code: string }; Returns: string }
+      redeem_sandbox_handoff: {
+        Args: {
+          _code_id: string
+          _email: string
+          _exp: string
+          _jti: string
+          _partner: string
+          _user: string
+        }
+        Returns: string
+      }
       register_monitored_property: {
         Args: { _company: string; _lead: string }
         Returns: string
