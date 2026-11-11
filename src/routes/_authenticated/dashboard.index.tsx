@@ -150,7 +150,6 @@ function Overview() {
   ];
   const actions = nextActions({ leads, hitLeadNames: leadHits.map((h) => h.lead.name), eventsToday: events.slice(0, 1), role });
   const top = actions[0];
-  const urgencyTone = { high: "bg-destructive/10 text-destructive", medium: "bg-warning/20 text-warning-ink", low: "bg-primary/10 text-ink-primary" };
 
   const blocks: Record<DashUnit, ReactNode> = {
     kpis: <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-5 [&>*:last-child]:col-span-2 lg:[&>*:last-child]:col-span-1">
@@ -255,11 +254,14 @@ function Overview() {
     <RoleStrip role={role} />
     <DailyBriefing role={role} newLeads={leads.filter((l) => l.status === "New").length} activeJobs={jobs.filter((j) => j.stage < 5).length} stormHits={leadHits.length} />
 
-    <section className="grid gap-4 2xl:grid-cols-[0.85fr_1.6fr] 2xl:items-center">
-      <div className="rounded-xl border-2 border-primary bg-card p-4 shadow-sm">
-        <p className="flex items-center gap-1 text-[11px] font-bold uppercase tracking-widest text-ink-primary"><Zap className="h-3.5 w-3.5" />Your next action</p>
-        {top ? <ActionLink a={top} className="mt-2 flex items-center justify-between gap-3"><div><p className="text-xl font-extrabold">{top.title}</p><p className="text-sm text-muted-foreground">{top.detail}</p></div><ChevronRight className="h-6 w-6 shrink-0 text-ink-primary" /></ActionLink> : <p className="mt-2 text-lg font-bold">You're all caught up.</p>}
-        {actions.length > 1 && <ul className="mt-3 space-y-1 border-t border-border pt-3">{actions.slice(1, mode === "simple" ? 3 : 5).map((a) => <li key={a.id}><ActionLink a={a} className="flex items-center gap-2 rounded px-1 py-1 text-sm hover:bg-muted"><span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${urgencyTone[a.urgency]}`}>{a.urgency}</span><span className="flex-1 truncate font-medium">{a.title}</span><span className="hidden truncate text-xs text-muted-foreground sm:inline">{a.detail}</span></ActionLink></li>)}</ul>}
+    <section className="grid gap-6 2xl:grid-cols-[0.85fr_1.6fr] 2xl:items-center">
+      <div className="cb-frame">
+        <div className="cb-board">
+          <p className="cb-kicker"><Zap className="cb-bolt" aria-hidden="true" />Your next action</p>
+          {top ? <ActionLink a={top} className="cb-main"><span className="min-w-0"><span className="cb-title">{top.title}</span><span className="cb-sub">{top.detail}</span></span><svg viewBox="0 0 48 24" className="cb-arrow" aria-hidden="true"><path d="M2 12.5 44 11.5M33 3l11 8.5L34 21" /></svg></ActionLink> : <p className="cb-title">You're all caught up.</p>}
+          {actions.length > 1 && <ul className="cb-list">{actions.slice(1, mode === "simple" ? 3 : 5).map((a) => <li key={a.id}><ActionLink a={a} className="cb-row"><span className={`cb-badge cb-${a.urgency}`}>{a.urgency}</span><span className="cb-row-title">{a.title}</span><span className="cb-row-detail">{a.detail}</span></ActionLink></li>)}</ul>}
+        </div>
+        <div className="cb-tray" aria-hidden="true"><i className="cb-chalk" /><i className="cb-chalk" /><i className="cb-chalk cb-chalk-y" /><i className="cb-eraser" /></div>
       </div>
       <div className="grid grid-cols-2 gap-x-3 gap-y-6 xl:grid-cols-4">
         {([{ to: "/dashboard/leads", label: "Add Lead", hint: "New prospect", kind: "lead" }, { to: "/dashboard/jobs", label: "Create Job", hint: "Book the work", kind: "job" }, { to: "/dashboard/buddyscope", label: "Create Estimate", hint: "Measure & quote", kind: "estimate" }] as const).map((a) => <Link key={a.label} to={a.to} className={toolClass(a.kind)}><ToolFace kind={a.kind} label={a.label} hint={a.hint} /></Link>)}
