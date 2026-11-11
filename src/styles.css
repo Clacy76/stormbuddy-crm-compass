@@ -1047,3 +1047,23 @@ html:not([data-style="workbench"]) {
   .wbk-money { display: flex; justify-content: space-between; padding: .3rem 0; border-bottom: 1px dashed var(--border); }
   .wbk-total { display: flex; justify-content: space-between; padding-top: .5rem; font-weight: 800; font-size: 1.1rem; }
 }
+html:not([data-style="workbench"]) {
+  .wbk-folder-back { display: none; }
+  .wbk-folder h1, .wbk-folder h2 { font-size: 1.5rem; font-weight: 800; font-family: var(--font-display); }
+  .wbk-pad { padding: 0; }
+  .wbk-big { font-family: var(--font-display); font-size: 1.4rem; font-weight: 800; }
+  .wbk-muted { color: var(--muted-foreground); font-size: .85rem; }
+  .wbk-link { color: var(--primary); font-weight: 600; text-decoration: underline; }
+  .wbk-row { display: flex; align-items: center; gap: .6rem; padding: .45rem 0; border-bottom: 1px solid var(--border); }
+  .wbk-row > :last-child { margin-left: auto; color: var(--muted-foreground); font-size: .8rem; }
+  .wbk-dot { width: .5rem; height: .5rem; border-radius: 999px; background: var(--primary); flex-shrink: 0; }
+  .wbk-photo { border-radius: .5rem; overflow: hidden; border: 1px solid var(--border); }
+  .wbk-btn-solid, .wbk-btn-green { background: var(--primary); color: var(--primary-foreground); border-color: var(--primary); }
+  .wbk-btn-solid:hover, .wbk-btn-green:hover { color: var(--primary-foreground); filter: brightness(1.05); }
+  .wbk-chalk-big { font-size: 1.15rem; font-weight: 700; font-family: var(--font-display); }
+  .wbk-chalk-sub { color: var(--muted-foreground); font-size: .85rem; }
+  .wbk-chalk-title { color: var(--primary); text-transform: uppercase; font-size: .75rem; letter-spacing: .06em; font-weight: 700; }
+  .cb-badge { display: inline-block; min-width: 4.2rem; padding: .1rem .5rem; border-radius: 999px; text-align: center; font-size: .7rem; font-weight: 700; text-transform: uppercase; background: var(--muted); color: var(--muted-foreground); }
+  .cb-main { flex-wrap: wrap; column-gap: .75rem; }
+  .cb-title + .cb-sub { flex-basis: 100%; order: 3; }
+}
