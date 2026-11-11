@@ -740,3 +740,49 @@ html[data-native="true"] body {padding-top:env(safe-area-inset-top);padding-bott
 .wb-measure .wb-face { box-shadow: inset 0 1px 0 oklch(1 0 0 / .6), inset 0 -4px 0 oklch(0.66 0.14 80), inset 0 0 12px 1px oklch(0.6 0.13 75 / .45), var(--wb-shadow); }
 .wb-measure .wb-face::after { content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none; border-radius: inherit;
   background: url("./assets/workbench-scuff.jpg") 140px 60px / 260px auto; mix-blend-mode: screen; filter: contrast(3) brightness(.55); opacity: .5; }
+
+/* ===== Workbench bottom sheets: planner, clipboard checklist, logbook ===== */
+:root { --wb-ink: oklch(0.25 0.04 250); --wb-ink-soft: oklch(0.42 0.03 250); --wb-sheet: oklch(0.975 0.012 88); --wb-rule: oklch(0.62 0.06 240 / .28); --wb-leather: oklch(0.38 0.07 45); }
+[data-theme="dark"] { --wb-sheet: oklch(0.9 0.018 85); }
+.wb-sheet { position: relative; isolation: isolate; color: var(--wb-ink); border-radius: 6px; padding: 0 0 .6rem; min-width: 0;
+  background: linear-gradient(180deg, oklch(1 0 0 / .4), transparent 30%, oklch(0.6 0.04 70 / .08)), var(--wb-sheet);
+  box-shadow: inset 0 0 14px 2px oklch(0.7 0.05 70 / .25), 0 1px 0 oklch(0.8 0.02 80), 3px 4px 0 -1px oklch(0.93 0.015 85), 3px 4px 0 0 oklch(0.78 0.02 80), var(--wb-shadow);
+  clip-path: polygon(0 .4%, 30% 0, 62% .5%, 100% 0, 100% 100%, 0 100%); }
+.wb-sheet::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit; background: url("./assets/workbench-scuff.jpg") 30px 80px / 260px auto; mix-blend-mode: multiply; opacity: .2; filter: contrast(2); }
+.wb-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .8rem 1rem .6rem; }
+.wb-sheet-title { display: flex; align-items: center; gap: .5rem; font: 800 .95rem/1.1 var(--font-display); letter-spacing: .02em; text-transform: uppercase; }
+.wb-sheet-link { font-size: .78rem; font-weight: 700; color: oklch(0.5 0.17 40); padding: .5rem .25rem; text-decoration: underline; text-underline-offset: 3px; }
+.wb-sheet-link:focus-visible, .wb-entry:focus-visible, .wb-log:focus-visible { outline: 2px solid oklch(0.55 0.17 40); outline-offset: 1px; }
+.wb-sheet-body { padding: 0 .8rem; display: grid; gap: .1rem; }
+.wb-entry, .wb-log { display: flex; width: 100%; align-items: center; gap: .75rem; min-height: 3rem; padding: .45rem .35rem; text-align: left; border-bottom: 1px solid var(--wb-rule); border-radius: 3px; }
+.wb-entry:hover, .wb-log:hover { background: oklch(0.6 0.06 80 / .1); }
+.wb-entry-title { display: block; font-weight: 700; font-size: .88rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wb-entry-sub { display: block; font-size: .74rem; color: var(--wb-ink-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* planner: navy header band with index tabs, red margin, dated stubs */
+.wb-planner .wb-sheet-head { color: oklch(0.97 0.01 240); margin-bottom: .4rem; background: linear-gradient(180deg, oklch(1 0 0 / .12), transparent), var(--wb-blue); box-shadow: inset 0 -3px 0 oklch(0 0 0 / .2); }
+.wb-planner .wb-sheet-head .wb-sheet-link { color: oklch(0.95 0.06 90); }
+.wb-planner-tabs { position: absolute; right: -2px; top: 3.6rem; display: grid; gap: 4px; z-index: 1; }
+.wb-planner-tabs i { display: block; width: 7px; height: 1.6rem; border-radius: 3px 0 0 3px; background: var(--wb-orange); } .wb-planner-tabs i:nth-child(2) { background: var(--wb-yellow); } .wb-planner-tabs i:nth-child(3) { background: var(--wb-green); }
+.wb-planner .wb-sheet-body { background: linear-gradient(90deg, transparent 4.9rem, oklch(0.62 0.17 25 / .45) 4.9rem 5rem, transparent 5rem); }
+.wb-date { display: grid; width: 4rem; flex-shrink: 0; text-align: center; font-family: var(--font-display); }
+.wb-date b { font-size: .95rem; } .wb-date small { font-size: .62rem; color: var(--wb-ink-soft); }
+/* clipboard checklist */
+.wb-checklist { margin-top: .9rem; border: 9px solid var(--wb-green); border-top-width: 14px; clip-path: none; box-shadow: inset 0 0 12px 2px oklch(0.7 0.05 70 / .25), 0 4px 0 oklch(0.33 0.09 152), var(--wb-shadow); }
+.wb-checklist .wb-sheet-body { background-image: linear-gradient(oklch(0.6 0.05 240 / .13) 1px, transparent 1px), linear-gradient(90deg, oklch(0.6 0.05 240 / .13) 1px, transparent 1px); background-size: 10px 10px; }
+.wb-sheet-clip { top: -1.6rem; }
+.wb-count { font: 700 .75rem/1 "Patrick Hand", var(--font-sans); padding: .25rem .55rem; border: 2px solid oklch(0.55 0.17 40); color: oklch(0.45 0.16 40); border-radius: 6px 4px 7px 5px; transform: rotate(-2deg); }
+.wb-check { display: flex; align-items: center; gap: .7rem; min-height: 2.9rem; padding: .35rem; cursor: pointer; border-bottom: 1px dashed var(--wb-rule); font-size: .88rem; font-weight: 600; }
+.wb-check input { width: 1.15rem; height: 1.15rem; flex-shrink: 0; accent-color: var(--wb-green); }
+.wb-check input:focus-visible { outline: 2px solid oklch(0.55 0.17 40); outline-offset: 2px; }
+.wb-check.is-done span { text-decoration: line-through; text-decoration-color: oklch(0.5 0.15 25); text-decoration-thickness: 2px; color: var(--wb-ink-soft); }
+/* logbook: leather spine + ruled paper */
+.wb-logbook { padding-left: 1.6rem; }
+.wb-logbook::after { content: ""; position: absolute; inset: 0 auto 0 0; width: 1.1rem; border-radius: 6px 0 0 6px;
+  background: repeating-linear-gradient(180deg, transparent 0 18px, oklch(0.85 0.03 70 / .5) 18px 20px, transparent 20px 22px), url("./assets/workbench-scuff.jpg") 0 0 / 120px, var(--wb-leather); background-blend-mode: normal, overlay, normal; box-shadow: inset -3px 0 4px oklch(0 0 0 / .35); }
+.wb-logbook .wb-sheet-body { background: repeating-linear-gradient(180deg, transparent 0 calc(3rem - 1px), var(--wb-rule) calc(3rem - 1px) 3rem); }
+.wb-logbook .wb-log { border-bottom: 0; }
+.wb-stamp { display: grid; place-items: center; width: 2.1rem; height: 2.1rem; flex-shrink: 0; border-radius: 999px; border: 2px solid var(--wb-green); color: var(--wb-green); font: 800 .68rem/1 var(--font-display); transform: rotate(-6deg); }
+.wb-stamp.is-job { border-color: var(--wb-orange); color: oklch(0.5 0.17 45); transform: rotate(5deg); }
+.wb-sheet::before { opacity: .09; }
+.wb-sheet-link { white-space: nowrap; }
+.wb-sheet-title { min-width: 0; }
