@@ -597,3 +597,69 @@ html[data-native="true"] body {padding-top:env(safe-area-inset-top);padding-bott
 .wb-screws i { position: absolute; z-index: 2; width: 5px; height: 5px; border-radius: 999px; background: radial-gradient(circle at 35% 35%, oklch(0.85 0.005 250), oklch(0.5 0.01 250)); box-shadow: 0 0 0 1px oklch(0.4 0.01 250 / .25); }
 .wb-screws i:nth-child(1) { top: 5px; left: 5px; } .wb-screws i:nth-child(2) { top: 5px; right: 5px; } .wb-screws i:nth-child(3) { bottom: 5px; left: 5px; } .wb-screws i:nth-child(4) { bottom: 5px; right: 5px; }
 @media (prefers-reduced-motion: reduce) { .wb-tool, .wb-plate, .wb-tool:hover, .wb-plate:hover, .wb-tool:active, .wb-plate:active { transition: none; transform: none; } }
+
+/* Workbench detail pass — owner wants the full tactile look of concept 01 */
+:root { --wb-shadow: 0 3px 0 oklch(0.2 0.04 250 / 0.28), 0 10px 18px -8px oklch(0.2 0.04 250 / 0.55); }
+.wb-tool { min-height: 7rem; padding-top: 1rem; }
+.wb-face { border-radius: 0.6rem; padding: 0.8rem 0.85rem; }
+.wb-label { font-size: 1.12rem; text-shadow: 0 1px 0 oklch(0 0 0 / .25); }
+.wb-estimate .wb-label, .wb-measure .wb-label { text-shadow: 0 1px 0 oklch(1 0 0 / .5); }
+.wb-glyph { height: 2.1rem; width: 2.1rem; filter: drop-shadow(0 1px 0 oklch(0 0 0 / .25)); }
+.wb-divider { width: 3px; opacity: .6; }
+/* dimensional cover: top highlight, bottom/side bevel, fine grain */
+.wb-lead .wb-face, .wb-job .wb-face { background-image: linear-gradient(180deg, oklch(1 0 0 / .2), transparent 35%, oklch(0 0 0 / .14)), repeating-linear-gradient(115deg, oklch(1 0 0 / .05) 0 1px, transparent 1px 4px), repeating-linear-gradient(25deg, oklch(0 0 0 / .04) 0 1px, transparent 1px 5px);
+  box-shadow: inset 0 1px 0 oklch(1 0 0 / .35), inset 0 -3px 0 oklch(0 0 0 / .22), var(--wb-shadow); }
+.wb-lead .wb-face { border-left: 7px solid oklch(0.36 0.13 255); box-shadow: inset 2px 0 0 oklch(1 0 0 / .18), inset 0 1px 0 oklch(1 0 0 / .35), inset 0 -3px 0 oklch(0 0 0 / .22), var(--wb-shadow); }
+/* layered paper under the book */
+.wb-lead::before, .wb-lead::after { content: ""; position: absolute; border-radius: 0.55rem; background: var(--wb-paper); border-bottom: 2px solid oklch(0.82 0.015 85); }
+.wb-lead::after { inset: 1.3rem -4px -5px 5px; box-shadow: 0 1px 0 oklch(0.2 0.04 250 / .2); }
+.wb-lead::before { inset: 1.5rem -7px -9px 9px; background: oklch(0.94 0.015 85); box-shadow: 0 2px 4px -2px oklch(0.2 0.04 250 / .4); }
+.wb-lead .wb-face::after { right: -8px; width: 8px; box-shadow: 1px 1px 0 oklch(0 0 0 / .2); }
+.wb-rings { top: 0; padding: 0 16%; }
+.wb-rings i { width: 0.7rem; height: 1.45rem; border: 3px solid oklch(0.55 0.01 250); border-bottom-color: transparent; background: none; box-shadow: inset 1px 1px 0 oklch(0.92 0 0), 1px 0 0 oklch(0.3 0.01 250 / .4); }
+/* folder: paper stack + raised tab */
+.wb-job .wb-face { background-color: var(--wb-orange); }
+.wb-paper { top: 0.25rem; left: 34%; right: 6%; height: 1.6rem; background: var(--wb-paper);
+  box-shadow: 0 -1px 0 oklch(0.78 0.01 90), 4px 3px 0 0 oklch(0.93 0.012 90), 4px 3px 0 1px oklch(0.8 0.01 90), 8px 6px 0 0 oklch(0.97 0.006 90), 8px 6px 0 1px oklch(0.8 0.01 90);
+  background-image: repeating-linear-gradient(180deg, transparent 0 5px, oklch(0.75 0.03 250 / .35) 5px 6px); }
+.wb-tab { top: -0.1rem; padding: 0.2rem 0.9rem 0.45rem; font-size: 0.72rem; color: var(--wb-navy); background: linear-gradient(oklch(0.8 0.15 70), var(--wb-orange)); clip-path: polygon(8% 0, 92% 0, 100% 100%, 0 100%); }
+/* clipboard: graph paper + metal clip */
+.wb-estimate .wb-face { background-color: var(--wb-paper);
+  background-image: linear-gradient(oklch(0.6 0.05 240 / .16) 1px, transparent 1px), linear-gradient(90deg, oklch(0.6 0.05 240 / .16) 1px, transparent 1px);
+  background-size: 9px 9px; background-position: center;
+  box-shadow: inset 0 0 0 0.55rem var(--wb-green), inset 0 0 0 0.62rem oklch(0.38 0.1 152), inset 0 -0.7rem 0 0.55rem oklch(0.42 0.11 152 / 0), 0 4px 0 oklch(0.33 0.09 152), var(--wb-shadow); padding: 1.3rem 1rem 0.95rem; }
+.wb-estimate .wb-glyph { filter: none; }
+.wb-clip { top: -0.1rem; width: 3.6rem; height: 1.45rem; border-radius: 0.35rem 0.35rem 0.5rem 0.5rem;
+  background: linear-gradient(180deg, oklch(0.88 0.005 250), oklch(0.6 0.01 250) 45%, oklch(0.75 0.008 250) 60%, oklch(0.45 0.01 250)); box-shadow: inset 0 1px 0 oklch(1 0 0 / .7), 0 2px 3px oklch(0.15 0.02 250 / .45); }
+.wb-clip::before { top: -0.55rem; width: 1.15rem; height: 0.95rem; border: 3px solid oklch(0.5 0.01 250); box-shadow: inset 0 1px 0 oklch(0.95 0 0); }
+/* ruler: bevelled edge, crisp ticks, numbers, hole */
+.wb-measure .wb-face { padding-top: 1.75rem; padding-bottom: 1.2rem;
+  background-image: repeating-linear-gradient(90deg, var(--wb-navy) 0 1px, transparent 1px 6px), repeating-linear-gradient(90deg, var(--wb-navy) 0 1.5px, transparent 1.5px 30px), repeating-linear-gradient(90deg, var(--wb-navy) 0 1px, transparent 1px 6px), linear-gradient(180deg, oklch(1 0 0 / .35), transparent 30%, oklch(0 0 0 / .08));
+  background-size: 100% 7px, 100% 13px, 100% 7px, 100% 100%; background-position: 0 0, 0 0, 0 100%, 0 0;
+  box-shadow: inset 0 1px 0 oklch(1 0 0 / .6), inset 0 -4px 0 oklch(0.68 0.14 85), var(--wb-shadow); }
+.wb-scale { top: 2rem; font-size: 0.62rem; opacity: 1; padding: 0 0.15rem; }
+.wb-measure .wb-face > * { margin-top: .55rem; }
+.wb-hole { width: 1rem; height: 1rem; border: 3px solid oklch(0.7 0.02 250); background: var(--canvas); box-shadow: inset 0 2px 3px oklch(0.2 0.04 250 / .5); }
+
+/* KPI plates: metallic bevel, fasteners, bigger diagonal segment */
+.wb-plate { min-height: 6rem; border: 1px solid oklch(0.62 0.01 250); border-radius: 0.45rem;
+  background: linear-gradient(180deg, oklch(1 0 0 / .65), transparent 40%), repeating-linear-gradient(90deg, oklch(0.5 0.01 250 / .035) 0 1px, transparent 1px 3px), var(--wb-plate);
+  box-shadow: inset 0 0 0 2px oklch(0.92 0.004 250), inset 0 0 0 3px oklch(0.7 0.01 250), inset 0 2px 0 3px oklch(1 0 0 / .6), 0 3px 0 oklch(0.55 0.01 250), var(--wb-shadow); }
+[data-theme="dark"] .wb-plate { border-color: oklch(0.45 0.02 250); background: linear-gradient(180deg, oklch(1 0 0 / .06), transparent 40%), var(--wb-plate);
+  box-shadow: inset 0 0 0 2px oklch(0.35 0.02 250), inset 0 0 0 3px oklch(0.5 0.02 250), 0 3px 0 oklch(0.12 0.02 250), var(--wb-shadow); }
+.wb-plate-label { font-size: 0.78rem; color: var(--wb-number); letter-spacing: .04em; }
+.wb-plate-value { font-size: clamp(1.6rem, 1.2rem + 0.9vw, 2.15rem); text-shadow: 0 1px 0 oklch(1 0 0 / .6); }
+[data-theme="dark"] .wb-plate-value { text-shadow: none; }
+.wb-seg { width: 4.75rem; margin: 3px 3px 3px 0; align-self: stretch; clip-path: polygon(40% 0, 100% 0, 100% 100%, 0 100%); border-radius: 0 0.3rem 0.3rem 0;
+  background-image: linear-gradient(180deg, oklch(1 0 0 / .22), transparent 45%, oklch(0 0 0 / .12)) !important; }
+.wb-plate { padding-right: 0; padding-top: 0; padding-bottom: 0; }
+.wb-plate > .relative { padding: 0.85rem 0; }
+.wb-seg svg { height: 1.9rem; width: 1.9rem; filter: drop-shadow(0 1px 0 oklch(0 0 0 / .3)); }
+.wb-seg-blue { background-color: var(--wb-blue); } .wb-seg-orange { background-color: var(--wb-orange); } .wb-seg-green { background-color: var(--wb-green); } .wb-seg-yellow { background-color: var(--wb-yellow); } .wb-seg-slate { background-color: var(--wb-slate); }
+.wb-screws i { width: 8px; height: 8px; background: radial-gradient(circle at 35% 30%, oklch(0.97 0 0), oklch(0.62 0.01 250) 55%, oklch(0.4 0.01 250)); box-shadow: 0 1px 1px oklch(0 0 0 / .35); }
+.wb-screws i::after { content: ""; position: absolute; left: 1.5px; right: 1.5px; top: 3.5px; height: 1px; background: oklch(0.35 0.01 250); transform: rotate(-35deg); }
+.wb-screws i:nth-child(1) { top: 7px; left: 7px; } .wb-screws i:nth-child(2) { top: 7px; right: 7px; } .wb-screws i:nth-child(3) { bottom: 7px; left: 7px; } .wb-screws i:nth-child(4) { bottom: 7px; right: 7px; }
+.wb-plate { container-type: inline-size; }
+.wb-plate-value { font-size: clamp(1.3rem, 14.5cqi, 2.15rem); }
+.wb-plate-label { font-size: clamp(0.62rem, 5.5cqi, 0.8rem); }
+.wb-seg { width: clamp(3.25rem, 30cqi, 4.75rem); }
