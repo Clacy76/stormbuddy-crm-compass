@@ -479,14 +479,14 @@ function EnabledStormy() {
     return () => window.removeEventListener("resize", sync);
   }, []);
 
-  const onStormyPointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
+  const onStormyPointerDown = (e: ReactPointerEvent<HTMLButtonElement>) => {
     if (e.pointerType === "mouse" && e.button !== 0) return;
     const r = e.currentTarget.getBoundingClientRect();
     dragRef.current = { px: e.clientX, py: e.clientY, ox: r.left, oy: r.top, moved: false };
     e.currentTarget.setPointerCapture(e.pointerId);
   };
 
-  const onStormyPointerMove = (e: React.PointerEvent<HTMLButtonElement>) => {
+  const onStormyPointerMove = (e: ReactPointerEvent<HTMLButtonElement>) => {
     const d = dragRef.current;
     if (!d) return;
     const dx = e.clientX - d.px;
@@ -505,7 +505,7 @@ function EnabledStormy() {
     dragRef.current = null;
   };
 
-  const onStormyKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
+  const onStormyKeyDown = (e: ReactKeyboardEvent<HTMLButtonElement>) => {
     const step = e.shiftKey ? 48 : 16;
     const deltas: Record<string, [number, number]> = {
       ArrowUp: [0, -step], ArrowDown: [0, step], ArrowLeft: [-step, 0], ArrowRight: [step, 0],
