@@ -1067,3 +1067,21 @@ html:not([data-style="workbench"]) {
   .cb-main { flex-wrap: wrap; column-gap: .75rem; }
   .cb-title + .cb-sub { flex-basis: 100%; order: 3; }
 }
+
+/* Modern bottom panels: spacing for tasks, activity and appointments */
+html:not([data-style="workbench"]) {
+  .wbp-head { margin-bottom: .75rem; }
+  .wbp-link { display: inline-flex; align-items: center; gap: .15rem; white-space: nowrap; }
+  .wbp-row { gap: .8rem; padding: .7rem .4rem; border-radius: .4rem; }
+  .wbp-row:last-of-type, .wbp-check:last-of-type { border-bottom: 0; }
+  .wbp-row-title { display: block; font-size: .92rem; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .wbp-sub { display: block; margin-top: .15rem; line-height: 1.3; }
+  .wbp-cal { flex-direction: column; line-height: 1.05; }
+  .wbp-cal b { font-size: 1rem; }
+  .wbp-check { display: flex; align-items: center; gap: .75rem; min-height: 2.75rem; padding: .55rem .4rem; border-bottom: 1px solid var(--border); border-radius: .4rem; font-size: .92rem; font-weight: 500; cursor: pointer; }
+  .wbp-check:hover { background: var(--accent); }
+  .wbp-check input { width: 1.1rem; height: 1.1rem; flex-shrink: 0; accent-color: var(--primary); cursor: pointer; }
+  .wbp-check.is-done span { text-decoration: line-through; color: var(--muted-foreground); }
+  .wbp-foot { display: inline-flex; margin-top: .75rem; }
+  .wbp-avatar { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; flex-shrink: 0; border-radius: 999px; font-size: .75rem; font-weight: 700; color: var(--primary); background: color-mix(in oklab, var(--primary) 14%, transparent); }
+}
