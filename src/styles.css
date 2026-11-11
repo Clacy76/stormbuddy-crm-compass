@@ -1143,7 +1143,7 @@ html[data-style="workbench"] {
   .sbw-stamp-paid { color: oklch(0.48 0.13 145); }
   .sbw-stamp-pending { color: oklch(0.65 0.15 70); }
   .sbw-amt { margin-top: .35rem; font-family: "Archivo", sans-serif; font-weight: 800; font-stretch: condensed; font-size: clamp(1.25rem, 2.1vw, 1.9rem); line-height: 1.1; color: oklch(0.25 0.08 262); overflow-wrap: anywhere; }
-  .sbw-amt small { font-size: .8em; }
+  .sbw-amt small { font-size: .8em; white-space: nowrap; display: inline-block; }
   .sbw-foot { margin-top: auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; border-top: 1.5px solid oklch(0.45 0.03 70 / .45); padding-top: .55rem; }
   .sbw-note { font-family: "Zilla Slab", serif; font-weight: 700; font-size: 1.05rem; }
   .sbw-mood-green .sbw-note { color: oklch(0.45 0.12 145); }
@@ -1152,7 +1152,7 @@ html[data-style="workbench"] {
   .sbw-link { display: inline-flex; align-items: center; gap: .3rem; min-height: 44px; font-family: "Zilla Slab", serif; font-weight: 700; font-size: 1.2rem; color: oklch(0.27 0.08 262); }
   .sbw-link:hover { text-decoration: underline; }
   .sbw-goal { border: solid transparent; border-width: 36px; border-image: url("./assets/lead/goal-frame.webp") 54 fill / 36px stretch; filter: drop-shadow(0 8px 10px oklch(0.2 0.03 60 / .35)); min-height: 230px; }
-  .sbw-goal-inset { padding: 0 .3rem; color: oklch(0.25 0.06 262); }
+  .sbw-goal-inset { padding: .7rem .3rem 0; color: oklch(0.25 0.06 262); }
   .sbw-h-goal { font-size: clamp(1.15rem, 1.7vw, 1.55rem); text-align: center; padding-bottom: .4rem; border-bottom: 1.5px solid oklch(0.45 0.03 70 / .45); }
   .sbw-goal-body { display: flex; align-items: center; gap: .8rem; margin-top: .6rem; }
   .sbw-gauge { flex: 0 0 auto; width: clamp(96px, 9vw, 130px); aspect-ratio: 300 / 314; background: url("./assets/lead/goal-gauge.webp") center / contain no-repeat; filter: drop-shadow(0 3px 3px oklch(0.2 0.02 60 / .35)); }
