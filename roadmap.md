@@ -171,3 +171,4 @@ Approved plan: .lovable/plan/storm-buddy-platform-optimization-plan-2026-11-01.m
 
 - [x] Lead record Workbench (approved mockup): shared Workbench kit, folder header with live contact + Call/Text/Email, real status progression, file tabs, graph-paper measurements, clipboard estimate from saved proposal totals, chalkboard next action, binder details, appointment slip, ruled log, real photos, navy/cream shell. Built with WorkbenchKit; real data/empty states; desktop/mobile/dark checked. Preview only.
 - [ ] Workbench rollout batch 2+: page-specific props (ledgers for tables, clipboards for forms, folder tabs) on leads list, jobs board, proposals/contracts, measurements, calendar, materials/vendors, financials, marketing, admin, dialogs. Global shell + paper cards already apply to every route.
+- [ ] Workbench/Modern rollout: page-specific Workbench touches across remaining CRM pages, checked in both styles.

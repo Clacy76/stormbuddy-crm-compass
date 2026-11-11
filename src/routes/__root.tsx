@@ -12,6 +12,7 @@ import { useEffect, type ReactNode } from "react";
 
 import { themeBootstrap } from "@/components/site/ThemeToggle";
 import { paletteBootstrap } from "@/components/app/PaletteMenu";
+import { styleBootstrap } from "@/lib/appearance";
 import { SiteContentProvider } from "@/components/site/SiteContentContext";
 import { Toaster } from "@/components/ui/sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -119,7 +120,7 @@ function RootShell({ children }: { children: ReactNode }) {
     <html lang="en" suppressHydrationWarning>
       <head>
         <HeadContent />
-        <script dangerouslySetInnerHTML={{ __html: themeBootstrap + paletteBootstrap }} />
+        <script dangerouslySetInnerHTML={{ __html: themeBootstrap + paletteBootstrap + styleBootstrap }} />
       </head>
       <body>
         {children}
