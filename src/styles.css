@@ -786,3 +786,48 @@ html[data-native="true"] body {padding-top:env(safe-area-inset-top);padding-bott
 .wb-sheet::before { opacity: .09; }
 .wb-sheet-link { white-space: nowrap; }
 .wb-sheet-title { min-width: 0; }
+
+/* ===== Approved bottom panels: planner, clipboard, logbook (worn covers + aged paper) ===== */
+.wbp { position: relative; min-width: 0; padding: 14px 16px 18px 18px; border-radius: 10px; color: oklch(0.24 0.05 250);
+  background: url("./assets/workbench-cover.jpg") center / 420px auto, var(--wbp-c); background-blend-mode: overlay;
+  box-shadow: inset 0 0 0 2px oklch(1 0 0 / .12), inset 0 0 18px 3px oklch(0 0 0 / .35), inset 0 -4px 0 oklch(0 0 0 / .25), 0 3px 0 oklch(0.2 0.03 60 / .5), 0 14px 22px -12px oklch(0.15 0.03 60 / .7); }
+.wbp-planner { --wbp-c: oklch(0.42 0.1 250); padding-left: 30px; }
+.wbp-clipboard { --wbp-c: oklch(0.62 0.16 48); margin-top: 1.6rem; padding-top: 34px; }
+.wbp-logbook { --wbp-c: oklch(0.42 0.07 145); margin-top: 1rem; }
+.wbp-page { position: relative; z-index: 1; height: 100%; padding: 1rem 1.1rem .9rem; border-radius: 4px 8px 4px 6px;
+  background: linear-gradient(oklch(0.55 0.06 245 / .14) 1px, transparent 1px) 0 0 / 100% 1.6rem, url("./assets/workbench-paper.jpg") center / cover, oklch(0.93 0.035 85);
+  clip-path: polygon(0 .5%, 12% 0, 40% .6%, 70% 0, 94% .4%, 100% 3%, 99.6% 40%, 100% 72%, 99.3% 100%, 62% 99.4%, 30% 100%, 0 99.5%, .5% 60%, 0 25%);
+  box-shadow: 3px 4px 0 -1px oklch(0.88 0.03 85), 6px 8px 0 -2px oklch(0.84 0.035 80); }
+.wbp::after { content: ""; position: absolute; z-index: 0; left: 22px; right: 10px; bottom: 10px; top: 20px; border-radius: 6px; background: oklch(0.86 0.035 82); transform: rotate(.6deg); box-shadow: 0 2px 3px oklch(0 0 0 / .3); }
+.wbp-planner::after { left: 34px; } .wbp-clipboard::after { top: 40px; transform: rotate(-.7deg); }
+.wbp-clipboard .wbp-page { background: linear-gradient(oklch(0.55 0.05 240 / .12) 1px, transparent 1px) 0 0 / 11px 11px, linear-gradient(90deg, oklch(0.55 0.05 240 / .12) 1px, transparent 1px) 0 0 / 11px 11px, url("./assets/workbench-paper.jpg") center / cover, oklch(0.94 0.03 88); }
+.wbp-head { display: flex; align-items: flex-end; justify-content: space-between; gap: .75rem; padding-bottom: .6rem; margin-bottom: .2rem; border-bottom: 2px solid oklch(0.32 0.07 250 / .75); }
+.wbp-title { min-width: 0; font: 700 clamp(1.25rem, 1rem + .8vw, 1.6rem)/1.05 "Zilla Slab", Georgia, serif; color: oklch(0.22 0.06 255); }
+.wbp-link { display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; padding: .4rem .1rem; font: 600 .9rem/1 "Zilla Slab", Georgia, serif; color: oklch(0.3 0.09 255); text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1.5px; }
+.wbp-row { display: flex; width: 100%; align-items: center; gap: .85rem; min-height: 3.6rem; padding: .55rem .2rem; text-align: left; border-bottom: 1px solid oklch(0.32 0.07 250 / .35); border-radius: 3px; }
+.wbp-row:hover { background: oklch(0.6 0.06 80 / .12); }
+.wbp-row:focus-visible, .wbp-link:focus-visible, .wbp-check input:focus-visible { outline: 2px solid oklch(0.55 0.17 40); outline-offset: 2px; }
+.wbp-row-title { display: block; font: 700 1.05rem/1.15 "Zilla Slab", Georgia, serif; color: oklch(0.2 0.05 255); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wbp-sub { display: block; margin-top: .1rem; font-size: .8rem; color: oklch(0.33 0.03 250); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wbp-cal { position: relative; display: grid; place-items: center; width: 2.7rem; height: 2.8rem; flex-shrink: 0; border: 2px solid oklch(0.32 0.08 250); border-radius: 5px; line-height: 1; color: oklch(0.25 0.07 255); }
+.wbp-cal::before, .wbp-cal::after { content: ""; position: absolute; top: -6px; width: 3px; height: 8px; border-radius: 2px; background: oklch(0.32 0.08 250); left: 28%; } .wbp-cal::after { left: auto; right: 28%; }
+.wbp-cal small { font: 700 .55rem/1 var(--font-sans); letter-spacing: .05em; margin-top: 4px; } .wbp-cal b { font: 700 1.1rem/1 "Zilla Slab", serif; margin-bottom: 3px; }
+.wbp-rings { position: absolute; z-index: 2; left: 2px; top: 18%; bottom: 18%; display: flex; flex-direction: column; justify-content: space-between; }
+.wbp-rings i { display: block; width: 40px; height: 14px; border-radius: 999px; border: 3px solid oklch(0.72 0.01 250); border-left-color: oklch(0.5 0.01 250); border-bottom-color: oklch(0.45 0.01 250); background: none; box-shadow: inset 0 1px 0 oklch(0.95 0 0 / .7), 0 2px 2px oklch(0 0 0 / .35); }
+.wbp-ribbon { position: absolute; z-index: 2; right: 8px; top: 22%; width: 12px; height: 3.2rem; border-radius: 2px; background: oklch(0.55 0.08 220); box-shadow: 0 1px 2px oklch(0 0 0 / .4); }
+.wbp-clip { position: absolute; z-index: 3; left: 50%; top: -1.6rem; width: 9rem; height: 3.6rem; transform: translateX(-50%); clip-path: polygon(30% 0, 70% 0, 72% 40%, 100% 62%, 100% 100%, 0 100%, 0 62%, 28% 40%);
+  background: radial-gradient(ellipse 20% 30% at 30% 70%, oklch(0.42 0.04 60 / .6), transparent 70%), radial-gradient(ellipse 25% 25% at 75% 55%, oklch(0.4 0.05 55 / .5), transparent 70%), url("./assets/workbench-scuff.jpg") 0 0 / 160px, linear-gradient(180deg, oklch(0.82 0.01 250), oklch(0.55 0.01 250) 55%, oklch(0.68 0.01 250) 75%, oklch(0.42 0.015 250));
+  background-blend-mode: normal, normal, overlay, normal; filter: drop-shadow(0 3px 3px oklch(0 0 0 / .45)); }
+.wbp-clip::before { content: ""; position: absolute; left: 50%; top: 8px; width: 16px; height: 16px; transform: translateX(-50%); border-radius: 999px; background: oklch(0.3 0.03 60); box-shadow: inset 0 2px 2px oklch(0 0 0 / .6); }
+.wbp-clip i { position: absolute; bottom: 9px; width: 9px; height: 9px; border-radius: 999px; background: radial-gradient(circle at 35% 30%, oklch(0.9 0 0), oklch(0.45 0.01 250)); } .wbp-clip i:first-child { left: 16%; } .wbp-clip i:last-child { right: 16%; }
+.wbp-pill { flex-shrink: 0; padding: .3rem .7rem; border-radius: 8px; background: oklch(0.5 0.17 40); color: oklch(0.99 0 0); font: 600 .85rem/1 var(--font-sans); }
+.wbp-check { display: flex; align-items: center; gap: .85rem; min-height: 3.4rem; padding: .4rem .2rem; cursor: pointer; border-bottom: 1.5px solid oklch(0.32 0.07 250 / .45); font: 700 1.02rem/1.2 "Zilla Slab", Georgia, serif; color: oklch(0.2 0.05 255); }
+.wbp-check input { appearance: none; width: 1.35rem; height: 1.35rem; flex-shrink: 0; border: 2.5px solid oklch(0.25 0.06 255); border-radius: 4px; background: oklch(1 0 0 / .3); display: grid; place-items: center; cursor: pointer; }
+.wbp-check input:checked::after { content: ""; width: .45rem; height: .8rem; margin-top: -3px; border: solid oklch(0.45 0.13 150); border-width: 0 3px 3px 0; transform: rotate(45deg); }
+.wbp-check.is-done span { text-decoration: line-through; text-decoration-thickness: 2px; text-decoration-color: oklch(0.5 0.16 30); color: oklch(0.4 0.03 250); }
+.wbp-foot { display: flex; width: max-content; margin: .8rem auto 0; }
+.wbp-tab { position: absolute; z-index: 0; right: 2.5rem; top: -.95rem; padding: .3rem .9rem .9rem; border-radius: 8px 8px 0 0; font: 700 .68rem/1 var(--font-sans); letter-spacing: .14em; text-transform: uppercase; color: oklch(0.92 0.02 140);
+  background: url("./assets/workbench-cover.jpg") center / 300px, oklch(0.42 0.07 145); background-blend-mode: overlay; }
+.wbp-avatar { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; flex-shrink: 0; border-radius: 999px; color: oklch(0.99 0 0); font: 700 .85rem/1 var(--font-sans); box-shadow: inset 0 -2px 0 oklch(0 0 0 / .2); }
+.wbp-av0 { background: oklch(0.5 0.1 250); } .wbp-av1 { background: oklch(0.45 0.13 20); } .wbp-av2 { background: oklch(0.5 0.1 120); } .wbp-av3 { background: oklch(0.4 0.09 320); }
+@media (max-width: 767px) { .wbp-clipboard { margin-top: 2rem; } .wbp-logbook { margin-top: 1.4rem; } }
