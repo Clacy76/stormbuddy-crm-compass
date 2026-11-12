@@ -220,6 +220,7 @@ export const supplierSubmitUnavailable = createServerFn({ method: "POST" }).midd
     await requirePerm(ctx, data.companyId, "purchasing", "edit");
     await realCompany(ctx, data.companyId);
     if (data.supplier === "QXO") throw new Error("Use the QXO submission adapter");
+    if (data.supplier === "ABC Supply") throw new Error("Use the reviewed ABC submission adapter");
     const missing = supplierSubmitMissing(data.supplier);
     return { state: null, message: `${data.supplier} was not contacted. Its confirmed order schema is not enabled (${missing.join(", ")}). The draft is unchanged.` };
   });
