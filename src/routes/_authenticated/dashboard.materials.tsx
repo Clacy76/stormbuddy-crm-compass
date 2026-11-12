@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowLeft, ArrowRight, CheckCircle2, FileText, Loader2, Minus, Package, Plus, Save, Search, Send, ShoppingCart, Trash2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, FileText, Loader2, Minus, Package, Plus, Save, Search, Send, ShoppingCart, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -16,10 +16,10 @@ import { useCompany } from "@/lib/company";
 import { bundlesForSquares } from "@/lib/material-takeoff";
 import { qxoSubmit } from "@/lib/qxo.functions";
 import { materialOrderList, materialOrderSave, supplierSearch, supplierStatus, supplierSubmitUnavailable } from "@/lib/supplier.functions";
-import { environmentLabel, isSupplier, knownPriceTotal, orderStateLabel, SUPPLIERS, type MaterialLine, type SupplierName } from "@/lib/supplier";
+import { isSupplier, knownPriceTotal, orderStateLabel, SUPPLIERS, type MaterialLine, type SupplierName } from "@/lib/supplier";
 
 export const Route = createFileRoute("/_authenticated/dashboard/materials")({
-  validateSearch: (search: Record<string, unknown>): { job?: string; squares?: number; supplier?: SupplierName; draft?: string; supplierConnection?: string } => ({
+  validateSearch: (search: Record<string, unknown>): { job?: string | undefined; squares?: number | undefined; supplier?: SupplierName | undefined; draft?: string | undefined; supplierConnection?: string | undefined } => ({
     ...(typeof search["job"] === "string" && search["job"] ? { job: search["job"] } : {}),
     ...(Number(search["squares"]) > 0 ? { squares: Number(search["squares"]) } : {}),
     ...(typeof search["supplier"] === "string" && isSupplier(search["supplier"]) ? { supplier: search["supplier"] } : {}),

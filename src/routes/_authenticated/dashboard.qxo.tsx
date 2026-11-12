@@ -3,7 +3,7 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 /** QXO is one supplier inside the unified, company-scoped Material Order workflow. */
 export const Route = createFileRoute("/_authenticated/dashboard/qxo")({
   validateSearch: (search: Record<string, unknown>): { job?: string } => typeof search["job"] === "string" ? { job: search["job"] } : {},
-  beforeLoad: ({ search }) => { throw redirect({ to: "/dashboard/materials", search: { supplier: "QXO", job: search.job } }); },
+  beforeLoad: ({ search }) => { throw redirect({ to: "/dashboard/materials", search: { supplier: "QXO", ...(search.job ? { job: search.job } : {}) } }); },
   head: () => ({ meta: [
     { title: "QXO Material Order · StormBuddy CRM" },
     { name: "description", content: "Open the unified company-scoped QXO material ordering workflow." },

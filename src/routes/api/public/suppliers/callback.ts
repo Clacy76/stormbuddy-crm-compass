@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { isSupplier, normalizeEnvironment } from "@/lib/supplier";
 
 function redirect(value: string): Response {
   const origin = process.env["APP_ORIGIN"] ?? "https://newlook.stormbuddy.co";
@@ -19,10 +20,13 @@ export const Route = createFileRoute("/api/public/suppliers/callback")({
     const { data: consumed } = await supabaseAdmin.from("supplier_oauth_states").update({ used_at: new Date().toISOString() }).eq("id", row.id).is("used_at", null).select("id");
     if (!consumed?.length) return redirect("expired");
     try {
+      if (!isSupplier(row.supplier)) return redirect("invalid");
+      const supplier = row.supplier;
+      const environment = normalizeEnvironment(supplier, row.environment);
       const server = await import("@/lib/supplier-auth.server");
       const origin = process.env["APP_ORIGIN"] ?? "https://newlook.stormbuddy.co";
-      const tokens = await server.exchangeSupplierCode(row.supplier, code, `${origin}/api/public/suppliers/callback`);
-      await server.storeSupplierTokens(row.company_id, row.supplier, row.environment, tokens, row.created_by);
+      const tokens = await server.exchangeSupplierCode(supplier, code, `${origin}/api/public/suppliers/callback`);
+      await server.storeSupplierTokens(row.company_id, supplier, environment, tokens, row.created_by);
       return redirect("connected");
     } catch (error) {
       console.error("Supplier OAuth exchange failed", error instanceof Error ? error.message : "unknown");

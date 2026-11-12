@@ -28,7 +28,7 @@ async function connection(ctx: Ctx, companyId: string, supplier: SupplierName) {
 }
 async function event(companyId: string, orderId: string | null, actor: string, name: string, detail: Record<string, unknown> = {}) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  await supabaseAdmin.from("supplier_order_events").insert({ company_id: companyId, order_id: orderId, actor, event: name, detail });
+  await supabaseAdmin.from("supplier_order_events").insert({ company_id: companyId, order_id: orderId, actor, event: name, detail: detail as never });
 }
 
 export const supplierStatus = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
