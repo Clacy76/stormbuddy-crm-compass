@@ -37,4 +37,4 @@
 
 - Billing bridge: /api/public/billing/entitlement accepts only HMAC-signed entitlement events from Stormbuddy 2.0 (BILLING_BRIDGE_SECRET, docs/billing-bridge-contract.md); sandbox events provision but never count as live access; BuddyScope products are recorded but never create CRM access. Why: payments live on the marketing site, and the CRM must trust only verified server-to-server events.
 - Storm response reuses RLS-held queues, channel evidence, signed receipts and CRM calendar/outbox; delivery stays off. Why: Core alerts and private providers stay isolated.
-- CRM company creation is gated: `create_company` is super-admin only; self-signups file `request_crm_access` and get a company only via `decide_crm_access` (audited), an invite, sandbox enrollment, or the signed billing bridge. Why: an auth identity alone must never grant CRM access.
+- Companies come only from approved requests, invites, sandbox or billing bridge; why: signup alone grants no access.
