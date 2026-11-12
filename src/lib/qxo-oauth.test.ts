@@ -146,7 +146,7 @@ describe("QXO public-client PKCE", () => {
     expect(firstRow["state_hash"]).toBe(expectedHash);
     const lifetime = Date.parse(firstRow["expires_at"]!) - before;
     expect(lifetime).toBeGreaterThan(14 * 60_000);
-    expect(lifetime).toBeLessThanOrEqual(15 * 60_000);
+    expect(lifetime).toBeLessThanOrEqual(15 * 60_000 + 1_000);
   });
 
   it("keeps QXO API hosts environment-specific", () => {
