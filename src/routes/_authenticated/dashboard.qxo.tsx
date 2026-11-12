@@ -15,6 +15,7 @@ import { useCompany } from "@/lib/company";
 import { qxoAccounts, qxoSearch, qxoStatus, qxoSubmit } from "@/lib/qxo.functions";
 
 export const Route = createFileRoute("/_authenticated/dashboard/qxo")({
+  validateSearch: (s: Record<string, unknown>): { job?: string | undefined } => (typeof s["job"] === "string" && s["job"] ? { job: s["job"] } : {}),
   head: () => ({ meta: [
     { title: "QXO Ordering · StormBuddy" },
     { name: "description", content: "Pick your QXO account and branch, search products with your pricing, build a job cart and send orders." },
@@ -41,13 +42,15 @@ function QxoOrdering() {
   const [lists, setLists] = useState<{ accounts: { id: string; name: string }[]; branches: { id: string; name: string }[]; message: string | null }>({ accounts: [], branches: [], message: null });
   const [q, setQ] = useState(""); const [results, setResults] = useState<Awaited<ReturnType<typeof qxoSearch>>["items"]>([]); const [searchMsg, setSearchMsg] = useState<string | null>(null);
   const [manual, setManual] = useState({ sku: "", name: "", unit: "EA" });
-  const [job, setJob] = useState(jobs[0]?.id ?? ""); const [po, setPo] = useState(""); const [method, setMethod] = useState<"Delivery" | "Pickup">("Delivery");
-  const [date, setDate] = useState(""); const [notes, setNotes] = useState(""); const [address, setAddress] = useState("");
+  const { job: ctxJob } = Route.useSearch();
+  const [job, setJob] = useState(ctxJob ?? jobs[0]?.id ?? ""); const [po, setPo] = useState(""); const [method, setMethod] = useState<"Delivery" | "Pickup">("Delivery");
+  const [date, setDate] = useState(""); const [notes, setNotes] = useState(""); const [address, setAddress] = useState(() => jobs.find((j) => j.id === ctxJob)?.address ?? "");
   const [cart, setCart] = useState<Line[]>([]); const [confirm, setConfirm] = useState(false); const [busy, setBusy] = useState(false);
   const [orders, setOrders] = useState<Order[]>([]);
 
   useEffect(() => {
-    if (!jobs.some((j) => j.id === job)) setJob(jobs[0]?.id ?? "");
+    if (!jobs.some((j) => j.id === job)) setJob(jobs.some((j) => j.id === ctxJob) ? ctxJob! : jobs[0]?.id ?? "");
+    const cj = jobs.find((j) => j.id === ctxJob); if (cj) setAddress((a) => a || cj.address);
   }, [jobs, job]);
 
   const loadOrders = async () => {
