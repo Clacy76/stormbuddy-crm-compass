@@ -1,0 +1,10 @@
+REVOKE ALL ON public.supplier_credentials FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON public.supplier_oauth_states FROM PUBLIC, anon, authenticated;
+REVOKE INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER ON public.supplier_connections FROM PUBLIC, anon, authenticated;
+REVOKE INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER ON public.supplier_order_events FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON public.supplier_connections TO authenticated;
+GRANT SELECT ON public.supplier_order_events TO authenticated;
+GRANT ALL ON public.supplier_credentials TO service_role;
+GRANT ALL ON public.supplier_oauth_states TO service_role;
+GRANT ALL ON public.supplier_connections TO service_role;
+GRANT ALL ON public.supplier_order_events TO service_role;
