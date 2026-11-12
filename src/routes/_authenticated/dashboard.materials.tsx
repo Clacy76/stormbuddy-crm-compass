@@ -1,121 +1,205 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
-import { Link } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { qxoStatus } from "@/lib/qxo.functions";
-import { bundlesForSquares } from "@/lib/material-takeoff";
-import { Minus, Plus, ShoppingCart, Trash2, ArrowRight, ArrowLeft, MapPin } from "lucide-react";
+import { ArrowLeft, ArrowRight, CheckCircle2, FileText, Loader2, Minus, Package, Plus, Save, Search, Send, ShoppingCart, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { AddressAutocomplete } from "@/components/app/AddressAutocomplete";
+import { SupplierSettings, type SupplierStatusRow } from "@/components/app/SupplierSettings";
 import { useCrm } from "@/components/app/CrmContext";
-import { supabase } from "@/integrations/supabase/client";
 import { useCompany } from "@/lib/company";
-import { products, usd, type Supplier } from "@/lib/demo-data";
+import { bundlesForSquares } from "@/lib/material-takeoff";
+import { qxoSubmit } from "@/lib/qxo.functions";
+import { materialOrderList, materialOrderSave, supplierSearch, supplierStatus, supplierSubmitUnavailable } from "@/lib/supplier.functions";
+import { environmentLabel, isSupplier, knownPriceTotal, orderStateLabel, SUPPLIERS, type MaterialLine, type SupplierName } from "@/lib/supplier";
 
 export const Route = createFileRoute("/_authenticated/dashboard/materials")({
-  validateSearch: (s: Record<string, unknown>): { job?: string | undefined; squares?: number | undefined } => ({
-    ...(typeof s["job"] === "string" && s["job"] ? { job: s["job"] } : {}),
-    ...(Number(s["squares"]) > 0 ? { squares: Number(s["squares"]) } : {}),
+  validateSearch: (search: Record<string, unknown>): { job?: string; squares?: number; supplier?: SupplierName; draft?: string; supplierConnection?: string } => ({
+    ...(typeof search["job"] === "string" && search["job"] ? { job: search["job"] } : {}),
+    ...(Number(search["squares"]) > 0 ? { squares: Number(search["squares"]) } : {}),
+    ...(typeof search["supplier"] === "string" && isSupplier(search["supplier"]) ? { supplier: search["supplier"] } : {}),
+    ...(typeof search["draft"] === "string" ? { draft: search["draft"] } : {}),
+    ...(typeof search["supplierConnection"] === "string" ? { supplierConnection: search["supplierConnection"] } : {}),
   }),
   head: () => ({ meta: [
-    { title: "Material Ordering — StormBuddy Demo" },
-    { name: "description", content: "Explore the StormBuddy sample supplier catalog and draft orders; no orders are sent." },
-    { property: "og:title", content: "Material Ordering — StormBuddy Demo" },
-    { property: "og:description", content: "Explore the StormBuddy sample supplier catalog and draft orders; no orders are sent." },
-    { property: "og:type", content: "website" },
-    { name: "twitter:card", content: "summary" },
+    { title: "Material Order · StormBuddy CRM" },
+    { name: "description", content: "Create company-scoped job material orders with verified supplier accounts, branches, catalog pricing, saved drafts and explicit submission." },
+    { property: "og:title", content: "Material Order · StormBuddy CRM" },
+    { property: "og:description", content: "Real job drafts and verified supplier ordering without sample products or automatic submissions." },
+    { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" },
   ] }),
   component: Materials,
 });
-const suppliers: Supplier[] = ["SRS Distribution", "ABC Supply", "QXO"];
+
+type OrderRow = {
+  id: string; po: string; job_rec_id: string; supplier: SupplierName; status: string; delivery_date: string | null; delivery_time: string;
+  method: "Delivery" | "Pickup"; address: string; notes: string; items: MaterialLine[]; created_at: string; updated_at: string;
+  qxo_state: string | null; qxo_order_id: string | null; qxo_message: string | null; qxo_environment: string | null; qxo_account_id: string | null; qxo_submitted_at: string | null;
+  supplier_environment: string | null; supplier_account_id: string | null; supplier_state: string | null; supplier_order_id: string | null;
+  supplier_receipt: { orderId?: string; status?: string } | null; supplier_message: string | null; supplier_submitted_at: string | null;
+};
+type CatalogItem = Awaited<ReturnType<typeof supplierSearch>>["items"][number];
+const money = (value: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(value);
 
 function Materials() {
   const { jobs } = useCrm();
-  const { active, userId } = useCompany();
-  const { job: ctxJob, squares } = Route.useSearch();
-  const status$ = useServerFn(qxoStatus);
-  const [qxo, setQxo] = useState<string>("Checking…");
-  useEffect(() => { if (active?.companyId) status$({ data: { companyId: active.companyId } }).then((r) => setQxo(r.simulated ? "Simulated · nothing sent" : r.submitEnabled ? "Connected · sends only after confirmation" : "Not connected · draft only")).catch(() => setQxo("Status unavailable")); }, [active?.companyId]);
-  const supplierState: Record<Supplier, string> = { QXO: qxo, "ABC Supply": "Not connected · draft only", "SRS Distribution": "Not connected · draft only" };
-  const saveDraft = async () => {
-    const { error } = await supabase.from("material_orders").insert({ company_id: active.companyId, job_rec_id: job, po: order.po, supplier, delivery_date: order.date || null, delivery_time: order.time, method: order.method, address: order.address, notes: order.notes, items: lines.map(({ p, q }) => ({ sku: p.sku, name: p.name, brand: p.brand, spec: p.category, qty: q, unit: p.unit, price: p.price })), created_by: userId });
-    if (error) { toast.error("Your role can't save material orders"); return; }
-    toast.success("Order draft saved to the job", { description: `Not sent to ${supplier}. Assigned crews can now see this list in their portal (no prices).` }); setSaved(true);
-  };
+  const { active } = useCompany();
+  const companyId = active.companyId;
+  const search = Route.useSearch();
+  const status$ = useServerFn(supplierStatus);
+  const search$ = useServerFn(supplierSearch);
+  const save$ = useServerFn(materialOrderSave);
+  const list$ = useServerFn(materialOrderList);
+  const qxoSubmit$ = useServerFn(qxoSubmit);
+  const otherSubmit$ = useServerFn(supplierSubmitUnavailable);
+  const [statusRows, setStatusRows] = useState<SupplierStatusRow[]>([]);
+  const [supplier, setSupplier] = useState<SupplierName>(search.supplier ?? "QXO");
   const [step, setStep] = useState(1);
-  const [order, setOrder] = useState({ po: "PO-DEMO-1026", reference: "", pitch: "4/12", date: "2026-10-29", time: "AM", method: "Delivery", address: "", notes: "" });
-  const [saved, setSaved] = useState(false);
-  const [supplier, setSupplier] = useState<Supplier>("ABC Supply");
-  const [job, setJob] = useState(ctxJob ?? jobs[1]?.id ?? "");
-  const ctx = ctxJob ? jobs.find((j) => j.id === ctxJob) : undefined;
-  useEffect(() => { if (ctx) setOrder((p) => p.address ? p : { ...p, address: ctx.address, reference: p.reference || ctx.customer }); }, [ctx?.id]);
-  const bundleItem = products.find((p) => p.unit === "bundle");
-  const takeoff = squares ? bundlesForSquares(squares) : 0;
-  const [cart, setCart] = useState<Record<string, number>>({});
-  const add = (sku: string, d: number) => setCart((c) => { const n = Math.max(0, (c[sku] ?? 0) + d); const x = { ...c, [sku]: n }; if (!n) delete x[sku]; return x; });
-  const lines = Object.entries(cart).map(([sku, q]) => ({ p: products.find((p) => p.sku === sku), q })).filter((l): l is { p: (typeof products)[number]; q: number } => !!l.p);
-  const total = lines.reduce((s, l) => s + l.p.price * l.q, 0);
+  const [job, setJob] = useState(search.job ?? "");
+  const [order, setOrder] = useState({ po: "", reference: "", date: "", time: "AM" as "AM" | "PM" | "Anytime", method: "Delivery" as "Delivery" | "Pickup", address: "", notes: "" });
+  const [orderId, setOrderId] = useState<string | undefined>(search.draft);
+  const [cart, setCart] = useState<MaterialLine[]>([]);
+  const [query, setQuery] = useState("");
+  const [results, setResults] = useState<CatalogItem[]>([]);
+  const [catalogMessage, setCatalogMessage] = useState<string | null>(null);
+  const [manual, setManual] = useState({ sku: "", name: "", qty: 1, unit: "EA" });
+  const [orders, setOrders] = useState<OrderRow[]>([]);
+  const [confirm, setConfirm] = useState(false);
+  const [busy, setBusy] = useState("");
+  const openedDraft = useRef(false);
+  const status = statusRows.find((row) => row.supplier === supplier);
+  const selectedJob = jobs.find((j) => j.id === job);
+  const totals = knownPriceTotal(cart);
+  const takeoff = search.squares ? bundlesForSquares(search.squares) : 0;
 
-  return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between gap-3"><h2 className="text-xl font-bold">Create new material order</h2><p className="text-sm text-muted-foreground">Step {step} of 2</p></div>
-      {ctxJob && <p className="rounded-lg border border-border bg-muted/40 p-3 text-sm">{ctx ? <>Ordering for job <b>{ctx.id}</b> · {ctx.customer} · {ctx.address}. Review every field before saving.</> : <>Job {ctxJob} wasn't found or you can't access it. Pick a job below.</>} <Link to="/dashboard/jobs" className="text-primary underline">Jobs</Link></p>}
-      <p className="border-l-2 border-primary bg-primary/5 p-3 text-xs text-muted-foreground">Demo order only. Supplier ordering is subject to integration and permissions; no order is sent.</p>
-      {step === 1 ? <form className="space-y-5" onSubmit={e => {e.preventDefault();setStep(2);setSaved(false);}}>
-        <div className="flex flex-wrap gap-2">{suppliers.map(s => <Button key={s} type="button" variant={supplier===s?"default":"outline"} onClick={()=>setSupplier(s)} className="h-auto flex-col items-start py-1.5"><span>{s}</span><span className="text-[10px] font-normal opacity-80">{supplierState[s]}</span></Button>)}</div>
-        {supplier === "QXO" && <p className="text-xs text-muted-foreground">Live QXO pricing and sending happen on the <Link to="/dashboard/qxo" search={{ job: job || undefined }} className="text-primary underline">QXO ordering page</Link>; drafts saved here are not sent.</p>}
-        <div className="grid gap-6 md:grid-cols-2"><section className="space-y-4"><h3 className="border-b border-border pb-2 font-semibold">Order details</h3><div className="grid gap-3 sm:grid-cols-2">{[{key:"po",label:"P.O. number"},{key:"reference",label:"PO reference"},{key:"pitch",label:"Roof pitch"},{key:"date",label:"Expected delivery date"}].map(f => <div key={f.key}><Label htmlFor={`order-${f.key}`}>{f.label}</Label><Input id={`order-${f.key}`} type={f.key==="date"?"date":"text"} required={f.key==="po"||f.key==="date"} value={order[f.key as "po"|"reference"|"pitch"|"date"]} onChange={e=>setOrder(p=>({...p,[f.key]:e.target.value}))} /></div>)}</div><Label htmlFor="order-job">Job</Label><select id="order-job" className="h-9 w-full rounded-md border border-input bg-background px-3" value={job} onChange={e=>setJob(e.target.value)}>{jobs.map(j=><option key={j.id} value={j.id}>{j.id} · {j.customer}</option>)}</select><div><p className="mb-2 text-sm font-medium">Expected delivery time</p><div className="flex gap-2">{["AM","PM","Anytime"].map(t=><Button type="button" key={t} variant={order.time===t?"default":"outline"} size="sm" onClick={()=>setOrder(p=>({...p,time:t}))}>{t}</Button>)}</div></div><div className="flex gap-2">{["Delivery","Pickup"].map(t=><Button type="button" key={t} variant={order.method===t?"default":"outline"} onClick={()=>setOrder(p=>({...p,method:t}))}>{t}</Button>)}</div></section><section className="space-y-4"><h3 className="border-b border-border pb-2 font-semibold">Address details</h3><div><Label htmlFor="order-address">Ship-to address</Label><AddressAutocomplete id="order-address" value={order.address} required={order.method==="Delivery"} onChange={address=>setOrder(p=>({...p,address}))} onPick={()=>{}} placeholder="Street, city and ZIP" /></div><div className="flex h-40 flex-col items-center justify-center gap-3 rounded-lg border border-border bg-muted/50 text-sm text-muted-foreground"><MapPin className="h-7 w-7" /><span className="px-5 text-center">{order.address||"No delivery address selected"}</span></div><div><Label htmlFor="order-notes">Order notes</Label><Input id="order-notes" value={order.notes} onChange={e=>setOrder(p=>({...p,notes:e.target.value}))} /></div></section></div><div className="flex justify-end border-t border-border pt-4"><Button type="submit">Next · add materials <ArrowRight /></Button></div>
-      </form> : <>
-      <Button variant="outline" onClick={()=>setStep(1)}><ArrowLeft />Order details</Button>
-      <div className="flex flex-wrap items-center gap-3">
-        <Select value={supplier} onValueChange={(v) => setSupplier(v as Supplier)}><SelectTrigger className="w-52"><SelectValue /></SelectTrigger><SelectContent>{suppliers.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent></Select>
-        <Select value={job} onValueChange={setJob}><SelectTrigger className="w-64"><SelectValue /></SelectTrigger><SelectContent>{jobs.map((j) => <SelectItem key={j.id} value={j.id}>{j.id} · {j.customer}</SelectItem>)}</SelectContent></Select>
-        <Badge variant="demo">Sample catalog & prices · no live checkout</Badge>
+  const refreshStatus = useCallback(async () => {
+    const result = await status$({ data: { companyId } });
+    setStatusRows(result.rows);
+  }, [companyId, status$]);
+  const refreshOrders = useCallback(async () => {
+    const result = await list$({ data: { companyId } });
+    setOrders(result.orders as unknown as OrderRow[]);
+  }, [companyId, list$]);
+  useEffect(() => { void Promise.all([refreshStatus(), refreshOrders()]).catch((error) => toast.error(error instanceof Error ? error.message : "Material ordering could not be loaded")); }, [refreshStatus, refreshOrders]);
+  useEffect(() => { if (search.supplier) setSupplier(search.supplier); }, [search.supplier]);
+  useEffect(() => {
+    if (!search.job || !jobs.some((j) => j.id === search.job)) return;
+    setJob(search.job);
+    const selected = jobs.find((j) => j.id === search.job)!;
+    setOrder((current) => ({ ...current, address: current.address || selected.address, reference: current.reference || selected.customer }));
+  }, [jobs, search.job]);
+  useEffect(() => {
+    if (search.supplierConnection) toast.message(search.supplierConnection === "connected" ? "Supplier sign-in saved. Load verified accounts to finish setup." : `Supplier connection: ${search.supplierConnection.replaceAll("_", " ")}`);
+  }, [search.supplierConnection]);
+
+  const openOrder = useCallback((row: OrderRow) => {
+    setOrderId(row.id); setSupplier(row.supplier); setJob(row.job_rec_id); setCart(Array.isArray(row.items) ? row.items : []);
+    setOrder({ po: row.po, reference: "", date: row.delivery_date ?? "", time: row.delivery_time as typeof order.time, method: row.method, address: row.address, notes: row.notes });
+    setStep(2); setConfirm(false); setResults([]); setCatalogMessage(null); window.scrollTo({ top: 0, behavior: "smooth" });
+  }, []);
+  useEffect(() => {
+    if (openedDraft.current || !search.draft || !orders.length) return;
+    const row = orders.find((o) => o.id === search.draft);
+    if (row) { openedDraft.current = true; openOrder(row); }
+  }, [orders, search.draft, openOrder]);
+
+  const chooseJob = (id: string) => {
+    setJob(id);
+    const selected = jobs.find((j) => j.id === id);
+    if (selected) setOrder((current) => ({ ...current, address: selected.address, reference: selected.customer }));
+  };
+  const addLine = (line: MaterialLine) => setCart((current) => {
+    const index = current.findIndex((item) => item.sku === line.sku && item.unit === line.unit);
+    if (index < 0) return [...current, line];
+    return current.map((item, i) => i === index ? { ...item, qty: item.qty + line.qty } : item);
+  });
+  const changeQty = (index: number, amount: number) => setCart((current) => current.map((line, i) => i === index ? { ...line, qty: Math.max(1, line.qty + amount) } : line));
+  const runSearch = async () => {
+    if (query.trim().length < 2) return;
+    setBusy("search");
+    try { const result = await search$({ data: { companyId, supplier, q: query } }); setResults(result.items); setCatalogMessage(result.message); }
+    catch (error) { setResults([]); setCatalogMessage(error instanceof Error ? error.message : "Catalog search failed"); }
+    finally { setBusy(""); }
+  };
+  const saveDraft = async (): Promise<string | null> => {
+    if (!job || !order.po || !order.date || !cart.length || (order.method === "Delivery" && !order.address)) { toast.error("Choose a job, enter PO and date, add materials, and complete the ship-to address"); return null; }
+    setBusy("save");
+    try {
+      const result = await save$({ data: { companyId, orderId, jobId: job, supplier, po: order.po, deliveryDate: order.date, deliveryTime: order.time, method: order.method, address: order.address, notes: order.notes, items: cart } });
+      setOrderId(result.id); await refreshOrders(); toast.success(result.message); return result.id;
+    } catch (error) { toast.error(error instanceof Error ? error.message : "Draft could not be saved"); return null; }
+    finally { setBusy(""); }
+  };
+  const send = async () => {
+    if (!status?.submitEnabled || !confirm) return;
+    const id = await saveDraft();
+    if (!id) return;
+    setBusy("submit");
+    try {
+      const result = supplier === "QXO"
+        ? await qxoSubmit$({ data: { companyId, orderId: id, confirmed: true } })
+        : await otherSubmit$({ data: { companyId, supplier, orderId: id, confirmed: true } });
+      if (result.state === "confirmed") toast.success(status.simulated ? "Training order simulated; no supplier was contacted" : `${supplier} confirmed the order`, { description: "receipt" in result && result.qxoOrderId ? `Receipt ${result.qxoOrderId}` : undefined });
+      else toast.error(result.message ?? "The supplier did not confirm this order");
+      setConfirm(false); await Promise.all([refreshOrders(), refreshStatus()]);
+    } catch (error) { toast.error(error instanceof Error ? error.message : "Order was not submitted"); }
+    finally { setBusy(""); }
+  };
+  const startNew = () => { setOrderId(undefined); setCart([]); setOrder({ po: "", reference: "", date: "", time: "AM", method: "Delivery", address: "", notes: "" }); setJob(search.job ?? ""); setStep(1); setConfirm(false); setResults([]); };
+
+  return <div className="space-y-4">
+    <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-xl font-bold">Material Order</h2><p className="text-sm text-muted-foreground">Real job drafts, verified supplier setup and explicit submission.</p></div><div className="flex items-center gap-2"><Badge variant="outline">Step {step} of 2</Badge><Button type="button" size="sm" variant="outline" onClick={startNew}><Plus />New order</Button></div></div>
+    {status?.simulated && <p className="rounded-md border-2 border-dashed border-primary bg-primary/10 p-3 text-sm"><strong>ISOLATED TRAINING WORKSPACE.</strong> QXO products, prices and submissions are fictional simulations. No supplier is contacted.</p>}
+    <div className="flex flex-wrap gap-2">{SUPPLIERS.map((name) => { const row = statusRows.find((s) => s.supplier === name); return <Button key={name} type="button" variant={supplier === name ? "default" : "outline"} className="h-auto flex-col items-start py-2" onClick={() => { setSupplier(name); setResults([]); setCatalogMessage(null); setConfirm(false); }}><span>{name}</span><span className="text-[10px] font-normal opacity-80">{row?.simulated ? "Training simulation" : row?.verified && row.authReady ? `Verified · ${row.environmentLabel}` : "Setup required · drafts available"}</span></Button>; })}</div>
+    {status && <SupplierSettings companyId={companyId} row={status} onRefresh={refreshStatus} />}
+
+    {step === 1 ? <form className="space-y-5" onSubmit={(event) => { event.preventDefault(); setStep(2); setConfirm(false); }}>
+      <div className="grid gap-6 md:grid-cols-2">
+        <section className="space-y-4 rounded-xl border border-border bg-card p-4"><h3 className="border-b border-border pb-2 font-semibold">Order details</h3>
+          <div><Label htmlFor="order-job">Job</Label><select id="order-job" required className="h-9 w-full rounded-md border border-input bg-background px-3" value={job} onChange={(e) => chooseJob(e.target.value)}><option value="">Select a job…</option>{jobs.map((j) => <option key={j.id} value={j.id}>{j.id} · {j.customer}</option>)}</select>{search.job && !selectedJob && <p className="mt-1 text-xs text-destructive">That job was not found or is not accessible. Choose another job.</p>}</div>
+          <div className="grid gap-3 sm:grid-cols-2"><div><Label htmlFor="order-po">P.O. number</Label><Input id="order-po" maxLength={40} required value={order.po} onChange={(e) => setOrder({ ...order, po: e.target.value })} /></div><div><Label htmlFor="order-reference">PO reference</Label><Input id="order-reference" maxLength={120} value={order.reference} onChange={(e) => setOrder({ ...order, reference: e.target.value })} /></div><div><Label htmlFor="order-date">{order.method === "Pickup" ? "Pickup date" : "Expected delivery date"}</Label><Input id="order-date" type="date" required value={order.date} onChange={(e) => setOrder({ ...order, date: e.target.value })} /></div><div><Label>Expected time</Label><div className="flex gap-1">{(["AM", "PM", "Anytime"] as const).map((time) => <Button type="button" key={time} size="sm" variant={order.time === time ? "default" : "outline"} onClick={() => setOrder({ ...order, time })}>{time}</Button>)}</div></div></div>
+          <div className="flex gap-2">{(["Delivery", "Pickup"] as const).map((method) => <Button type="button" key={method} variant={order.method === method ? "default" : "outline"} onClick={() => setOrder({ ...order, method })}>{method}</Button>)}</div>
+        </section>
+        <section className="space-y-4 rounded-xl border border-border bg-card p-4"><h3 className="border-b border-border pb-2 font-semibold">Ship-to & instructions</h3>
+          <div><Label htmlFor="order-address">Ship-to address</Label><AddressAutocomplete id="order-address" value={order.address} required={order.method === "Delivery"} onChange={(address) => setOrder({ ...order, address })} onPick={() => {}} placeholder="Street, city, state and ZIP" /><p className="mt-1 text-xs text-muted-foreground">For supplier delivery, include street, city, two-letter state and ZIP.</p></div>
+          <div><Label htmlFor="order-notes">Order notes</Label><Input id="order-notes" maxLength={1000} value={order.notes} onChange={(e) => setOrder({ ...order, notes: e.target.value })} /></div>
+          {status?.verified && <div className="rounded-md bg-muted/50 p-3 text-xs"><p>Supplier account: <b>{status.accountId} · {status.accountName}</b></p><p>Branch: <b>{status.branchId} · {status.branchName}</b></p><p>Environment: <b>{status.environmentLabel}</b></p></div>}
+        </section>
       </div>
-      {takeoff > 0 && bundleItem && <div className="flex flex-wrap items-center gap-3 rounded-lg border border-dashed border-primary/50 p-3 text-sm"><span>Saved roof measurement: <b>{squares!.toFixed(1)} squares</b> (with waste) → {takeoff} shingle bundles at 3 per square. Nothing is added until you choose.</span><Button size="sm" variant="outline" onClick={() => setCart((c) => ({ ...c, [bundleItem.sku]: takeoff }))}>Add {takeoff} × {bundleItem.name}</Button></div>}
-      <div className="grid gap-4 lg:grid-cols-[1fr_340px]">
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {products.map((p) => (
-            <Card key={p.sku} className="flex flex-col">
-              <CardContent className="flex flex-1 flex-col p-4">
-                <Badge variant="secondary" className="w-fit">{p.category}</Badge>
-                <p className="mt-2 font-semibold">{p.name}</p>
-                <p className="text-xs text-muted-foreground">{p.brand} · {p.sku}</p>
-                <p className="mt-auto pt-3 font-display text-xl font-bold text-ink">{usd(p.price)}<span className="text-xs font-normal text-muted-foreground"> / {p.unit}</span></p>
-                <div className="mt-2 flex items-center gap-2">
-                  <Button size="icon" variant="outline" onClick={() => add(p.sku, -1)} aria-label="Less"><Minus /></Button>
-                  <span className="w-8 text-center">{cart[p.sku] ?? 0}</span>
-                  <Button size="icon" variant="outline" onClick={() => add(p.sku, 1)} aria-label="More"><Plus /></Button>
-                  <Button size="sm" className="ml-auto" onClick={() => add(p.sku, p.unit === "bundle" ? 3 : 1)}>Add</Button>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
+      <div className="flex justify-end border-t border-border pt-4"><Button type="submit">Next · add materials <ArrowRight /></Button></div>
+    </form> : <>
+      <div className="flex flex-wrap items-center justify-between gap-2"><Button type="button" variant="outline" onClick={() => setStep(1)}><ArrowLeft />Order details</Button><p className="text-sm text-muted-foreground">{supplier} · {selectedJob ? `${selectedJob.id} · ${selectedJob.customer}` : "Select a job in Order details"}</p></div>
+      {takeoff > 0 && <p className="rounded-lg border border-dashed border-primary/50 p-3 text-sm">Saved roof measurement: <b>{search.squares!.toFixed(1)} squares</b> with waste → <b>{takeoff} bundles</b> at 3 per square. Search the supplier catalog and review the quantity before adding; no product is assumed.</p>}
+      <div className="grid gap-4 lg:grid-cols-[1fr_390px]">
+        <div className="space-y-4">
+          <Card><CardHeader><CardTitle className="text-base">Supplier catalog & account pricing</CardTitle></CardHeader><CardContent className="space-y-3">
+            <form className="flex gap-2" onSubmit={(event) => { event.preventDefault(); void runSearch(); }}><Input aria-label="Search supplier catalog" placeholder={status?.verified ? "Search real supplier products" : "Connect a supplier to search its catalog"} value={query} onChange={(e) => setQuery(e.target.value)} /><Button type="submit" disabled={busy === "search" || query.trim().length < 2}>{busy === "search" ? <Loader2 className="animate-spin" /> : <Search />}Search</Button></form>
+            {catalogMessage && <p className="rounded-md bg-muted/50 p-2 text-xs text-muted-foreground">{catalogMessage}</p>}
+            {!results.length && !catalogMessage && <p className="text-sm text-muted-foreground">No products loaded. StormBuddy does not substitute a sample catalog on the production workflow.</p>}
+            {results.map((item) => <div key={item.itemNumber} className="flex flex-wrap items-center justify-between gap-2 border-b border-border py-2 text-sm"><div><p className="font-medium">{item.name || item.itemNumber}</p><p className="text-xs text-muted-foreground">Item {item.itemNumber}{item.unavailable ? " · unavailable on this account" : ""}</p></div><div className="flex flex-wrap gap-1">{(Object.keys(item.prices).length ? Object.entries(item.prices) : (item.uoms.length ? item.uoms : ["EA"]).map((uom) => [uom, null] as const)).map(([uom, price]) => <Button type="button" key={uom} size="sm" variant="outline" disabled={item.unavailable} onClick={() => addLine({ sku: item.itemNumber, name: item.name, qty: 1, unit: uom, price })}>{uom}{price != null ? ` · ${money(price)}` : " · unpriced"}<Plus /></Button>)}</div></div>)}
+          </CardContent></Card>
+          <Card><CardHeader><CardTitle className="text-base">Manual draft line</CardTitle></CardHeader><CardContent><p className="mb-3 text-xs text-muted-foreground">For a disconnected supplier, save your actual item number and UOM without a price. This does not claim availability or supplier verification.</p><div className="grid gap-2 sm:grid-cols-[140px_1fr_90px_90px_auto]"><Input aria-label="Supplier item number" placeholder="Item #" value={manual.sku} onChange={(e) => setManual({ ...manual, sku: e.target.value })} /><Input aria-label="Material description" placeholder="Description" value={manual.name} onChange={(e) => setManual({ ...manual, name: e.target.value })} /><Input aria-label="Quantity" type="number" min={1} step={1} value={manual.qty} onChange={(e) => setManual({ ...manual, qty: Math.max(1, Math.floor(Number(e.target.value) || 1)) })} /><Input aria-label="Unit of measure" placeholder="UOM" value={manual.unit} onChange={(e) => setManual({ ...manual, unit: e.target.value.toUpperCase() })} /><Button type="button" variant="outline" disabled={!manual.sku.trim() || !manual.unit.trim()} onClick={() => { addLine({ sku: manual.sku.trim(), name: manual.name.trim(), qty: manual.qty, unit: manual.unit.trim(), price: null }); setManual({ sku: "", name: "", qty: 1, unit: "EA" }); }}><Plus />Add</Button></div></CardContent></Card>
         </div>
-        <Card className="h-fit lg:sticky lg:top-20">
-          <CardHeader><CardTitle className="flex items-center gap-2"><ShoppingCart className="h-5 w-5" />Order draft</CardTitle><p className="text-xs text-muted-foreground">{supplier} → {job}</p></CardHeader>
-          <CardContent className="space-y-2">
-            {!lines.length && <p className="text-sm text-muted-foreground">Cart is empty.</p>}
-            {lines.map(({ p, q }) => (
-              <div key={p.sku} className="flex items-center justify-between gap-2 text-sm">
-                <span className="truncate">{q} × {p.name}</span>
-                <span className="flex items-center gap-1">{usd(p.price * q)}<button onClick={() => add(p.sku, -q)} aria-label="Remove"><Trash2 className="h-3.5 w-3.5 text-muted-foreground" /></button></span>
-              </div>
-            ))}
-            <div className="flex justify-between border-t border-border pt-2 font-semibold"><span>Est. subtotal</span><span>{usd(total)}</span></div>
-            <Button variant="hero" className="w-full" disabled={!lines.length} onClick={saveDraft}>Save order draft</Button>
-            <p className="text-xs text-muted-foreground">Prices are fictional. Supplier capabilities depend on actual integrations, accounts and permissions.</p>
-          </CardContent>
-        </Card>
+        <Card className="h-fit lg:sticky lg:top-20"><CardHeader><CardTitle className="flex items-center gap-2"><ShoppingCart className="h-5 w-5" />Order draft</CardTitle><p className="text-xs text-muted-foreground">{supplier} · {job || "no job"} · {order.po || "no PO"}</p></CardHeader><CardContent className="space-y-3 text-sm">
+          {!cart.length ? <p className="text-muted-foreground">No materials added.</p> : cart.map((line, index) => <div key={`${line.sku}-${line.unit}`} className="flex items-center gap-2 border-b border-border py-2"><div className="min-w-0 flex-1"><p className="truncate font-medium">{line.name || line.sku}</p><p className="text-xs text-muted-foreground">{line.sku} · {line.unit} · {line.price == null ? "unpriced" : money(line.price)}</p></div><Button type="button" size="icon" variant="ghost" aria-label={`Decrease ${line.sku}`} onClick={() => changeQty(index, -1)}><Minus /></Button><span className="w-8 text-center">{line.qty}</span><Button type="button" size="icon" variant="ghost" aria-label={`Increase ${line.sku}`} onClick={() => changeQty(index, 1)}><Plus /></Button><Button type="button" size="icon" variant="ghost" aria-label={`Remove ${line.sku}`} onClick={() => setCart((current) => current.filter((_, i) => i !== index))}><Trash2 /></Button></div>)}
+          <div className="border-t border-border pt-2 text-right"><p className="font-semibold">Known-price subtotal: {money(totals.total)}</p>{totals.unpriced > 0 && <p className="text-xs text-muted-foreground">{totals.unpriced} unpriced line(s) excluded</p>}</div>
+          <div className="rounded-md border border-border bg-muted/30 p-3 text-xs"><p className="font-medium">Review before submission</p><p className="mt-1 text-muted-foreground">{order.method} · {order.date} · {order.time}<br />{order.address || (order.method === "Pickup" ? `Branch ${status?.branchId || "not selected"}` : "No ship-to address")}<br />{status ? `${status.environmentLabel} · account ${status.accountId || "not selected"} · branch ${status.branchId || "not selected"}` : "Checking supplier"}</p></div>
+          <label className="flex items-start gap-2 text-xs"><Checkbox checked={confirm} disabled={!status?.submitEnabled} onCheckedChange={(value) => setConfirm(!!value)} />{status?.simulated ? "I reviewed this training order and want to simulate it. Nothing will be sent." : `I reviewed this order and authorize submission to ${supplier} as a real ${status?.environmentLabel ?? "supplier"} order. No test orders are allowed in production.`}</label>
+          <div className="grid gap-2"><Button type="button" variant="outline" disabled={!!busy || !cart.length} onClick={() => void saveDraft()}>{busy === "save" ? <Loader2 className="animate-spin" /> : <Save />}Save draft</Button><Button type="button" disabled={!!busy || !confirm || !status?.submitEnabled} onClick={() => void send()}>{busy === "submit" ? <Loader2 className="animate-spin" /> : status?.simulated ? <Package /> : <Send />}{status?.simulated ? "Simulate training order" : `Submit to ${supplier}`}</Button></div>
+          {!status?.submitEnabled && <p className="text-xs text-muted-foreground">Submission is off. Saving a draft never contacts the supplier.</p>}
+        </CardContent></Card>
       </div>
-      {saved && <p role="status" className="rounded-lg border border-success/30 bg-success/10 p-4 text-sm text-success">Draft {order.po} saved for {jobs.find(j=>j.id===job)?.customer}. {order.method} · {order.date} · {order.time}. Nothing was sent to {supplier}.</p>}
-      </>}
-    </div>
-  );
+    </>}
+
+    <details className="rounded-xl border border-border bg-card p-4"><summary className="flex cursor-pointer items-center gap-2 text-sm font-semibold"><FileText className="h-4 w-4" />Saved drafts, submissions & receipts <Badge variant="outline">{orders.length}</Badge></summary><div className="mt-4 space-y-2 text-sm">
+      {!orders.length ? <p className="text-muted-foreground">No material orders saved for this company.</p> : orders.map((row) => { const state = row.supplier === "QXO" ? row.qxo_state : row.supplier_state; const receipt = row.supplier === "QXO" ? row.qxo_order_id : row.supplier_order_id ?? row.supplier_receipt?.orderId; const message = row.supplier === "QXO" ? row.qxo_message : row.supplier_message; const editable = !state || state === "draft" || state === "rejected"; return <div key={row.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-border py-3 last:border-0"><div className="min-w-0"><p className="font-medium">{row.po} · {row.job_rec_id} · {row.supplier}</p><p className="text-xs text-muted-foreground">{Array.isArray(row.items) ? row.items.length : 0} lines · {row.method}{row.delivery_date ? ` · ${row.delivery_date}` : ""} · saved {new Date(row.updated_at ?? row.created_at).toLocaleString()}</p>{receipt && <p className="text-xs">Supplier receipt: <b>{receipt}</b></p>}{message && <p className="text-xs text-destructive">{message}</p>}</div><div className="flex items-center gap-2"><Badge variant={state === "confirmed" && receipt ? "default" : state === "unknown" || state === "rejected" ? "destructive" : "outline"}>{status?.simulated && state === "confirmed" ? "Simulated · not sent" : orderStateLabel(state, receipt)}</Badge>{editable && <Button type="button" size="sm" variant="outline" onClick={() => openOrder(row)}>Open draft</Button>}</div></div>; })}
+      <p className="text-xs text-muted-foreground">Only a supplier-returned receipt is shown as confirmed. Ambiguous submissions are never retried automatically.</p>
+    </div></details>
+    <p className="text-xs text-muted-foreground"><Link to="/dashboard/purchasing" className="text-primary underline">Purchasing overview</Link> · Drafts remain reviewable here and on the linked job.</p>
+  </div>;
 }
