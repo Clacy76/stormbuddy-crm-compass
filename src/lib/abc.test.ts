@@ -38,7 +38,7 @@ describe("ABC documented sandbox mapping", () => {
   it("builds the documented order array with current price, contacts and explicit delivery service", () => {
     const built = buildAbcOrder({
       requestId: "request-1", purchaseOrder: "PO-SANDBOX", jobName: "Approved sandbox test", accountId: "2010466-2", branchId: "340",
-      deliveryService: "CPU", method: "Pickup", deliveryDate: "2026-11-20", deliveryTime: "Anytime", address: "", notes: "Sandbox only",
+      deliveryService: "CPU", method: "Pickup", deliveryDate: "2026-11-20", deliveryTime: "Anytime", address: "123 Main St, Orem, UT 84058", notes: "Sandbox only",
       submitter: { name: "CRM User", email: "user@example.com" }, deliveryContact: { name: "Site Contact", email: "site@example.com", phone: "555-555-5555" },
       lines: [{ sku: "17CTRV12FN", name: "local label", catalogName: "Sandbox test item", qty: 2, unit: "PC", price: 12.5, priceUom: "PC", requiresDimensions: false }],
     });

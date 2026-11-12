@@ -155,8 +155,8 @@ export function buildAbcOrder(input: AbcOrderInput): { ok: true; body: unknown[]
   if (!(service in ABC_DELIVERY_SERVICES)) errors.push("Choose the ABC delivery service confirmed for this branch");
   if (input.method === "Pickup" && !["CPU", "EXP"].includes(service)) errors.push("Pickup requires Customer Pickup or Express Pickup");
   if (input.method === "Delivery" && ["CPU", "EXP"].includes(service)) errors.push("A pickup service cannot be used for delivery");
-  const address = input.method === "Delivery" ? parseShipTo(input.address) : null;
-  if (input.method === "Delivery" && !address) errors.push("Delivery needs street, city, two-letter state and ZIP");
+  const address = parseShipTo(input.address);
+  if (!address) errors.push("ABC requires a complete job/site street, city, two-letter state and ZIP");
   if (!validContact(input.submitter.name, input.submitter.email)) errors.push("Your profile needs a name and valid email for ABC order submission");
   if (!validContact(input.deliveryContact.name, input.deliveryContact.email) || input.deliveryContact.phone.replace(/\D/g, "").length < 7) errors.push("Delivery contact name, valid email and phone are required");
   if (!input.lines.length || input.lines.length > 99) errors.push("ABC orders require 1–99 lines");
