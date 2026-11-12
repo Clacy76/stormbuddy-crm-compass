@@ -51,11 +51,11 @@ async function tokenRequest(supplier: SupplierName, params: Record<string, strin
   const clientIdName = qxo ? qxoClientIdSecret(environment) : `${p}_CLIENT_ID`;
   const clientId = env(clientIdName);
   const headers: Record<string, string> = { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" };
-  const body = new URLSearchParams(params);
+  const form = new URLSearchParams(params);
   if (qxo) {
     // QXO is a public client: identify it in the form body and never send a secret or Basic authorization.
-    body.set("client_id", clientId);
-    body.delete("client_secret");
+    form.set("client_id", clientId);
+    form.delete("client_secret");
   } else {
     headers["Authorization"] = `Basic ${Buffer.from(`${clientId}:${env(`${p}_CLIENT_SECRET`)}`).toString("base64")}`;
   }
@@ -65,7 +65,7 @@ async function tokenRequest(supplier: SupplierName, params: Record<string, strin
     const response = await fetch(tokenUrl(supplier, environment), {
       method: "POST",
       headers,
-      body: body.toString(),
+      body: form.toString(),
       signal: ctrl.signal,
     });
     // Never return or log the provider body: token-error responses can contain credentials.
