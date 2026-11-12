@@ -5532,34 +5532,40 @@ export type Database = {
       }
       supplier_oauth_states: {
         Row: {
+          code_verifier_enc: string | null
           company_id: string
           created_at: string
           created_by: string
           environment: string
           expires_at: string
           id: string
+          redirect_uri: string | null
           state_hash: string
           supplier: string
           used_at: string | null
         }
         Insert: {
+          code_verifier_enc?: string | null
           company_id: string
           created_at?: string
           created_by: string
           environment: string
           expires_at: string
           id?: string
+          redirect_uri?: string | null
           state_hash: string
           supplier: string
           used_at?: string | null
         }
         Update: {
+          code_verifier_enc?: string | null
           company_id?: string
           created_at?: string
           created_by?: string
           environment?: string
           expires_at?: string
           id?: string
+          redirect_uri?: string | null
           state_hash?: string
           supplier?: string
           used_at?: string | null
