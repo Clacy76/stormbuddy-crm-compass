@@ -134,7 +134,8 @@ function LeadWorkspace() {
   );
 
   const update = (patch: Partial<Lead & Note>) => setLeads((p) => p.map((x) => (x.id === lead.id ? { ...x, ...patch } : x)));
-  const job = jobs.find((j) => normalizeAddress(j.address) === normalizeAddress(lead.address));
+  const street = (a: string) => normalizeAddress(a.split(",")[0] ?? a);
+  const job = jobs.find((j) => street(j.address) === street(lead.address));
   const appts = events.filter((e) => e.client === lead.name);
   const photoCount = uploads.reduce((n, u) => n + u.photos.length, 0) + reports.reduce((n, r) => n + (r.photos?.length ?? 0), 0);
   const jobType: JobType = lead.jobType ?? "retail";
