@@ -155,14 +155,14 @@ export const materialOrderList = createServerFn({ method: "POST" }).middleware([
   .handler(async ({ data, context }) => {
     const ctx = context as Ctx;
     await requirePerm(ctx, data.companyId, "purchasing", "view");
-    const { data: rows, error } = await ctx.supabase.from("material_orders").select("id,po,job_rec_id,supplier,status,delivery_date,delivery_time,method,address,notes,items,created_at,updated_at,qxo_state,qxo_order_id,qxo_message,qxo_environment,qxo_account_id,qxo_submitted_at,supplier_environment,supplier_account_id,supplier_state,supplier_order_id,supplier_receipt,supplier_message,supplier_submitted_at").eq("company_id", data.companyId).order("created_at", { ascending: false }).limit(100);
+    const { data: rows, error } = await ctx.supabase.from("material_orders").select("id,po,reference,job_rec_id,supplier,status,delivery_date,delivery_time,method,address,notes,items,created_at,updated_at,qxo_state,qxo_order_id,qxo_message,qxo_environment,qxo_account_id,qxo_submitted_at,supplier_environment,supplier_account_id,supplier_state,supplier_order_id,supplier_receipt,supplier_message,supplier_submitted_at").eq("company_id", data.companyId).order("created_at", { ascending: false }).limit(100);
     if (error) throw new Error("Could not load material orders");
     return { orders: rows ?? [] };
   });
 
 export const materialOrderSave = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
   .inputValidator((d) => Company.extend({
-    orderId: z.string().uuid().optional(), jobId: z.string().trim().min(1).max(80), supplier: z.enum(SUPPLIERS), po: z.string().trim().min(1).max(40),
+    orderId: z.string().uuid().optional(), jobId: z.string().trim().min(1).max(80), supplier: z.enum(SUPPLIERS), po: z.string().trim().min(1).max(40), reference: z.string().max(120),
     deliveryDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), deliveryTime: z.enum(["AM", "PM", "Anytime"]), method: z.enum(["Delivery", "Pickup"]),
     address: z.string().trim().max(300), notes: z.string().max(1000), items: z.array(Line).min(1).max(100),
   }).parse(d))
@@ -175,7 +175,7 @@ export const materialOrderSave = createServerFn({ method: "POST" }).middleware([
     const { validateMaterialLines } = await import("./supplier");
     const lineErrors = validateMaterialLines(data.items as MaterialLine[]);
     if (lineErrors.length) throw new Error(lineErrors.join(". "));
-    const values = { job_rec_id: data.jobId, supplier: data.supplier, po: data.po, delivery_date: data.deliveryDate, delivery_time: data.deliveryTime, method: data.method, address: data.address, notes: data.notes, items: data.items, status: "draft" as const, updated_at: new Date().toISOString() };
+    const values = { job_rec_id: data.jobId, supplier: data.supplier, po: data.po, reference: data.reference, delivery_date: data.deliveryDate, delivery_time: data.deliveryTime, method: data.method, address: data.address, notes: data.notes, items: data.items, status: "draft" as const, updated_at: new Date().toISOString() };
     let orderId = data.orderId;
     if (orderId) {
       const { data: old } = await ctx.supabase.from("material_orders").select("id,qxo_state,supplier_state").eq("company_id", data.companyId).eq("id", orderId).maybeSingle();

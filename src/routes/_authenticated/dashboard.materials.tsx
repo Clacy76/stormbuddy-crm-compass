@@ -37,7 +37,7 @@ export const Route = createFileRoute("/_authenticated/dashboard/materials")({
 });
 
 type OrderRow = {
-  id: string; po: string; job_rec_id: string; supplier: SupplierName; status: string; delivery_date: string | null; delivery_time: string;
+  id: string; po: string; reference: string; job_rec_id: string; supplier: SupplierName; status: string; delivery_date: string | null; delivery_time: string;
   method: "Delivery" | "Pickup"; address: string; notes: string; items: MaterialLine[]; created_at: string; updated_at: string;
   qxo_state: string | null; qxo_order_id: string | null; qxo_message: string | null; qxo_environment: string | null; qxo_account_id: string | null; qxo_submitted_at: string | null;
   supplier_environment: string | null; supplier_account_id: string | null; supplier_state: string | null; supplier_order_id: string | null;
@@ -99,7 +99,7 @@ function Materials() {
 
   const openOrder = useCallback((row: OrderRow) => {
     setOrderId(row.id); setSupplier(row.supplier); setJob(row.job_rec_id); setCart(Array.isArray(row.items) ? row.items : []);
-    setOrder({ po: row.po, reference: "", date: row.delivery_date ?? "", time: row.delivery_time as typeof order.time, method: row.method, address: row.address, notes: row.notes });
+    setOrder({ po: row.po, reference: row.reference ?? "", date: row.delivery_date ?? "", time: row.delivery_time as typeof order.time, method: row.method, address: row.address, notes: row.notes });
     setStep(2); setConfirm(false); setResults([]); setCatalogMessage(null); window.scrollTo({ top: 0, behavior: "smooth" });
   }, []);
   useEffect(() => {
@@ -130,7 +130,7 @@ function Materials() {
     if (!job || !order.po || !order.date || !cart.length || (order.method === "Delivery" && !order.address)) { toast.error("Choose a job, enter PO and date, add materials, and complete the ship-to address"); return null; }
     setBusy("save");
     try {
-      const result = await save$({ data: { companyId, orderId, jobId: job, supplier, po: order.po, deliveryDate: order.date, deliveryTime: order.time, method: order.method, address: order.address, notes: order.notes, items: cart } });
+      const result = await save$({ data: { companyId, orderId, jobId: job, supplier, po: order.po, reference: order.reference, deliveryDate: order.date, deliveryTime: order.time, method: order.method, address: order.address, notes: order.notes, items: cart } });
       setOrderId(result.id); await refreshOrders(); toast.success(result.message); return result.id;
     } catch (error) { toast.error(error instanceof Error ? error.message : "Draft could not be saved"); return null; }
     finally { setBusy(""); }

@@ -9,8 +9,8 @@ export const QXO_NOT_CONNECTED =
   "QXO isn't connected for this company. Connect and verify its supplier account to load real branches, catalog and pricing.";
 
 /** Returns request headers for this company's QXO connection, or null when secure setup is incomplete. */
-export async function getQxoAuth(env: QxoEnv, companyId?: string): Promise<QxoAuth | null> {
-  if (!companyId || !process.env["QXO_API_SITE_ID"]) return null;
+export async function getQxoAuth(env: QxoEnv, companyId: string): Promise<QxoAuth | null> {
+  if (!process.env["QXO_API_SITE_ID"]) return null;
   try {
     const auth = await (await import("./supplier-auth.server")).validSupplierToken(companyId, "QXO");
     if (auth.environment !== env) return null;
@@ -20,7 +20,7 @@ export async function getQxoAuth(env: QxoEnv, companyId?: string): Promise<QxoAu
 
 export type QxoResult<T> = { ok: true; data: T } | { ok: false; status: number | "timeout" | "network" | "not_connected"; message: string; body?: unknown };
 
-export async function qxoGet<T = unknown>(env: QxoEnv, path: string, query: Record<string, string | number | undefined>, companyId?: string): Promise<QxoResult<T>> {
+export async function qxoGet<T = unknown>(env: QxoEnv, path: string, query: Record<string, string | number | undefined>, companyId: string): Promise<QxoResult<T>> {
   const auth = await getQxoAuth(env, companyId);
   if (!auth) return { ok: false, status: "not_connected", message: QXO_NOT_CONNECTED };
   const url = new URL(path, QXO_BASE[env]);
@@ -28,7 +28,7 @@ export async function qxoGet<T = unknown>(env: QxoEnv, path: string, query: Reco
   return send<T>(url, { method: "GET", headers: auth.headers });
 }
 
-export async function qxoPost<T = unknown>(env: QxoEnv, path: string, body: unknown, companyId?: string): Promise<QxoResult<T>> {
+export async function qxoPost<T = unknown>(env: QxoEnv, path: string, body: unknown, companyId: string): Promise<QxoResult<T>> {
   const auth = await getQxoAuth(env, companyId);
   if (!auth) return { ok: false, status: "not_connected", message: QXO_NOT_CONNECTED };
   return send<T>(new URL(path, QXO_BASE[env]), { method: "POST", headers: { ...auth.headers, "Content-Type": "application/json" }, body: JSON.stringify(body) });
