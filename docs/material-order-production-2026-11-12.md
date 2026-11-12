@@ -55,7 +55,7 @@
 - Live supplier readiness is **NO-GO** until credentials/endpoints are configured and a UAT/Hypercare round trip verifies account, branch, catalog, pricing, explicit submission, receipt and status without a production test order.
 
 ## J. Next action
-- Owner/provider supplies the exact OAuth app configuration and confirmed schemas through Project Settings → Secrets. Generate `SUPPLIER_TOKEN_KEY` only at activation; then run isolated UAT/Hypercare verification before enabling any company submission.
+- Owner/provider supplies the existing QXO environment client IDs and apiSiteId as corrected in `docs/qxo-pkce-2026-11-12.md`; `SUPPLIER_TOKEN_KEY` was generated during that later correction. Run isolated UAT/Hypercare verification before enabling any company submission.
 
 ## Changed source files
 - `src/routes/_authenticated/dashboard.materials.tsx`
