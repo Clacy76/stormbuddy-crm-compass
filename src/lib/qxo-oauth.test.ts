@@ -22,6 +22,10 @@ const saved = new Map<string, string | undefined>();
 const verifier = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk";
 
 beforeEach(() => {
+  db.insert.mockReset();
+  db.rpc.mockReset();
+  db.rpc.mockImplementation((_name, args) => Promise.resolve({ data: `encrypted:${args._token}`, error: null }));
+  db.insert.mockResolvedValue({ error: null });
   for (const key of KEYS) { saved.set(key, process.env[key]); delete process.env[key]; }
 });
 afterEach(() => {
@@ -116,6 +120,37 @@ describe("QXO public-client PKCE", () => {
     await expect(exchangeSupplierCode("QXO", "code", "https://newlook.stormbuddy.co/api/public/suppliers/callback#other", { environment: "uat", codeVerifier: verifier })).rejects.toThrow("redirect URI");
     await expect(refreshSupplierToken("QXO", "refresh")).rejects.toThrow("explicit UAT or production");
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("stores each QXO verifier encrypted with its one-time company, user and environment state", async () => {
+    process.env["SUPPLIER_TOKEN_KEY"] = "encryption-key";
+    process.env["QXO_API_SITE_ID"] = "existing-site";
+    process.env["QXO_CLIENT_ID_UAT"] = "existing-uat-client";
+    const companyId = "11111111-1111-4111-8111-111111111111";
+    const userId = "22222222-2222-4222-8222-222222222222";
+    const before = Date.now();
+    const first = new URL(await startSupplierOAuth(companyId, "QXO", "uat", userId));
+    const second = new URL(await startSupplierOAuth(companyId, "QXO", "uat", userId));
+    expect(db.insert).toHaveBeenCalledTimes(2);
+    const firstRow = db.insert.mock.calls[0]![0] as Record<string, string>;
+    const secondRow = db.insert.mock.calls[1]![0] as Record<string, string>;
+    expect(firstRow).toMatchObject({ company_id: companyId, created_by: userId, supplier: "QXO", environment: "uat", redirect_uri: QXO_CALLBACK_URL, used_at: undefined });
+    expect(firstRow["code_verifier_enc"]).toMatch(/^encrypted:/);
+    expect(firstRow["state_hash"]).not.toBe(secondRow["state_hash"]);
+    expect(firstRow["code_verifier_enc"]).not.toBe(secondRow["code_verifier_enc"]);
+    const storedVerifier = firstRow["code_verifier_enc"]!.slice("encrypted:".length);
+    expect(first.searchParams.get("code_challenge")).toBe(await qxoS256Challenge(storedVerifier));
+    expect(first.searchParams.get("state")).not.toBe(second.searchParams.get("state"));
+    const expectedHash = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(first.searchParams.get("state")!)))).map((b) => b.toString(16).padStart(2, "0")).join("");
+    expect(firstRow["state_hash"]).toBe(expectedHash);
+    const lifetime = Date.parse(firstRow["expires_at"]!) - before;
+    expect(lifetime).toBeGreaterThan(14 * 60_000);
+    expect(lifetime).toBeLessThanOrEqual(15 * 60_000);
+  });
+
+  it("keeps QXO API hosts environment-specific", () => {
+    expect(QXO_BASE.uat).toBe("https://uat-api.qxo.com");
+    expect(QXO_BASE.production).toBe("https://api.qxo.com");
   });
 
   it("preserves ABC's separate confidential-client token request", async () => {
