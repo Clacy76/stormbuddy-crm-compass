@@ -76,6 +76,7 @@ import { Route as AuthenticatedDashboardTemplatesRouteImport } from './routes/_a
 import { Route as AuthenticatedDashboardTradeConnectRouteImport } from './routes/_authenticated/dashboard.trade-connect'
 import { Route as AuthenticatedDashboardVendorsRouteImport } from './routes/_authenticated/dashboard.vendors'
 import { Route as AuthenticatedDashboardWishboxRouteImport } from './routes/_authenticated/dashboard.wishbox'
+import { Route as AuthenticatedSuperAdminAccessRequestsRouteImport } from './routes/_authenticated/super-admin_.access-requests'
 import { Route as AuthenticatedSuperAdminAdminsRouteImport } from './routes/_authenticated/super-admin_.admins'
 import { Route as AuthenticatedSuperAdminPhoneAgentsRouteImport } from './routes/_authenticated/super-admin_.phone-agents'
 import { Route as AuthenticatedSuperAdminSandboxRouteImport } from './routes/_authenticated/super-admin_.sandbox'
@@ -492,6 +493,12 @@ const AuthenticatedDashboardWishboxRoute =
     path: '/wishbox',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
+const AuthenticatedSuperAdminAccessRequestsRoute =
+  AuthenticatedSuperAdminAccessRequestsRouteImport.update({
+    id: '/super-admin_/access-requests',
+    path: '/super-admin/access-requests',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedSuperAdminAdminsRoute =
   AuthenticatedSuperAdminAdminsRouteImport.update({
     id: '/super-admin_/admins',
@@ -731,6 +738,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/trade-connect': typeof AuthenticatedDashboardTradeConnectRoute
   '/dashboard/vendors': typeof AuthenticatedDashboardVendorsRoute
   '/dashboard/wishbox': typeof AuthenticatedDashboardWishboxRoute
+  '/super-admin/access-requests': typeof AuthenticatedSuperAdminAccessRequestsRoute
   '/super-admin/admins': typeof AuthenticatedSuperAdminAdminsRoute
   '/super-admin/phone-agents': typeof AuthenticatedSuperAdminPhoneAgentsRoute
   '/super-admin/sandbox': typeof AuthenticatedSuperAdminSandboxRoute
@@ -828,6 +836,7 @@ export interface FileRoutesByTo {
   '/dashboard/trade-connect': typeof AuthenticatedDashboardTradeConnectRoute
   '/dashboard/vendors': typeof AuthenticatedDashboardVendorsRoute
   '/dashboard/wishbox': typeof AuthenticatedDashboardWishboxRoute
+  '/super-admin/access-requests': typeof AuthenticatedSuperAdminAccessRequestsRoute
   '/super-admin/admins': typeof AuthenticatedSuperAdminAdminsRoute
   '/super-admin/phone-agents': typeof AuthenticatedSuperAdminPhoneAgentsRoute
   '/super-admin/sandbox': typeof AuthenticatedSuperAdminSandboxRoute
@@ -928,6 +937,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/trade-connect': typeof AuthenticatedDashboardTradeConnectRoute
   '/_authenticated/dashboard/vendors': typeof AuthenticatedDashboardVendorsRoute
   '/_authenticated/dashboard/wishbox': typeof AuthenticatedDashboardWishboxRoute
+  '/_authenticated/super-admin_/access-requests': typeof AuthenticatedSuperAdminAccessRequestsRoute
   '/_authenticated/super-admin_/admins': typeof AuthenticatedSuperAdminAdminsRoute
   '/_authenticated/super-admin_/phone-agents': typeof AuthenticatedSuperAdminPhoneAgentsRoute
   '/_authenticated/super-admin_/sandbox': typeof AuthenticatedSuperAdminSandboxRoute
@@ -1028,6 +1038,7 @@ export interface FileRouteTypes {
     | '/dashboard/trade-connect'
     | '/dashboard/vendors'
     | '/dashboard/wishbox'
+    | '/super-admin/access-requests'
     | '/super-admin/admins'
     | '/super-admin/phone-agents'
     | '/super-admin/sandbox'
@@ -1125,6 +1136,7 @@ export interface FileRouteTypes {
     | '/dashboard/trade-connect'
     | '/dashboard/vendors'
     | '/dashboard/wishbox'
+    | '/super-admin/access-requests'
     | '/super-admin/admins'
     | '/super-admin/phone-agents'
     | '/super-admin/sandbox'
@@ -1224,6 +1236,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard/trade-connect'
     | '/_authenticated/dashboard/vendors'
     | '/_authenticated/dashboard/wishbox'
+    | '/_authenticated/super-admin_/access-requests'
     | '/_authenticated/super-admin_/admins'
     | '/_authenticated/super-admin_/phone-agents'
     | '/_authenticated/super-admin_/sandbox'
@@ -1763,6 +1776,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardWishboxRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
     }
+    '/_authenticated/super-admin_/access-requests': {
+      id: '/_authenticated/super-admin_/access-requests'
+      path: '/super-admin/access-requests'
+      fullPath: '/super-admin/access-requests'
+      preLoaderRoute: typeof AuthenticatedSuperAdminAccessRequestsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/super-admin_/admins': {
       id: '/_authenticated/super-admin_/admins'
       path: '/super-admin/admins'
@@ -2133,6 +2153,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedHomeRoute: typeof AuthenticatedHomeRoute
   AuthenticatedSuperAdminRoute: typeof AuthenticatedSuperAdminRoute
   AuthenticatedAdminInviteTokenRoute: typeof AuthenticatedAdminInviteTokenRoute
+  AuthenticatedSuperAdminAccessRequestsRoute: typeof AuthenticatedSuperAdminAccessRequestsRoute
   AuthenticatedSuperAdminAdminsRoute: typeof AuthenticatedSuperAdminAdminsRoute
   AuthenticatedSuperAdminPhoneAgentsRoute: typeof AuthenticatedSuperAdminPhoneAgentsRoute
   AuthenticatedSuperAdminSandboxRoute: typeof AuthenticatedSuperAdminSandboxRoute
@@ -2144,6 +2165,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedHomeRoute: AuthenticatedHomeRoute,
   AuthenticatedSuperAdminRoute: AuthenticatedSuperAdminRoute,
   AuthenticatedAdminInviteTokenRoute: AuthenticatedAdminInviteTokenRoute,
+  AuthenticatedSuperAdminAccessRequestsRoute:
+    AuthenticatedSuperAdminAccessRequestsRoute,
   AuthenticatedSuperAdminAdminsRoute: AuthenticatedSuperAdminAdminsRoute,
   AuthenticatedSuperAdminPhoneAgentsRoute:
     AuthenticatedSuperAdminPhoneAgentsRoute,
