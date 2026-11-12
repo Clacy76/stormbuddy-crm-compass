@@ -547,6 +547,13 @@
       "when": 1794430280772,
       "tag": "0077_website_sandbox_handoff_receiver",
       "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "7",
+      "when": 1794462289786,
+      "tag": "0078_supplier_material_ordering",
+      "breakpoints": true
     }
   ]
 }

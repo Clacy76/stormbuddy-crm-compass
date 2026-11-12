@@ -2828,6 +2828,16 @@ export type Database = {
           qxo_uuid: string | null
           status: string
           supplier: string
+          supplier_account_id: string | null
+          supplier_branch_id: string | null
+          supplier_environment: string | null
+          supplier_message: string | null
+          supplier_order_id: string | null
+          supplier_receipt: Json | null
+          supplier_request_id: string | null
+          supplier_state: string | null
+          supplier_status_checked_at: string | null
+          supplier_submitted_at: string | null
           updated_at: string
         }
         Insert: {
@@ -2853,6 +2863,16 @@ export type Database = {
           qxo_uuid?: string | null
           status?: string
           supplier?: string
+          supplier_account_id?: string | null
+          supplier_branch_id?: string | null
+          supplier_environment?: string | null
+          supplier_message?: string | null
+          supplier_order_id?: string | null
+          supplier_receipt?: Json | null
+          supplier_request_id?: string | null
+          supplier_state?: string | null
+          supplier_status_checked_at?: string | null
+          supplier_submitted_at?: string | null
           updated_at?: string
         }
         Update: {
@@ -2878,6 +2898,16 @@ export type Database = {
           qxo_uuid?: string | null
           status?: string
           supplier?: string
+          supplier_account_id?: string | null
+          supplier_branch_id?: string | null
+          supplier_environment?: string | null
+          supplier_message?: string | null
+          supplier_order_id?: string | null
+          supplier_receipt?: Json | null
+          supplier_request_id?: string | null
+          supplier_state?: string | null
+          supplier_status_checked_at?: string | null
+          supplier_submitted_at?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -5397,6 +5427,195 @@ export type Database = {
           },
         ]
       }
+      supplier_connections: {
+        Row: {
+          account_id: string | null
+          account_name: string | null
+          branch_id: string | null
+          branch_name: string | null
+          company_id: string
+          connected_by: string | null
+          created_at: string
+          environment: string
+          id: string
+          last_error: string | null
+          last_verified_at: string | null
+          status: string
+          submit_enabled: boolean
+          supplier: string
+          updated_at: string
+          verified_at: string | null
+        }
+        Insert: {
+          account_id?: string | null
+          account_name?: string | null
+          branch_id?: string | null
+          branch_name?: string | null
+          company_id: string
+          connected_by?: string | null
+          created_at?: string
+          environment?: string
+          id?: string
+          last_error?: string | null
+          last_verified_at?: string | null
+          status?: string
+          submit_enabled?: boolean
+          supplier: string
+          updated_at?: string
+          verified_at?: string | null
+        }
+        Update: {
+          account_id?: string | null
+          account_name?: string | null
+          branch_id?: string | null
+          branch_name?: string | null
+          company_id?: string
+          connected_by?: string | null
+          created_at?: string
+          environment?: string
+          id?: string
+          last_error?: string | null
+          last_verified_at?: string | null
+          status?: string
+          submit_enabled?: boolean
+          supplier?: string
+          updated_at?: string
+          verified_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "supplier_connections_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      supplier_credentials: {
+        Row: {
+          access_expires_at: string | null
+          access_token_enc: string | null
+          connection_id: string
+          refresh_expires_at: string | null
+          refresh_token_enc: string | null
+          updated_at: string
+        }
+        Insert: {
+          access_expires_at?: string | null
+          access_token_enc?: string | null
+          connection_id: string
+          refresh_expires_at?: string | null
+          refresh_token_enc?: string | null
+          updated_at?: string
+        }
+        Update: {
+          access_expires_at?: string | null
+          access_token_enc?: string | null
+          connection_id?: string
+          refresh_expires_at?: string | null
+          refresh_token_enc?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "supplier_credentials_connection_id_fkey"
+            columns: ["connection_id"]
+            isOneToOne: true
+            referencedRelation: "supplier_connections"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      supplier_oauth_states: {
+        Row: {
+          company_id: string
+          created_at: string
+          created_by: string
+          environment: string
+          expires_at: string
+          id: string
+          state_hash: string
+          supplier: string
+          used_at: string | null
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          created_by: string
+          environment: string
+          expires_at: string
+          id?: string
+          state_hash: string
+          supplier: string
+          used_at?: string | null
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          created_by?: string
+          environment?: string
+          expires_at?: string
+          id?: string
+          state_hash?: string
+          supplier?: string
+          used_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "supplier_oauth_states_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      supplier_order_events: {
+        Row: {
+          actor: string | null
+          company_id: string
+          created_at: string
+          detail: Json
+          event: string
+          id: string
+          order_id: string | null
+        }
+        Insert: {
+          actor?: string | null
+          company_id: string
+          created_at?: string
+          detail?: Json
+          event: string
+          id?: string
+          order_id?: string | null
+        }
+        Update: {
+          actor?: string | null
+          company_id?: string
+          created_at?: string
+          detail?: Json
+          event?: string
+          id?: string
+          order_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "supplier_order_events_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "supplier_order_events_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "material_orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       team_members: {
         Row: {
           company_id: string
@@ -6110,6 +6329,14 @@ export type Database = {
         Returns: undefined
       }
       shares_company: { Args: { _other: string }; Returns: boolean }
+      supplier_decrypt_token: {
+        Args: { _enc: string; _key: string }
+        Returns: string
+      }
+      supplier_encrypt_token: {
+        Args: { _key: string; _token: string }
+        Returns: string
+      }
       sync_property_storm_events: {
         Args: { _property: string }
         Returns: number
