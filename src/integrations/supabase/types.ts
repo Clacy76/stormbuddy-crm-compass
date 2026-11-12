@@ -2826,6 +2826,7 @@ export type Database = {
           qxo_state: string | null
           qxo_submitted_at: string | null
           qxo_uuid: string | null
+          reference: string
           status: string
           supplier: string
           supplier_account_id: string | null
@@ -2861,6 +2862,7 @@ export type Database = {
           qxo_state?: string | null
           qxo_submitted_at?: string | null
           qxo_uuid?: string | null
+          reference?: string
           status?: string
           supplier?: string
           supplier_account_id?: string | null
@@ -2896,6 +2898,7 @@ export type Database = {
           qxo_state?: string | null
           qxo_submitted_at?: string | null
           qxo_uuid?: string | null
+          reference?: string
           status?: string
           supplier?: string
           supplier_account_id?: string | null
