@@ -134,7 +134,8 @@ describe("QXO public-client PKCE", () => {
     expect(db.insert).toHaveBeenCalledTimes(2);
     const firstRow = db.insert.mock.calls[0]![0] as Record<string, string>;
     const secondRow = db.insert.mock.calls[1]![0] as Record<string, string>;
-    expect(firstRow).toMatchObject({ company_id: companyId, created_by: userId, supplier: "QXO", environment: "uat", redirect_uri: QXO_CALLBACK_URL, used_at: undefined });
+    expect(firstRow).toMatchObject({ company_id: companyId, created_by: userId, supplier: "QXO", environment: "uat", redirect_uri: QXO_CALLBACK_URL });
+    expect(firstRow).not.toHaveProperty("used_at");
     expect(firstRow["code_verifier_enc"]).toMatch(/^encrypted:/);
     expect(firstRow["state_hash"]).not.toBe(secondRow["state_hash"]);
     expect(firstRow["code_verifier_enc"]).not.toBe(secondRow["code_verifier_enc"]);
