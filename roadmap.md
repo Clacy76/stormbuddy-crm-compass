@@ -1,5 +1,7 @@
 # Storm Buddy optimization roadmap
 
+- [ ] Production Material Order repair (owner requested Nov 12): replace demo catalog/PO defaults on the real CRM path with company-scoped jobs, supplier setup/status, branch/account, real catalog/pricing/UOM, persistent drafts/review/explicit submit/receipts; preserve isolated sandbox practice, UAT/production separation and existing themes/records. No live orders or unverified connectivity.
+
 - [x] QXO readiness continuation: live production preserved; fresh two-rep plus unauthorized-user smoke passed magic-link acceptance, isolated seeded workspaces, denied cross-tenant access/reset, Jackie inbound/outbound, simulated QXO order, 11 pages, repeat login and own reset. QXO sign-up moved first and condensed on phones; CRM sign-in checked at 390px with no overflow. 22 tests/typecheck/build passed; exactly three QA logins/two workspaces and QA domain/events removed and verified zero. Real QXO inbox/link click and sender DNS remain launch blockers; no publish.
 
 - [x] QXO self-service production release — deployed Nov 10 at owner direction; live https://newlook.stormbuddy.co/qxo-demo returned HTTP 200 and passed desktop/390px browser checks with no overflow or page errors; Gmail was rejected live without sending email. Exact qxo.com configuration, 22 tests, type check, and basic security scan passed; auth return allowlist includes newlook.stormbuddy.co/**.
