@@ -2881,6 +2881,10 @@ export type Database = {
           supplier: string
           supplier_account_id: string | null
           supplier_branch_id: string | null
+          supplier_contact_email: string
+          supplier_contact_name: string
+          supplier_contact_phone: string
+          supplier_delivery_service: string | null
           supplier_environment: string | null
           supplier_message: string | null
           supplier_order_id: string | null
@@ -2917,6 +2921,10 @@ export type Database = {
           supplier?: string
           supplier_account_id?: string | null
           supplier_branch_id?: string | null
+          supplier_contact_email?: string
+          supplier_contact_name?: string
+          supplier_contact_phone?: string
+          supplier_delivery_service?: string | null
           supplier_environment?: string | null
           supplier_message?: string | null
           supplier_order_id?: string | null
@@ -2953,6 +2961,10 @@ export type Database = {
           supplier?: string
           supplier_account_id?: string | null
           supplier_branch_id?: string | null
+          supplier_contact_email?: string
+          supplier_contact_name?: string
+          supplier_contact_phone?: string
+          supplier_delivery_service?: string | null
           supplier_environment?: string | null
           supplier_message?: string | null
           supplier_order_id?: string | null

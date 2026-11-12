@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { supplierChoices, supplierConnect, supplierDisconnect, supplierSaveSelection, supplierSetSubmit, type supplierStatus } from "@/lib/supplier.functions";
 
 export type SupplierStatusRow = Awaited<ReturnType<typeof supplierStatus>>["rows"][number];
-type Choice = { id: string; name: string };
+type Choice = { id: string; name: string; accountId?: string };
 
 export function SupplierSettings({ companyId, row, onRefresh }: { companyId: string; row: SupplierStatusRow; onRefresh: () => Promise<void> }) {
   const connect$ = useServerFn(supplierConnect);
@@ -24,6 +24,7 @@ export function SupplierSettings({ companyId, row, onRefresh }: { companyId: str
   const [branchId, setBranchId] = useState(row.branchId);
   const [productionConfirmed, setProductionConfirmed] = useState(false);
   const [busy, setBusy] = useState("");
+  const availableBranches = branches.filter((branch) => !branch.accountId || branch.accountId === accountId);
   useEffect(() => { setEnvironment(row.environment); setAccountId(row.accountId); setBranchId(row.branchId); setAccounts([]); setBranches([]); setProductionConfirmed(false); }, [row.supplier, row.environment, row.accountId, row.branchId]);
 
   const run = async (key: string, work: () => Promise<void>) => {
@@ -37,7 +38,8 @@ export function SupplierSettings({ companyId, row, onRefresh }: { companyId: str
     setAccounts(result.accounts); setBranches(result.branches);
     if (!result.ok) throw new Error(result.message ?? "Supplier setup could not be loaded");
     if (!result.accounts.some((a) => a.id === accountId)) setAccountId(result.accounts[0]?.id ?? "");
-    if (!result.branches.some((b) => b.id === branchId)) setBranchId(result.branches[0]?.id ?? "");
+    const nextAccount = result.accounts.some((a) => a.id === accountId) ? accountId : result.accounts[0]?.id ?? "";
+    if (!result.branches.some((b) => b.id === branchId && (!b.accountId || b.accountId === nextAccount))) setBranchId(result.branches.find((b) => !b.accountId || b.accountId === nextAccount)?.id ?? "");
   });
 
   return <details className="rounded-xl border border-border bg-card p-4" open={!row.verified}>
@@ -53,8 +55,8 @@ export function SupplierSettings({ companyId, row, onRefresh }: { companyId: str
         {!row.configured && <p className="rounded-md border border-warning/40 bg-warning/10 p-3 text-xs">Server setup is incomplete: {row.missing.join(", ")}. Credentials are never entered in this browser.</p>}
         {row.lastError && <p className="text-xs text-destructive">{row.lastError}</p>}
         {accounts.length > 0 && branches.length > 0 && <div className="grid gap-3 rounded-lg border border-border p-3 sm:grid-cols-2 lg:grid-cols-3">
-          <div><Label htmlFor="supplier-account">Verified account</Label><select id="supplier-account" className="h-9 w-full rounded-md border border-input bg-background px-2" value={accountId} onChange={(e) => setAccountId(e.target.value)}>{accounts.map((a) => <option key={a.id} value={a.id}>{a.id} · {a.name}</option>)}</select></div>
-          <div><Label htmlFor="supplier-branch">Verified branch</Label><select id="supplier-branch" className="h-9 w-full rounded-md border border-input bg-background px-2" value={branchId} onChange={(e) => setBranchId(e.target.value)}>{branches.map((b) => <option key={b.id} value={b.id}>{b.id} · {b.name}</option>)}</select></div>
+          <div><Label htmlFor="supplier-account">Verified account</Label><select id="supplier-account" className="h-9 w-full rounded-md border border-input bg-background px-2" value={accountId} onChange={(e) => { const next = e.target.value; setAccountId(next); if (!availableBranches.some((b) => b.id === branchId && (!b.accountId || b.accountId === next))) setBranchId(branches.find((b) => !b.accountId || b.accountId === next)?.id ?? ""); }}>{accounts.map((a) => <option key={a.id} value={a.id}>{a.id} · {a.name}</option>)}</select></div>
+          <div><Label htmlFor="supplier-branch">Verified branch</Label><select id="supplier-branch" className="h-9 w-full rounded-md border border-input bg-background px-2" value={branchId} onChange={(e) => setBranchId(e.target.value)}>{availableBranches.map((b) => <option key={`${b.accountId ?? "all"}-${b.id}`} value={b.id}>{b.id} · {b.name}</option>)}</select></div>
           <div className="flex items-end"><Button type="button" disabled={!accountId || !branchId || !!busy} onClick={() => run("save", async () => { const result = await save$({ data: { companyId, supplier: row.supplier, environment, accountId, branchId } }); toast.success(result.message); })}>{busy === "save" ? <Loader2 className="animate-spin" /> : <CheckCircle2 />}Verify & save selection</Button></div>
         </div>}
         {row.verified && <div className="grid gap-2 text-xs text-muted-foreground sm:grid-cols-2"><p>Account: <span className="font-medium text-foreground">{row.accountId} · {row.accountName}</span></p><p>Branch: <span className="font-medium text-foreground">{row.branchId} · {row.branchName}</span></p></div>}

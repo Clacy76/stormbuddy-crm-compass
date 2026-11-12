@@ -1,5 +1,6 @@
 // Server-only supplier OAuth/token storage. Never import this module from client code.
 import type { SupplierEnvironment, SupplierName } from "./supplier";
+import { ABC_CALLBACK_URL, ABC_OAUTH, ABC_USER_SCOPES, abcClientIdSecret, abcClientSecretSecret, requireAbcEnvironment } from "./abc";
 import {
   assertQxoCodeVerifier,
   createQxoPkce,
@@ -27,6 +28,9 @@ export function supplierOAuthMissing(supplier: SupplierName, environment?: Suppl
   const required = ["SUPPLIER_TOKEN_KEY"];
   if (supplier === "QXO") {
     required.push(qxoClientIdSecret(environment ?? "uat"), "QXO_API_SITE_ID");
+  } else if (supplier === "ABC Supply") {
+    const abcEnvironment = requireAbcEnvironment(environment ?? "sandbox");
+    required.push(abcClientIdSecret(abcEnvironment), abcClientSecretSecret(abcEnvironment));
   } else {
     const p = prefix(supplier);
     required.push(`${p}_CLIENT_ID`, `${p}_CLIENT_SECRET`, `${p}_OAUTH_AUTHORIZE_URL`, `${p}_OAUTH_TOKEN_URL`);
@@ -36,19 +40,23 @@ export function supplierOAuthMissing(supplier: SupplierName, environment?: Suppl
 
 export function supplierSubmitMissing(supplier: SupplierName, environment?: SupplierEnvironment): string[] {
   const missing = supplierOAuthMissing(supplier, environment);
-  if (supplier !== "QXO") missing.push(`${prefix(supplier)}_CONFIRMED_ORDER_SCHEMA`);
+  // ABC's reviewed v2 order schema is implemented; SRS still fails closed pending its separate schema.
+  if (supplier === "SRS Distribution") missing.push("SRS_CONFIRMED_ORDER_SCHEMA");
   return missing;
 }
 
 function tokenUrl(supplier: SupplierName, environment?: SupplierEnvironment): string {
   if (supplier === "QXO") return QXO_OAUTH[requireQxoOAuthEnvironment(environment)].tokenUrl;
+  if (supplier === "ABC Supply") return ABC_OAUTH[requireAbcEnvironment(environment)].tokenUrl;
   return env(`${prefix(supplier)}_OAUTH_TOKEN_URL`);
 }
 
 async function tokenRequest(supplier: SupplierName, params: Record<string, string>, environment?: SupplierEnvironment): Promise<TokenResponse> {
   const p = prefix(supplier);
   const qxo = supplier === "QXO";
-  const clientIdName = qxo ? qxoClientIdSecret(environment) : `${p}_CLIENT_ID`;
+  const abc = supplier === "ABC Supply";
+  const abcEnvironment = abc ? requireAbcEnvironment(environment) : null;
+  const clientIdName = qxo ? qxoClientIdSecret(environment) : abcEnvironment ? abcClientIdSecret(abcEnvironment) : `${p}_CLIENT_ID`;
   const clientId = env(clientIdName);
   const headers: Record<string, string> = { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" };
   const form = new URLSearchParams(params);
@@ -57,7 +65,9 @@ async function tokenRequest(supplier: SupplierName, params: Record<string, strin
     form.set("client_id", clientId);
     form.delete("client_secret");
   } else {
-    headers["Authorization"] = `Basic ${Buffer.from(`${clientId}:${env(`${p}_CLIENT_SECRET`)}`).toString("base64")}`;
+    const secretName = abcEnvironment ? abcClientSecretSecret(abcEnvironment) : `${p}_CLIENT_SECRET`;
+    headers["Authorization"] = `Basic ${btoa(`${clientId}:${env(secretName)}`)}`;
+    if (abc && params["grant_type"] === "refresh_token") form.set("scope", ABC_USER_SCOPES);
   }
   const ctrl = new AbortController();
   const timeout = setTimeout(() => ctrl.abort(), 20_000);
@@ -85,11 +95,17 @@ export async function exchangeSupplierCode(supplier: SupplierName, code: string,
     if (redirectUri !== QXO_CALLBACK_URL) throw new Error("QXO redirect URI does not match the authorization attempt");
     return tokenRequest(supplier, { grant_type: "authorization_code", code, redirect_uri: redirectUri, code_verifier: codeVerifier }, environment);
   }
+  if (supplier === "ABC Supply") {
+    const environment = requireAbcEnvironment(options.environment);
+    if (redirectUri !== ABC_CALLBACK_URL) throw new Error("ABC redirect URI does not match the authorization attempt");
+    return tokenRequest(supplier, { grant_type: "authorization_code", code, redirect_uri: redirectUri }, environment);
+  }
   return tokenRequest(supplier, { grant_type: "authorization_code", code, redirect_uri: redirectUri });
 }
 
 export async function refreshSupplierToken(supplier: SupplierName, refreshToken: string, environment?: SupplierEnvironment): Promise<TokenResponse> {
   if (supplier === "QXO") requireQxoOAuthEnvironment(environment);
+  if (supplier === "ABC Supply") requireAbcEnvironment(environment);
   return tokenRequest(supplier, { grant_type: "refresh_token", refresh_token: refreshToken }, environment);
 }
 
@@ -170,14 +186,16 @@ export async function startSupplierOAuth(companyId: string, supplier: SupplierNa
   const state = randomUrlSafeToken(48);
   const hash = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(state)))).map((b) => b.toString(16).padStart(2, "0")).join("");
   const qxo = supplier === "QXO";
+  const abc = supplier === "ABC Supply";
+  const abcEnvironment = abc ? requireAbcEnvironment(environment) : null;
   const pkce = qxo ? await createQxoPkce() : null;
   const origin = process.env["APP_ORIGIN"] ?? "https://newlook.stormbuddy.co";
-  const redirectUri = qxo ? QXO_CALLBACK_URL : `${origin}/api/public/suppliers/callback`;
+  const redirectUri = qxo ? QXO_CALLBACK_URL : abc ? ABC_CALLBACK_URL : `${origin}/api/public/suppliers/callback`;
   const { error } = await (await admin()).from("supplier_oauth_states").insert({
     company_id: companyId, supplier, environment, state_hash: hash, created_by: userId,
     expires_at: new Date(Date.now() + 15 * 60_000).toISOString(),
     code_verifier_enc: pkce ? await encrypt(pkce.verifier) : null,
-    redirect_uri: qxo ? redirectUri : null,
+    redirect_uri: qxo || abc ? redirectUri : null,
   });
   if (error) throw new Error("Could not start supplier sign-in");
   if (qxo) {
@@ -189,6 +207,15 @@ export async function startSupplierOAuth(companyId: string, supplier: SupplierNa
       state,
       challenge: pkce!.challenge,
     });
+  }
+  if (abcEnvironment) {
+    const url = new URL(ABC_OAUTH[abcEnvironment].authorizeUrl);
+    url.searchParams.set("client_id", env(abcClientIdSecret(abcEnvironment)));
+    url.searchParams.set("response_type", "code");
+    url.searchParams.set("redirect_uri", redirectUri);
+    url.searchParams.set("state", state);
+    url.searchParams.set("scope", ABC_USER_SCOPES);
+    return url.toString();
   }
   const p = prefix(supplier);
   const url = new URL(env(`${p}_OAUTH_AUTHORIZE_URL`));
