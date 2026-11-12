@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { QXO_CALLBACK_URL } from "@/lib/qxo-oauth";
+import { ABC_CALLBACK_URL } from "@/lib/abc";
 import { isSupplier, normalizeEnvironment } from "@/lib/supplier";
 
 function redirect(value: string): Response {
@@ -26,12 +27,13 @@ export const Route = createFileRoute("/api/public/suppliers/callback")({
       const environment = normalizeEnvironment(supplier, row.environment);
       const server = await import("@/lib/supplier-auth.server");
       const origin = process.env["APP_ORIGIN"] ?? "https://newlook.stormbuddy.co";
-      const redirectUri = supplier === "QXO" ? QXO_CALLBACK_URL : `${origin}/api/public/suppliers/callback`;
+      const redirectUri = supplier === "QXO" ? QXO_CALLBACK_URL : supplier === "ABC Supply" ? ABC_CALLBACK_URL : `${origin}/api/public/suppliers/callback`;
       let codeVerifier: string | undefined;
       if (supplier === "QXO") {
         if (row.redirect_uri !== redirectUri || !row.code_verifier_enc) throw new Error("QXO OAuth state is missing its exact callback or PKCE verifier");
         codeVerifier = await server.readSupplierCodeVerifier(row.code_verifier_enc);
       }
+      if (supplier === "ABC Supply" && row.redirect_uri !== redirectUri) throw new Error("ABC OAuth state is missing its exact callback");
       const tokens = await server.exchangeSupplierCode(supplier, code, redirectUri, { environment, ...(codeVerifier ? { codeVerifier } : {}) });
       await server.storeSupplierTokens(row.company_id, supplier, environment, tokens, row.created_by);
       return redirect("connected");
