@@ -72,27 +72,50 @@ export async function signOut() {
 
 function Onboarding({ onDone }: { onDone: (id: string) => Promise<void> }) {
   const [name, setName] = useState("");
+  const [note, setNote] = useState("");
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
-  const run = async (fn: () => Promise<{ data: string | null; error: { message: string } | null }>) => {
+  const [request, setRequest] = useState<{ status: string; company_name: string; decision_note: string } | null | undefined>(undefined);
+  const loadRequest = useCallback(async () => {
+    const { data } = await supabase.from("crm_access_requests").select("status, company_name, decision_note").order("created_at", { ascending: false }).limit(1).maybeSingle();
+    setRequest(data ?? null);
+  }, []);
+  useEffect(() => { void loadRequest(); }, [loadRequest]);
+  const join = async () => {
     setBusy(true);
-    const { data, error } = await fn();
+    const { data, error } = /^(SRS|ABC)-/i.test(code.trim()) ? await supabase.rpc("accept_sandbox_invite", { _code: code }) : await supabase.rpc("accept_invite", { _code: code });
     setBusy(false);
     if (error || !data) return void toast.error(error?.message ?? "That code is invalid, disabled or already used. Check it and try again.");
     await onDone(data);
   };
+  const ask = async () => {
+    setBusy(true);
+    const { error } = await supabase.rpc("request_crm_access", { _company_name: name, _note: note });
+    setBusy(false);
+    if (error) return void toast.error(error.message);
+    toast.success("Request sent for review");
+    await loadRequest();
+  };
+  const pending = request?.status === "pending";
   return (
     <div className="flex min-h-screen items-center justify-center bg-muted/40 px-4">
       <div className="grid w-full max-w-md gap-4 rounded-xl border border-border bg-card p-6">
-        <div><h1 className="font-display text-xl font-bold">Set up your company</h1><p className="text-sm text-muted-foreground">Start a new roofing company, or join one with an invite code from your owner.</p></div>
-        <form className="grid gap-2" onSubmit={(e) => { e.preventDefault(); void run(async () => await supabase.rpc("create_company", { _name: name })); }}>
-          <Input aria-label="Company name" placeholder="Company name" value={name} onChange={(e) => setName(e.target.value)} required />
-          <Button type="submit" disabled={busy}>Create company (you'll be the owner)</Button>
-        </form>
-        <form className="grid gap-2 border-t border-border pt-4" onSubmit={(e) => { e.preventDefault(); void run(async () => /^(SRS|ABC)-/i.test(code.trim()) ? await supabase.rpc("accept_sandbox_invite", { _code: code }) : await supabase.rpc("accept_invite", { _code: code })); }}>
+        <div><h1 className="font-display text-xl font-bold">{pending ? "Your access is pending" : "Activate your CRM access"}</h1>
+          <p className="text-sm text-muted-foreground">{pending
+            ? `We received your request for “${request?.company_name}”. A Storm Buddy admin will review it; you'll have access as soon as it's approved.`
+            : "Signing in doesn't open the CRM by itself. Join with an invite code from your company owner, or request access for a new company."}</p></div>
+        {request?.status === "rejected" && <p className="rounded-md border border-border bg-muted p-3 text-sm">Your last request wasn't approved.{request.decision_note ? ` Note: ${request.decision_note}` : ""} You can send a new one.</p>}
+        <form className="grid gap-2" onSubmit={(e) => { e.preventDefault(); void join(); }}>
           <Input aria-label="Invite code" placeholder="Invite code (non-QXO partner codes start with SRS- or ABC-)" value={code} onChange={(e) => setCode(e.target.value)} required />
-          <Button type="submit" variant="outline" disabled={busy}>Join with invite code</Button>
+          <Button type="submit" disabled={busy}>Join with invite code</Button>
         </form>
+        {request !== undefined && !pending && (
+          <form className="grid gap-2 border-t border-border pt-4" onSubmit={(e) => { e.preventDefault(); void ask(); }}>
+            <Input aria-label="Company name" placeholder="Company name" value={name} onChange={(e) => setName(e.target.value)} required maxLength={120} />
+            <Input aria-label="Note for reviewer" placeholder="Anything we should know? (optional)" value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} />
+            <Button type="submit" variant="outline" disabled={busy}>Request access for a new company</Button>
+          </form>
+        )}
         <button className="text-xs text-muted-foreground underline" onClick={() => void signOut()}>Sign out</button>
       </div>
     </div>

@@ -1231,6 +1231,56 @@ export type Database = {
           },
         ]
       }
+      crm_access_requests: {
+        Row: {
+          company_id: string | null
+          company_name: string
+          created_at: string
+          decided_at: string | null
+          decided_by: string | null
+          decision_note: string
+          email: string
+          id: string
+          note: string
+          status: string
+          user_id: string
+        }
+        Insert: {
+          company_id?: string | null
+          company_name: string
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_note?: string
+          email?: string
+          id?: string
+          note?: string
+          status?: string
+          user_id: string
+        }
+        Update: {
+          company_id?: string | null
+          company_name?: string
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_note?: string
+          email?: string
+          id?: string
+          note?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crm_access_requests_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       crm_records: {
         Row: {
           assignees: string[]
@@ -6150,6 +6200,10 @@ export type Database = {
         Args: { _days?: number; _email: string; _role: string }
         Returns: string
       }
+      decide_crm_access: {
+        Args: { _approve: boolean; _id: string; _note?: string }
+        Returns: string
+      }
       default_scope: {
         Args: { _action: string; _area: string; _role: string }
         Returns: string
@@ -6275,6 +6329,10 @@ export type Database = {
           _tenant: string
         }
         Returns: Json
+      }
+      request_crm_access: {
+        Args: { _company_name: string; _note?: string }
+        Returns: string
       }
       reserve_marketing_ai: {
         Args: { _company: string; _kind: string; _request: string }
