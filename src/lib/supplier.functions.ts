@@ -91,8 +91,8 @@ export const supplierSaveSelection = createServerFn({ method: "POST" }).middlewa
     const result = await fetchSupplierSetup(data.companyId, data.supplier, data.environment);
     if (!result.ok) throw new Error(result.message);
     const account = result.data.accounts.find((a) => a.id === data.accountId);
-    const branch = result.data.branches.find((b) => b.id === data.branchId);
-    if (!account || !branch) throw new Error("That account or branch was not returned for this verified supplier identity");
+    const branch = result.data.branches.find((b) => b.id === data.branchId && (!b.accountId || b.accountId === data.accountId));
+    if (!account || !branch) throw new Error("That account or branch was not returned together for this verified supplier identity");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const now = new Date().toISOString();
     const { error } = await supabaseAdmin.from("supplier_connections").upsert({ company_id: data.companyId, supplier: data.supplier, environment: data.environment, account_id: account.id, account_name: account.name, branch_id: branch.id, branch_name: branch.name, status: "connected", verified_at: now, last_verified_at: now, submit_enabled: false, last_error: null, connected_by: ctx.userId, updated_at: now }, { onConflict: "company_id,supplier" });
@@ -161,7 +161,7 @@ export const materialOrderList = createServerFn({ method: "POST" }).middleware([
   .handler(async ({ data, context }) => {
     const ctx = context as Ctx;
     await requirePerm(ctx, data.companyId, "purchasing", "view");
-    const { data: rows, error } = await ctx.supabase.from("material_orders").select("id,po,reference,job_rec_id,supplier,status,delivery_date,delivery_time,method,address,notes,items,created_at,updated_at,qxo_state,qxo_order_id,qxo_message,qxo_environment,qxo_account_id,qxo_submitted_at,supplier_environment,supplier_account_id,supplier_state,supplier_order_id,supplier_receipt,supplier_message,supplier_submitted_at").eq("company_id", data.companyId).order("created_at", { ascending: false }).limit(100);
+    const { data: rows, error } = await ctx.supabase.from("material_orders").select("id,po,reference,job_rec_id,supplier,status,delivery_date,delivery_time,method,address,notes,items,created_at,updated_at,qxo_state,qxo_order_id,qxo_message,qxo_environment,qxo_account_id,qxo_submitted_at,supplier_environment,supplier_account_id,supplier_state,supplier_order_id,supplier_receipt,supplier_message,supplier_submitted_at,supplier_delivery_service,supplier_contact_name,supplier_contact_email,supplier_contact_phone,supplier_status_checked_at").eq("company_id", data.companyId).order("created_at", { ascending: false }).limit(100);
     if (error) throw new Error("Could not load material orders");
     return { orders: rows ?? [] };
   });
@@ -171,17 +171,32 @@ export const materialOrderSave = createServerFn({ method: "POST" }).middleware([
     orderId: z.string().uuid().optional(), jobId: z.string().trim().min(1).max(80), supplier: z.enum(SUPPLIERS), po: z.string().trim().min(1).max(40), reference: z.string().max(120),
     deliveryDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), deliveryTime: z.enum(["AM", "PM", "Anytime"]), method: z.enum(["Delivery", "Pickup"]),
     address: z.string().trim().max(300), notes: z.string().max(1000), items: z.array(Line).min(1).max(100),
+    supplierDeliveryService: z.enum(["COM", "CPU", "EXP", "OTR", "OTG", "OTW", "TPC"]).nullable().optional(),
+    supplierContactName: z.string().trim().max(120).optional(), supplierContactEmail: z.string().trim().max(200).optional(), supplierContactPhone: z.string().trim().max(40).optional(),
   }).parse(d))
   .handler(async ({ data, context }) => {
     const ctx = context as Ctx;
     await requirePerm(ctx, data.companyId, "purchasing", "edit");
     if (data.method === "Delivery" && !data.address) throw new Error("Delivery requires a ship-to address");
+    if (data.supplier === "ABC Supply") {
+      if (!data.po || data.po.length > 16) throw new Error("ABC purchase order must be 1–16 characters");
+      if (!data.reference.trim()) throw new Error("ABC requires a job name in PO reference");
+      if (!data.address) throw new Error("ABC requires a complete job/site address for both delivery and pickup");
+      if (!data.supplierDeliveryService) throw new Error("Choose the ABC delivery service confirmed for this branch");
+      if (data.method === "Pickup" && !["CPU", "EXP"].includes(data.supplierDeliveryService)) throw new Error("ABC pickup requires Customer Pickup or Express Pickup");
+      if (data.method === "Delivery" && ["CPU", "EXP"].includes(data.supplierDeliveryService)) throw new Error("An ABC pickup service cannot be used for delivery");
+      if (!data.supplierContactName || !data.supplierContactEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.supplierContactEmail) || (data.supplierContactPhone ?? "").replace(/\D/g, "").length < 7) throw new Error("ABC requires the delivery contact's name, valid email and phone");
+      if (data.items.length > 99) throw new Error("ABC orders are limited to 99 lines");
+    }
     const { data: job } = await ctx.supabase.from("crm_records").select("rec_id").eq("company_id", data.companyId).eq("kind", "jobs").eq("rec_id", data.jobId).maybeSingle();
     if (!job) throw new Error("Choose a job you can access in this company");
     const { validateMaterialLines } = await import("./supplier");
     const lineErrors = validateMaterialLines(data.items as MaterialLine[]);
     if (lineErrors.length) throw new Error(lineErrors.join(". "));
-    const values = { job_rec_id: data.jobId, supplier: data.supplier, po: data.po, reference: data.reference, delivery_date: data.deliveryDate, delivery_time: data.deliveryTime, method: data.method, address: data.address, notes: data.notes, items: data.items, status: "draft" as const, updated_at: new Date().toISOString() };
+    const values = { job_rec_id: data.jobId, supplier: data.supplier, po: data.po, reference: data.reference, delivery_date: data.deliveryDate, delivery_time: data.deliveryTime, method: data.method, address: data.address, notes: data.notes, items: data.items,
+      supplier_delivery_service: data.supplier === "ABC Supply" ? data.supplierDeliveryService ?? null : null,
+      supplier_contact_name: data.supplier === "ABC Supply" ? data.supplierContactName ?? "" : "", supplier_contact_email: data.supplier === "ABC Supply" ? data.supplierContactEmail ?? "" : "", supplier_contact_phone: data.supplier === "ABC Supply" ? data.supplierContactPhone ?? "" : "",
+      status: "draft" as const, updated_at: new Date().toISOString() };
     let orderId = data.orderId;
     if (orderId) {
       const { data: old } = await ctx.supabase.from("material_orders").select("id,qxo_state,supplier_state").eq("company_id", data.companyId).eq("id", orderId).maybeSingle();
