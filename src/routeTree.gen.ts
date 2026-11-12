@@ -103,6 +103,7 @@ import { Route as ApiPublicQboWebhookRouteImport } from './routes/api/public/qbo
 import { Route as ApiPublicRenquestAccessRouteImport } from './routes/api/public/renquest/access'
 import { Route as ApiPublicRenquestCapabilitiesRouteImport } from './routes/api/public/renquest/capabilities'
 import { Route as ApiPublicRenquestStatusRouteImport } from './routes/api/public/renquest/status'
+import { Route as ApiPublicSuppliersCallbackRouteImport } from './routes/api/public/suppliers/callback'
 import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
 import { Route as AuthenticatedDashboardLeadGenerationProvidersProviderIdRouteImport } from './routes/_authenticated/dashboard.lead-generation.providers.$providerId'
 
@@ -645,6 +646,12 @@ const ApiPublicRenquestStatusRoute = ApiPublicRenquestStatusRouteImport.update({
   path: '/api/public/renquest/status',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicSuppliersCallbackRoute =
+  ApiPublicSuppliersCallbackRouteImport.update({
+    id: '/api/public/suppliers/callback',
+    path: '/api/public/suppliers/callback',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const LovableEmailTransactionalPreviewRoute =
   LovableEmailTransactionalPreviewRouteImport.update({
     id: '/lovable/email/transactional/preview',
@@ -751,6 +758,7 @@ export interface FileRoutesByFullPath {
   '/api/public/renquest/access': typeof ApiPublicRenquestAccessRoute
   '/api/public/renquest/capabilities': typeof ApiPublicRenquestCapabilitiesRoute
   '/api/public/renquest/status': typeof ApiPublicRenquestStatusRoute
+  '/api/public/suppliers/callback': typeof ApiPublicSuppliersCallbackRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/dashboard/lead-generation/': typeof AuthenticatedDashboardLeadGenerationIndexRoute
   '/dashboard/lead-generation/providers/$providerId': typeof AuthenticatedDashboardLeadGenerationProvidersProviderIdRoute
@@ -847,6 +855,7 @@ export interface FileRoutesByTo {
   '/api/public/renquest/access': typeof ApiPublicRenquestAccessRoute
   '/api/public/renquest/capabilities': typeof ApiPublicRenquestCapabilitiesRoute
   '/api/public/renquest/status': typeof ApiPublicRenquestStatusRoute
+  '/api/public/suppliers/callback': typeof ApiPublicSuppliersCallbackRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/dashboard/lead-generation': typeof AuthenticatedDashboardLeadGenerationIndexRoute
   '/dashboard/lead-generation/providers/$providerId': typeof AuthenticatedDashboardLeadGenerationProvidersProviderIdRoute
@@ -946,6 +955,7 @@ export interface FileRoutesById {
   '/api/public/renquest/access': typeof ApiPublicRenquestAccessRoute
   '/api/public/renquest/capabilities': typeof ApiPublicRenquestCapabilitiesRoute
   '/api/public/renquest/status': typeof ApiPublicRenquestStatusRoute
+  '/api/public/suppliers/callback': typeof ApiPublicSuppliersCallbackRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/_authenticated/dashboard/lead-generation/': typeof AuthenticatedDashboardLeadGenerationIndexRoute
   '/_authenticated/dashboard/lead-generation/providers/$providerId': typeof AuthenticatedDashboardLeadGenerationProvidersProviderIdRoute
@@ -1045,6 +1055,7 @@ export interface FileRouteTypes {
     | '/api/public/renquest/access'
     | '/api/public/renquest/capabilities'
     | '/api/public/renquest/status'
+    | '/api/public/suppliers/callback'
     | '/lovable/email/transactional/preview'
     | '/dashboard/lead-generation/'
     | '/dashboard/lead-generation/providers/$providerId'
@@ -1141,6 +1152,7 @@ export interface FileRouteTypes {
     | '/api/public/renquest/access'
     | '/api/public/renquest/capabilities'
     | '/api/public/renquest/status'
+    | '/api/public/suppliers/callback'
     | '/lovable/email/transactional/preview'
     | '/dashboard/lead-generation'
     | '/dashboard/lead-generation/providers/$providerId'
@@ -1239,6 +1251,7 @@ export interface FileRouteTypes {
     | '/api/public/renquest/access'
     | '/api/public/renquest/capabilities'
     | '/api/public/renquest/status'
+    | '/api/public/suppliers/callback'
     | '/lovable/email/transactional/preview'
     | '/_authenticated/dashboard/lead-generation/'
     | '/_authenticated/dashboard/lead-generation/providers/$providerId'
@@ -1275,6 +1288,7 @@ export interface RootRouteChildren {
   ApiPublicRenquestAccessRoute: typeof ApiPublicRenquestAccessRoute
   ApiPublicRenquestCapabilitiesRoute: typeof ApiPublicRenquestCapabilitiesRoute
   ApiPublicRenquestStatusRoute: typeof ApiPublicRenquestStatusRoute
+  ApiPublicSuppliersCallbackRoute: typeof ApiPublicSuppliersCallbackRoute
   LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
 }
 
@@ -1938,6 +1952,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicRenquestStatusRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/suppliers/callback': {
+      id: '/api/public/suppliers/callback'
+      path: '/api/public/suppliers/callback'
+      fullPath: '/api/public/suppliers/callback'
+      preLoaderRoute: typeof ApiPublicSuppliersCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/lovable/email/transactional/preview': {
       id: '/lovable/email/transactional/preview'
       path: '/lovable/email/transactional/preview'
@@ -2166,6 +2187,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicRenquestAccessRoute: ApiPublicRenquestAccessRoute,
   ApiPublicRenquestCapabilitiesRoute: ApiPublicRenquestCapabilitiesRoute,
   ApiPublicRenquestStatusRoute: ApiPublicRenquestStatusRoute,
+  ApiPublicSuppliersCallbackRoute: ApiPublicSuppliersCallbackRoute,
   LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,
 }
 export const routeTree = rootRouteImport

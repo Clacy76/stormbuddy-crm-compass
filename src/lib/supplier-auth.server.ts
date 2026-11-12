@@ -79,12 +79,13 @@ async function connection(companyId: string, supplier: SupplierName): Promise<Co
   return data as unknown as ConnectionRow;
 }
 
-export async function storeSupplierTokens(companyId: string, supplier: SupplierName, environment: SupplierEnvironment, tokens: TokenResponse, connectedBy: string, existingRefresh?: string): Promise<void> {
+export async function storeSupplierTokens(companyId: string, supplier: SupplierName, environment: SupplierEnvironment, tokens: TokenResponse, connectedBy: string, existingRefresh?: string, preserveVerification = false): Promise<void> {
   const db = await admin();
   const now = Date.now();
   const { data: conn, error: connError } = await db.from("supplier_connections").upsert({
-    company_id: companyId, supplier, environment, status: "pending", connected_by: connectedBy,
-    submit_enabled: false, verified_at: null, last_error: null, updated_at: new Date(now).toISOString(),
+    company_id: companyId, supplier, environment, status: "pending",
+    ...(preserveVerification ? {} : { connected_by: connectedBy, submit_enabled: false, verified_at: null }),
+    last_error: null, updated_at: new Date(now).toISOString(),
   }, { onConflict: "company_id,supplier" }).select("id").single();
   if (connError || !conn) throw new Error("Could not save supplier connection");
   const refresh = tokens.refresh_token ?? existingRefresh;
@@ -116,7 +117,7 @@ export async function validSupplierToken(companyId: string, supplier: SupplierNa
   const oldRefresh = await decrypt(cred.refresh_token_enc);
   try {
     const tokens = await tokenRequest(supplier, { grant_type: "refresh_token", refresh_token: oldRefresh });
-    await storeSupplierTokens(companyId, supplier, conn.environment, tokens, conn.company_id, oldRefresh);
+    await storeSupplierTokens(companyId, supplier, conn.environment, tokens, conn.company_id, oldRefresh, true);
     // Refresh must not erase a verified account/branch selection.
     await db.from("supplier_connections").update({ status: "connected", last_error: null, updated_at: new Date().toISOString() }).eq("id", conn.id);
     return { token: tokens.access_token, environment: conn.environment };

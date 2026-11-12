@@ -4,6 +4,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { qxoGet, qxoPost, getQxoAuth, QXO_NOT_CONNECTED, type QxoEnv } from "./qxo.server";
 import { DEMO_QXO_CATALOG, demoOrderId } from "./sandbox-rules";
 import { buildSubmitPayload, canSubmit, classifySubmit, parsePricing, skuQuery, type QxoState } from "./qxo-rules";
+import { parseShipTo } from "./supplier";
 
 type Ctx = { supabase: any; userId: string };
 
