@@ -13,8 +13,8 @@ async function requirePerm(ctx: Ctx, company: string, area: string, action: stri
   if (!data) throw new Error("Your role can't use QXO ordering for this company");
 }
 async function connection(ctx: Ctx, company: string) {
-  const { data } = await ctx.supabase.from("qxo_connections").select("*").eq("company_id", company).maybeSingle();
-  return data as { environment: QxoEnv; account_id: string | null; branch_id: string | null; job_number: string | null; submit_enabled: boolean; verified_at: string | null } | null;
+  const { data } = await ctx.supabase.from("supplier_connections").select("*").eq("company_id", company).eq("supplier", "QXO").maybeSingle();
+  return data as { environment: QxoEnv; account_id: string | null; branch_id: string | null; submit_enabled: boolean; verified_at: string | null } | null;
 }
 const Company = z.object({ companyId: z.string().uuid() });
 
