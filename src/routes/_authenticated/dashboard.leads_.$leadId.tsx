@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { AlertTriangle, ArrowLeft, ArrowRight, CalendarDays, Camera, Check, ChevronDown, ChevronRight, ClipboardCheck, DollarSign, FileSignature, FileText, FolderOpen, Hammer, LayoutDashboard, Mail, MapPin, MessageSquare, Pencil, Phone, Printer, ScanLine, CloudLightning } from "lucide-react";
+import { AlertTriangle, ArrowLeft, ArrowRight, CalendarDays, Camera, Check, ChevronDown, ChevronRight, ClipboardCheck, DollarSign, FileSignature, FileText, FolderOpen, Hammer, LayoutDashboard, Mail, Package, MapPin, MessageSquare, Pencil, Phone, Printer, ScanLine, CloudLightning } from "lucide-react";
 import { AppointmentEditor } from "@/components/app/AppointmentEditor";
 import type { CalendarEvent } from "@/lib/crm-demo";
 import { JobFiles } from "@/components/app/JobFiles";
@@ -18,6 +18,7 @@ import { SalesWorkflow } from "@/components/app/SalesWorkflow";
 import { RoofMeasure } from "@/components/app/RoofMeasure";
 import { ExteriorMeasure } from "@/components/app/ExteriorMeasure";
 import { CollapseSection } from "@/components/app/CollapseSection";
+import { LeadMaterials } from "@/components/app/LeadMaterials";
 import { WbBinder, WbChalk, WbClipboard, WbFileTabs, WbFolder, WbGraph, WbLedger, WbSlip, WbStages } from "@/components/app/WorkbenchKit";
 import { totals } from "@/lib/proposal-builder";
 import { ProposalBuilder, ProposalDocument, printProposal } from "@/components/app/ProposalBuilder";
@@ -70,7 +71,7 @@ function LeadWorkspace() {
   const { leadId } = Route.useParams();
   const { measurements, measurementQuery } = Route.useSearch();
   const roofRef = useRef<HTMLDivElement>(null);
-  const { leads, setLeads, jobs, events, setEvents, clients, loaded } = useCrm();
+  const { leads, setLeads, jobs, setJobs, events, setEvents, clients, loaded } = useCrm();
   const { active, displayName } = useCompany();
   const perms = usePerms();
   const canEdit = perms("leads", "edit") !== "none";
@@ -173,6 +174,16 @@ function LeadWorkspace() {
   const roofPhoto = photoUrls[0];
   const withItems = [...proposals].filter((p) => p.details?.items?.length).sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
   const estimate = withItems?.details ? { p: withItems, t: totals(withItems.details) } : null;
+  const canCreateJob = perms("jobs", "create") !== "none";
+  const handOff = () => {
+    if (job || !canCreateJob) return;
+    if (!window.confirm(`Create a production job for ${lead.name} at ${lead.address} (value ${usd(lead.value)}) and mark the lead Won? Material orders are saved on that job.`)) return;
+    setJobs((p) => [{ id: `J-${Date.now().toString().slice(-5)}`, customer: lead.name, address: lead.address, type: "Roof replacement", stage: 0, crew: "Unassigned", value: lead.value, start: "TBD" }, ...p]);
+    setLeads((p) => p.map((x) => (x.id === lead.id ? { ...x, status: "Won" } : x)));
+    toast.success("Handed off to production");
+  };
+  const orderSquares = roofM?.squares_waste ?? roofM?.squares ?? null;
+  const goMaterials = () => { setSection("overview"); window.setTimeout(() => document.getElementById("lead-materials")?.scrollIntoView({ behavior: "smooth", block: "center" }), 120); };
   const actionLink = (id: string) => {
     const cls = "inline-flex items-center gap-1.5 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground";
     const label = <>{next?.label} <ChevronRight className="h-4 w-4" /></>;
@@ -334,6 +345,7 @@ function LeadWorkspace() {
             ) : <Badge>{lead.status}</Badge>}
             {canEdit && <select aria-label="Job type" className="h-9 rounded-md border border-input bg-background px-2 text-sm" value={jobType} onChange={(e) => update({ jobType: e.target.value as JobType })}><option value="retail">Retail job</option><option value="insurance">Insurance job</option></select>}
             <span className="rounded-md bg-muted px-3 py-1.5 text-sm">Rep: {lead.rep}</span>
+            {perms("jobs") !== "none" && (job ? <Button asChild size="sm" variant="outline"><Link to="/dashboard/materials" search={{ job: job.id, squares: orderSquares ?? undefined }}><Package className="h-4 w-4" />Order Materials</Link></Button> : <Button size="sm" variant="outline" onClick={goMaterials}><Package className="h-4 w-4" />Order Materials</Button>)}
             <Button size="sm" variant="outline" onClick={() => { setSection("sales"); window.setTimeout(() => document.getElementById("proposal-builder")?.scrollIntoView({ behavior: "smooth", block: "start" }), 120); }}><FileText className="h-4 w-4" />Proposals</Button>
           </div>
         </div>
@@ -389,6 +401,7 @@ function LeadWorkspace() {
                 : <p className="wbk-muted">Nothing scheduled. <Link to="/dashboard/calendar" className="wbk-link">Schedule one</Link></p>}
             </WbSlip>
           </div>
+          {perms("jobs") !== "none" && <div id="lead-materials" className="xl:col-span-2 scroll-mt-24"><LeadMaterials jobId={job?.id ?? null} squares={orderSquares} canCreateJob={canCreateJob} onHandOff={handOff} /></div>}
           <WbLedger title="Job activity" className="xl:col-span-2">
             <div className="grid gap-4 md:grid-cols-[1fr_1.2fr]">
               {activity.length ? <ol>{activity.map((a, i) => <li key={i} className="wbk-row"><span className="wbk-dot" style={i ? { opacity: .45 } : undefined} /><span className="min-w-0 flex-1">{a.t}</span><span className="wbk-muted shrink-0">{new Date(a.d).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</span></li>)}</ol> : <p className="wbk-muted">No activity yet.</p>}
@@ -464,7 +477,8 @@ function LeadWorkspace() {
             <div className="flex flex-wrap gap-2">
               <Link className="text-primary underline" to="/dashboard/jobs">Jobs board</Link>
               <Link className="text-primary underline" to="/dashboard/production">Production schedule</Link>
-              <Link className="text-primary underline" to="/dashboard/purchasing">Material orders</Link>
+              <Link className="text-primary underline" to="/dashboard/materials" search={{ job: job.id, squares: orderSquares ?? undefined }}>Order materials</Link>
+              <Link className="text-primary underline" to="/dashboard/purchasing">Purchasing</Link>
               <Link className="text-primary underline" to="/dashboard/crews">Assign vendor / crew</Link>
               <Link className="text-primary underline" to="/dashboard/trade-connect">Find a vendor in Trade Connect</Link>
             </div>

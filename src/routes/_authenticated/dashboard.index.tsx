@@ -275,6 +275,7 @@ function Overview() {
         {([{ to: "/dashboard/leads", label: "Add Lead", hint: "New prospect", kind: "lead" }, { to: "/dashboard/jobs", label: "Create Job", hint: "Book the work", kind: "job" }, { to: "/dashboard/buddyscope", label: "Create Estimate", hint: "Measure & quote", kind: "estimate" }] as const).map((a) => <Link key={a.label} to={a.to} className={toolClass(a.kind)}><ToolFace kind={a.kind} label={a.label} hint={a.hint} /></Link>)}
         <button type="button" onClick={() => setMeasureOpen(true)} className={toolClass("measure")}><ToolFace kind="measure" label="Measure a Roof" hint="Address only, no lead" /></button>
       </div>
+      {perms("jobs") !== "none" && <Link to="/dashboard/materials" search={{}} className="wb-order-chip inline-flex min-h-11 items-center gap-2 rounded-lg border border-border bg-card px-4 py-2 text-sm font-semibold shadow-sm hover:border-primary"><Package className="h-4 w-4 text-ink-primary" />Order Materials<span className="text-xs font-normal text-muted-foreground">pick a job, review, save draft</span><ChevronRight className="h-4 w-4" /></Link>}
     </section>
 
     {mode === "advanced" && <>      <div className="flex flex-wrap items-center gap-4 rounded-xl border border-border bg-card px-4 py-3 shadow-sm">

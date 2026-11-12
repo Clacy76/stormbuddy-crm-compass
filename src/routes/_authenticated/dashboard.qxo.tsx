@@ -49,7 +49,8 @@ function QxoOrdering() {
   const [orders, setOrders] = useState<Order[]>([]);
 
   useEffect(() => {
-    if (!jobs.some((j) => j.id === job)) setJob(jobs[0]?.id ?? "");
+    if (!jobs.some((j) => j.id === job)) setJob(jobs.some((j) => j.id === ctxJob) ? ctxJob! : jobs[0]?.id ?? "");
+    const cj = jobs.find((j) => j.id === ctxJob); if (cj) setAddress((a) => a || cj.address);
   }, [jobs, job]);
 
   const loadOrders = async () => {
