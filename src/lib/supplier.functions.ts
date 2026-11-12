@@ -50,8 +50,8 @@ export const supplierStatus = createServerFn({ method: "POST" }).middleware([req
       if (c && c.status !== "disconnected") {
         try { authReady = (await validSupplierToken(data.companyId, supplier)).environment === environment; } catch { authReady = false; }
       }
-      const missing = supplierOAuthMissing(supplier);
-      const submitMissing = supplierSubmitMissing(supplier);
+      const missing = supplierOAuthMissing(supplier, environment);
+      const submitMissing = supplierSubmitMissing(supplier, environment);
       const verified = !!c?.verified_at && !!c.account_id && !!c.branch_id;
       return { supplier, environment, simulated: false, configured: missing.length === 0, authReady, verified, submitEnabled: !!(c?.submit_enabled && verified && authReady && submitMissing.length === 0), canManage: !!manage && !demo, status: c?.status ?? "disconnected", accountId: c?.account_id ?? "", accountName: c?.account_name ?? "", branchId: c?.branch_id ?? "", branchName: c?.branch_name ?? "", lastVerifiedAt: c?.last_verified_at ?? null, lastError: c?.last_error ?? null, missing, submitMissing, environmentLabel: environmentLabel(environment, supplier) };
     }));
@@ -112,7 +112,7 @@ export const supplierSetSubmit = createServerFn({ method: "POST" }).middleware([
     if (data.enabled) {
       if (!c?.verified_at || !c.account_id || !c.branch_id) throw new Error("Verify an account and branch before enabling submission");
       if (c.environment === "production" && !data.confirmProduction) throw new Error("Confirm that these are real production orders, not tests");
-      const missing = supplierSubmitMissing(data.supplier);
+      const missing = supplierSubmitMissing(data.supplier, c.environment);
       if (missing.length) throw new Error(`Submission setup is incomplete: ${missing.join(", ")}`);
       await validSupplierToken(data.companyId, data.supplier);
     }

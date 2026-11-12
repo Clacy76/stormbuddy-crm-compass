@@ -1,5 +1,6 @@
 # Storm Buddy optimization roadmap
 
+- [ ] QXO public-client PKCE correction (Nov 12): use discovered realm endpoints, S256, exact newlook callback, encrypted single-use verifier bound to company/user/environment, and environment-specific client IDs; no QXO client secret. Mock OAuth tests and migration required. No live order or publish; UAT waits for existing client/apiSiteId configuration and QXO callback registration.
 - [x] Production Material Order repair (Nov 12): removed demo PO/job/catalog/practice banner from the real route; unified QXO, added verified company supplier settings/encrypted OAuth boundary, real job drafts/reference/ship-to/manual UOM lines, catalog adapter, review/explicit submit and receipt history. 20 focused tests/typecheck/build, signed-in draft reload, both styles/dark phone and rolled-back tenant/credential guards passed; QA draft removed. Report: docs/material-order-production-2026-11-12.md. Preview only; no supplier calls/orders.
 - [ ] Supplier live activation — BLOCKED: exact per-provider OAuth credentials/endpoints and confirmed ABC/SRS order schemas are absent; SUPPLIER_TOKEN_KEY and provider setup required. Verify QXO UAT or SRS Hypercare/ABC sandbox account/branch/catalog/pricing/submission/receipt/status before enabling. No production test orders or publish.
 
