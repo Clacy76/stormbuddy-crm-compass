@@ -350,19 +350,26 @@ function LeadWorkspace() {
             <Button size="sm" variant="outline" onClick={() => { setSection("sales"); window.setTimeout(() => document.getElementById("proposal-builder")?.scrollIntoView({ behavior: "smooth", block: "start" }), 120); }}><FileText className="h-4 w-4" />Proposals</Button>
           </div>
         </div>
-        <div className="mt-3 flex flex-wrap gap-2">
+        <div className="sm-only mt-4 flex flex-wrap items-center gap-3 rounded-md border border-primary/40 bg-primary/5 p-3">
+          <div className="min-w-0 flex-1"><p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Next action</p><p className="font-semibold text-ink">{next ? next.label : "All steps complete"}{blockers[0]?.note ? <span className="ml-2 text-sm font-normal text-destructive">· {blockers[0].note}</span> : null}</p></div>
+          {next && actionLink(next.id)}
+        </div>
+        <div className="wb-only mt-3 flex flex-wrap gap-2">
           {lead.phone ? <><a className="wbk-btn" href={`tel:${lead.phone}`}><Phone className="h-4 w-4" />Call</a><a className="wbk-btn" href={`sms:${lead.phone}`}><MessageSquare className="h-4 w-4" />Text</a></> : null}
           {lead.email ? <a className="wbk-btn" href={`mailto:${lead.email}`}><Mail className="h-4 w-4" />Email</a> : null}
           {!lead.phone && !lead.email && <span className="wbk-muted">No phone or email on file yet.</span>}
         </div>
-        {lead.status === "Lost" ? <p className="mt-3"><span className="wbk-stamp">Lost</span></p> : <WbStages stages={STAGES} current={lead.status} />}
+        <div className="wb-only">{lead.status === "Lost" ? <p className="mt-3"><span className="wbk-stamp">Lost</span></p> : <WbStages stages={STAGES} current={lead.status} />}</div>
       </WbFolder>
 
-      <div className="pt-2"><WbFileTabs label="Job sections" tabs={visible} value={tab} onChange={setSection} /></div>
+      <nav aria-label="Job sections" className="sm-only sticky top-0 z-10 -mx-1 grid grid-cols-3 gap-1 bg-background/95 px-1 py-1 backdrop-blur sm:flex sm:flex-wrap">
+        {visible.map((x) => <button key={x.id} onClick={() => setSection(x.id)} className={`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-md px-2 text-xs sm:px-3 sm:text-sm font-medium ${tab === x.id ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}><x.icon className="h-4 w-4" />{x.label}</button>)}
+      </nav>
+      <div className="wb-only pt-2"><WbFileTabs label="Job sections" tabs={visible} value={tab} onChange={setSection} /></div>
 
       {tab === "overview" && (
-        <div className="grid gap-4 xl:grid-cols-[1fr_1fr_minmax(260px,0.9fr)]">
-          <WbGraph ruler title="Roof measurements" actions={<button type="button" className="wbk-btn wbk-btn-solid" onClick={() => roofRef.current?.scrollIntoView({ block: "center", behavior: "smooth" })}>Open measurements »</button>}>
+        <div className="lead-ov grid gap-4 xl:grid-cols-[1fr_1fr_minmax(260px,0.9fr)]">
+          <div className="wb-only"><WbGraph ruler title="Roof measurements" actions={<button type="button" className="wbk-btn wbk-btn-solid" onClick={() => roofRef.current?.scrollIntoView({ block: "center", behavior: "smooth" })}>Open measurements »</button>}>
             {roofM ? <div className="flex flex-wrap items-center gap-4">
               {roofPhoto && <img src={roofPhoto} alt={`Roof at ${lead.address}`} loading="lazy" width={150} height={150} className="wbk-photo h-36 w-36 object-cover" />}
               <dl className="space-y-1">
@@ -372,8 +379,8 @@ function LeadWorkspace() {
                 <p className="wbk-muted">{roofM.provider} · {new Date(roofM.created_at).toLocaleDateString()}</p>
               </dl>
             </div> : <p className="wbk-muted">No roof measurement saved for this lead yet.</p>}
-          </WbGraph>
-          <WbClipboard title="Estimate summary">
+          </WbGraph></div>
+          <div className="wb-only"><WbClipboard title="Estimate summary">
             {estimate ? <div>
               <div className="wbk-money"><span>Subtotal</span><span>{usd(estimate.t.subtotal)}</span></div>
               {estimate.t.discount > 0 && <div className="wbk-money"><span>Discount</span><span>−{usd(estimate.t.discount)}</span></div>}
@@ -382,8 +389,8 @@ function LeadWorkspace() {
               <p className="wbk-muted mt-1">From “{estimate.p.summary || "Proposal"}” · {new Date(estimate.p.created_at).toLocaleDateString()}</p>
             </div> : <p className="wbk-muted">No saved estimate with line items yet.</p>}
             {perms("proposals") !== "none" && <div className="mt-3 text-center"><button type="button" className="wbk-btn wbk-btn-green" onClick={() => setSection("sales")}>{estimate ? "Open proposals »" : "Build proposal »"}</button></div>}
-          </WbClipboard>
-          <div className="space-y-4 xl:row-span-2">
+          </WbClipboard></div>
+          <div className="wb-only space-y-4 xl:row-span-2">
             <WbChalk title="Next action">
               <p className="wbk-chalk-big">{next ? next.label : "All steps complete"}</p>
               {blockers[0]?.note ? <p className="wbk-chalk-sub">{blockers[0].note}</p> : upcoming ? <p className="wbk-chalk-sub">{upcoming.date} · {upcoming.time}</p> : null}
@@ -403,7 +410,7 @@ function LeadWorkspace() {
             </WbSlip>
           </div>
           {perms("jobs") !== "none" && <div id="lead-materials" className="xl:col-span-2 scroll-mt-24"><LeadMaterials jobId={job?.id ?? null} squares={orderSquares} canCreateJob={canCreateJob} onHandOff={handOff} /></div>}
-          <WbLedger title="Job activity" className="xl:col-span-2">
+          <WbLedger title="Job activity" className="wb-only xl:col-span-2">
             <div className="grid gap-4 md:grid-cols-[1fr_1.2fr]">
               {activity.length ? <ol>{activity.map((a, i) => <li key={i} className="wbk-row"><span className="wbk-dot" style={i ? { opacity: .45 } : undefined} /><span className="min-w-0 flex-1">{a.t}</span><span className="wbk-muted shrink-0">{new Date(a.d).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</span></li>)}</ol> : <p className="wbk-muted">No activity yet.</p>}
               <div><h3 className="wbk-title mb-2 text-base">Property photos</h3>

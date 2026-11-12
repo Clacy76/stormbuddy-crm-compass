@@ -2,7 +2,7 @@
 export const STYLE_KEY = "stormbuddy-style";
 export const STYLE_ATTR = "data-style";
 export const STYLES = [
-  { id: "modern", label: "Modern", hint: "Clean, polished surfaces" },
+  { id: "modern", label: "Original (Modern)", hint: "The original StormBuddy look" },
   { id: "workbench", label: "Workbench", hint: "Worn paper, tools and chalkboard" },
 ] as const;
 export type StyleId = (typeof STYLES)[number]["id"];

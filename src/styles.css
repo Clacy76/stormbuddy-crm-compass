@@ -1176,3 +1176,8 @@ html[data-style="workbench"] {
   .wbk-order-state { font-family: "Zilla Slab", serif; font-weight: 700; font-size: .75rem; text-transform: uppercase; letter-spacing: .03em; color: oklch(0.52 0.13 70); border: 2px solid currentColor; border-radius: 4px; padding: 0 .4rem; transform: rotate(-2deg); mask: url("./assets/wb-paper.jpg") center / 160px; mask-mode: luminance; }
 }
 html:not([data-style="workbench"]) .wbk-order-state { font-size: .75rem; font-weight: 600; border: 1px solid var(--color-border); border-radius: 999px; padding: 0 .5rem; color: var(--color-muted-foreground); }
+
+/* Style switch: original (Modern) markup vs Workbench markup share the same data/handlers. */
+html[data-style="workbench"] .sm-only { display: none !important; }
+html:not([data-style="workbench"]) .wb-only { display: none !important; }
+html:not([data-style="workbench"]) .lead-ov { display: block; }
