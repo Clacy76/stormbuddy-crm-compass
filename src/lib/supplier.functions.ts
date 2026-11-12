@@ -22,6 +22,9 @@ async function realCompany(ctx: Ctx, companyId: string) {
   if (await sandbox.sandboxCompanyOf(ctx.userId)) throw new Error("Practice workspaces cannot connect supplier accounts");
   await sandbox.denySandbox(ctx.userId, "supplier_connection", companyId);
 }
+function requireEnvironment(supplier: SupplierName, environment: SupplierEnvironment) {
+  if (normalizeEnvironment(supplier, environment) !== environment) throw new Error(`${supplier} does not support that environment`);
+}
 async function connection(ctx: Ctx, companyId: string, supplier: SupplierName) {
   const { data } = await ctx.supabase.from("supplier_connections").select("*").eq("company_id", companyId).eq("supplier", supplier).maybeSingle();
   return data;
@@ -61,6 +64,7 @@ export const supplierConnect = createServerFn({ method: "POST" }).middleware([re
     const ctx = context as Ctx;
     await requirePerm(ctx, data.companyId, "integrations", "manage");
     await realCompany(ctx, data.companyId);
+    requireEnvironment(data.supplier, data.environment);
     const environment = normalizeEnvironment(data.supplier, data.environment);
     const url = await startSupplierOAuth(data.companyId, data.supplier, environment, ctx.userId);
     return { url };
@@ -72,6 +76,7 @@ export const supplierChoices = createServerFn({ method: "POST" }).middleware([re
     const ctx = context as Ctx;
     await requirePerm(ctx, data.companyId, "integrations", "manage");
     await realCompany(ctx, data.companyId);
+    requireEnvironment(data.supplier, data.environment);
     const result = await fetchSupplierSetup(data.companyId, data.supplier, data.environment);
     return { ok: result.ok, accounts: result.data.accounts, branches: result.data.branches, message: result.message };
   });
@@ -82,6 +87,7 @@ export const supplierSaveSelection = createServerFn({ method: "POST" }).middlewa
     const ctx = context as Ctx;
     await requirePerm(ctx, data.companyId, "integrations", "manage");
     await realCompany(ctx, data.companyId);
+    requireEnvironment(data.supplier, data.environment);
     const result = await fetchSupplierSetup(data.companyId, data.supplier, data.environment);
     if (!result.ok) throw new Error(result.message);
     const account = result.data.accounts.find((a) => a.id === data.accountId);
