@@ -93,7 +93,7 @@ export async function searchSupplierCatalog(companyId: string, supplier: Supplie
     if (!products.status || products.status >= 400) return empty([], products.message ?? "ABC products could not be loaded");
     const items = parseAbcCatalog(products.data, branchId).filter((item) => item.availableAtBranch);
     if (!items.length) return empty([], "ABC returned no items available at this verified branch");
-    const priceLines = items.flatMap((item, itemIndex) => (item.uoms.length ? item.uoms : [""]).map((uom, uomIndex) => ({ id: `${itemIndex}-${uomIndex}`, itemNumber: item.itemNumber, quantity: 1, uom })));
+    const priceLines = items.flatMap((item, itemIndex) => item.uoms.map((uom, uomIndex) => ({ id: `${itemIndex}-${uomIndex}`, itemNumber: item.itemNumber, quantity: 1, uom })));
     const prices: Record<string, Record<string, number>> = {};
     let pricingFailed = false;
     let zeroPrice = false;
