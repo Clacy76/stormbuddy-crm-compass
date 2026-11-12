@@ -20,7 +20,7 @@ import { DemoNotice } from "@/components/app/CrmUi";
 import { jobStages, usd } from "@/lib/demo-data";
 import { layoutFor, nextActions, MAP_HEIGHT, ROLES, expandBlocks, applyOrder, moveUnit, SMALL_UNITS, UNIT_LABEL, type DashUnit, type DashBlock, type DashMode, type DashRole, type NextAction } from "@/lib/dashboard-layout";
 import { useEffect, useRef, type ReactNode } from "react";
-import { setDashRole, useDashRole, useActualRole } from "@/lib/dash-role";
+import { setDashRole, useDashRole, useActualRole, usePerms } from "@/lib/dash-role";
 import { useCompany } from "@/lib/company";
 import { CURRENT_REP, people as staff, repDeals, repPay, totals as bookTotals, expenses as bookExpenses, invoices as bookInvoices, money } from "@/lib/finance-data";
 import { latestSaleDate, payMood, daysLeftInMonth, goalKey } from "@/lib/pay-bar";
@@ -94,6 +94,7 @@ function useHailReturn(loaded: boolean, sig: string) {
 }
 
 function Overview() {
+  const perms = usePerms();
   const { clients, leads, jobs, events, setEvents } = useCrm();
   const { hits: leadHits, home, liveHail, simulated } = useStormWatch();
   const [alert, setAlert] = useState(true);
