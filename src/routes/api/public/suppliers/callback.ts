@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { QXO_CALLBACK_URL } from "@/lib/qxo-oauth";
 import { isSupplier, normalizeEnvironment } from "@/lib/supplier";
 
 function redirect(value: string): Response {
@@ -15,7 +16,7 @@ export const Route = createFileRoute("/api/public/suppliers/callback")({
     if (!code || !state) return redirect("invalid");
     const hash = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(state)))).map((b) => b.toString(16).padStart(2, "0")).join("");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: row } = await supabaseAdmin.from("supplier_oauth_states").select("id,company_id,supplier,environment,created_by,expires_at,used_at").eq("state_hash", hash).maybeSingle();
+    const { data: row } = await supabaseAdmin.from("supplier_oauth_states").select("id,company_id,supplier,environment,created_by,expires_at,used_at,code_verifier_enc,redirect_uri").eq("state_hash", hash).maybeSingle();
     if (!row || row.used_at || Date.parse(row.expires_at) < Date.now()) return redirect("expired");
     const { data: consumed } = await supabaseAdmin.from("supplier_oauth_states").update({ used_at: new Date().toISOString() }).eq("id", row.id).is("used_at", null).select("id");
     if (!consumed?.length) return redirect("expired");
@@ -25,7 +26,13 @@ export const Route = createFileRoute("/api/public/suppliers/callback")({
       const environment = normalizeEnvironment(supplier, row.environment);
       const server = await import("@/lib/supplier-auth.server");
       const origin = process.env["APP_ORIGIN"] ?? "https://newlook.stormbuddy.co";
-      const tokens = await server.exchangeSupplierCode(supplier, code, `${origin}/api/public/suppliers/callback`);
+      const redirectUri = supplier === "QXO" ? QXO_CALLBACK_URL : `${origin}/api/public/suppliers/callback`;
+      let codeVerifier: string | undefined;
+      if (supplier === "QXO") {
+        if (row.redirect_uri !== redirectUri || !row.code_verifier_enc) throw new Error("QXO OAuth state is missing its exact callback or PKCE verifier");
+        codeVerifier = await server.readSupplierCodeVerifier(row.code_verifier_enc);
+      }
+      const tokens = await server.exchangeSupplierCode(supplier, code, redirectUri, { environment, ...(codeVerifier ? { codeVerifier } : {}) });
       await server.storeSupplierTokens(row.company_id, supplier, environment, tokens, row.created_by);
       return redirect("connected");
     } catch (error) {

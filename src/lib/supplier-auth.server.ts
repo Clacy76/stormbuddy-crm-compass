@@ -1,8 +1,19 @@
 // Server-only supplier OAuth/token storage. Never import this module from client code.
 import type { SupplierEnvironment, SupplierName } from "./supplier";
+import {
+  assertQxoCodeVerifier,
+  createQxoPkce,
+  QXO_CALLBACK_URL,
+  QXO_OAUTH,
+  qxoAuthorizationUrl,
+  qxoClientIdSecret,
+  randomUrlSafeToken,
+  requireQxoOAuthEnvironment,
+} from "./qxo-oauth";
 
 type TokenResponse = { access_token: string; refresh_token?: string; expires_in: number; refresh_token_expires_in?: number };
 type ConnectionRow = { id: string; company_id: string; supplier: SupplierName; environment: SupplierEnvironment; status: string };
+type ExchangeOptions = { environment?: SupplierEnvironment; codeVerifier?: string };
 
 function env(name: string): string {
   const value = process.env[name];
@@ -12,38 +23,49 @@ function env(name: string): string {
 async function admin() { return (await import("@/integrations/supabase/client.server")).supabaseAdmin; }
 function prefix(supplier: SupplierName) { return supplier === "QXO" ? "QXO" : supplier === "ABC Supply" ? "ABC" : "SRS"; }
 
-export function supplierOAuthMissing(supplier: SupplierName): string[] {
-  const p = prefix(supplier);
-  return ["SUPPLIER_TOKEN_KEY", `${p}_CLIENT_ID`, `${p}_CLIENT_SECRET`, `${p}_OAUTH_AUTHORIZE_URL`, `${p}_OAUTH_TOKEN_URL`]
-    .filter((name) => !process.env[name]);
+export function supplierOAuthMissing(supplier: SupplierName, environment?: SupplierEnvironment): string[] {
+  const required = ["SUPPLIER_TOKEN_KEY"];
+  if (supplier === "QXO") {
+    required.push(qxoClientIdSecret(environment ?? "uat"), "QXO_API_SITE_ID");
+  } else {
+    const p = prefix(supplier);
+    required.push(`${p}_CLIENT_ID`, `${p}_CLIENT_SECRET`, `${p}_OAUTH_AUTHORIZE_URL`, `${p}_OAUTH_TOKEN_URL`);
+  }
+  return required.filter((name) => !process.env[name]);
 }
 
-export function supplierSubmitMissing(supplier: SupplierName): string[] {
-  const missing = supplierOAuthMissing(supplier);
-  if (supplier === "QXO" && !process.env["QXO_API_SITE_ID"]) missing.push("QXO_API_SITE_ID");
+export function supplierSubmitMissing(supplier: SupplierName, environment?: SupplierEnvironment): string[] {
+  const missing = supplierOAuthMissing(supplier, environment);
   if (supplier !== "QXO") missing.push(`${prefix(supplier)}_CONFIRMED_ORDER_SCHEMA`);
   return missing;
 }
 
-function tokenUrl(supplier: SupplierName): string {
-  const configured = env(`${prefix(supplier)}_OAUTH_TOKEN_URL`);
-  // The legacy Roofhub token location is an allowed default only when explicitly supplied by configuration.
-  return configured;
+function tokenUrl(supplier: SupplierName, environment?: SupplierEnvironment): string {
+  if (supplier === "QXO") return QXO_OAUTH[requireQxoOAuthEnvironment(environment)].tokenUrl;
+  return env(`${prefix(supplier)}_OAUTH_TOKEN_URL`);
 }
 
-async function tokenRequest(supplier: SupplierName, params: Record<string, string>): Promise<TokenResponse> {
+async function tokenRequest(supplier: SupplierName, params: Record<string, string>, environment?: SupplierEnvironment): Promise<TokenResponse> {
   const p = prefix(supplier);
+  const qxo = supplier === "QXO";
+  const clientIdName = qxo ? qxoClientIdSecret(environment) : `${p}_CLIENT_ID`;
+  const clientId = env(clientIdName);
+  const headers: Record<string, string> = { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" };
+  const form = new URLSearchParams(params);
+  if (qxo) {
+    // QXO is a public client: identify it in the form body and never send a secret or Basic authorization.
+    form.set("client_id", clientId);
+    form.delete("client_secret");
+  } else {
+    headers["Authorization"] = `Basic ${Buffer.from(`${clientId}:${env(`${p}_CLIENT_SECRET`)}`).toString("base64")}`;
+  }
   const ctrl = new AbortController();
   const timeout = setTimeout(() => ctrl.abort(), 20_000);
   try {
-    const response = await fetch(tokenUrl(supplier), {
+    const response = await fetch(tokenUrl(supplier, environment), {
       method: "POST",
-      headers: {
-        "Content-Type": "application/x-www-form-urlencoded",
-        Authorization: `Basic ${Buffer.from(`${env(`${p}_CLIENT_ID`)}:${env(`${p}_CLIENT_SECRET`)}`).toString("base64")}`,
-        Accept: "application/json",
-      },
-      body: new URLSearchParams(params).toString(),
+      headers,
+      body: form.toString(),
       signal: ctrl.signal,
     });
     // Never return or log the provider body: token-error responses can contain credentials.
@@ -56,8 +78,19 @@ async function tokenRequest(supplier: SupplierName, params: Record<string, strin
   } finally { clearTimeout(timeout); }
 }
 
-export async function exchangeSupplierCode(supplier: SupplierName, code: string, redirectUri: string): Promise<TokenResponse> {
+export async function exchangeSupplierCode(supplier: SupplierName, code: string, redirectUri: string, options: ExchangeOptions = {}): Promise<TokenResponse> {
+  if (supplier === "QXO") {
+    const environment = requireQxoOAuthEnvironment(options.environment);
+    const codeVerifier = assertQxoCodeVerifier(options.codeVerifier);
+    if (redirectUri !== QXO_CALLBACK_URL) throw new Error("QXO redirect URI does not match the authorization attempt");
+    return tokenRequest(supplier, { grant_type: "authorization_code", code, redirect_uri: redirectUri, code_verifier: codeVerifier }, environment);
+  }
   return tokenRequest(supplier, { grant_type: "authorization_code", code, redirect_uri: redirectUri });
+}
+
+export async function refreshSupplierToken(supplier: SupplierName, refreshToken: string, environment?: SupplierEnvironment): Promise<TokenResponse> {
+  if (supplier === "QXO") requireQxoOAuthEnvironment(environment);
+  return tokenRequest(supplier, { grant_type: "refresh_token", refresh_token: refreshToken }, environment);
 }
 
 async function encrypt(token: string): Promise<string> {
@@ -69,6 +102,10 @@ async function decrypt(enc: string): Promise<string> {
   const { data, error } = await (await admin()).rpc("supplier_decrypt_token", { _enc: enc, _key: env("SUPPLIER_TOKEN_KEY") });
   if (error || !data) throw new Error("Could not decrypt supplier credentials");
   return data as string;
+}
+
+export async function readSupplierCodeVerifier(enc: string): Promise<string> {
+  return assertQxoCodeVerifier(await decrypt(enc));
 }
 
 async function connection(companyId: string, supplier: SupplierName): Promise<ConnectionRow> {
@@ -116,7 +153,7 @@ export async function validSupplierToken(companyId: string, supplier: SupplierNa
   }
   const oldRefresh = await decrypt(cred.refresh_token_enc);
   try {
-    const tokens = await tokenRequest(supplier, { grant_type: "refresh_token", refresh_token: oldRefresh });
+    const tokens = await refreshSupplierToken(supplier, oldRefresh, conn.environment);
     await storeSupplierTokens(companyId, supplier, conn.environment, tokens, conn.company_id, oldRefresh, true);
     // Refresh must not erase a verified account/branch selection.
     await db.from("supplier_connections").update({ status: "connected", last_error: null, updated_at: new Date().toISOString() }).eq("id", conn.id);
@@ -128,18 +165,36 @@ export async function validSupplierToken(companyId: string, supplier: SupplierNa
 }
 
 export async function startSupplierOAuth(companyId: string, supplier: SupplierName, environment: SupplierEnvironment, userId: string): Promise<string> {
-  const missing = supplierOAuthMissing(supplier);
+  const missing = supplierOAuthMissing(supplier, environment);
   if (missing.length) throw new Error(`Supplier OAuth is not configured: ${missing.join(", ")}`);
-  const state = crypto.randomUUID() + crypto.randomUUID();
+  const state = randomUrlSafeToken(48);
   const hash = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(state)))).map((b) => b.toString(16).padStart(2, "0")).join("");
-  const { error } = await (await admin()).from("supplier_oauth_states").insert({ company_id: companyId, supplier, environment, state_hash: hash, created_by: userId, expires_at: new Date(Date.now() + 15 * 60_000).toISOString() });
-  if (error) throw new Error("Could not start supplier sign-in");
-  const p = prefix(supplier);
+  const qxo = supplier === "QXO";
+  const pkce = qxo ? await createQxoPkce() : null;
   const origin = process.env["APP_ORIGIN"] ?? "https://newlook.stormbuddy.co";
+  const redirectUri = qxo ? QXO_CALLBACK_URL : `${origin}/api/public/suppliers/callback`;
+  const { error } = await (await admin()).from("supplier_oauth_states").insert({
+    company_id: companyId, supplier, environment, state_hash: hash, created_by: userId,
+    expires_at: new Date(Date.now() + 15 * 60_000).toISOString(),
+    code_verifier_enc: pkce ? await encrypt(pkce.verifier) : null,
+    redirect_uri: qxo ? redirectUri : null,
+  });
+  if (error) throw new Error("Could not start supplier sign-in");
+  if (qxo) {
+    const qxoEnvironment = requireQxoOAuthEnvironment(environment);
+    return qxoAuthorizationUrl({
+      environment: qxoEnvironment,
+      clientId: env(qxoClientIdSecret(qxoEnvironment)),
+      redirectUri,
+      state,
+      challenge: pkce!.challenge,
+    });
+  }
+  const p = prefix(supplier);
   const url = new URL(env(`${p}_OAUTH_AUTHORIZE_URL`));
   url.searchParams.set("client_id", env(`${p}_CLIENT_ID`));
   url.searchParams.set("response_type", "code");
-  url.searchParams.set("redirect_uri", `${origin}/api/public/suppliers/callback`);
+  url.searchParams.set("redirect_uri", redirectUri);
   url.searchParams.set("state", state);
   const scopes = process.env[`${p}_OAUTH_SCOPES`];
   if (scopes) url.searchParams.set("scope", scopes);
