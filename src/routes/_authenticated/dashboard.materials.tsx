@@ -15,6 +15,8 @@ import { useCrm } from "@/components/app/CrmContext";
 import { useCompany } from "@/lib/company";
 import { bundlesForSquares } from "@/lib/material-takeoff";
 import { qxoSubmit } from "@/lib/qxo.functions";
+import { abcOrderRefresh, abcSubmit } from "@/lib/abc.functions";
+import { ABC_DELIVERY_SERVICES, type AbcDeliveryService } from "@/lib/abc";
 import { materialOrderList, materialOrderSave, supplierSearch, supplierStatus, supplierSubmitUnavailable } from "@/lib/supplier.functions";
 import { isSupplier, knownPriceTotal, orderStateLabel, SUPPLIERS, type MaterialLine, type SupplierName } from "@/lib/supplier";
 
@@ -41,7 +43,8 @@ type OrderRow = {
   method: "Delivery" | "Pickup"; address: string; notes: string; items: MaterialLine[]; created_at: string; updated_at: string;
   qxo_state: string | null; qxo_order_id: string | null; qxo_message: string | null; qxo_environment: string | null; qxo_account_id: string | null; qxo_submitted_at: string | null;
   supplier_environment: string | null; supplier_account_id: string | null; supplier_state: string | null; supplier_order_id: string | null;
-  supplier_receipt: { orderId?: string; status?: string } | null; supplier_message: string | null; supplier_submitted_at: string | null;
+  supplier_receipt: { orderId?: string; confirmationNumber?: string; orderNumber?: string; status?: string } | null; supplier_message: string | null; supplier_submitted_at: string | null;
+  supplier_delivery_service: AbcDeliveryService | null; supplier_contact_name: string; supplier_contact_email: string; supplier_contact_phone: string;
 };
 type CatalogItem = Awaited<ReturnType<typeof supplierSearch>>["items"][number];
 const money = (value: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(value);
@@ -56,12 +59,14 @@ function Materials() {
   const save$ = useServerFn(materialOrderSave);
   const list$ = useServerFn(materialOrderList);
   const qxoSubmit$ = useServerFn(qxoSubmit);
+  const abcSubmit$ = useServerFn(abcSubmit);
+  const abcRefresh$ = useServerFn(abcOrderRefresh);
   const otherSubmit$ = useServerFn(supplierSubmitUnavailable);
   const [statusRows, setStatusRows] = useState<SupplierStatusRow[]>([]);
   const [supplier, setSupplier] = useState<SupplierName>(search.supplier ?? "QXO");
   const [step, setStep] = useState(1);
   const [job, setJob] = useState(search.job ?? "");
-  const [order, setOrder] = useState({ po: "", reference: "", date: "", time: "AM" as "AM" | "PM" | "Anytime", method: "Delivery" as "Delivery" | "Pickup", address: "", notes: "" });
+  const [order, setOrder] = useState({ po: "", reference: "", date: "", time: "AM" as "AM" | "PM" | "Anytime", method: "Delivery" as "Delivery" | "Pickup", address: "", notes: "", deliveryService: "" as AbcDeliveryService | "", contactName: "", contactEmail: "", contactPhone: "" });
   const [orderId, setOrderId] = useState<string | undefined>(search.draft);
   const [cart, setCart] = useState<MaterialLine[]>([]);
   const [query, setQuery] = useState("");
@@ -99,7 +104,7 @@ function Materials() {
 
   const openOrder = useCallback((row: OrderRow) => {
     setOrderId(row.id); setSupplier(row.supplier); setJob(row.job_rec_id); setCart(Array.isArray(row.items) ? row.items : []);
-    setOrder({ po: row.po, reference: row.reference ?? "", date: row.delivery_date ?? "", time: row.delivery_time as typeof order.time, method: row.method, address: row.address, notes: row.notes });
+    setOrder({ po: row.po, reference: row.reference ?? "", date: row.delivery_date ?? "", time: row.delivery_time as typeof order.time, method: row.method, address: row.address, notes: row.notes, deliveryService: row.supplier_delivery_service ?? "", contactName: row.supplier_contact_name ?? "", contactEmail: row.supplier_contact_email ?? "", contactPhone: row.supplier_contact_phone ?? "" });
     setStep(2); setConfirm(false); setResults([]); setCatalogMessage(null); window.scrollTo({ top: 0, behavior: "smooth" });
   }, []);
   useEffect(() => {
@@ -130,7 +135,8 @@ function Materials() {
     if (!job || !order.po || !order.date || !cart.length || (order.method === "Delivery" && !order.address)) { toast.error("Choose a job, enter PO and date, add materials, and complete the ship-to address"); return null; }
     setBusy("save");
     try {
-      const result = await save$({ data: { companyId, orderId, jobId: job, supplier, po: order.po, reference: order.reference, deliveryDate: order.date, deliveryTime: order.time, method: order.method, address: order.address, notes: order.notes, items: cart } });
+      const result = await save$({ data: { companyId, orderId, jobId: job, supplier, po: order.po, reference: order.reference, deliveryDate: order.date, deliveryTime: order.time, method: order.method, address: order.address, notes: order.notes, items: cart,
+        supplierDeliveryService: supplier === "ABC Supply" ? order.deliveryService || null : null, supplierContactName: order.contactName, supplierContactEmail: order.contactEmail, supplierContactPhone: order.contactPhone } });
       setOrderId(result.id); await refreshOrders(); toast.success(result.message); return result.id;
     } catch (error) { toast.error(error instanceof Error ? error.message : "Draft could not be saved"); return null; }
     finally { setBusy(""); }
@@ -143,14 +149,17 @@ function Materials() {
     try {
       const result = supplier === "QXO"
         ? await qxoSubmit$({ data: { companyId, orderId: id, confirmed: true } })
-        : await otherSubmit$({ data: { companyId, supplier, orderId: id, confirmed: true } });
-      if (result.state === "confirmed") toast.success(status.simulated ? "Training order simulated; no supplier was contacted" : `${supplier} confirmed the order`, { description: "receipt" in result && result.qxoOrderId ? `Receipt ${result.qxoOrderId}` : undefined });
+        : supplier === "ABC Supply"
+          ? await abcSubmit$({ data: { companyId, orderId: id, confirmed: true } })
+          : await otherSubmit$({ data: { companyId, supplier, orderId: id, confirmed: true } });
+      const receipt = "qxoOrderId" in result ? result.qxoOrderId : "supplierOrderId" in result ? result.supplierOrderId : null;
+      if (result.state === "confirmed") toast.success(status.simulated ? "Training order simulated; no supplier was contacted" : `${supplier} confirmed the order`, { description: receipt ? `Receipt ${receipt}` : undefined });
       else toast.error(result.message ?? "The supplier did not confirm this order");
       setConfirm(false); await Promise.all([refreshOrders(), refreshStatus()]);
     } catch (error) { toast.error(error instanceof Error ? error.message : "Order was not submitted"); }
     finally { setBusy(""); }
   };
-  const startNew = () => { setOrderId(undefined); setCart([]); setOrder({ po: "", reference: "", date: "", time: "AM", method: "Delivery", address: "", notes: "" }); setJob(search.job ?? ""); setStep(1); setConfirm(false); setResults([]); };
+  const startNew = () => { setOrderId(undefined); setCart([]); setOrder({ po: "", reference: "", date: "", time: "AM", method: "Delivery", address: "", notes: "", deliveryService: "", contactName: "", contactEmail: "", contactPhone: "" }); setJob(search.job ?? ""); setStep(1); setConfirm(false); setResults([]); };
 
   return <div className="space-y-4">
     <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-xl font-bold">Material Order</h2><p className="text-sm text-muted-foreground">Real job drafts, verified supplier setup and explicit submission.</p></div><div className="flex items-center gap-2"><Badge variant="outline">Step {step} of 2</Badge><Button type="button" size="sm" variant="outline" onClick={startNew}><Plus />New order</Button></div></div>
@@ -162,12 +171,14 @@ function Materials() {
       <div className="grid gap-6 md:grid-cols-2">
         <section className="space-y-4 rounded-xl border border-border bg-card p-4"><h3 className="border-b border-border pb-2 font-semibold">Order details</h3>
           <div><Label htmlFor="order-job">Job</Label><select id="order-job" required className="h-9 w-full rounded-md border border-input bg-background px-3" value={job} onChange={(e) => chooseJob(e.target.value)}><option value="">Select a job…</option>{jobs.map((j) => <option key={j.id} value={j.id}>{j.id} · {j.customer}</option>)}</select>{search.job && !selectedJob && <p className="mt-1 text-xs text-destructive">That job was not found or is not accessible. Choose another job.</p>}</div>
-          <div className="grid gap-3 sm:grid-cols-2"><div><Label htmlFor="order-po">P.O. number</Label><Input id="order-po" maxLength={40} required value={order.po} onChange={(e) => setOrder({ ...order, po: e.target.value })} /></div><div><Label htmlFor="order-reference">PO reference</Label><Input id="order-reference" maxLength={120} value={order.reference} onChange={(e) => setOrder({ ...order, reference: e.target.value })} /></div><div><Label htmlFor="order-date">{order.method === "Pickup" ? "Pickup date" : "Expected delivery date"}</Label><Input id="order-date" type="date" required value={order.date} onChange={(e) => setOrder({ ...order, date: e.target.value })} /></div><div><Label>Expected time</Label><div className="flex gap-1">{(["AM", "PM", "Anytime"] as const).map((time) => <Button type="button" key={time} size="sm" variant={order.time === time ? "default" : "outline"} onClick={() => setOrder({ ...order, time })}>{time}</Button>)}</div></div></div>
-          <div className="flex gap-2">{(["Delivery", "Pickup"] as const).map((method) => <Button type="button" key={method} variant={order.method === method ? "default" : "outline"} onClick={() => setOrder({ ...order, method })}>{method}</Button>)}</div>
+          <div className="grid gap-3 sm:grid-cols-2"><div><Label htmlFor="order-po">P.O. number</Label><Input id="order-po" maxLength={supplier === "ABC Supply" ? 16 : 40} required value={order.po} onChange={(e) => setOrder({ ...order, po: e.target.value })} /></div><div><Label htmlFor="order-reference">PO reference</Label><Input id="order-reference" maxLength={120} value={order.reference} onChange={(e) => setOrder({ ...order, reference: e.target.value })} /></div><div><Label htmlFor="order-date">{order.method === "Pickup" ? "Pickup date" : "Expected delivery date"}</Label><Input id="order-date" type="date" required value={order.date} onChange={(e) => setOrder({ ...order, date: e.target.value })} /></div><div><Label>Expected time</Label><div className="flex gap-1">{(["AM", "PM", "Anytime"] as const).map((time) => <Button type="button" key={time} size="sm" variant={order.time === time ? "default" : "outline"} onClick={() => setOrder({ ...order, time })}>{time}</Button>)}</div></div></div>
+          <div className="flex gap-2">{(["Delivery", "Pickup"] as const).map((method) => <Button type="button" key={method} variant={order.method === method ? "default" : "outline"} onClick={() => setOrder({ ...order, method, deliveryService: "" })}>{method}</Button>)}</div>
+          {supplier === "ABC Supply" && <div><Label htmlFor="abc-delivery-service">ABC delivery service</Label><select id="abc-delivery-service" required className="h-9 w-full rounded-md border border-input bg-background px-2" value={order.deliveryService} onChange={(e) => setOrder({ ...order, deliveryService: e.target.value as AbcDeliveryService })}><option value="">Choose the branch-approved service…</option>{(Object.entries(ABC_DELIVERY_SERVICES) as Array<[AbcDeliveryService, string]>).filter(([code]) => order.method === "Pickup" ? ["CPU", "EXP"].includes(code) : !["CPU", "EXP"].includes(code)).map(([code, label]) => <option key={code} value={code}>{code} · {label}</option>)}</select><p className="mt-1 text-xs text-muted-foreground">ABC branches support different services; confirm the choice with the branch.</p></div>}
         </section>
         <section className="space-y-4 rounded-xl border border-border bg-card p-4"><h3 className="border-b border-border pb-2 font-semibold">Ship-to & instructions</h3>
-          <div><Label htmlFor="order-address">Ship-to address</Label><AddressAutocomplete id="order-address" value={order.address} required={order.method === "Delivery"} onChange={(address) => setOrder({ ...order, address })} onPick={() => {}} placeholder="Street, city, state and ZIP" /><p className="mt-1 text-xs text-muted-foreground">For supplier delivery, include street, city, two-letter state and ZIP.</p></div>
+          <div><Label htmlFor="order-address">Ship-to address</Label><AddressAutocomplete id="order-address" value={order.address} required={order.method === "Delivery" || supplier === "ABC Supply"} onChange={(address) => setOrder({ ...order, address })} onPick={() => {}} placeholder="Street, city, state and ZIP" /><p className="mt-1 text-xs text-muted-foreground">For supplier delivery, include street, city, two-letter state and ZIP.</p></div>
           <div><Label htmlFor="order-notes">Order notes</Label><Input id="order-notes" maxLength={1000} value={order.notes} onChange={(e) => setOrder({ ...order, notes: e.target.value })} /></div>
+          {supplier === "ABC Supply" && <div className="grid gap-3 rounded-md border border-border p-3"><p className="text-xs font-medium">ABC delivery contact</p><div><Label htmlFor="abc-contact-name">Name</Label><Input id="abc-contact-name" required maxLength={120} value={order.contactName} onChange={(e) => setOrder({ ...order, contactName: e.target.value })} /></div><div><Label htmlFor="abc-contact-email">Email</Label><Input id="abc-contact-email" required type="email" maxLength={200} value={order.contactEmail} onChange={(e) => setOrder({ ...order, contactEmail: e.target.value })} /></div><div><Label htmlFor="abc-contact-phone">Phone</Label><Input id="abc-contact-phone" required type="tel" maxLength={40} value={order.contactPhone} onChange={(e) => setOrder({ ...order, contactPhone: e.target.value })} /></div></div>}
           {status?.verified && <div className="rounded-md bg-muted/50 p-3 text-xs"><p>Supplier account: <b>{status.accountId} · {status.accountName}</b></p><p>Branch: <b>{status.branchId} · {status.branchName}</b></p><p>Environment: <b>{status.environmentLabel}</b></p></div>}
         </section>
       </div>
