@@ -148,7 +148,7 @@ export const supplierSearch = createServerFn({ method: "POST" }).middleware([req
     if (await sandbox.sandboxCompanyOf(ctx.userId) === data.companyId) {
       if (data.supplier !== "QXO") return { ok: false, items: [], message: "This training workspace simulates QXO only." };
       const q = data.q.toLowerCase();
-      return { ok: true, items: DEMO_QXO_CATALOG.filter((i) => i.name.toLowerCase().includes(q) || q.length < 3).map((i) => ({ itemNumber: i.itemNumber, name: i.name, uoms: i.uoms, prices: Object.fromEntries(i.uoms.map((u) => [u, i.price])), unavailable: false })), message: "TRAINING ONLY — fictional products and prices; no supplier request was made." };
+      return { ok: true, items: DEMO_QXO_CATALOG.filter((i) => i.name.toLowerCase().includes(q) || q.length < 3).map((i) => ({ itemNumber: i.itemNumber, name: i.name, uoms: i.uoms, prices: Object.fromEntries(i.uoms.map((u) => [u, i.price])), unavailable: false, requiresDimensions: false })), message: "TRAINING ONLY — fictional products and prices; no supplier request was made." };
     }
     const c = await connection(ctx, data.companyId, data.supplier);
     if (!c?.verified_at || !c.account_id || !c.branch_id) return { ok: false, items: [], message: `Connect and verify ${data.supplier}; no sample catalog is substituted.` };
