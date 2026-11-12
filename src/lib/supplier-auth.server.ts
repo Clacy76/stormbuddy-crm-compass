@@ -49,7 +49,7 @@ async function tokenRequest(supplier: SupplierName, params: Record<string, strin
     // Never return or log the provider body: token-error responses can contain credentials.
     if (!response.ok) throw new Error(`Supplier token request failed (${response.status})`);
     const body = await response.json().catch(() => null) as Partial<TokenResponse> | null;
-    if (!body?.access_token || !Number.isFinite(body.expires_in) || Number(body.expires_in) <= 0) {
+    if (!body?.access_token || typeof body.expires_in !== "number" || !Number.isFinite(body.expires_in) || body.expires_in <= 0) {
       throw new Error("Supplier token response was incomplete; connection was not accepted");
     }
     return body as TokenResponse;

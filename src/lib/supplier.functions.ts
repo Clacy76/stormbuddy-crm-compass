@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { DEMO_QXO_CATALOG } from "./sandbox-rules";
-import { defaultEnvironment, environmentLabel, isSupplier, normalizeEnvironment, SUPPLIERS, supplier as unused, type MaterialLine, type SupplierEnvironment, type SupplierName } from "./supplier";
+import { defaultEnvironment, environmentLabel, normalizeEnvironment, SUPPLIERS, type MaterialLine, type SupplierEnvironment, type SupplierName } from "./supplier";
 import { supplierOAuthMissing, supplierSubmitMissing, startSupplierOAuth, validSupplierToken } from "./supplier-auth.server";
 import { fetchSupplierSetup, searchSupplierCatalog } from "./supplier-adapters.server";
 
@@ -102,6 +102,7 @@ export const supplierSetSubmit = createServerFn({ method: "POST" }).middleware([
     await requirePerm(ctx, data.companyId, "integrations", "manage");
     await realCompany(ctx, data.companyId);
     const c = await connection(ctx, data.companyId, data.supplier);
+    if (!c && !data.enabled) return { ok: true };
     if (data.enabled) {
       if (!c?.verified_at || !c.account_id || !c.branch_id) throw new Error("Verify an account and branch before enabling submission");
       if (c.environment === "production" && !data.confirmProduction) throw new Error("Confirm that these are real production orders, not tests");
