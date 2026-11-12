@@ -30,7 +30,7 @@ export function LeadMaterials({ jobId, squares, canCreateJob, onHandOff, classNa
         <span className="min-w-0 flex-1"><b>{o.po}</b> · {o.supplier}<span className="block wbk-muted text-xs">{Array.isArray(o.items) ? o.items.length : 0} items · {o.method}{o.delivery_date ? ` · ${o.delivery_date}` : ""} · saved {new Date(o.created_at).toLocaleDateString()}</span></span>
         <span className="wbk-order-state">{label(o)}</span>
       </li>)}</ul>}
-    <p className="mt-2 text-xs wbk-muted">Drafts are never sent automatically. QXO sends only after you confirm on the QXO page; SRS and ABC Supply aren't connected, so their orders stay drafts.</p>
-    {jobId && <p className="mt-1 text-xs"><Link to="/dashboard/qxo" search={{ job: jobId }} className="wbk-link">Order through QXO »</Link></p>}
+    <p className="mt-2 text-xs wbk-muted">Drafts are never sent automatically. Supplier submission requires a verified company connection and your explicit confirmation.</p>
+    {jobId && <p className="mt-1 text-xs"><Link to="/dashboard/materials" search={{ job: jobId, supplier: "QXO" }} className="wbk-link">Order through QXO »</Link></p>}
   </WbSlip>;
 }

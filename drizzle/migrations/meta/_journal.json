@@ -547,6 +547,27 @@
       "when": 1794430280772,
       "tag": "0077_website_sandbox_handoff_receiver",
       "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "7",
+      "when": 1794462289786,
+      "tag": "0078_supplier_material_ordering",
+      "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "version": "7",
+      "when": 1794462713299,
+      "tag": "0079_material_order_reference",
+      "breakpoints": true
+    },
+    {
+      "idx": 80,
+      "version": "7",
+      "when": 1794462847999,
+      "tag": "0080_lock_down_supplier_credentials",
+      "breakpoints": true
     }
   ]
 }

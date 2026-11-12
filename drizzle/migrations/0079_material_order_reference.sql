@@ -1,0 +1,1 @@
+ALTER TABLE public.material_orders ADD COLUMN reference text NOT NULL DEFAULT '';

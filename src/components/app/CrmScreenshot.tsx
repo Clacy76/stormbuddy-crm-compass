@@ -6,7 +6,6 @@ import jobsAsset from "@/assets/crm/New_Job.png.asset.json";
 import calAsset from "@/assets/crm/New_Cal.png.asset.json";
 import leadsAsset from "@/assets/crm/New_leads.png.asset.json";
 import vendorsAsset from "@/assets/crm/Add_Ven.png.asset.json";
-import orderAsset from "@/assets/crm/New_Order.png.asset.json";
 import canvassAsset from "@/assets/crm/New_Canvassing.png.asset.json";
 
 type AssetPointer = { url: string };
@@ -18,7 +17,6 @@ const shots: Record<string, { src: string; label: string }> = {
   "/dashboard/calendar": { src: asUrl(calAsset), label: "Calendar" },
   "/dashboard/leads": { src: asUrl(leadsAsset), label: "Leads" },
   "/dashboard/vendors": { src: asUrl(vendorsAsset), label: "My Vendors" },
-  "/dashboard/materials": { src: asUrl(orderAsset), label: "Material order" },
   "/dashboard/canvassing": { src: asUrl(canvassAsset), label: "Canvassing map" },
 };
 
