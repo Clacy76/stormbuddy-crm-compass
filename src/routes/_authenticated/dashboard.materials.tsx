@@ -19,7 +19,7 @@ import { useCompany } from "@/lib/company";
 import { products, usd, type Supplier } from "@/lib/demo-data";
 
 export const Route = createFileRoute("/_authenticated/dashboard/materials")({
-  validateSearch: (s: Record<string, unknown>): { job?: string; squares?: number } => ({
+  validateSearch: (s: Record<string, unknown>): { job?: string | undefined; squares?: number | undefined } => ({
     ...(typeof s["job"] === "string" && s["job"] ? { job: s["job"] } : {}),
     ...(Number(s["squares"]) > 0 ? { squares: Number(s["squares"]) } : {}),
   }),

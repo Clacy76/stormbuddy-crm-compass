@@ -15,7 +15,7 @@ import { useCompany } from "@/lib/company";
 import { qxoAccounts, qxoSearch, qxoStatus, qxoSubmit } from "@/lib/qxo.functions";
 
 export const Route = createFileRoute("/_authenticated/dashboard/qxo")({
-  validateSearch: (s: Record<string, unknown>): { job?: string } => (typeof s["job"] === "string" && s["job"] ? { job: s["job"] } : {}),
+  validateSearch: (s: Record<string, unknown>): { job?: string | undefined } => (typeof s["job"] === "string" && s["job"] ? { job: s["job"] } : {}),
   head: () => ({ meta: [
     { title: "QXO Ordering · StormBuddy" },
     { name: "description", content: "Pick your QXO account and branch, search products with your pricing, build a job cart and send orders." },
