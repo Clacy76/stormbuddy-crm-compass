@@ -1,5 +1,6 @@
 # Storm Buddy optimization roadmap
 
+- [ ] ABC sandbox integration (Nov 12): implement Penny Simpson's confirmed NEW "Storm Buddy 2.0" TPA sandbox flow from official docs; sandbox-only approved test account/branch/items, tenant isolation, explicit/idempotent submission, no production calls/orders/publish. New sandbox client ID/secret absent as of initial name-only check; exact callback registration unverified. Preserve access-gate migration 0082 and all QXO/ABC separation.
 - [x] Access lockdown (Nov 12): self-service company creation closed; signups land on a pending request screen; Super Admin approve/reject with audit; legacy record claim limited to super admins. Migration 0082. Rolled-back DB tests passed. Preview only.
 - [ ] Review the 10 existing self-created companies (incl. 3 accounts created Nov 12) and decide which are legitimate — owner decision; nothing revoked.
 
