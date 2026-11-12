@@ -25,7 +25,7 @@
 - QXO configuration was corrected later on November 12 after QXO confirmed public-client PKCE. See `docs/qxo-pkce-2026-11-12.md`. No QXO client secret or configurable realm endpoints are required; use the existing environment-specific client IDs and existing `QXO_API_SITE_ID`.
 - ABC was implemented later on November 12 against the official TPA documentation for Penny Simpson's NEW "Storm Buddy 2.0" sandbox application. It uses environment-specific confidential-client credentials and documented endpoints, not the old configurable generic adapter. Only `ABC_CLIENT_ID_SANDBOX` and `ABC_CLIENT_SECRET_SANDBOX` are requested now; `SUPPLIER_TOKEN_KEY` is already configured. The exact callback and remaining UAT blockers are in `docs/abc-sandbox-preparation-2026-11-12.md`. No ABC request or order has occurred.
 - SRS required server configuration: `SRS_CLIENT_ID`, `SRS_CLIENT_SECRET`, `SRS_OAUTH_AUTHORIZE_URL`, `SRS_OAUTH_TOKEN_URL`; catalog/setup also needs `SRS_API_BASE_SANDBOX` or `SRS_API_BASE_PRODUCTION`, `SRS_ACCOUNTS_PATH`, `SRS_BRANCHES_PATH`, `SRS_PRODUCTS_PATH`, `SRS_PRICING_PATH`. Submission stays off without `SRS_CONFIRMED_ORDER_SCHEMA` and a reviewed implementation. Production tests remain prohibited; use Hypercare/sandbox.
-- Exact provider response mappings and post-submit status/sync endpoints were not supplied and are not claimed live. ABC/SRS generic read adapters fail closed when configuration or recognizable account/branch/product records are absent.
+- ABC's documented response mappings and manual status lookup were added later in `abc.ts` / `abc.functions.ts`, but remain unverified against ABC until its sandbox app is configured. SRS still uses the fail-closed generic adapter and has no confirmed submission schema.
 
 ## E. Tests executed
 - `bunx tsgo -b --noEmit`: passed.
@@ -40,8 +40,8 @@
 - **NOT VERIFIED** for real supplier OAuth, account/branch retrieval, live catalog/pricing, UAT submission, supplier receipts from a provider, post-submit provider status sync, or production submission. No such claim is made in the UI.
 
 ## G. Known issues / limitations
-- ABC/SRS cannot yet submit; their confirmed order schemas and provider-verified response mappings are missing.
-- Supplier status currently records draft/submitting/confirmed/unknown/rejected outcomes. Later delivery/status synchronization needs the exact provider endpoint and mapping.
+- ABC submission is code-ready from official documentation but cannot run until its sandbox app/callback are configured and verified; SRS still lacks a confirmed schema. No live ABC submission is claimed.
+- Supplier status records draft/submitting/confirmed/unknown/rejected outcomes. ABC manual lookup by confirmation number is implemented but not live-verified; automatic webhook delivery is not active. SRS later status synchronization still needs its exact provider contract.
 - The same-company job trigger intentionally blocks edits to an orphaned legacy order whose job no longer exists; existing rows were not rewritten.
 - The real account still contains any pre-existing seeded CRM records; this task did not delete or relabel customer records.
 
