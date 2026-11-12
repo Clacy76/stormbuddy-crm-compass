@@ -6,7 +6,13 @@ import {
   qxoAuthorizationUrl,
   qxoS256Challenge,
 } from "./qxo-oauth";
-import { exchangeSupplierCode, refreshSupplierToken, supplierOAuthMissing } from "./supplier-auth.server";
+import { exchangeSupplierCode, refreshSupplierToken, startSupplierOAuth, supplierOAuthMissing } from "./supplier-auth.server";
+import { QXO_BASE } from "./qxo-rules";
+
+const db = vi.hoisted(() => ({ insert: vi.fn(), rpc: vi.fn() }));
+vi.mock("@/integrations/supabase/client.server", () => ({
+  supabaseAdmin: { from: () => ({ insert: db.insert }), rpc: db.rpc },
+}));
 
 const KEYS = [
   "SUPPLIER_TOKEN_KEY", "QXO_API_SITE_ID", "QXO_CLIENT_ID_UAT", "QXO_CLIENT_ID_PRODUCTION", "QXO_CLIENT_SECRET",
