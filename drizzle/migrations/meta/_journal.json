@@ -624,6 +624,13 @@
       "when": 1794532947498,
       "tag": "0088_production_notification_visible_job",
       "breakpoints": true
+    },
+    {
+      "idx": 89,
+      "version": "7",
+      "when": 1794534567640,
+      "tag": "0089_sandbox_same_workspace_team_invites",
+      "breakpoints": true
     }
   ]
 }
