@@ -157,6 +157,7 @@ function LeadWorkspace() {
     { id: "inspection", label: "Inspection", icon: ClipboardCheck, show: true },
     { id: "sales", label: "Sales & Contracts", icon: FileSignature, show: perms("proposals") !== "none" },
     { id: "production", label: "Production", icon: Hammer, show: perms("jobs") !== "none" },
+    { id: "warranty", label: "Warranty", icon: ShieldCheck, show: !!job && perms("jobs") !== "none" },
     { id: "financials", label: "Financials", icon: DollarSign, show: showMoney },
     { id: "documents", label: "Documents", icon: FolderOpen, show: true },
   ];

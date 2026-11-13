@@ -31,7 +31,8 @@ function Production() {
   const bad = new Set(conflicts.flatMap((c) => c.ids));
   return (
     <div className="flex flex-col gap-4">
-      <PageHead title="Production Schedule" sub="Every install, delivery, inspection and milestone in one calendar." />
+      <PageHead title="Production Schedule" sub="Review customer-agreed handoffs, then manage installs, crews, deliveries and inspections." />
+      <ProductionQueue initialHandoff={handoff} />
       <Panel title={`Conflicts (${conflicts.length})`}>
         {conflicts.length ? <ul className="space-y-1">{conflicts.map((c) => <li key={c.text} className="flex items-center gap-2 text-sm text-destructive"><AlertTriangle className="h-4 w-4" />{c.text}</li>)}</ul> : <p className="text-sm text-muted-foreground">No conflicts.</p>}
       </Panel>
