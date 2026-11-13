@@ -505,6 +505,10 @@ function LeadWorkspace() {
         </Card>
       )}
 
+      {tab === "warranty" && job && (
+        <CollapseSection title="Warranty center"><JobWarrantyCenter jobId={job.id} /></CollapseSection>
+      )}
+
       {tab === "financials" && showMoney && (
         <Card className="p-4">
           <CollapseSection title="Financials">
