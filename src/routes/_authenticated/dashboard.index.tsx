@@ -319,41 +319,37 @@ function Overview() {
 }
 
 function RoleStrip({ role }: { role: DashRole }) {
-  if (role === "sales") {
-    const mine = repDeals.filter((d) => d.rep === CURRENT_REP);
-    const pay = repPay(CURRENT_REP, staff.find((p) => p.name === CURRENT_REP)?.rate ?? 0, repDeals);
-    const { mood, days } = payMood(latestSaleDate(mine));
-    const note = days === null ? "No sale on record yet" : days === 0 ? "Sold today" : `Last sale ${days} day${days === 1 ? "" : "s"} ago`;
-    const waiting = pay.owed + pay.pending;
-    return <><div className="sbw-modern flex flex-wrap items-stretch gap-3"><Link to="/dashboard/accounting" className={`sb-pay-bar sb-pay-${mood} inline-flex max-w-full items-center gap-3 self-start rounded-xl border-2 px-4 py-2.5 shadow-sm`}>
-      <span className="sb-pay-chip grid h-9 w-9 shrink-0 place-items-center rounded-lg"><DollarSign className="h-5 w-5" /></span>
-      <span className="min-w-0"><p className="sb-pay-tag text-[11px] font-bold uppercase tracking-widest">My pay</p><p className="truncate text-sm text-muted-foreground">{money(pay.paid)} paid · {money(pay.owed + pay.pending)} waiting</p></span>
-      <span className="sb-pay-tag whitespace-nowrap text-xs font-bold">{mood === "red" ? "Sell something — " : ""}{note}</span>
-      <ChevronRight className="h-5 w-5 shrink-0 text-ink-primary" />
-    </Link><GoalBox view="modern" /></div>
-    <div className="sbw-wb grid gap-5 md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-      <section aria-label="My pay" className={`sbw-ledger sbw-mood-${mood}`}>
-        <div className="sbw-ledger-paper">
-          <h2 className="sbw-h">My Pay</h2>
-          <div className="sbw-pay-grid">
-            <div><span className="sbw-stamp sbw-stamp-paid">Paid</span><p className="sbw-amt">{money(pay.paid)} <small>paid</small></p></div>
-            <div><span className="sbw-stamp sbw-stamp-pending">Pending</span><p className="sbw-amt">{money(waiting)} <small>waiting</small></p></div>
-          </div>
-          <div className="sbw-foot">
-            <p className="sbw-note" role={mood === "red" ? "status" : undefined}>{mood === "red" ? "Sell something — " : ""}{note}</p>
-            <Link to="/dashboard/accounting" className="sbw-link">View earnings <ChevronRight className="h-4 w-4" /></Link>
-          </div>
-        </div>
-      </section>
-      <GoalBox view="workbench" />
-    </div></>;
-  }
+  if (role === "sales") return <SalesRoleStrip />;
   if (role === "pm") return <Link to="/dashboard/team" className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 shadow-sm hover:border-primary"><div><p className="text-[11px] font-bold uppercase tracking-widest text-ink-primary">My team</p><p className="text-sm text-muted-foreground">Add teammates under you and watch their jobs move.</p></div><ChevronRight className="h-5 w-5 text-ink-primary" /></Link>;
-  if (role === "office") {
-    const t = bookTotals(bookExpenses, bookInvoices);
-    return <Link to="/dashboard/accounting" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 shadow-sm hover:border-primary"><div><p className="text-[11px] font-bold uppercase tracking-widest text-ink-primary">The books</p><p className="text-sm text-muted-foreground">Accounting, payroll and projections</p></div><div className="flex gap-6 text-sm"><span>Revenue <b>{money(t.revenue)}</b></span><span>Profit <b>{money(t.profit)}</b></span><span>Outstanding <b>{money(t.outstanding)}</b></span></div><ChevronRight className="h-5 w-5 text-ink-primary" /></Link>;
-  }
+  if (role === "office") return <OfficeRoleStrip />;
   return null;
+}
+
+function SalesRoleStrip() {
+  const { leads } = useCrm();
+  const { list: rows } = useCommissions();
+  const list = rows.map((commission) => ({ ...commission, rep: "me" }));
+  const pay = earningsSummary(list, "me", { leadsAssigned: leads.length, goal: 0 });
+  const latestSale = list.filter((commission) => commission.signedOn).map((commission) => commission.signedOn!).sort().at(-1) ?? null;
+  const { mood, days } = payMood(latestSale);
+  const note = days === null ? "No sale on record yet" : days === 0 ? "Sold today" : `Last sale ${days} day${days === 1 ? "" : "s"} ago`;
+  const waiting = pay.approved + pay.earned + pay.projected;
+  return <><div className="sbw-modern flex flex-wrap items-stretch gap-3"><Link to="/dashboard/accounting" className={`sb-pay-bar sb-pay-${mood} inline-flex max-w-full items-center gap-3 self-start rounded-xl border-2 px-4 py-2.5 shadow-sm`}>
+    <span className="sb-pay-chip grid h-9 w-9 shrink-0 place-items-center rounded-lg"><DollarSign className="h-5 w-5" /></span>
+    <span className="min-w-0"><p className="sb-pay-tag text-[11px] font-bold uppercase tracking-widest">My pay</p><p className="truncate text-sm text-muted-foreground">{money(pay.paid)} paid · {money(waiting)} waiting</p></span>
+    <span className="sb-pay-tag whitespace-nowrap text-xs font-bold">{mood === "red" ? "Sell something — " : ""}{note}</span><ChevronRight className="h-5 w-5 shrink-0 text-ink-primary" />
+  </Link><GoalBox view="modern" /></div>
+  <div className="sbw-wb grid gap-5 md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]"><section aria-label="My pay" className={`sbw-ledger sbw-mood-${mood}`}><div className="sbw-ledger-paper"><h2 className="sbw-h">My Pay</h2><div className="sbw-pay-grid">
+    <div><span className="sbw-stamp sbw-stamp-paid">Paid</span><p className="sbw-amt">{money(pay.paid)} <small>paid</small></p></div>
+    <div><span className="sbw-stamp sbw-stamp-pending">Pending</span><p className="sbw-amt">{money(waiting)} <small>waiting</small></p></div>
+  </div><div className="sbw-foot"><p className="sbw-note" role={mood === "red" ? "status" : undefined}>{mood === "red" ? "Sell something — " : ""}{note}</p><Link to="/dashboard/accounting" className="sbw-link">View earnings <ChevronRight className="h-4 w-4" /></Link></div></div></section><GoalBox view="workbench" /></div></>;
+}
+
+function OfficeRoleStrip() {
+  const [rawLedger] = useCompanyRecord<Ledger>("books", EMPTY_LEDGER);
+  const ledger = normalizeLedger(rawLedger);
+  const t = bookTotals(ledger.expenses, ledger.invoices);
+  return <Link to="/dashboard/accounting" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 shadow-sm hover:border-primary"><div><p className="text-[11px] font-bold uppercase tracking-widest text-ink-primary">The books</p><p className="text-sm text-muted-foreground">Accounting, payroll and projections</p></div><div className="flex gap-6 text-sm"><span>Revenue <b>{money(t.revenue)}</b></span><span>Profit <b>{money(t.profit)}</b></span><span>Outstanding <b>{money(t.outstanding)}</b></span></div><ChevronRight className="h-5 w-5 text-ink-primary" /></Link>;
 }
 
 function GoalBox({ view }: { view: "modern" | "workbench" }) {
