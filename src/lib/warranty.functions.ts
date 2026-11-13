@@ -18,7 +18,8 @@ export const saveWarrantyCheck = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const result = evaluateWarranty(data);
     const { data: row, error } = await context.supabase.rpc("save_warranty_assessment", {
-      _company: data.companyId, _job: data.jobId, _order: data.orderId, _request: data.requestId,
+      // Generated RPC types do not mark nullable UUID arguments nullable; the database accepts NULL here.
+      _company: data.companyId, _job: data.jobId, _order: data.orderId!, _request: data.requestId,
       _manufacturer: data.manufacturer, _product: data.shingleProduct, _tier: data.warrantyTier,
       _cart: data.cart, _classifications: data.classifications, _conditions: data.conditions,
       _findings: result.findings, _outcome: result.outcome, _source_url: result.source.url,

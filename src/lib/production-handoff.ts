@@ -12,7 +12,7 @@ export const handoffInputSchema = z.object({
   installDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   startWindow: z.string().trim().min(1, "Enter the customer-agreed start time or window").max(80),
   timezone: timezoneSchema,
-  customerAgreed: z.literal(true, { error: "Confirm that the customer agreed to this date and time" }),
+  customerAgreed: z.literal(true, { message: "Confirm that the customer agreed to this date and time" }),
   notes: z.string().max(4000),
   context: z.object({
     documents: z.array(z.object({ title: z.string().max(240), status: z.string().max(80) })).max(30),
