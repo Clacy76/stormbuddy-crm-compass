@@ -25,8 +25,9 @@ export function ProductionQueue({ initialHandoff }: { initialHandoff?: string | 
   const [selected, setSelected] = useState<ProductionHandoff | null>(null);
   const [date, setDate] = useState(""); const [windowText, setWindowText] = useState(""); const [timezone, setTimezone] = useState("");
   const [reconfirmed, setReconfirmed] = useState(false); const [note, setNote] = useState(""); const [busy, setBusy] = useState(false);
+  const initialOpened = useRef(false);
   const load = useCallback(async () => {
-    try { const result = await list$({ data: { companyId: active.companyId } }); setRows(result.handoffs); setCanReview(result.canReview); if (initialHandoff) { const match = result.handoffs.find((h) => h.id === initialHandoff); if (match) openReview(match); } }
+    try { const result = await list$({ data: { companyId: active.companyId } }); setRows(result.handoffs); setCanReview(result.canReview); if (initialHandoff && !initialOpened.current) { const match = result.handoffs.find((h) => h.id === initialHandoff); if (match) { initialOpened.current = true; openReview(match); } } }
     catch (error) { toast.error(error instanceof Error ? error.message : "Production queue could not be loaded"); }
     finally { setLoaded(true); }
   }, [active.companyId, initialHandoff, list$]);
