@@ -23,7 +23,7 @@ function JobProfit() {
 
 function JobProfitInner() {
   const [t, setT] = useCompanyRecord<Thresholds>("thresholds", DEFAULT_THRESHOLDS);
-  const [costs] = useCompanyRecord<JobCost[]>("job_costs", jobCostSeed);
+  const [costs] = useCompanyRecord<JobCost[]>("job_costs", jobCostSeed, []);
   const rows = costs.map((j) => ({ j, p: jobProfit(j), alerts: budgetAlerts(j, t), tips: profitTips(j) }));
   const total = rows.reduce((a, r) => ({ c: a.c + r.p.current, profit: a.profit + r.p.profit, out: a.out + r.p.outstanding }), { c: 0, profit: 0, out: 0 });
   const num = (k: keyof Thresholds) => (e: React.ChangeEvent<HTMLInputElement>) => setT({ ...t, [k]: Number(e.target.value) || 0 });

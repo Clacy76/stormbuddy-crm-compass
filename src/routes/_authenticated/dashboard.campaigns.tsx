@@ -18,7 +18,7 @@ export const Route = createFileRoute("/_authenticated/dashboard/campaigns")({
 });
 
 function Campaigns() {
-  const [list, setList] = useCompanyRecord<Campaign[]>("campaigns", campaignSeed);
+  const [list, setList] = useCompanyRecord<Campaign[]>("campaigns", campaignSeed, []);
   const [name, setName] = useState(""); const [date, setDate] = useState(""); const [area, setArea] = useState("");
   const add = () => {
     if (!name || !date || !area) { toast.error("Name, storm date and territory are required"); return; }

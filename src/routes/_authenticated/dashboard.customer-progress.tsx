@@ -16,7 +16,7 @@ export const Route = createFileRoute("/_authenticated/dashboard/customer-progres
 });
 
 function CustomerProgress() {
-  const [jobs, setJobs] = useCompanyRecord<CustomerJob[]>("customer_jobs", customerJobSeed);
+  const [jobs, setJobs] = useCompanyRecord<CustomerJob[]>("customer_jobs", customerJobSeed, []);
   const [preview, setPreview] = useState(jobs[0]?.jobId ?? "");
   const set = (id: string, f: (j: CustomerJob) => CustomerJob) => setJobs((l) => l.map((j) => (j.jobId === id ? f(j) : j)));
   const shown = jobs.find((j) => j.jobId === preview);

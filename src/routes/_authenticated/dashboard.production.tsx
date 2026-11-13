@@ -18,7 +18,7 @@ export const Route = createFileRoute("/_authenticated/dashboard/production")({
 });
 
 function Production() {
-  const [events, setEvents] = useCompanyRecord<SchedEvent[]>("schedule", scheduleSeed);
+  const [events, setEvents] = useCompanyRecord<SchedEvent[]>("schedule", scheduleSeed, []);
   const [rain, setRain] = useState("2026-11-04");
   const [moving, setMoving] = useState<Record<string, string>>({});
   const conflicts = detectConflicts(events, CREWS);

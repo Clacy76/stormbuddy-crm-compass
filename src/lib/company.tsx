@@ -6,7 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { DashRole } from "@/lib/dashboard-layout";
 import type { Override } from "@/lib/permissions";
 
-export interface Membership { companyId: string; name: string; role: DashRole }
+export interface Membership { companyId: string; name: string; role: DashRole; isSandbox: boolean }
 interface CompanyState {
   userId: string; email: string; displayName: string;
   companies: Membership[]; active: Membership;
@@ -34,9 +34,9 @@ export function CompanyProvider({ children }: { children: ReactNode }) {
     if (!u.user) return;
     const { data: prof } = await supabase.from("profiles").select("display_name").eq("id", u.user.id).maybeSingle();
     setUser({ id: u.user.id, email: u.user.email ?? "", name: prof?.display_name || u.user.email || "" });
-    const { data, error } = await supabase.from("company_members").select("company_id, role, companies(name)").eq("user_id", u.user.id);
+    const { data, error } = await supabase.from("company_members").select("company_id, role, companies(name, is_sandbox)").eq("user_id", u.user.id);
     if (error) { toast.error("Couldn't load your companies"); return; }
-    const list = (data ?? []).map((m) => ({ companyId: m.company_id, role: m.role as DashRole, name: (m.companies as { name: string } | null)?.name ?? "Company" }));
+    const list = (data ?? []).map((m) => { const company = m.companies as { name: string; is_sandbox: boolean } | null; return { companyId: m.company_id, role: m.role as DashRole, name: company?.name ?? "Company", isSandbox: company?.is_sandbox ?? false }; });
     if (!list.length) {
       const { count } = await supabase.from("homeowner_links").select("id", { count: "exact", head: true }).eq("homeowner_id", u.user.id).is("revoked_at", null);
       if (count) { window.location.replace("/home"); return; }

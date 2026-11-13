@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { AlertTriangle, Download, Plus, RefreshCw } from "lucide-react";
+import { AlertTriangle, Download, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -170,11 +170,8 @@ function Books({ role, payroll }: { role: Role; payroll: boolean }) {
           <p className="mt-1 text-sm text-muted-foreground">Consolidated ledger, payroll, budgets and collections for your organization.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Badge variant="demo">Collection rate {t.collectionRate.toFixed(1)}%</Badge>
-          <Badge variant="demo">Current period · {PERIOD}</Badge>
-          <Button variant="outline" size="sm" onClick={() => toast.success("Data refreshed")}>
-            <RefreshCw className="h-3.5 w-3.5" /> Refresh data
-          </Button>
+          <Badge variant="secondary">Collection rate {t.collectionRate.toFixed(1)}%</Badge>
+          <Badge variant="outline">Current period · {PERIOD}</Badge>
         </div>
       </div>
 
