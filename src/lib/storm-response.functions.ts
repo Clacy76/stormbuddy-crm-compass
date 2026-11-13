@@ -37,7 +37,7 @@ export const cancelStormResponse = createServerFn({ method: 'POST' }).middleware
   return { cancelled: true };
 });
 export const confirmResponseAppointment = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator((input: unknown) => z.object({ eventId: z.string().uuid() }).parse(input)).handler(async ({ data, context }) => {
-  const { data: event } = await context.supabase.from('storm_response_receipts').select('company_id').eq('id', data.eventId).maybeSingle();
+  const { data: event } = await context.supabase.from('storm_response_receipts').select('company_id').eq('event_id', data.eventId).maybeSingle();
   if (!event) throw new Error('Response event not found or not accessible');
   await (await import("@/lib/sandbox.server")).denySandbox(context.userId, "confirmResponseAppointment", event.company_id);
   const result = await context.supabase.rpc('confirm_storm_response_appointment', { _event: data.eventId });
