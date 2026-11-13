@@ -1,0 +1,64 @@
+import { hasAccess } from "./billing-bridge";
+
+export const TEAM_INVITE_ROLES = ["owner", "sales_manager", "sales", "pm", "office", "crew", "admin"] as const;
+export type TeamInviteRole = (typeof TEAM_INVITE_ROLES)[number];
+export type TeamDeliveryStatus = "not_sent" | "sent" | "suppressed" | "failed";
+
+export interface TeamInvite {
+  code: string;
+  email: string | null;
+  role: string;
+  expires_at: string;
+  created_at: string;
+  used_at: string | null;
+  revoked_at: string | null;
+  last_sent_at: string | null;
+  delivery_status: TeamDeliveryStatus;
+  delivery_note: string;
+}
+
+export interface TeamOverview {
+  companyId: string;
+  canManage: boolean;
+  members: Array<{ user_id: string; role: string; name: string; email: string; created_at: string }>;
+  invites: TeamInvite[];
+  seatLimit: number | null;
+  entitlementSource: "billing" | "not_synced";
+}
+
+export function normalizeTeamEmail(value: string): string {
+  return value.trim().toLowerCase();
+}
+
+export function validTeamEmail(value: string): boolean {
+  const email = normalizeTeamEmail(value);
+  return email.length <= 320 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+}
+
+/** 256 bits of server-generated randomness; the database accepts this exact format. */
+export function newTeamInviteCode(): string {
+  return Array.from(crypto.getRandomValues(new Uint8Array(32)), (byte) => byte.toString(16).padStart(2, "0")).join("").toUpperCase();
+}
+
+export function teamInviteStatus(invite: Pick<TeamInvite, "used_at" | "revoked_at" | "expires_at">, now = new Date()): "accepted" | "revoked" | "expired" | "pending" {
+  if (invite.used_at) return "accepted";
+  if (invite.revoked_at) return "revoked";
+  if (Date.parse(invite.expires_at) <= now.getTime()) return "expired";
+  return "pending";
+}
+
+export function usableSeatLimit(rows: Array<{ environment: string; status: string; product_area: string; seat_limit: number; current_period_end: string | null }>, now = Date.now()): number | null {
+  const limits = rows.filter((row) => row.environment === "live" && row.product_area === "crm" && hasAccess(row.status, row.current_period_end, now)).map((row) => row.seat_limit);
+  return limits.length ? Math.max(...limits) : null;
+}
+
+export function pendingSeatReservations(invites: TeamInvite[], now = new Date()): number {
+  return invites.filter((invite) => teamInviteStatus(invite, now) === "pending").length;
+}
+
+export function deliveryLabel(status: TeamDeliveryStatus): string {
+  if (status === "sent") return "Email accepted by sender";
+  if (status === "suppressed") return "Email blocked by recipient preference";
+  if (status === "failed") return "Email not sent";
+  return "Email not attempted";
+}
