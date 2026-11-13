@@ -675,7 +675,12 @@ export type Database = {
           company_id: string
           created_at: string
           created_by: string
+          delivery_note: string
+          delivery_status: string
+          email: string | null
           expires_at: string
+          last_sent_at: string | null
+          revoked_at: string | null
           role: string
           used_at: string | null
           used_by: string | null
@@ -685,7 +690,12 @@ export type Database = {
           company_id: string
           created_at?: string
           created_by: string
+          delivery_note?: string
+          delivery_status?: string
+          email?: string | null
           expires_at?: string
+          last_sent_at?: string | null
+          revoked_at?: string | null
           role: string
           used_at?: string | null
           used_by?: string | null
@@ -695,7 +705,12 @@ export type Database = {
           company_id?: string
           created_at?: string
           created_by?: string
+          delivery_note?: string
+          delivery_status?: string
+          email?: string | null
           expires_at?: string
+          last_sent_at?: string | null
+          revoked_at?: string | null
           role?: string
           used_at?: string | null
           used_by?: string | null
@@ -6170,6 +6185,7 @@ export type Database = {
       }
       cancel_storm_response: { Args: { _response: string }; Returns: undefined }
       claim_unclaimed: { Args: { _company: string }; Returns: Json }
+      company_seat_limit: { Args: { _company: string }; Returns: number }
       complete_qxo_enrollment: { Args: never; Returns: string }
       configure_partner_code: {
         Args: {
@@ -6198,6 +6214,30 @@ export type Database = {
         Returns: string
       }
       create_company: { Args: { _name: string }; Returns: string }
+      create_company_invite: {
+        Args: { _code: string; _company: string; _email: string; _role: string }
+        Returns: {
+          code: string
+          company_id: string
+          created_at: string
+          created_by: string
+          delivery_note: string
+          delivery_status: string
+          email: string | null
+          expires_at: string
+          last_sent_at: string | null
+          revoked_at: string | null
+          role: string
+          used_at: string | null
+          used_by: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "company_invites"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       create_homeowner_invite: {
         Args: {
           _address: string
@@ -6346,11 +6386,36 @@ export type Database = {
         Args: { _company_name: string; _note?: string }
         Returns: string
       }
+      resend_company_invite: {
+        Args: { _code: string; _new_code: string }
+        Returns: {
+          code: string
+          company_id: string
+          created_at: string
+          created_by: string
+          delivery_note: string
+          delivery_status: string
+          email: string | null
+          expires_at: string
+          last_sent_at: string | null
+          revoked_at: string | null
+          role: string
+          used_at: string | null
+          used_by: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "company_invites"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       reserve_marketing_ai: {
         Args: { _company: string; _kind: string; _request: string }
         Returns: string
       }
       reset_sandbox_company: { Args: { _company: string }; Returns: undefined }
+      revoke_company_invite: { Args: { _code: string }; Returns: undefined }
       revoke_platform_invite: { Args: { _id: string }; Returns: undefined }
       room_admin: { Args: { _room: string }; Returns: boolean }
       room_staff: { Args: { _room: string }; Returns: boolean }
