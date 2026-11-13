@@ -18,7 +18,6 @@ import {
 } from "@/lib/finance-data";
 import { suggestCategory } from "@/lib/finance-ai.functions";
 import { useDashRole, usePerms } from "@/lib/dash-role";
-import { revenueSeries } from "@/lib/demo-data";
 import { EarningsCenter, CommissionReviews } from "@/components/app/EarningsCenter";
 import { TaxCenter1099 } from "@/components/app/TaxCenter1099";
 import { QuickBooksPanel } from "@/components/app/QuickBooksPanel";
@@ -63,7 +62,8 @@ function AccountingPage() {
 }
 
 function Books({ role, payroll }: { role: Role; payroll: boolean }) {
-  const companyId=useCompany().active.companyId;
+  const { active } = useCompany();
+  const companyId = active.companyId;
   const [rawLedger, setLedger] = useCompanyRecord<Ledger>("books", EMPTY_LEDGER);
   const ledger = useMemo(() => normalizeLedger(rawLedger), [rawLedger]);
   const lens = <K extends keyof Ledger>(k: K) => (v: Ledger[K] | ((prev: Ledger[K]) => Ledger[K])) =>
@@ -77,6 +77,11 @@ function Books({ role, payroll }: { role: Role; payroll: boolean }) {
 
   const t = useMemo(() => totals(expenses, invoices), [expenses, invoices]);
   const alerts = useMemo(() => financialAlerts(expenses, invoices, jobs, TODAY), [expenses, invoices, jobs]);
+  const revenueByMonth = useMemo(() => {
+    const byMonth = new Map<string, number>();
+    invoices.forEach((invoice) => { if (invoice.date) byMonth.set(invoice.date.slice(0, 7), (byMonth.get(invoice.date.slice(0, 7)) ?? 0) + invoice.billed); });
+    return [...byMonth.entries()].sort(([a], [b]) => a.localeCompare(b)).slice(-6).map(([month, value]) => ({ month, label: new Date(`${month}-02T00:00:00Z`).toLocaleString("en-US", { month: "short", timeZone: "UTC" }), value }));
+  }, [invoices]);
   const pendingPayments = expenses.filter((e) => e.status === "Pending approval");
 
   const log = (action: string) => setAudit((prev) => [{ at: new Date().toISOString().slice(0, 16).replace("T", " "), who: role === "owner" ? "Owner" : `${role} user`, action }, ...prev]);
@@ -101,12 +106,13 @@ function Books({ role, payroll }: { role: Role; payroll: boolean }) {
   };
 
   const attachReceipt = (expenseId: string, file: File) => {
+    if (!active.isSandbox) { toast.warning("Receipt file storage is not connected. The expense was not changed and the file was not saved."); return; }
     const reader = new FileReader();
     reader.onload = () => {
       setReceipts((prev) => ({ ...prev, [expenseId]: String(reader.result) }));
       setExpenses((prev) => prev.map((e) => (e.id === expenseId ? { ...e, receipt: file.name } : e)));
       log(`Attached receipt ${file.name} to ${expenseId}`);
-      toast.success("Receipt attached");
+      toast.success("Sandbox receipt preview attached");
     };
     reader.readAsDataURL(file);
   };
@@ -432,12 +438,12 @@ function Books({ role, payroll }: { role: Role; payroll: boolean }) {
                               {receipts[e.id] && <img src={receipts[e.id]} alt="" className="h-8 w-8 rounded object-cover" />}
                               <span className="text-xs text-muted-foreground">{e.receipt}</span>
                             </span>
-                          ) : (
+                          ) : active.isSandbox ? (
                             <label className="cursor-pointer text-xs text-primary hover:underline">
-                              Attach
+                              Preview attachment
                               <input type="file" accept="image/*" className="sr-only" onChange={(ev) => { const f = ev.target.files?.[0]; if (f) attachReceipt(e.id, f); }} />
                             </label>
-                          )}
+                          ) : <span className="text-xs text-muted-foreground">File storage not connected</span>}
                         </TableCell>
                         <TableCell>
                           <span className="flex items-center gap-1">
