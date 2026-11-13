@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { Check } from "lucide-react";
-import { useSaved } from "@/components/app/P2";
+import { useSaved } from "@/lib/use-saved";
 import { Link } from "@tanstack/react-router";
 import type { BriefItem } from "@/lib/phase2";
 
