@@ -4,6 +4,7 @@ import { DemoSection } from "@/components/app/DemoSection";
 import { SevereStreamingAccess } from "@/components/app/SevereStreamingAccess";
 import { HarborShieldConnection } from "@/components/app/HarborShieldConnection";
 import { QuickBooksPanel } from "@/components/app/QuickBooksPanel";
+import { useCompany } from "@/lib/company";
 
 export const Route = createFileRoute("/_authenticated/dashboard/integrations")({
   head: () => ({ meta: [
@@ -17,7 +18,8 @@ export const Route = createFileRoute("/_authenticated/dashboard/integrations")({
 });
 
 function IntegrationsPage() {
-  return <div className="space-y-6"><HarborShieldConnection /><QuickBooksPanel /><SevereStreamingAccess /><DemoSection title="Other integrations · demo" intro="Existing integration previews." action="Connect a tool" metrics={[
+  const { active } = useCompany();
+  return <div className="space-y-6"><HarborShieldConnection /><QuickBooksPanel /><SevereStreamingAccess />{active.isSandbox && <DemoSection title="Other integrations · demo" intro="Existing integration previews." action="Connect a tool" metrics={[
     { label: "Connected", value: "1", icon: Plug },
     { label: "Available", value: "9", icon: Puzzle },
     { label: "Syncs today", value: "0", icon: RefreshCw },
@@ -26,5 +28,5 @@ function IntegrationsPage() {
     { title: "Google Calendar", detail: "Appointments sync", status: "Connected" },
     { title: "CompanyCam", detail: "Job photos", status: "Not connected" },
     { title: "EagleView", detail: "Roof reports", status: "Not connected" },
-  ]} /></div>;
+  ]} />}</div>;
 }
