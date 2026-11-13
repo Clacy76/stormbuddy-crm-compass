@@ -596,6 +596,34 @@
       "when": 1794530673956,
       "tag": "0084_live_company_team_invitations",
       "breakpoints": true
+    },
+    {
+      "idx": 85,
+      "version": "7",
+      "when": 1794532286800,
+      "tag": "0085_production_handoffs_and_warranty_checks",
+      "breakpoints": true
+    },
+    {
+      "idx": 86,
+      "version": "7",
+      "when": 1794532475649,
+      "tag": "0086_warranty_tenant_and_confirmation_guards",
+      "breakpoints": true
+    },
+    {
+      "idx": 87,
+      "version": "7",
+      "when": 1794532659007,
+      "tag": "0087_allow_company_cascade_preserve_last_owner",
+      "breakpoints": true
+    },
+    {
+      "idx": 88,
+      "version": "7",
+      "when": 1794532947498,
+      "tag": "0088_production_notification_visible_job",
+      "breakpoints": true
     }
   ]
 }

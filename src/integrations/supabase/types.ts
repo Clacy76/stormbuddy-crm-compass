@@ -68,6 +68,53 @@ export type Database = {
         }
         Relationships: []
       }
+      app_notifications: {
+        Row: {
+          body: string
+          company_id: string
+          created_at: string
+          href: string
+          id: string
+          kind: string
+          metadata: Json
+          read_at: string | null
+          recipient_id: string
+          title: string
+        }
+        Insert: {
+          body: string
+          company_id: string
+          created_at?: string
+          href: string
+          id?: string
+          kind: string
+          metadata?: Json
+          read_at?: string | null
+          recipient_id: string
+          title: string
+        }
+        Update: {
+          body?: string
+          company_id?: string
+          created_at?: string
+          href?: string
+          id?: string
+          kind?: string
+          metadata?: Json
+          read_at?: string | null
+          recipient_id?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "app_notifications_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       billing_entitlements: {
         Row: {
           agents: string[]
@@ -3767,6 +3814,89 @@ export type Database = {
         }
         Relationships: []
       }
+      production_handoffs: {
+        Row: {
+          address: string
+          company_id: string
+          created_at: string
+          customer: string
+          customer_agreed: boolean
+          customer_reconfirmed: boolean
+          id: string
+          install_date: string
+          job_context: Json
+          job_rec_id: string
+          lead_rec_id: string | null
+          notes: string
+          request_id: string
+          review_note: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          salesperson_id: string
+          salesperson_name: string
+          start_window: string
+          status: string
+          timezone: string
+          updated_at: string
+        }
+        Insert: {
+          address: string
+          company_id: string
+          created_at?: string
+          customer: string
+          customer_agreed?: boolean
+          customer_reconfirmed?: boolean
+          id?: string
+          install_date: string
+          job_context?: Json
+          job_rec_id: string
+          lead_rec_id?: string | null
+          notes?: string
+          request_id: string
+          review_note?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          salesperson_id: string
+          salesperson_name: string
+          start_window: string
+          status?: string
+          timezone: string
+          updated_at?: string
+        }
+        Update: {
+          address?: string
+          company_id?: string
+          created_at?: string
+          customer?: string
+          customer_agreed?: boolean
+          customer_reconfirmed?: boolean
+          id?: string
+          install_date?: string
+          job_context?: Json
+          job_rec_id?: string
+          lead_rec_id?: string | null
+          notes?: string
+          request_id?: string
+          review_note?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          salesperson_id?: string
+          salesperson_name?: string
+          start_window?: string
+          status?: string
+          timezone?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "production_handoffs_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           created_at: string
@@ -5884,6 +6014,96 @@ export type Database = {
           },
         ]
       }
+      warranty_assessments: {
+        Row: {
+          cart_snapshot: Json
+          classifications: Json
+          company_id: string
+          conditions: Json
+          created_at: string
+          created_by: string
+          findings: Json
+          id: string
+          job_rec_id: string
+          manufacturer: string
+          order_id: string | null
+          outcome: string
+          registration_confirmed_at: string | null
+          registration_confirmed_by: string | null
+          registration_reference: string | null
+          registration_status: string
+          request_id: string
+          shingle_product: string
+          source_url: string
+          source_verified_at: string
+          source_version: string
+          warranty_tier: string
+        }
+        Insert: {
+          cart_snapshot: Json
+          classifications: Json
+          company_id: string
+          conditions: Json
+          created_at?: string
+          created_by: string
+          findings: Json
+          id?: string
+          job_rec_id: string
+          manufacturer: string
+          order_id?: string | null
+          outcome: string
+          registration_confirmed_at?: string | null
+          registration_confirmed_by?: string | null
+          registration_reference?: string | null
+          registration_status?: string
+          request_id: string
+          shingle_product: string
+          source_url: string
+          source_verified_at: string
+          source_version: string
+          warranty_tier: string
+        }
+        Update: {
+          cart_snapshot?: Json
+          classifications?: Json
+          company_id?: string
+          conditions?: Json
+          created_at?: string
+          created_by?: string
+          findings?: Json
+          id?: string
+          job_rec_id?: string
+          manufacturer?: string
+          order_id?: string | null
+          outcome?: string
+          registration_confirmed_at?: string | null
+          registration_confirmed_by?: string | null
+          registration_reference?: string | null
+          registration_status?: string
+          request_id?: string
+          shingle_product?: string
+          source_url?: string
+          source_verified_at?: string
+          source_version?: string
+          warranty_tier?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "warranty_assessments_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "warranty_assessments_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "material_orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       website_requests: {
         Row: {
           admin_notes: string | null
@@ -6183,6 +6403,10 @@ export type Database = {
         Args: { _company: string; _kind: string; _write: boolean }
         Returns: boolean
       }
+      can_review_production: {
+        Args: { _company: string; _job: string }
+        Returns: boolean
+      }
       cancel_storm_response: { Args: { _response: string }; Returns: undefined }
       claim_unclaimed: { Args: { _company: string }; Returns: Json }
       company_seat_limit: { Args: { _company: string }; Returns: number }
@@ -6212,6 +6436,39 @@ export type Database = {
       confirm_storm_response_appointment: {
         Args: { _event: string }
         Returns: string
+      }
+      confirm_warranty_registration: {
+        Args: { _assessment: string; _reference: string }
+        Returns: {
+          cart_snapshot: Json
+          classifications: Json
+          company_id: string
+          conditions: Json
+          created_at: string
+          created_by: string
+          findings: Json
+          id: string
+          job_rec_id: string
+          manufacturer: string
+          order_id: string | null
+          outcome: string
+          registration_confirmed_at: string | null
+          registration_confirmed_by: string | null
+          registration_reference: string | null
+          registration_status: string
+          request_id: string
+          shingle_product: string
+          source_url: string
+          source_verified_at: string
+          source_version: string
+          warranty_tier: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "warranty_assessments"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       create_company: { Args: { _name: string }; Returns: string }
       create_company_invite: {
@@ -6415,6 +6672,46 @@ export type Database = {
         Returns: string
       }
       reset_sandbox_company: { Args: { _company: string }; Returns: undefined }
+      review_production_handoff: {
+        Args: {
+          _date: string
+          _handoff: string
+          _note: string
+          _reconfirmed: boolean
+          _timezone: string
+          _window: string
+        }
+        Returns: {
+          address: string
+          company_id: string
+          created_at: string
+          customer: string
+          customer_agreed: boolean
+          customer_reconfirmed: boolean
+          id: string
+          install_date: string
+          job_context: Json
+          job_rec_id: string
+          lead_rec_id: string | null
+          notes: string
+          request_id: string
+          review_note: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          salesperson_id: string
+          salesperson_name: string
+          start_window: string
+          status: string
+          timezone: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "production_handoffs"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       revoke_company_invite: { Args: { _code: string }; Returns: undefined }
       revoke_platform_invite: { Args: { _id: string }; Returns: undefined }
       room_admin: { Args: { _room: string }; Returns: boolean }
@@ -6440,6 +6737,55 @@ export type Database = {
           _tier: string
         }
         Returns: undefined
+      }
+      save_warranty_assessment: {
+        Args: {
+          _cart: Json
+          _classifications: Json
+          _company: string
+          _conditions: Json
+          _findings: Json
+          _job: string
+          _manufacturer: string
+          _order: string
+          _outcome: string
+          _product: string
+          _request: string
+          _source_url: string
+          _source_verified: string
+          _source_version: string
+          _tier: string
+        }
+        Returns: {
+          cart_snapshot: Json
+          classifications: Json
+          company_id: string
+          conditions: Json
+          created_at: string
+          created_by: string
+          findings: Json
+          id: string
+          job_rec_id: string
+          manufacturer: string
+          order_id: string | null
+          outcome: string
+          registration_confirmed_at: string | null
+          registration_confirmed_by: string | null
+          registration_reference: string | null
+          registration_status: string
+          request_id: string
+          shingle_product: string
+          source_url: string
+          source_verified_at: string
+          source_version: string
+          warranty_tier: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "warranty_assessments"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       set_global_platform_control: {
         Args: { _control: string; _enabled: boolean; _reason: string }
@@ -6473,6 +6819,49 @@ export type Database = {
         Returns: undefined
       }
       shares_company: { Args: { _other: string }; Returns: boolean }
+      submit_production_handoff: {
+        Args: {
+          _company: string
+          _context: Json
+          _date: string
+          _job: string
+          _lead: string
+          _notes: string
+          _request: string
+          _timezone: string
+          _window: string
+        }
+        Returns: {
+          address: string
+          company_id: string
+          created_at: string
+          customer: string
+          customer_agreed: boolean
+          customer_reconfirmed: boolean
+          id: string
+          install_date: string
+          job_context: Json
+          job_rec_id: string
+          lead_rec_id: string | null
+          notes: string
+          request_id: string
+          review_note: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          salesperson_id: string
+          salesperson_name: string
+          start_window: string
+          status: string
+          timezone: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "production_handoffs"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       supplier_decrypt_token: {
         Args: { _enc: string; _key: string }
         Returns: string

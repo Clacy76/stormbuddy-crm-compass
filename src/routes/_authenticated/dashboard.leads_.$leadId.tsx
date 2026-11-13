@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { AlertTriangle, ArrowLeft, ArrowRight, CalendarDays, Camera, Check, ChevronDown, ChevronRight, ClipboardCheck, DollarSign, FileSignature, FileText, FolderOpen, Hammer, LayoutDashboard, Mail, Package, MapPin, MessageSquare, Pencil, Phone, Printer, ScanLine, CloudLightning } from "lucide-react";
+import { AlertTriangle, ArrowLeft, ArrowRight, CalendarDays, Camera, Check, ChevronDown, ChevronRight, ClipboardCheck, DollarSign, FileSignature, FileText, FolderOpen, Hammer, LayoutDashboard, Mail, Package, MapPin, MessageSquare, Pencil, Phone, Printer, ScanLine, CloudLightning, ShieldCheck } from "lucide-react";
 import { AppointmentEditor } from "@/components/app/AppointmentEditor";
 import type { CalendarEvent } from "@/lib/crm-demo";
 import { JobFiles } from "@/components/app/JobFiles";
@@ -19,6 +19,8 @@ import { RoofMeasure } from "@/components/app/RoofMeasure";
 import { ExteriorMeasure } from "@/components/app/ExteriorMeasure";
 import { CollapseSection } from "@/components/app/CollapseSection";
 import { LeadMaterials } from "@/components/app/LeadMaterials";
+import { ProductionHandoffDialog } from "@/components/app/ProductionHandoffDialog";
+import { JobWarrantyCenter } from "@/components/app/JobWarrantyCenter";
 import { WbBinder, WbChalk, WbClipboard, WbFileTabs, WbFolder, WbGraph, WbLedger, WbSlip, WbStages } from "@/components/app/WorkbenchKit";
 import { totals } from "@/lib/proposal-builder";
 import { ProposalBuilder, ProposalDocument, printProposal } from "@/components/app/ProposalBuilder";
@@ -155,6 +157,7 @@ function LeadWorkspace() {
     { id: "inspection", label: "Inspection", icon: ClipboardCheck, show: true },
     { id: "sales", label: "Sales & Contracts", icon: FileSignature, show: perms("proposals") !== "none" },
     { id: "production", label: "Production", icon: Hammer, show: perms("jobs") !== "none" },
+    { id: "warranty", label: "Warranty", icon: ShieldCheck, show: !!job && perms("jobs") !== "none" },
     { id: "financials", label: "Financials", icon: DollarSign, show: showMoney },
     { id: "documents", label: "Documents", icon: FolderOpen, show: true },
   ];
@@ -176,6 +179,13 @@ function LeadWorkspace() {
   const withItems = [...proposals].filter((p) => p.details?.items?.length).sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
   const estimate = withItems?.details ? { p: withItems, t: totals(withItems.details) } : null;
   const canCreateJob = perms("jobs", "create") !== "none";
+  const handoffContext = {
+    documents: [
+      ...docs.slice(0, 15).map((doc) => ({ title: doc.title, status: doc.status })),
+      ...proposals.slice(0, 10).map((proposal) => ({ title: proposal.summary || "Proposal", status: "saved" })),
+    ].slice(0, 30),
+    checklist: ms.map((item) => ({ label: item.label, status: item.status })),
+  };
   const handOff = () => {
     if (job || !canCreateJob) return;
     if (!window.confirm(`Create a production job for ${lead.name} at ${lead.address} (value ${usd(lead.value)}) and mark the lead Won? Material orders are saved on that job.`)) return;
@@ -346,6 +356,7 @@ function LeadWorkspace() {
             ) : <Badge>{lead.status}</Badge>}
             {canEdit && <select aria-label="Job type" className="h-9 rounded-md border border-input bg-background px-2 text-sm" value={jobType} onChange={(e) => update({ jobType: e.target.value as JobType })}><option value="retail">Retail job</option><option value="insurance">Insurance job</option></select>}
             <span className="rounded-md bg-muted px-3 py-1.5 text-sm">Rep: {lead.rep}</span>
+            {job && perms("jobs") !== "none" && <ProductionHandoffDialog jobId={job.id} leadId={lead.id} customer={lead.name} context={handoffContext} />}
             {perms("jobs") !== "none" && (job ? <Button asChild size="sm" variant="outline"><Link to="/dashboard/materials" search={{ job: job.id, squares: orderSquares ?? undefined }}><Package className="h-4 w-4" />Order Materials</Link></Button> : <Button size="sm" variant="outline" onClick={goMaterials}><Package className="h-4 w-4" />Order Materials</Button>)}
             <Button size="sm" variant="outline" onClick={() => { setSection("sales"); window.setTimeout(() => document.getElementById("proposal-builder")?.scrollIntoView({ behavior: "smooth", block: "start" }), 120); }}><FileText className="h-4 w-4" />Proposals</Button>
           </div>
@@ -492,6 +503,10 @@ function LeadWorkspace() {
             </div>
           </> : <p className="text-muted-foreground">No job yet. Once the contract is signed, hand off to production from the Sales & Contracts steps.</p>}</CollapseSection>
         </Card>
+      )}
+
+      {tab === "warranty" && job && (
+        <CollapseSection title="Warranty center"><JobWarrantyCenter jobId={job.id} /></CollapseSection>
       )}
 
       {tab === "financials" && showMoney && (

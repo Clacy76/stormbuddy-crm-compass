@@ -11,13 +11,18 @@ import { useCompanyRecord } from "@/lib/company-records";
 
 
 import { PageHead, Panel } from "@/components/app/P2";
+import { ProductionQueue } from "@/components/app/ProductionQueue";
 
 export const Route = createFileRoute("/_authenticated/dashboard/production")({
-  head: () => demoPageMeta("Production Schedule", "Installs, crews, deliveries and inspections with conflict detection."),
+  validateSearch: (search: Record<string, unknown>): { handoff?: string | undefined } => ({
+    ...(typeof search["handoff"] === "string" ? { handoff: search["handoff"] } : {}),
+  }),
+  head: () => demoPageMeta("Production Schedule", "Review customer-agreed handoffs, installs, crews, deliveries and inspections with conflict detection."),
   component: Production,
 });
 
 function Production() {
+  const { handoff } = Route.useSearch();
   const [events, setEvents] = useCompanyRecord<SchedEvent[]>("schedule", scheduleSeed, []);
   const [rain, setRain] = useState("2026-11-04");
   const [moving, setMoving] = useState<Record<string, string>>({});
@@ -26,7 +31,8 @@ function Production() {
   const bad = new Set(conflicts.flatMap((c) => c.ids));
   return (
     <div className="flex flex-col gap-4">
-      <PageHead title="Production Schedule" sub="Every install, delivery, inspection and milestone in one calendar." />
+      <PageHead title="Production Schedule" sub="Review customer-agreed handoffs, then manage installs, crews, deliveries and inspections." />
+      <ProductionQueue initialHandoff={handoff} />
       <Panel title={`Conflicts (${conflicts.length})`}>
         {conflicts.length ? <ul className="space-y-1">{conflicts.map((c) => <li key={c.text} className="flex items-center gap-2 text-sm text-destructive"><AlertTriangle className="h-4 w-4" />{c.text}</li>)}</ul> : <p className="text-sm text-muted-foreground">No conflicts.</p>}
       </Panel>
