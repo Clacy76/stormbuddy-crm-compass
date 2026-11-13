@@ -17,7 +17,7 @@ const money = (value: number) => new Intl.NumberFormat("en-US", { style: "curren
 const statuses: LeadStatus[] = ["New", "Contacted", "Inspection", "Proposal", "Won", "Lost"];
 
 function AnalyticsPage() {
-  const { leads, jobs } = useCrm();
+  const { leads, jobs, loaded } = useCrm();
   const month = new Date().toISOString().slice(0, 7);
   const monthlyLeads = leads.filter((lead) => lead.created.startsWith(month)).length;
   const won = leads.filter((lead) => lead.status === "Won").length;
@@ -44,7 +44,7 @@ function AnalyticsPage() {
   };
 
   return <div className="space-y-4">
-    <div className="flex flex-wrap items-start justify-between gap-3"><PageHead title="System Analytics" sub="Only saved leads and jobs you are allowed to read are included. Response time is not shown until message timing is available." /><Button variant="outline" onClick={exportCsv}><Download />Export CSV</Button></div>
+    <div className="flex flex-wrap items-start justify-between gap-3"><PageHead title="System Analytics" sub="Only saved leads and jobs you are allowed to read are included. Response time is not shown until message timing is available." /><Button variant="outline" disabled={!loaded} onClick={exportCsv}><Download />{loaded ? "Export CSV" : "Loading records…"}</Button></div>
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
       <Kpi label="Close rate" value={pct(closeRate)} note={`${won} won · ${lost} lost`} />
       <Kpi label="Average job value" value={averageJob == null ? "—" : money(averageJob)} note={`${valuedJobs.length} valued jobs`} />
