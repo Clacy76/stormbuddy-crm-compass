@@ -28,21 +28,21 @@ export const registerMonitoring = createServerFn({ method: 'POST' }).middleware(
   });
 export const setMonitoringConsent = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => z.object({ propertyId: z.string().uuid(), monitoring: z.boolean(), email: z.boolean(), sms: z.boolean(), call: z.boolean() }).parse(input))
-  .handler(async ({ data, context }) => { await (await import("@/lib/sandbox.server")).denySandbox(context.userId, "setMonitoringConsent");
+  .handler(async ({ data, context }) => { await denyPropertySandbox(context, data.propertyId, "setMonitoringConsent");
     const result = await context.supabase.rpc('set_property_monitoring_consent', { _property: data.propertyId, _monitoring: data.monitoring, _email: data.email, _sms: data.sms, _call: data.call });
     if (result.error) throw new Error('Verified enrolled homeowner required to change consent');
     return { ok: true };
   });
 export const confirmMonitoringLocation = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => z.object({ propertyId: z.string().uuid(), lat: z.number().min(-85).max(85), lng: z.number().min(-180).max(180) }).parse(input))
-  .handler(async ({ data, context }) => { await (await import("@/lib/sandbox.server")).denySandbox(context.userId, "confirmMonitoringLocation");
+  .handler(async ({ data, context }) => { await denyPropertySandbox(context, data.propertyId, "confirmMonitoringLocation");
     const result = await context.supabase.rpc('confirm_monitoring_location', { _property: data.propertyId, _lat: data.lat, _lng: data.lng });
     if (result.error) throw new Error('Enrolled homeowner required to confirm this location');
     return { ok: true };
   });
 export const syncMonitoringStorms = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => z.object({ propertyId: z.string().uuid() }).parse(input))
-  .handler(async ({ data, context }) => { await (await import("@/lib/sandbox.server")).denySandbox(context.userId, "syncMonitoringStorms");
+  .handler(async ({ data, context }) => { await denyPropertySandbox(context, data.propertyId, "syncMonitoringStorms");
     const result = await context.supabase.rpc('sync_property_storm_events', { _property: data.propertyId });
     if (result.error) throw new Error('Active monitoring consent and a confirmed location are required');
     return { added: result.data };
