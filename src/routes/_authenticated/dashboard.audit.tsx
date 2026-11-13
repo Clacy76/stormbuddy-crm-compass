@@ -14,7 +14,7 @@ export const Route = createFileRoute("/_authenticated/dashboard/audit")({
   component: AuditPage,
 });
 
-type AuditRow = { id: string; actor: string | null; action: string; detail: string | null; at: string };
+type AuditRow = { id: number; actor: string | null; action: string; detail: string | null; at: string };
 
 function AuditPage() {
   const { active } = useCompany();
