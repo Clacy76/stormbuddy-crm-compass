@@ -18,25 +18,31 @@ export function recordAccess(kind: RecordKind, role: DashRole): { read: boolean;
   return { read: ok, write: ok };
 }
 
+export function companyRecordSeed<T>(isSandbox: boolean, sandboxSeed: T, liveSeed?: T): T {
+  return isSandbox || liveSeed === undefined ? sandboxSeed : liveSeed;
+}
+
 /**
  * One shared record per company (schedule, campaigns, …). Loads from the database,
- * starts from the sample seed when nothing is saved yet, and saves changes shortly after.
+ * uses fictional seeds only in isolated sandboxes, and saves changes shortly after.
  */
-export function useCompanyRecord<T>(kind: RecordKind, seed: T): [T, Dispatch<SetStateAction<T>>, boolean] {
+export function useCompanyRecord<T>(kind: RecordKind, seed: T, liveSeed?: T): [T, Dispatch<SetStateAction<T>>, boolean] {
   const { active, userId } = useCompany();
-  const [value, setValue] = useState<T>(seed);
+  const [value, setValue] = useState<T>(() => companyRecordSeed(active.isSandbox, seed, liveSeed));
   const [loaded, setLoaded] = useState(false);
   const dirty = useRef(false);
   useEffect(() => {
     let alive = true;
     setLoaded(false); dirty.current = false;
-    supabase.from("company_records").select("data").eq("company_id", active.companyId).eq("kind", kind).maybeSingle().then(({ data }) => {
+    setValue(companyRecordSeed(active.isSandbox, seed, liveSeed));
+    supabase.from("company_records").select("data").eq("company_id", active.companyId).eq("kind", kind).maybeSingle().then(({ data, error }) => {
       if (!alive) return;
-      if (data?.data) setValue(data.data as T);
+      if (error) { toast.error("Could not load this company record. Your previous screen data is not shown as current."); return; }
+      setValue(data?.data ? data.data as T : companyRecordSeed(active.isSandbox, seed, liveSeed));
       setLoaded(true);
     });
     return () => { alive = false; };
-  }, [active.companyId, kind]);
+  }, [active.companyId, active.isSandbox, kind]);
   useEffect(() => {
     if (!loaded || !dirty.current) return;
     const t = setTimeout(() => {

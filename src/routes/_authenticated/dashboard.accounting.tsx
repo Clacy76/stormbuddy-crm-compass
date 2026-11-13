@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { AlertTriangle, Download, Plus, RefreshCw } from "lucide-react";
+import { AlertTriangle, Download, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -18,7 +18,6 @@ import {
 } from "@/lib/finance-data";
 import { suggestCategory } from "@/lib/finance-ai.functions";
 import { useDashRole, usePerms } from "@/lib/dash-role";
-import { revenueSeries } from "@/lib/demo-data";
 import { EarningsCenter, CommissionReviews } from "@/components/app/EarningsCenter";
 import { TaxCenter1099 } from "@/components/app/TaxCenter1099";
 import { QuickBooksPanel } from "@/components/app/QuickBooksPanel";
@@ -63,7 +62,8 @@ function AccountingPage() {
 }
 
 function Books({ role, payroll }: { role: Role; payroll: boolean }) {
-  const companyId=useCompany().active.companyId;
+  const { active } = useCompany();
+  const companyId = active.companyId;
   const [rawLedger, setLedger] = useCompanyRecord<Ledger>("books", EMPTY_LEDGER);
   const ledger = useMemo(() => normalizeLedger(rawLedger), [rawLedger]);
   const lens = <K extends keyof Ledger>(k: K) => (v: Ledger[K] | ((prev: Ledger[K]) => Ledger[K])) =>
@@ -77,6 +77,11 @@ function Books({ role, payroll }: { role: Role; payroll: boolean }) {
 
   const t = useMemo(() => totals(expenses, invoices), [expenses, invoices]);
   const alerts = useMemo(() => financialAlerts(expenses, invoices, jobs, TODAY), [expenses, invoices, jobs]);
+  const revenueByMonth = useMemo(() => {
+    const byMonth = new Map<string, number>();
+    invoices.forEach((invoice) => { if (invoice.date) byMonth.set(invoice.date.slice(0, 7), (byMonth.get(invoice.date.slice(0, 7)) ?? 0) + invoice.billed); });
+    return [...byMonth.entries()].sort(([a], [b]) => a.localeCompare(b)).slice(-6).map(([month, value]) => ({ month, label: new Date(`${month}-02T00:00:00Z`).toLocaleString("en-US", { month: "short", timeZone: "UTC" }), value }));
+  }, [invoices]);
   const pendingPayments = expenses.filter((e) => e.status === "Pending approval");
 
   const log = (action: string) => setAudit((prev) => [{ at: new Date().toISOString().slice(0, 16).replace("T", " "), who: role === "owner" ? "Owner" : `${role} user`, action }, ...prev]);
@@ -101,12 +106,13 @@ function Books({ role, payroll }: { role: Role; payroll: boolean }) {
   };
 
   const attachReceipt = (expenseId: string, file: File) => {
+    if (!active.isSandbox) { toast.warning("Receipt file storage is not connected. The expense was not changed and the file was not saved."); return; }
     const reader = new FileReader();
     reader.onload = () => {
       setReceipts((prev) => ({ ...prev, [expenseId]: String(reader.result) }));
       setExpenses((prev) => prev.map((e) => (e.id === expenseId ? { ...e, receipt: file.name } : e)));
       log(`Attached receipt ${file.name} to ${expenseId}`);
-      toast.success("Receipt attached");
+      toast.success("Sandbox receipt preview attached");
     };
     reader.readAsDataURL(file);
   };
@@ -170,11 +176,8 @@ function Books({ role, payroll }: { role: Role; payroll: boolean }) {
           <p className="mt-1 text-sm text-muted-foreground">Consolidated ledger, payroll, budgets and collections for your organization.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Badge variant="demo">Collection rate {t.collectionRate.toFixed(1)}%</Badge>
-          <Badge variant="demo">Current period · {PERIOD}</Badge>
-          <Button variant="outline" size="sm" onClick={() => toast.success("Data refreshed")}>
-            <RefreshCw className="h-3.5 w-3.5" /> Refresh data
-          </Button>
+          <Badge variant="secondary">Collection rate {t.collectionRate.toFixed(1)}%</Badge>
+          <Badge variant="outline">Current period · {PERIOD}</Badge>
         </div>
       </div>
 
@@ -242,12 +245,12 @@ function Books({ role, payroll }: { role: Role; payroll: boolean }) {
           </div>
           <section className="rounded-lg border border-border bg-card p-4">
             <p className="font-display text-sm font-bold text-ink">Revenue forecast</p>
-            <p className="text-xs text-muted-foreground">Last 6 months and the next 3, following the recent trend (thousands of dollars)</p>
+            <p className="text-xs text-muted-foreground">Actual billed invoices from up to 6 saved months, plus a simple trend estimate only when history exists</p>
             <div className="mt-4 flex h-40 items-end gap-2">
-              {(() => { const hist = revenueSeries.slice(-6).map((r) => r.revenue); const next = projectRevenue(hist, 3); const all = [...hist.map((v, i) => ({ v, label: revenueSeries.slice(-6)[i]!.m, f: false })), ...next.map((v, i) => ({ v, label: `+${i + 1} mo`, f: true }))]; const max = Math.max(...all.map((a) => a.v), 1); return all.map((a, i) => (
+              {revenueByMonth.length === 0 ? <p className="self-center text-sm text-muted-foreground">No invoice history yet. The forecast starts after you record invoices.</p> : (() => { const hist = revenueByMonth.map((row) => row.value); const next = hist.length >= 2 ? projectRevenue(hist, 3) : []; const all = [...revenueByMonth.map((row) => ({ v: row.value, label: row.label, f: false })), ...next.map((v, i) => ({ v, label: `+${i + 1} mo`, f: true }))]; const max = Math.max(...all.map((a) => a.v), 1); return all.map((a, i) => (
                 <div key={i} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
-                  <span className="text-[10px] text-muted-foreground">${a.v}k</span>
-                  <div className={`w-full rounded-t ${a.f ? "border-2 border-dashed border-primary bg-primary/20" : "bg-primary/70"}`} style={{ height: `${(a.v / max) * 100}%` }} />
+                  <span className="text-[10px] text-muted-foreground">{money(a.v)}</span>
+                  <div className={`w-full rounded-t ${a.f ? "border-2 border-dashed border-primary bg-primary/20" : "bg-primary/70"}`} style={{ height: `${Math.max(2, (a.v / max) * 100)}%` }} />
                   <span className="text-[10px] text-muted-foreground">{a.label}</span>
                 </div>
               )); })()}
@@ -261,10 +264,11 @@ function Books({ role, payroll }: { role: Role; payroll: boolean }) {
           <p className="font-display text-sm font-bold text-ink">Revenue performance</p>
           <p className="text-xs text-muted-foreground">Billed revenue by month</p>
           <div className="mt-4 flex h-40 items-end gap-2">
-            {[62, 48, 74, 90, 66, 100].map((h, i) => (
-              <div key={i} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
-                <div className="w-full rounded-t bg-primary/70" style={{ height: `${h}%` }} />
-                <span className="text-[10px] text-muted-foreground">{["Jun", "Jul", "Aug", "Sep", "Oct", "Nov"][i]}</span>
+            {revenueByMonth.length === 0 ? <p className="self-center text-sm text-muted-foreground">No billed invoices recorded yet.</p> : revenueByMonth.map((row) => (
+              <div key={row.month} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
+                <span className="text-[10px] text-muted-foreground">{money(row.value)}</span>
+                <div className="w-full rounded-t bg-primary/70" style={{ height: `${Math.max(2, (row.value / Math.max(...revenueByMonth.map((item) => item.value), 1)) * 100)}%` }} />
+                <span className="text-[10px] text-muted-foreground">{row.label}</span>
               </div>
             ))}
           </div>
@@ -435,12 +439,12 @@ function Books({ role, payroll }: { role: Role; payroll: boolean }) {
                               {receipts[e.id] && <img src={receipts[e.id]} alt="" className="h-8 w-8 rounded object-cover" />}
                               <span className="text-xs text-muted-foreground">{e.receipt}</span>
                             </span>
-                          ) : (
+                          ) : active.isSandbox ? (
                             <label className="cursor-pointer text-xs text-primary hover:underline">
-                              Attach
+                              Preview attachment
                               <input type="file" accept="image/*" className="sr-only" onChange={(ev) => { const f = ev.target.files?.[0]; if (f) attachReceipt(e.id, f); }} />
                             </label>
-                          )}
+                          ) : <span className="text-xs text-muted-foreground">File storage not connected</span>}
                         </TableCell>
                         <TableCell>
                           <span className="flex items-center gap-1">

@@ -16,14 +16,17 @@ import { useCrm } from "@/components/app/CrmContext";
 import { useStormWatch } from "@/components/app/StormWatch";
 import type { MapPin as LeadPin } from "@/components/app/StormMap";
 import { markerFor, markerClass, repColorMap, repInitials, repRoster } from "@/lib/storm-watch";
-import { DemoNotice } from "@/components/app/CrmUi";
 import { jobStages, usd } from "@/lib/demo-data";
 import { layoutFor, nextActions, MAP_HEIGHT, ROLES, expandBlocks, applyOrder, moveUnit, SMALL_UNITS, UNIT_LABEL, type DashUnit, type DashBlock, type DashMode, type DashRole, type NextAction } from "@/lib/dashboard-layout";
 import { useEffect, useRef, type ReactNode } from "react";
 import { setDashRole, useDashRole, useActualRole, usePerms } from "@/lib/dash-role";
 import { useCompany } from "@/lib/company";
-import { CURRENT_REP, people as staff, repDeals, repPay, totals as bookTotals, expenses as bookExpenses, invoices as bookInvoices, money } from "@/lib/finance-data";
-import { latestSaleDate, payMood, daysLeftInMonth, goalKey } from "@/lib/pay-bar";
+import { totals as bookTotals, money } from "@/lib/finance-data";
+import { payMood, daysLeftInMonth, goalKey } from "@/lib/pay-bar";
+import { useCommissions } from "@/components/app/EarningsCenter";
+import { earningsSummary } from "@/lib/phase2";
+import { useCompanyRecord } from "@/lib/company-records";
+import { EMPTY_LEDGER, normalizeLedger, normalizeTasks, type Ledger, type TaskList } from "@/lib/stormy-finance";
 import { Target, ChevronDown, ChevronUp } from "lucide-react";
 import { Zap, CheckSquare, ScanLine, ChevronRight, GripVertical, ArrowUp, ArrowDown, LayoutGrid, RotateCcw, Ruler } from "lucide-react";
 import { ToolFace, toolClass, PlateFace } from "@/components/app/Workbench";
@@ -33,10 +36,10 @@ import { stormFocusSearch } from '@/lib/storm-focus';
 
 export const Route = createFileRoute("/_authenticated/dashboard/")({
   head: () => ({ meta: [
-    { title: "Command Center — StormBuddy Demo" },
-    { name: "description", content: "Preview the StormBuddy CRM command center: leads, jobs, hail map, appointments, tasks and pipeline." },
-    { property: "og:title", content: "Command Center — StormBuddy Demo" },
-    { property: "og:description", content: "Preview the StormBuddy CRM command center with fictional demo data." },
+    { title: "Command Center — StormBuddy" },
+    { name: "description", content: "Your StormBuddy CRM command center: saved leads, jobs, hail map, appointments, tasks and pipeline." },
+    { property: "og:title", content: "Command Center — StormBuddy" },
+    { property: "og:description", content: "Manage your company's saved CRM records, NOAA weather, appointments, tasks and pipeline." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
   ] }),
@@ -122,9 +125,12 @@ function Overview() {
   useEffect(() => { try { const v = JSON.parse(localStorage.getItem("sb-dash-order") ?? "null"); if (Array.isArray(v)) setSaved(v); } catch { /* ignore */ } }, []);
   const order = applyOrder(expandBlocks(layout.blocks), saved);
   const saveOrder = (o: DashUnit[] | null) => { setSaved(o); if (o) localStorage.setItem("sb-dash-order", JSON.stringify(o)); else localStorage.removeItem("sb-dash-order"); };
-  const [done, setDone] = useState<Record<string, boolean>>({});
-  const TASKS = ["Get signature: proposal", "Get signature: repair", "Confirm material delivery"];
-  const openTasks = TASKS.filter((t) => !done[t]).length;
+  const [taskRecord, setTaskRecord] = useCompanyRecord<TaskList>("tasks", { tasks: [] });
+  const today = new Date().toISOString().slice(0, 10);
+  const taskRows = normalizeTasks(taskRecord).tasks.filter((task) => !task.due || task.due <= today || task.status === "Open");
+  const openTasks = taskRows.filter((task) => task.status === "Open").length;
+  const canEditTasks = ["owner", "office", "pm", "sales_manager", "admin"].includes(actualRole);
+  const toggleTask = (id: string, done: boolean) => setTaskRecord((current) => ({ tasks: normalizeTasks(current).tasks.map((task) => task.id === id ? { ...task, status: done ? "Done" : "Open", ...(done ? { doneAt: new Date().toISOString() } : {}) } : task) }));
   const forecastQ = useQuery({ queryKey: ["nws-forecast", OFFICE.lat, OFFICE.lng], queryFn: () => getForecast({ data: { lat: OFFICE.lat, lng: OFFICE.lng } }), staleTime: 15 * 60_000 });
   const hailQ = useQuery({ queryKey: ["spc", "yesterday"], queryFn: () => getStormReports({ data: { day: "yesterday" } }), staleTime: 5 * 60_000 });
   const todayQ = useQuery({ queryKey: ["spc", "today"], queryFn: () => getStormReports({ data: { day: "today" } }), staleTime: 5 * 60_000 });
@@ -147,8 +153,7 @@ function Overview() {
   const days = (forecastQ.data?.periods ?? []).filter((p) => p.isDaytime).slice(0, 5);
   const now = forecastQ.data?.periods[0];
   const NowIcon = skyIcon(now?.short ?? "");
-  const months = ["Dec", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov"];
-  const invoiced = [0, 400, 0, 0, 0, 0, 10200, 0, 2400, 2500, 0, 0];
+  const invoicedJobs = jobs.filter((job) => job.stage === 5);
   const statusRows = (["New", "Contacted", "Proposal", "Inspection"] as const).map((st) => ({ st, n: leads.filter((l) => l.status === st).length }));
   const maxStatus = Math.max(1, ...statusRows.map((r) => r.n));
   const revenue = jobs.filter((j) => j.stage === 5).reduce((n, j) => n + j.value, 0);
@@ -201,17 +206,17 @@ function Overview() {
       </section>
     </div>,
     appointments: <><section className="sm-only overflow-hidden rounded-xl border border-border bg-card shadow-sm"><div className="flex items-center justify-between border-b border-border bg-kpi-purple/8 px-4 py-3"><h3 className="flex items-center gap-2 text-sm font-bold"><span className="grid h-7 w-7 place-items-center rounded-lg bg-kpi-purple/15 text-kpi-purple"><CalendarDays className="h-4 w-4" /></span>Upcoming appointments</h3><Link to="/dashboard/calendar" className="text-xs font-semibold text-ink-primary">See all</Link></div><div className="space-y-2 p-3">{events.slice(0, 3).map((e) => <button key={e.id} onClick={() => setEditEvent(e)} className="group flex w-full items-start gap-3 rounded-lg border border-border/60 bg-muted/30 px-3 py-2.5 text-left text-sm transition hover:border-kpi-purple/40 hover:bg-card hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><span className="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-kpi-purple/12 text-kpi-purple"><CalendarDays className="h-4 w-4" /></span><div className="min-w-0 flex-1"><p className="truncate font-semibold group-hover:text-ink-primary">{e.title}</p><p className="truncate text-xs text-muted-foreground">{e.client} · {e.date} · {e.time}</p></div><ChevronRight className="mt-1 h-3.5 w-3.5 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" /></button>)}</div></section><section className="wb-only wbp wbp-planner"><span aria-hidden="true" className="wbp-rings"><i /><i /><i /></span><span aria-hidden="true" className="wbp-ribbon" /><div className="wbp-page"><div className="wbp-head"><h3 className="wbp-title">Upcoming appointments</h3><Link to="/dashboard/calendar" className="wbp-link">See all<ChevronRight className="h-3.5 w-3.5" /></Link></div>{events.length === 0 && <p className="wbp-sub py-3">No appointments scheduled.</p>}{events.slice(0, 3).map((e) => { const d = dateBits(e.date); return <button type="button" key={e.id} onClick={() => setEditEvent(e)} className="wbp-row"><span className="wbp-cal" aria-hidden="true"><small>{d.mon}</small><b>{d.day}</b></span><span className="min-w-0 flex-1"><span className="wbp-row-title">{e.title}</span><span className="wbp-sub">{e.client} · {d.label} · {e.time}</span></span></button>; })}</div></section></>,
-    tasks: <><section className="sm-only overflow-hidden rounded-xl border border-border bg-card shadow-sm"><div className="flex items-center justify-between border-b border-border bg-kpi-blue/8 px-4 py-3"><h3 className="flex items-center gap-2 text-sm font-bold"><span className="grid h-7 w-7 place-items-center rounded-lg bg-kpi-blue/15 text-kpi-blue"><CheckSquare className="h-4 w-4" /></span>Today's tasks</h3><span className="rounded-full bg-kpi-blue/12 px-2 py-0.5 text-[10px] font-bold text-kpi-blue">{openTasks} open</span></div><div className="space-y-2 p-3">{TASKS.map((t) => <label key={t} className={`flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2.5 text-xs font-medium transition ${done[t] ? "border-border/40 bg-muted/20 text-muted-foreground line-through" : "border-border/60 bg-muted/30 hover:border-kpi-blue/40 hover:bg-card hover:shadow-sm"}`}><input type="checkbox" className="h-4 w-4 accent-[var(--kpi-blue)]" checked={!!done[t]} onChange={(e) => setDone((d) => ({ ...d, [t]: e.target.checked }))} />{t}</label>)}</div></section><section className="wb-only wbp wbp-clipboard"><span aria-hidden="true" className="wbp-clip"><i /><i /></span><div className="wbp-page"><div className="wbp-head"><h3 className="wbp-title">Today's tasks</h3><span className="wbp-pill">{openTasks} open</span></div>{TASKS.map((t) => <label key={t} className={`wbp-check ${done[t] ? "is-done" : ""}`}><input type="checkbox" checked={!!done[t]} onChange={(e) => setDone((d) => ({ ...d, [t]: e.target.checked }))} /><span>{t}</span></label>)}<Link to="/dashboard/calendar" className="wbp-link wbp-foot">View tasks<ChevronRight className="h-3.5 w-3.5" /></Link></div></section></>,
-    activity: <><section className="sm-only overflow-hidden rounded-xl border border-border bg-card shadow-sm"><div className="flex items-center justify-between border-b border-border bg-kpi-green/8 px-4 py-3"><h3 className="flex items-center gap-2 text-sm font-bold"><span className="grid h-7 w-7 place-items-center rounded-lg bg-kpi-green/15 text-kpi-green"><UserPlus className="h-4 w-4" /></span>Recent activity</h3><Link to="/dashboard/leads" className="text-xs font-semibold text-ink-primary">See all</Link></div><div className="space-y-2 p-3">{leads.slice(0, 4).map((l, i) => <Link key={l.id} to="/dashboard/leads/$leadId" params={{ leadId: l.id }} className="group flex items-center gap-3 rounded-lg border border-border/60 bg-muted/30 px-3 py-2 text-xs transition hover:border-kpi-green/40 hover:bg-card hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full text-[10px] font-extrabold ${i % 2 ? "bg-kpi-orange/15 text-kpi-orange" : "bg-kpi-green/15 text-kpi-green"}`}>{l.name.split(" ").map((w) => w[0]).slice(0, 2).join("")}</span><div className="min-w-0 flex-1"><p className="truncate font-semibold group-hover:text-ink-primary">{l.name}</p><p className="truncate text-[10px] text-muted-foreground">{i % 2 ? "Job updated" : "New lead"}</p></div><ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" /></Link>)}</div></section><section className="wb-only wbp wbp-logbook"><div className="wbp-page"><div className="wbp-head"><h3 className="wbp-title">Recent activity</h3><Link to="/dashboard/leads" className="wbp-link">See all<ChevronRight className="h-3.5 w-3.5" /></Link></div>{leads.length === 0 && <p className="wbp-sub py-3">No activity yet.</p>}{leads.slice(0, 4).map((l, i) => <Link key={l.id} to="/dashboard/leads/$leadId" params={{ leadId: l.id }} className="wbp-row"><span className={`wbp-avatar wbp-av${i % 4}`}>{l.name.split(" ").map((w) => w[0]).slice(0, 2).join("")}</span><span className="min-w-0 flex-1"><span className="wbp-row-title">{l.name}</span><span className="wbp-sub">{i % 2 ? "Job updated" : "New lead"}</span></span></Link>)}</div></section></>,
+    tasks: <><section className="sm-only overflow-hidden rounded-xl border border-border bg-card shadow-sm"><div className="flex items-center justify-between border-b border-border bg-kpi-blue/8 px-4 py-3"><h3 className="flex items-center gap-2 text-sm font-bold"><span className="grid h-7 w-7 place-items-center rounded-lg bg-kpi-blue/15 text-kpi-blue"><CheckSquare className="h-4 w-4" /></span>Today's tasks</h3><span className="rounded-full bg-kpi-blue/12 px-2 py-0.5 text-[10px] font-bold text-kpi-blue">{openTasks} open</span></div><div className="space-y-2 p-3">{taskRows.length === 0 && <p className="text-xs text-muted-foreground">No saved tasks need attention.</p>}{taskRows.map((task) => <label key={task.id} className={`flex items-center gap-3 rounded-lg border px-3 py-2.5 text-xs font-medium transition ${task.status === "Done" ? "border-border/40 bg-muted/20 text-muted-foreground line-through" : "border-border/60 bg-muted/30 hover:border-kpi-blue/40 hover:bg-card hover:shadow-sm"} ${canEditTasks ? "cursor-pointer" : "opacity-70"}`}><input type="checkbox" className="h-4 w-4 accent-[var(--kpi-blue)]" disabled={!canEditTasks} checked={task.status === "Done"} onChange={(event) => toggleTask(task.id, event.target.checked)} /><span>{task.title}<span className="block text-[10px] font-normal text-muted-foreground">{task.assignee}{task.due ? ` · due ${task.due}` : ""}</span></span></label>)}</div></section><section className="wb-only wbp wbp-clipboard"><span aria-hidden="true" className="wbp-clip"><i /><i /></span><div className="wbp-page"><div className="wbp-head"><h3 className="wbp-title">Today's tasks</h3><span className="wbp-pill">{openTasks} open</span></div>{taskRows.length === 0 && <p className="wbp-sub py-3">No saved tasks need attention.</p>}{taskRows.map((task) => <label key={task.id} className={`wbp-check ${task.status === "Done" ? "is-done" : ""}`}><input type="checkbox" disabled={!canEditTasks} checked={task.status === "Done"} onChange={(event) => toggleTask(task.id, event.target.checked)} /><span>{task.title}<small className="block">{task.assignee}{task.due ? ` · due ${task.due}` : ""}</small></span></label>)}<Link to="/dashboard/calendar" className="wbp-link wbp-foot">View tasks<ChevronRight className="h-3.5 w-3.5" /></Link></div></section></>,
+    activity: <><section className="sm-only overflow-hidden rounded-xl border border-border bg-card shadow-sm"><div className="flex items-center justify-between border-b border-border bg-kpi-green/8 px-4 py-3"><h3 className="flex items-center gap-2 text-sm font-bold"><span className="grid h-7 w-7 place-items-center rounded-lg bg-kpi-green/15 text-kpi-green"><UserPlus className="h-4 w-4" /></span>Recent activity</h3><Link to="/dashboard/leads" className="text-xs font-semibold text-ink-primary">See all</Link></div><div className="space-y-2 p-3">{leads.slice(0, 4).map((l, i) => <Link key={l.id} to="/dashboard/leads/$leadId" params={{ leadId: l.id }} className="group flex items-center gap-3 rounded-lg border border-border/60 bg-muted/30 px-3 py-2 text-xs transition hover:border-kpi-green/40 hover:bg-card hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full text-[10px] font-extrabold ${i % 2 ? "bg-kpi-orange/15 text-kpi-orange" : "bg-kpi-green/15 text-kpi-green"}`}>{l.name.split(" ").map((w) => w[0]).slice(0, 2).join("")}</span><div className="min-w-0 flex-1"><p className="truncate font-semibold group-hover:text-ink-primary">{l.name}</p><p className="truncate text-[10px] text-muted-foreground">New lead</p></div><ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" /></Link>)}</div></section><section className="wb-only wbp wbp-logbook"><div className="wbp-page"><div className="wbp-head"><h3 className="wbp-title">Recent activity</h3><Link to="/dashboard/leads" className="wbp-link">See all<ChevronRight className="h-3.5 w-3.5" /></Link></div>{leads.length === 0 && <p className="wbp-sub py-3">No activity yet.</p>}{leads.slice(0, 4).map((l, i) => <Link key={l.id} to="/dashboard/leads/$leadId" params={{ leadId: l.id }} className="wbp-row"><span className={`wbp-avatar wbp-av${i % 4}`}>{l.name.split(" ").map((w) => w[0]).slice(0, 2).join("")}</span><span className="min-w-0 flex-1"><span className="wbp-row-title">{l.name}</span><span className="wbp-sub">New lead</span></span></Link>)}</div></section></>,
     pipeline: <div className="grid gap-4 xl:grid-cols-[1.9fr_1fr]">
       <section className="min-w-0 rounded-xl border border-border bg-card p-4"><div className="mb-3 flex items-center justify-between"><h3 className="text-sm font-bold">Projects pipeline</h3><Link to="/dashboard/jobs" className="flex items-center gap-1 text-xs font-semibold text-ink-primary">View all <ArrowRight className="h-3 w-3" /></Link></div><div className="flex gap-3 overflow-x-auto pb-2">{jobStages.slice(0, 5).map((stage, i) => <div key={stage} className="min-w-44 flex-1"><div className={`mb-2 flex items-center justify-between rounded-md p-2 text-xs font-bold ${stageTone[i]}`}><span className="whitespace-nowrap">{stage}</span><span className="rounded-full bg-card px-2">{jobs.filter((j) => j.stage === i).length}</span></div>{jobs.filter((j) => j.stage === i).slice(0, 2).map((j) => <article key={j.id} className="mb-2 rounded-lg border border-border p-3"><p className="truncate text-xs font-semibold">{j.customer}</p><p className="mt-1 text-[11px] text-muted-foreground">{j.type}</p></article>)}{jobs.filter((j) => j.stage === i).length === 0 && <p className="text-xs text-muted-foreground">None yet</p>}</div>)}</div></section>
       <section className="rounded-xl border border-border bg-card p-4"><h3 className="mb-3 text-sm font-bold">More shortcuts</h3><div className="grid grid-cols-3 gap-3">{([{ to: "/dashboard/leads", label: "New lead", icon: Plus, c: "bg-primary/10 text-ink-primary" }, { to: "/dashboard/jobs", label: "New job", icon: Hammer, c: "bg-success/15 text-success" }, { to: "/dashboard/calendar", label: "Schedule inspection", icon: CalendarDays, c: "bg-warning/20 text-warning-ink" }, { to: "/dashboard/materials", label: "Order materials", icon: Package, c: "bg-ink-primary/10 text-ink-primary" }, { to: "/dashboard/jobs", label: "Send estimate", icon: Send, c: "bg-cyan/15 text-ink-primary" }, { to: "/dashboard/marketplace", label: "Launch marketing", icon: Megaphone, c: "bg-destructive/10 text-destructive" }] as const).map((a) => <Link key={a.label} to={a.to} className={`flex h-24 flex-col items-center justify-center gap-2 rounded-xl text-center text-xs font-semibold ${a.c}`}><a.icon className="h-5 w-5" />{a.label}</Link>)}</div><Link to="/dashboard/harborshield" className="mt-3 flex items-center gap-2 text-xs font-semibold text-ink-primary"><ShieldCheck className="h-3 w-3" />Connect a client to HarborShield 360</Link></section>
     </div>,
-    revenue: <section className="rounded-xl border border-border bg-card p-4"><div className="flex justify-between"><div><h3 className="text-sm font-bold">Invoiced</h3><p className="text-[11px] text-muted-foreground">Last 12 months · sample amounts</p></div></div>
-        <div className="mt-4 flex h-48 items-end gap-2 border-b border-border">{invoiced.map((v, i) => <div key={i} className="flex h-full flex-1 flex-col items-center justify-end" title={usd(v)}><div className="w-4 rounded-t bg-primary" style={{ height: `${Math.round((v / 12000) * 192)}px` }} /></div>)}</div>
-        <div className="mt-1 flex gap-2 text-[10px] text-muted-foreground">{months.map((m) => <span key={m} className="flex-1 text-center">{m}</span>)}</div>
+    revenue: <section className="rounded-xl border border-border bg-card p-4"><div className="flex justify-between"><div><h3 className="text-sm font-bold">Invoiced</h3><p className="text-[11px] text-muted-foreground">{invoicedJobs.length} saved jobs marked Invoiced</p></div></div>
+        {invoicedJobs.length === 0 ? <p className="mt-8 text-sm text-muted-foreground">No jobs are marked Invoiced yet.</p> : <><div className="mt-4 flex h-48 items-end gap-2 border-b border-border">{invoicedJobs.map((job) => <div key={job.id} className="flex h-full flex-1 flex-col items-center justify-end" title={`${job.customer}: ${usd(job.value)}`}><div className="w-4 rounded-t bg-primary" style={{ height: `${Math.max(2, Math.round((job.value / Math.max(...invoicedJobs.map((item) => item.value), 1)) * 192))}px` }} /></div>)}</div>
+        <div className="mt-1 flex gap-2 text-[10px] text-muted-foreground">{invoicedJobs.map((job) => <span key={job.id} className="flex-1 truncate text-center">{job.id}</span>)}</div></>}
       </section>,
-    leadStatus: <section className="rounded-xl border border-border bg-card p-4"><div className="flex justify-between"><h3 className="text-sm font-bold">Lead status</h3><span className="text-[11px] text-muted-foreground">Sample leads</span></div>
+    leadStatus: <section className="rounded-xl border border-border bg-card p-4"><div className="flex justify-between"><h3 className="text-sm font-bold">Lead status</h3><span className="text-[11px] text-muted-foreground">Saved leads</span></div>
         <div className="mt-4 space-y-4">{statusRows.map((r) => <div key={r.st} className="flex items-center gap-3 text-xs"><span className="w-20">{r.st}</span><div className="h-2 flex-1 rounded-full bg-muted"><div className="h-2 rounded-full bg-primary" style={{ width: `${(r.n / maxStatus) * 100}%` }} /></div><span className="w-6 text-right font-semibold">{r.n}</span></div>)}</div>
       </section>,
     harbor: <section className="theme-harbor rounded-xl border border-border bg-background p-5 text-foreground">
@@ -230,8 +235,8 @@ function Overview() {
       </div>
       <div className="mt-4 grid gap-2 text-xs sm:grid-cols-5">{["Home", "Auto", "Family", "Documents", "Vendors & claims"].map((t) => <div key={t} className="rounded-md bg-primary/10 p-3 font-semibold text-ink-primary">{t}</div>)}</div>
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4 text-sm">
-        <p className="text-muted-foreground"><strong>{clients.filter((c) => c.harbor === "Connected (demo)").length} of {clients.length}</strong> demo clients connected to HarborShield 360.</p>
-        <p className="text-xs text-muted-foreground">Demo only — no real HarborShield 360 accounts are created.</p>
+        <p className="text-muted-foreground"><strong>{clients.filter((c) => c.harbor.toLowerCase().includes("connected")).length} of {clients.length}</strong> clients marked HarborShield connected in saved CRM records.</p>
+        <p className="text-xs text-muted-foreground">External account creation and sync require the verified HarborShield connection.</p>
       </div>
     </section>,
   };
@@ -304,7 +309,7 @@ function Overview() {
         {forecastQ.isLoading && <p className="text-xs text-muted-foreground">Loading NWS forecast…</p>}
         {forecastQ.data?.error && <p className="text-xs text-muted-foreground">{forecastQ.data.error}</p>}
       </div>
-    <DemoNotice>Clients, leads, jobs and dollar amounts are fictional sample data. Weather, hail reports and the forecast are real NOAA data.</DemoNotice></>}
+    <p className="text-xs text-muted-foreground">CRM panels use your saved company records. Weather, hail reports and the forecast come from NOAA; any simulated storm alert is identified separately.</p></>}
     {arranging && <p className="rounded-lg border border-dashed border-primary/50 bg-primary/5 px-3 py-2 text-xs font-medium">Drag any box to a new spot, or use the arrows. Your layout is saved on this device.</p>}
     {rendered}
     <AppointmentEditor event={editEvent} clients={clients.map((c) => c.name)} open={!!editEvent} onOpenChange={(o) => { if (!o) setEditEvent(null); }} onSave={(ev) => { setEvents((p) => p.map((x) => (x.id === ev.id ? ev : x))); setEditEvent(null); }} onDelete={(id) => { setEvents((p) => p.filter((x) => x.id !== id)); setEditEvent(null); }} />
@@ -314,41 +319,37 @@ function Overview() {
 }
 
 function RoleStrip({ role }: { role: DashRole }) {
-  if (role === "sales") {
-    const mine = repDeals.filter((d) => d.rep === CURRENT_REP);
-    const pay = repPay(CURRENT_REP, staff.find((p) => p.name === CURRENT_REP)?.rate ?? 0, repDeals);
-    const { mood, days } = payMood(latestSaleDate(mine));
-    const note = days === null ? "No sale on record yet" : days === 0 ? "Sold today" : `Last sale ${days} day${days === 1 ? "" : "s"} ago`;
-    const waiting = pay.owed + pay.pending;
-    return <><div className="sbw-modern flex flex-wrap items-stretch gap-3"><Link to="/dashboard/accounting" className={`sb-pay-bar sb-pay-${mood} inline-flex max-w-full items-center gap-3 self-start rounded-xl border-2 px-4 py-2.5 shadow-sm`}>
-      <span className="sb-pay-chip grid h-9 w-9 shrink-0 place-items-center rounded-lg"><DollarSign className="h-5 w-5" /></span>
-      <span className="min-w-0"><p className="sb-pay-tag text-[11px] font-bold uppercase tracking-widest">My pay</p><p className="truncate text-sm text-muted-foreground">{money(pay.paid)} paid · {money(pay.owed + pay.pending)} waiting</p></span>
-      <span className="sb-pay-tag whitespace-nowrap text-xs font-bold">{mood === "red" ? "Sell something — " : ""}{note}</span>
-      <ChevronRight className="h-5 w-5 shrink-0 text-ink-primary" />
-    </Link><GoalBox view="modern" /></div>
-    <div className="sbw-wb grid gap-5 md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-      <section aria-label="My pay" className={`sbw-ledger sbw-mood-${mood}`}>
-        <div className="sbw-ledger-paper">
-          <h2 className="sbw-h">My Pay</h2>
-          <div className="sbw-pay-grid">
-            <div><span className="sbw-stamp sbw-stamp-paid">Paid</span><p className="sbw-amt">{money(pay.paid)} <small>paid</small></p></div>
-            <div><span className="sbw-stamp sbw-stamp-pending">Pending</span><p className="sbw-amt">{money(waiting)} <small>waiting</small></p></div>
-          </div>
-          <div className="sbw-foot">
-            <p className="sbw-note" role={mood === "red" ? "status" : undefined}>{mood === "red" ? "Sell something — " : ""}{note}</p>
-            <Link to="/dashboard/accounting" className="sbw-link">View earnings <ChevronRight className="h-4 w-4" /></Link>
-          </div>
-        </div>
-      </section>
-      <GoalBox view="workbench" />
-    </div></>;
-  }
+  if (role === "sales") return <SalesRoleStrip />;
   if (role === "pm") return <Link to="/dashboard/team" className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 shadow-sm hover:border-primary"><div><p className="text-[11px] font-bold uppercase tracking-widest text-ink-primary">My team</p><p className="text-sm text-muted-foreground">Add teammates under you and watch their jobs move.</p></div><ChevronRight className="h-5 w-5 text-ink-primary" /></Link>;
-  if (role === "office") {
-    const t = bookTotals(bookExpenses, bookInvoices);
-    return <Link to="/dashboard/accounting" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 shadow-sm hover:border-primary"><div><p className="text-[11px] font-bold uppercase tracking-widest text-ink-primary">The books</p><p className="text-sm text-muted-foreground">Accounting, payroll and projections</p></div><div className="flex gap-6 text-sm"><span>Revenue <b>{money(t.revenue)}</b></span><span>Profit <b>{money(t.profit)}</b></span><span>Outstanding <b>{money(t.outstanding)}</b></span></div><ChevronRight className="h-5 w-5 text-ink-primary" /></Link>;
-  }
+  if (role === "office") return <OfficeRoleStrip />;
   return null;
+}
+
+function SalesRoleStrip() {
+  const { leads } = useCrm();
+  const { list: rows } = useCommissions();
+  const list = rows.map((commission) => ({ ...commission, rep: "me" }));
+  const pay = earningsSummary(list, "me", { leadsAssigned: leads.length, goal: 0 });
+  const latestSale = list.filter((commission) => commission.signedOn).map((commission) => commission.signedOn!).sort().at(-1) ?? null;
+  const { mood, days } = payMood(latestSale);
+  const note = days === null ? "No sale on record yet" : days === 0 ? "Sold today" : `Last sale ${days} day${days === 1 ? "" : "s"} ago`;
+  const waiting = pay.approved + pay.earned + pay.projected;
+  return <><div className="sbw-modern flex flex-wrap items-stretch gap-3"><Link to="/dashboard/accounting" className={`sb-pay-bar sb-pay-${mood} inline-flex max-w-full items-center gap-3 self-start rounded-xl border-2 px-4 py-2.5 shadow-sm`}>
+    <span className="sb-pay-chip grid h-9 w-9 shrink-0 place-items-center rounded-lg"><DollarSign className="h-5 w-5" /></span>
+    <span className="min-w-0"><p className="sb-pay-tag text-[11px] font-bold uppercase tracking-widest">My pay</p><p className="truncate text-sm text-muted-foreground">{money(pay.paid)} paid · {money(waiting)} waiting</p></span>
+    <span className="sb-pay-tag whitespace-nowrap text-xs font-bold">{mood === "red" ? "Sell something — " : ""}{note}</span><ChevronRight className="h-5 w-5 shrink-0 text-ink-primary" />
+  </Link><GoalBox view="modern" /></div>
+  <div className="sbw-wb grid gap-5 md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]"><section aria-label="My pay" className={`sbw-ledger sbw-mood-${mood}`}><div className="sbw-ledger-paper"><h2 className="sbw-h">My Pay</h2><div className="sbw-pay-grid">
+    <div><span className="sbw-stamp sbw-stamp-paid">Paid</span><p className="sbw-amt">{money(pay.paid)} <small>paid</small></p></div>
+    <div><span className="sbw-stamp sbw-stamp-pending">Pending</span><p className="sbw-amt">{money(waiting)} <small>waiting</small></p></div>
+  </div><div className="sbw-foot"><p className="sbw-note" role={mood === "red" ? "status" : undefined}>{mood === "red" ? "Sell something — " : ""}{note}</p><Link to="/dashboard/accounting" className="sbw-link">View earnings <ChevronRight className="h-4 w-4" /></Link></div></div></section><GoalBox view="workbench" /></div></>;
+}
+
+function OfficeRoleStrip() {
+  const [rawLedger] = useCompanyRecord<Ledger>("books", EMPTY_LEDGER);
+  const ledger = normalizeLedger(rawLedger);
+  const t = bookTotals(ledger.expenses, ledger.invoices);
+  return <Link to="/dashboard/accounting" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 shadow-sm hover:border-primary"><div><p className="text-[11px] font-bold uppercase tracking-widest text-ink-primary">The books</p><p className="text-sm text-muted-foreground">Accounting, payroll and projections</p></div><div className="flex gap-6 text-sm"><span>Revenue <b>{money(t.revenue)}</b></span><span>Profit <b>{money(t.profit)}</b></span><span>Outstanding <b>{money(t.outstanding)}</b></span></div><ChevronRight className="h-5 w-5 text-ink-primary" /></Link>;
 }
 
 function GoalBox({ view }: { view: "modern" | "workbench" }) {

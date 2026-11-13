@@ -34,7 +34,7 @@ export function PageHead({ title, sub }: { title: string; sub: string }) {
   return (
     <div>
       <h2 className="font-display text-xl font-bold text-ink">{title}</h2>
-      <p className="mt-1 text-sm text-muted-foreground">{sub} <span className="font-semibold">Sample data.</span></p>
+      <p className="mt-1 text-sm text-muted-foreground">{sub}</p>
     </div>
   );
 }

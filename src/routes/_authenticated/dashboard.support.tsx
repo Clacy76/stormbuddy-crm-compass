@@ -16,13 +16,14 @@ import { useSupport } from "@/components/app/SupportContext";
 import { AskStormBuddy } from "@/components/app/AskStormBuddy";
 import { simulateAnswer } from "@/lib/assistant";
 import { agents, kb, type Priority, type Ticket, type TicketStatus } from "@/lib/demo-data";
+import { useCompany } from "@/lib/company";
 
 export const Route = createFileRoute("/_authenticated/dashboard/support")({
   head: () => ({ meta: [
-    { title: "Customer Support — StormBuddy Demo" },
-    { name: "description", content: "Explore StormBuddy demo tickets, support conversations and a simulated assistant." },
-    { property: "og:title", content: "Customer Support — StormBuddy Demo" },
-    { property: "og:description", content: "Explore StormBuddy demo tickets, support conversations and a simulated assistant." },
+    { title: "Customer Support — StormBuddy" },
+    { name: "description", content: "Company support connection status, with simulated tickets only in isolated partner sandboxes." },
+    { property: "og:title", content: "Customer Support — StormBuddy" },
+    { property: "og:description", content: "Company support connection status, with simulated tickets only in isolated partner sandboxes." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
   ] }),
@@ -36,6 +37,12 @@ const sTone = { Open: "info", Pending: "warning", Resolved: "success" } as const
 const chIcon = { Email: Mail, Chat: MessageSquare, Phone: Phone, "In-app": Smartphone };
 
 function Support() {
+  const { active } = useCompany();
+  if (!active.isSandbox) return <Card className="max-w-2xl"><CardContent className="p-6"><Inbox className="h-8 w-8 text-ink-primary" /><h2 className="mt-4 font-display text-2xl font-bold">Support-ticket inbox not connected</h2><p className="mt-2 text-sm text-muted-foreground">A live support inbox needs durable ticket storage, customer message delivery, staff assignment, and human-escalation routing. Those services are not configured, so this page shows no fictional tickets, response-time metrics, or simulated escalation.</p><p className="mt-2 text-sm text-muted-foreground">The illustrated support workflow remains available only inside explicitly selected partner sandboxes.</p></CardContent></Card>;
+  return <SupportSandbox />;
+}
+
+function SupportSandbox() {
   const { tickets, setTickets, addTicket } = useSupport();
   const [pf, setPf] = useState<"all" | Priority>("all");
   const [sf, setSf] = useState<"all" | TicketStatus>("all");

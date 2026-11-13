@@ -26,6 +26,7 @@ import { Route as CrewTokenRouteImport } from './routes/crew.$token'
 import { Route as JoinTokenRouteImport } from './routes/join.$token'
 import { Route as SandboxHandoffRouteImport } from './routes/sandbox/handoff'
 import { Route as SignTokenRouteImport } from './routes/sign.$token'
+import { Route as TeamInviteTokenRouteImport } from './routes/team-invite.$token'
 import { Route as AuthenticatedAdminInviteTokenRouteImport } from './routes/_authenticated/admin-invite.$token'
 import { Route as AuthenticatedDashboardIndexRouteImport } from './routes/_authenticated/dashboard.index'
 import { Route as AuthenticatedDashboardAcademyRouteImport } from './routes/_authenticated/dashboard.academy'
@@ -191,6 +192,11 @@ const SandboxHandoffRoute = SandboxHandoffRouteImport.update({
 const SignTokenRoute = SignTokenRouteImport.update({
   id: '/sign/$token',
   path: '/sign/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TeamInviteTokenRoute = TeamInviteTokenRouteImport.update({
+  id: '/team-invite/$token',
+  path: '/team-invite/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedAdminInviteTokenRoute =
@@ -689,6 +695,7 @@ export interface FileRoutesByFullPath {
   '/join/$token': typeof JoinTokenRoute
   '/sandbox/handoff': typeof SandboxHandoffRoute
   '/sign/$token': typeof SignTokenRoute
+  '/team-invite/$token': typeof TeamInviteTokenRoute
   '/admin-invite/$token': typeof AuthenticatedAdminInviteTokenRoute
   '/dashboard/academy': typeof AuthenticatedDashboardAcademyRoute
   '/dashboard/accounting': typeof AuthenticatedDashboardAccountingRoute
@@ -787,6 +794,7 @@ export interface FileRoutesByTo {
   '/join/$token': typeof JoinTokenRoute
   '/sandbox/handoff': typeof SandboxHandoffRoute
   '/sign/$token': typeof SignTokenRoute
+  '/team-invite/$token': typeof TeamInviteTokenRoute
   '/admin-invite/$token': typeof AuthenticatedAdminInviteTokenRoute
   '/dashboard/academy': typeof AuthenticatedDashboardAcademyRoute
   '/dashboard/accounting': typeof AuthenticatedDashboardAccountingRoute
@@ -888,6 +896,7 @@ export interface FileRoutesById {
   '/join/$token': typeof JoinTokenRoute
   '/sandbox/handoff': typeof SandboxHandoffRoute
   '/sign/$token': typeof SignTokenRoute
+  '/team-invite/$token': typeof TeamInviteTokenRoute
   '/_authenticated/admin-invite/$token': typeof AuthenticatedAdminInviteTokenRoute
   '/_authenticated/dashboard/academy': typeof AuthenticatedDashboardAcademyRoute
   '/_authenticated/dashboard/accounting': typeof AuthenticatedDashboardAccountingRoute
@@ -989,6 +998,7 @@ export interface FileRouteTypes {
     | '/join/$token'
     | '/sandbox/handoff'
     | '/sign/$token'
+    | '/team-invite/$token'
     | '/admin-invite/$token'
     | '/dashboard/academy'
     | '/dashboard/accounting'
@@ -1087,6 +1097,7 @@ export interface FileRouteTypes {
     | '/join/$token'
     | '/sandbox/handoff'
     | '/sign/$token'
+    | '/team-invite/$token'
     | '/admin-invite/$token'
     | '/dashboard/academy'
     | '/dashboard/accounting'
@@ -1187,6 +1198,7 @@ export interface FileRouteTypes {
     | '/join/$token'
     | '/sandbox/handoff'
     | '/sign/$token'
+    | '/team-invite/$token'
     | '/_authenticated/admin-invite/$token'
     | '/_authenticated/dashboard/academy'
     | '/_authenticated/dashboard/accounting'
@@ -1285,6 +1297,7 @@ export interface RootRouteChildren {
   JoinTokenRoute: typeof JoinTokenRoute
   SandboxHandoffRoute: typeof SandboxHandoffRoute
   SignTokenRoute: typeof SignTokenRoute
+  TeamInviteTokenRoute: typeof TeamInviteTokenRoute
   ApiPublicBillingEntitlementRoute: typeof ApiPublicBillingEntitlementRoute
   ApiPublicBuddyscopeIntakeRoute: typeof ApiPublicBuddyscopeIntakeRoute
   ApiPublicHarborshieldEventsRoute: typeof ApiPublicHarborshieldEventsRoute
@@ -1424,6 +1437,13 @@ declare module '@tanstack/react-router' {
       path: '/sign/$token'
       fullPath: '/sign/$token'
       preLoaderRoute: typeof SignTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/team-invite/$token': {
+      id: '/team-invite/$token'
+      path: '/team-invite/$token'
+      fullPath: '/team-invite/$token'
+      preLoaderRoute: typeof TeamInviteTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/admin-invite/$token': {
@@ -2193,6 +2213,7 @@ const rootRouteChildren: RootRouteChildren = {
   JoinTokenRoute: JoinTokenRoute,
   SandboxHandoffRoute: SandboxHandoffRoute,
   SignTokenRoute: SignTokenRoute,
+  TeamInviteTokenRoute: TeamInviteTokenRoute,
   ApiPublicBillingEntitlementRoute: ApiPublicBillingEntitlementRoute,
   ApiPublicBuddyscopeIntakeRoute: ApiPublicBuddyscopeIntakeRoute,
   ApiPublicHarborshieldEventsRoute: ApiPublicHarborshieldEventsRoute,

@@ -31,10 +31,10 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
     meta: [
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { title: "StormBuddy Demo App" },
+      { title: "StormBuddy CRM" },
       { name: "description", content: "StormBuddy roofing CRM: leads, jobs, storms, measurements and proposals for your company." },
-      { property: "og:title", content: "StormBuddy Demo App" },
-      { property: "og:description", content: "Explore CRM, jobs, storm center, ordering, marketplace and support with demo data." },
+      { property: "og:title", content: "StormBuddy CRM" },
+      { property: "og:description", content: "Manage your company's leads, jobs, storms, measurements, proposals and operations." },
       { name: "robots", content: "noindex" },
     ],
   }),

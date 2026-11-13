@@ -1,0 +1,49 @@
+import { describe, expect, it } from "vitest";
+import { deliveryLabel, newTeamInviteCode, normalizeTeamEmail, pendingSeatReservations, teamInviteStatus, usableSeatLimit, validTeamEmail, type TeamInvite } from "./team-invites";
+
+const invite = (patch: Partial<TeamInvite>): TeamInvite => ({
+  code: "A".repeat(64), email: "rep@example.com", role: "sales", expires_at: "2026-11-20T00:00:00Z",
+  created_at: "2026-11-13T00:00:00Z", used_at: null, revoked_at: null, last_sent_at: null,
+  delivery_status: "not_sent", delivery_note: "", ...patch,
+});
+
+describe("team invitation rules", () => {
+  it("normalizes and validates the invited email", () => {
+    expect(normalizeTeamEmail("  Rep@Example.COM ")).toBe("rep@example.com");
+    expect(validTeamEmail("rep@example.com")).toBe(true);
+    expect(validTeamEmail("not-an-email")).toBe(false);
+  });
+
+  it("creates a 64-character, 256-bit hexadecimal token", () => {
+    const token = newTeamInviteCode();
+    expect(token).toMatch(/^[A-F0-9]{64}$/);
+    expect(newTeamInviteCode()).not.toBe(token);
+  });
+
+  it("distinguishes pending, accepted, revoked and expired invitations", () => {
+    const now = new Date("2026-11-13T00:00:00Z");
+    expect(teamInviteStatus(invite({}), now)).toBe("pending");
+    expect(teamInviteStatus(invite({ used_at: "2026-11-13T01:00:00Z" }), now)).toBe("accepted");
+    expect(teamInviteStatus(invite({ revoked_at: "2026-11-13T01:00:00Z" }), now)).toBe("revoked");
+    expect(teamInviteStatus(invite({ expires_at: "2026-11-12T23:59:59Z" }), now)).toBe("expired");
+  });
+
+  it("counts only pending invitations as reserved seats", () => {
+    const now = new Date("2026-11-13T00:00:00Z");
+    expect(pendingSeatReservations([invite({}), invite({ used_at: "2026-11-13T00:00:00Z" }), invite({ revoked_at: "2026-11-13T00:00:00Z" })], now)).toBe(1);
+  });
+
+  it("uses only current live CRM seat entitlements", () => {
+    const row = { environment: "live", status: "active", product_area: "crm", seat_limit: 6, current_period_end: "2026-12-01T00:00:00Z" };
+    const now = Date.parse("2026-11-13T00:00:00Z");
+    expect(usableSeatLimit([row], now)).toBe(6);
+    expect(usableSeatLimit([{ ...row, environment: "sandbox" }], now)).toBeNull();
+    expect(usableSeatLimit([{ ...row, status: "canceled" }], now)).toBe(6);
+    expect(usableSeatLimit([{ ...row, current_period_end: "2026-11-01T00:00:00Z" }], now)).toBeNull();
+  });
+
+  it("does not call sender acceptance guaranteed inbox delivery", () => {
+    expect(deliveryLabel("sent")).toBe("Email accepted by sender");
+    expect(deliveryLabel("failed")).toBe("Email not sent");
+  });
+});

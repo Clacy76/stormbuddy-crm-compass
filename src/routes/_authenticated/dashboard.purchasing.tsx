@@ -24,7 +24,7 @@ function Purchasing() {
 }
 
 function PurchasingInner() {
-  const [orders] = useCompanyRecord<PurchaseOrder[]>("purchasing", poSeed);
+  const [orders] = useCompanyRecord<PurchaseOrder[]>("purchasing", poSeed, []);
   const [open, setOpen] = useState<PurchaseOrder | null>(null);
   const s = purchasingSummary(orders);
   return (

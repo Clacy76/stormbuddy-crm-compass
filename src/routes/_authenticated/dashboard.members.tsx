@@ -9,6 +9,7 @@ import { demoPageMeta } from "@/lib/page-meta";
 import { useCompany } from "@/lib/company";
 import { ROLES, type DashRole } from "@/lib/dashboard-layout";
 import { PageHead, Panel } from "@/components/app/P2";
+import { TeamInvites } from "@/components/app/TeamInvites";
 import { ACTIONS, AREAS, SCOPES, SCOPE_LABELS, ROLE_LABELS, permsFor, type Role, type Action, type Area } from "@/lib/permissions";
 
 export const Route = createFileRoute("/_authenticated/dashboard/members")({
@@ -17,15 +18,11 @@ export const Route = createFileRoute("/_authenticated/dashboard/members")({
 });
 
 type Member = { user_id: string; role: DashRole; name: string; email: string };
-type Invite = { code: string; role: string; used_by: string | null; expires_at: string };
-
 function Members() {
   const { active, userId, refresh, overrides } = useCompany();
   const isOwner = active.role === "owner";
   const canManage = permsFor(active.role, overrides)("admin", "manage") !== "none";
   const [members, setMembers] = useState<Member[]>([]);
-  const [invites, setInvites] = useState<Invite[]>([]);
-  const [role, setRole] = useState<DashRole>("sales");
   const [unclaimed, setUnclaimed] = useState<{ crm: number; proposals: number } | null>(null);
   const [name, setName] = useState(active.name);
 
@@ -34,11 +31,7 @@ function Members() {
     const ids = (m ?? []).map((x) => x.user_id);
     const { data: p } = ids.length ? await supabase.from("profiles").select("id, display_name, email").in("id", ids) : { data: [] };
     setMembers((m ?? []).map((x) => { const pr = p?.find((y) => y.id === x.user_id); return { user_id: x.user_id, role: x.role as DashRole, name: pr?.display_name ?? "", email: pr?.email ?? "" }; }));
-    if (canManage) {
-      const { data: i } = await supabase.from("company_invites").select("code, role, used_by, expires_at").eq("company_id", active.companyId).order("created_at", { ascending: false });
-      setInvites(i ?? []);
-      if (isOwner) { const { data: u } = await supabase.rpc("unclaimed_count"); setUnclaimed(u as { crm: number; proposals: number }); }
-    }
+    if (canManage && isOwner) { const { data: u } = await supabase.rpc("unclaimed_count"); setUnclaimed(u as { crm: number; proposals: number }); }
   };
   useEffect(() => { void load(); }, [active.companyId]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -62,14 +55,7 @@ function Members() {
           ))}</TableBody>
         </Table>
       </Panel>
-      {canManage && <Panel title="Invite someone">
-        <div className="flex flex-wrap items-center gap-2">
-          <select aria-label="Invite role" className="h-9 rounded-md border border-input bg-background px-2 text-sm" value={role} onChange={(e) => setRole(e.target.value as DashRole)}>{ROLES.filter((r) => isOwner || r.id !== "owner").map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}</select>
-          <Button onClick={async () => { const { error } = await supabase.from("company_invites").insert({ company_id: active.companyId, role, created_by: userId }); err(error, "Invite code created"); }}>Create invite code</Button>
-        </div>
-        <p className="mt-2 text-xs text-muted-foreground">Give the code to your teammate. They sign up, then choose "Join with invite code". Codes work once and expire in 14 days.</p>
-        <ul className="mt-2 space-y-1 text-sm">{invites.map((i) => <li key={i.code}><code className="rounded bg-muted px-1.5 py-0.5 font-bold">{i.code}</code> · {ROLES.find((r) => r.id === i.role)?.label} · {i.used_by ? "used" : `expires ${i.expires_at.slice(0, 10)}`}</li>)}</ul>
-      </Panel>}
+      {canManage && <Panel title="Invitations & seats"><TeamInvites showMembers={false} /></Panel>}
       <Teams members={members} canManage={canManage} />
       {isOwner && <Permissions />}
       {isOwner && unclaimed && (unclaimed.crm > 0 || unclaimed.proposals > 0) && <Panel title="Records from before accounts existed">
