@@ -32,8 +32,9 @@ export async function denySandbox(userId: string, label: string, companyId?: str
   throw new Error(SANDBOX_BLOCKED);
 }
 /** Stormy daily cap for demo accounts; returns null for real accounts. */
-export async function sandboxStormyGate(userId: string): Promise<string | null> {
-  const company = await sandboxCompanyOf(userId);
+export async function sandboxStormyGate(userId: string, companyId?: string): Promise<string | null> {
+  if (companyId && !(await isSandboxCompany(companyId))) return null;
+  const company = companyId ?? await sandboxCompanyOf(userId);
   if (!company) return null;
   const db = await admin();
   const since = new Date(Date.now() - 86_400_000).toISOString();
