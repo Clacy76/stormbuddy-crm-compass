@@ -131,5 +131,7 @@ export const acceptTeamInvite = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { data: companyId, error } = await context.supabase.rpc("accept_invite", { _code: data.token.toUpperCase() });
     if (error || !companyId) throw new Error(error?.message ?? "This invitation could not be accepted");
-    return { companyId };
+    const { data: company, error: companyError } = await context.supabase.from("companies").select("is_sandbox").eq("id", companyId).single();
+    if (companyError || !company) throw new Error("Invitation accepted, but the workspace could not be loaded");
+    return { companyId, isSandbox: company.is_sandbox };
   });
