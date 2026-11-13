@@ -36,7 +36,9 @@ function TeamInviteAcceptance() {
       if (!data.user) { setState("signin"); return; }
       setState("accepting");
       try {
-        await accept({ data: { token } });
+        const result = await accept({ data: { token } });
+        localStorage.setItem("sb-company", result.companyId);
+        setSandbox(result.isSandbox);
         setState("accepted");
       } catch (error) {
         setMessage(error instanceof Error ? error.message : "This invitation could not be accepted");

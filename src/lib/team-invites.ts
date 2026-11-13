@@ -53,6 +53,10 @@ export function usableSeatLimit(rows: Array<{ environment: string; status: strin
   return limits.length ? Math.max(...limits) : null;
 }
 
+export function workspaceSeatLimit(rows: Array<{ environment: string; status: string; product_area: string; seat_limit: number; current_period_end: string | null }>, isSandbox: boolean, now = Date.now()): number | null {
+  return isSandbox ? null : usableSeatLimit(rows, now);
+}
+
 export function pendingSeatReservations(invites: TeamInvite[], now = new Date()): number {
   return invites.filter((invite) => teamInviteStatus(invite, now) === "pending").length;
 }

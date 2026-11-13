@@ -21,7 +21,7 @@ function inviteDto(row: InviteRow): TeamInvite & { company_id: string } {
   };
 }
 
-async function deliverInvite(row: InviteRow, companyName: string) {
+async function deliverInvite(row: InviteRow, companyName: string, isSandbox: boolean) {
   const invite = inviteDto(row);
   const origin = new URL(getRequest().url).origin;
   const link = `${origin}/team-invite/${invite.code}`;
@@ -30,7 +30,7 @@ async function deliverInvite(row: InviteRow, companyName: string) {
   try {
     const { sendTemplateEmail } = await import("@/lib/email-templates/send-email");
     const result = await sendTemplateEmail("team-invite", invite.email ?? "", {
-      templateData: { companyName, role: invite.role, link, expires: new Date(invite.expires_at).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" }) },
+      templateData: { companyName, role: invite.role, link, sandbox: isSandbox, expires: new Date(invite.expires_at).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" }) },
       idempotencyKey: `team-invite-${invite.code}`,
     });
     if (result.sent) {
