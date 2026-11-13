@@ -617,6 +617,13 @@
       "when": 1794532659007,
       "tag": "0087_allow_company_cascade_preserve_last_owner",
       "breakpoints": true
+    },
+    {
+      "idx": 88,
+      "version": "7",
+      "when": 1794532947498,
+      "tag": "0088_production_notification_visible_job",
+      "breakpoints": true
     }
   ]
 }
