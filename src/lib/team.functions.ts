@@ -41,6 +41,7 @@ async function deliverInvite(row: InviteRow, companyName: string, isSandbox: boo
       note = "The recipient has opted out or is suppressed. The invitation is saved; share the link directly only after confirming they want it.";
     }
   } catch (error) {
+    note = teamInviteFailureNote(error);
     console.error("Team invitation email was not accepted", error instanceof Error ? error.message : "unknown error");
   }
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
