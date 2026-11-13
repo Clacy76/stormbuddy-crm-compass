@@ -47,6 +47,13 @@ describe("team invitation rules", () => {
     expect(usableSeatLimit([{ ...row, current_period_end: "2026-11-01T00:00:00Z" }], now)).toBeNull();
   });
 
+  it("never reserves a live paid seat for a sandbox workspace", () => {
+    const live = { environment: "live", status: "active", product_area: "crm", seat_limit: 1, current_period_end: "2026-12-01T00:00:00Z" };
+    const now = Date.parse("2026-11-13T00:00:00Z");
+    expect(workspaceSeatLimit([live], false, now)).toBe(1);
+    expect(workspaceSeatLimit([live], true, now)).toBeNull();
+  });
+
   it("does not call sender acceptance guaranteed inbox delivery", () => {
     expect(deliveryLabel("sent")).toBe("Email accepted by sender");
     expect(deliveryLabel("failed")).toBe("Email not sent");

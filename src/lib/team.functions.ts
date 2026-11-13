@@ -74,9 +74,10 @@ export const getTeamOverview = createServerFn({ method: "GET" })
     const profilesResult = ids.length ? await supabase.from("profiles").select("id, display_name, email").in("id", ids) : { data: [], error: null };
     if (profilesResult.error) throw new Error("Could not load member profiles");
     const profiles = profilesResult.data ?? [];
-    const seatLimit = usableSeatLimit(billingResult.data ?? []);
+    const seatLimit = workspaceSeatLimit(billingResult.data ?? [], isSandbox);
     return {
       companyId: data.companyId,
+      isSandbox,
       canManage: Boolean(canManage),
       members: (membersResult.data ?? []).map((member) => {
         const profile = profiles.find((row) => row.id === member.user_id);
