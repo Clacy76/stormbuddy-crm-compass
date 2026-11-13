@@ -16,7 +16,7 @@ export const getPropertyMonitoring = createServerFn({ method: 'POST' }).middlewa
     return { property, consents: consents.data ?? [], events: events.data ?? [] };
   });
 export const registerMonitoring = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => project.parse(input)).handler(async ({ data, context }) => { await (await import("@/lib/sandbox.server")).denySandbox(context.userId, "registerMonitoring");
+  .inputValidator((input: unknown) => project.parse(input)).handler(async ({ data, context }) => { await (await import("@/lib/sandbox.server")).denySandbox(context.userId, "registerMonitoring", data.companyId);
     const result = await context.supabase.rpc('register_monitored_property', { _company: data.companyId, _lead: data.leadId });
     if (result.error) throw new Error('Not allowed to register this property');
     return { propertyId: result.data };

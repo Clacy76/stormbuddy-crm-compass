@@ -26,9 +26,10 @@ const tinKey = () => {
 
 export const listContractorTax = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => { await (await import("@/lib/sandbox.server")).denySandbox(context.userId, "listContractorTax");
+  .handler(async ({ context }) => {
     const ctx = context as Ctx;
     const companyId = await taxCompany(ctx, "view");
+    await (await import("@/lib/sandbox.server")).denySandbox(context.userId, "listContractorTax", companyId);
     const { data, error } = await ctx.supabase
       .from("contractor_tax")
       .select("contractor_key, contractor_name, legal_name, business_name, address, fed_classification, tin_type, tin_last4, w9_status, electronic_consent, deliveries, audit, updated_at")

@@ -18,7 +18,7 @@ export const getStormResponse = createServerFn({ method: 'POST' }).middleware([r
   if (results.some(r => r.error)) throw new Error('Could not load storm response records');
   return { properties: results[0].data ?? [], storms: results[1].data ?? [], workflow: results[2].data, queue: results[3].data ?? [], receipts: results[4].data ?? [], entitlement: results[5].data, outboundEnabled: false as const };
 });
-export const saveStormWorkflow = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator((input: unknown) => workflowSchema.parse(input)).handler(async ({ data, context }) => { await (await import("@/lib/sandbox.server")).denySandbox(context.userId, "saveStormWorkflow");
+export const saveStormWorkflow = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator((input: unknown) => workflowSchema.parse(input)).handler(async ({ data, context }) => { await (await import("@/lib/sandbox.server")).denySandbox(context.userId, "saveStormWorkflow", data.companyId);
   const result = await context.supabase.rpc('save_storm_response_workflow', { _company: data.companyId, _tier: data.tier, _brand: data.brand, _template: data.template, _channels: data.channels, _purpose: data.purpose });
   if (result.error) throw new Error('Workflow rejected; owner access and valid channels required');
   return { saved: true, deliveryEnabled: false };
