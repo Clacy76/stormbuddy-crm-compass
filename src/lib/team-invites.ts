@@ -67,3 +67,20 @@ export function deliveryLabel(status: TeamDeliveryStatus): string {
   if (status === "failed") return "Email not sent";
   return "Email not attempted";
 }
+
+/** A safe, actionable explanation without exposing provider responses or credentials. */
+export function teamInviteFailureNote(error: unknown): string {
+  const failure = typeof error === "object" && error !== null
+    ? error as { code?: unknown; status?: unknown }
+    : {};
+  if (failure.code === "domain_not_verified") {
+    return "Invitation saved, but StormBuddy email is unavailable because the sender domain needs repair. Copy the invitation link and send it through your usual email, or resend after the domain is repaired.";
+  }
+  if (failure.code === "emails_disabled") {
+    return "Invitation saved, but StormBuddy email is currently disabled. Copy the invitation link and send it through your usual email, or resend after email is re-enabled.";
+  }
+  if (failure.code === "rate_limited" || failure.status === 429) {
+    return "Invitation saved, but the email sending limit was reached. Wait before resending, or copy the invitation link and send it through your usual email.";
+  }
+  return "Invitation saved, but the configured sender did not accept the email. Share the invitation link directly or repair email setup before resending.";
+}
