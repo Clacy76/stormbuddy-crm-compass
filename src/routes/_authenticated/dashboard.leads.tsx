@@ -24,10 +24,10 @@ import { PROPERTY_TYPES, US_STATES, composeAddress, normalizeState, type Propert
 
 export const Route = createFileRoute("/_authenticated/dashboard/leads")({
   head: () => ({ meta: [
-    { title: "CRM Leads — StormBuddy Demo" },
-    { name: "description", content: "Manage fictional StormBuddy demo leads and inspect the contractor sales pipeline." },
-    { property: "og:title", content: "CRM Leads — StormBuddy Demo" },
-    { property: "og:description", content: "Manage fictional StormBuddy demo leads and inspect the contractor sales pipeline." },
+    { title: "CRM Leads — StormBuddy" },
+    { name: "description", content: "Manage your company's saved leads and contractor sales pipeline." },
+    { property: "og:title", content: "CRM Leads — StormBuddy" },
+    { property: "og:description", content: "Manage your company's saved leads and contractor sales pipeline." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
   ] }),
@@ -134,7 +134,7 @@ function Leads() {
         </Table>
       </Card>
       {sel ? <SalesWorkflow lead={sel} hasReport={linked.reports.includes(sel.id)} hasProposal={linked.proposals.some((a) => a === sel.address)} /> : <p className="text-sm text-muted-foreground">Click a lead to open its workspace.</p>}
-      <p className="text-xs text-muted-foreground">Leads are saved to your company. Sample leads are fictional. {perms("leads") === "own" ? "You see only leads assigned to you." : perms("leads") === "team" ? "You see your team's leads." : ""}</p>
+      <p className="text-xs text-muted-foreground">Leads are saved to your company.{perms("leads") === "own" ? "You see only leads assigned to you." : perms("leads") === "team" ? "You see your team's leads." : ""}</p>
 
       <MeasurePrompt address={measure} onClose={() => setMeasure(null)} />
       <Dialog open={open} onOpenChange={setOpen}>

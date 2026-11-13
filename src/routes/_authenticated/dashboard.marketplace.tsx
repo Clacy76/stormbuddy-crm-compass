@@ -11,13 +11,14 @@ import { Textarea } from "@/components/ui/textarea";
 import { vendors } from "@/lib/demo-data";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { platformPerks } from "@/lib/platform-perks";
+import { useCompany } from "@/lib/company";
 
 export const Route = createFileRoute("/_authenticated/dashboard/marketplace")({
   head: () => ({ meta: [
-    { title: "Marketplace — StormBuddy Demo" },
-    { name: "description", content: "Explore StormBuddy vendors, lenders, financing, lead generation and the BuddyScope measurement perk in a simulated marketplace." },
-    { property: "og:title", content: "Marketplace — StormBuddy Demo" },
-    { property: "og:description", content: "Explore vendors, lender financing, lead generation and free unlimited BuddyScope measurements. Demo only." },
+    { title: "Marketplace — StormBuddy" },
+    { name: "description", content: "Open your company's vendor, lead-generation, Trade Connect and measurement destinations." },
+    { property: "og:title", content: "Marketplace — StormBuddy" },
+    { property: "og:description", content: "Open your company's vendor, lead-generation, Trade Connect and measurement destinations." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
   ] }),
@@ -25,6 +26,14 @@ export const Route = createFileRoute("/_authenticated/dashboard/marketplace")({
 });
 
 function Market() {
+  const { active } = useCompany();
+  if (!active.isSandbox) return <div className="space-y-4"><div><h2 className="text-2xl font-bold">Your business, connected.</h2><p className="mt-2 text-muted-foreground">Open the live vendor, lead-generation and measurement workflows available to your company.</p></div><div className="grid gap-4 sm:grid-cols-2">
+    {[["My Vendors", "Your saved company vendor directory.", "/dashboard/vendors"], ["Trade Connect", "Find fence and gutter professionals.", "/dashboard/trade-connect"], ["Lead Generation", "Provider discovery and saved company requests.", "/dashboard/lead-generation"], ["Roof measurements", "Open the CRM measurement workflow.", "/dashboard/buddyscope"]].map(([title, detail, to]) => <Card key={title}><CardContent className="p-5"><h3 className="font-bold">{title}</h3><p className="mt-2 text-sm text-muted-foreground">{detail}</p><Button asChild variant="outline" className="mt-4"><Link to={to}>{title}</Link></Button></CardContent></Card>)}
+  </div><p className="rounded-lg border border-border bg-muted/30 p-3 text-sm text-muted-foreground">Lender applications, marketplace quote delivery, training enrollment, and external BuddyScope ordering are not connected here. No application or request is created on this page.</p></div>;
+  return <SandboxMarket />;
+}
+
+function SandboxMarket() {
   const [v, setV] = useState<(typeof vendors)[number] | null>(null);
   const [request, setRequest] = useState<string | null>(null);
   const [recorded, setRecorded] = useState<string[]>([]);

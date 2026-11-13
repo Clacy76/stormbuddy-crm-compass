@@ -3,10 +3,12 @@ import { LifeBuoy, X } from "lucide-react";
 import { toast } from "sonner";
 import { AskStormBuddy } from "./AskStormBuddy";
 import { useSupport } from "./SupportContext";
+import { useCompany } from "@/lib/company";
 
 export function SupportWidget() {
   const [open, setOpen] = useState(false);
   const { addTicket } = useSupport();
+  const { active } = useCompany();
   return (
     <div className="fixed bottom-5 right-5 z-50">
       {open && (
@@ -16,6 +18,7 @@ export function SupportWidget() {
             <button onClick={() => setOpen(false)} aria-label="Close"><X className="h-5 w-5" /></button>
           </div>
           <AskStormBuddy compact onEscalate={(q) => {
+            if (!active.isSandbox) { toast.warning("Live support escalation is not connected. No ticket was created and no agent was notified."); return; }
             const t = addTicket({ subject: q || "Help requested from chat widget", customer: "You (demo user)", company: "Demo Roofing Co.", channel: "Chat", priority: "High", status: "Open", assignee: "Unassigned", category: "General", messages: [{ from: "customer", author: "You", text: q || "I'd like to talk to a person.", time: "now" }] });
             toast.success(`Escalated as ${t.id}`, { description: "Added to the demo support inbox. No real agent is notified." });
             setOpen(false);

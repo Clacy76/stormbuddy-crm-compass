@@ -16,10 +16,10 @@ import { ArrangeBar, ArrangeProvider, useWidgetOrder, WidgetFrame } from "@/comp
 
 export const Route = createFileRoute("/_authenticated/dashboard/jobs")({
   head: () => ({ meta: [
-    { title: "Jobs — StormBuddy Demo" },
-    { name: "description", content: "Track fictional contractor jobs through StormBuddy production stages." },
-    { property: "og:title", content: "Jobs — StormBuddy Demo" },
-    { property: "og:description", content: "Track fictional contractor jobs through StormBuddy production stages." },
+    { title: "Jobs — StormBuddy" },
+    { name: "description", content: "Track your company's saved contractor jobs through production stages." },
+    { property: "og:title", content: "Jobs — StormBuddy" },
+    { property: "og:description", content: "Track your company's saved contractor jobs through production stages." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
   ] }),

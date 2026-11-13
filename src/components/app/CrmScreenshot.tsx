@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Camera, MousePointerClick } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useCompany } from "@/lib/company";
 import dashAsset from "@/assets/crm/New_Dash.png.asset.json";
 import jobsAsset from "@/assets/crm/New_Job.png.asset.json";
 import calAsset from "@/assets/crm/New_Cal.png.asset.json";
@@ -23,11 +24,12 @@ const shots: Record<string, { src: string; label: string }> = {
 export function CrmScreenshot({ path, children }: { path: string; children: React.ReactNode }) {
   const shot = shots[path.replace(/\/$/, "") || "/dashboard"];
   const [demo, setDemo] = useState(true);
+  const { active } = useCompany();
   if (!shot) return <>{children}</>;
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-muted-foreground"><strong className="text-foreground">{shot.label}</strong> · {demo ? "Interactive practice version with sample data" : "Real screen from inside the StormBuddy CRM"}</p>
+        <p className="text-sm text-muted-foreground"><strong className="text-foreground">{shot.label}</strong> · {demo ? (active.isSandbox ? "Interactive partner sandbox with fictional records" : "Live company screen with saved records") : "Reference screenshot · layout may differ from your saved data"}</p>
         <div className="flex gap-1">
           <Button size="sm" variant={demo ? "outline" : "default"} onClick={() => setDemo(false)}><Camera />View screenshot</Button>
           <Button size="sm" variant={demo ? "default" : "outline"} onClick={() => setDemo(true)}><MousePointerClick />Live dashboard</Button>
