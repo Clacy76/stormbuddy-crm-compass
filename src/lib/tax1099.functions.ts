@@ -26,9 +26,10 @@ const tinKey = () => {
 
 export const listContractorTax = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => { await (await import("@/lib/sandbox.server")).denySandbox(context.userId, "listContractorTax");
+  .handler(async ({ context }) => {
     const ctx = context as Ctx;
     const companyId = await taxCompany(ctx, "view");
+    await (await import("@/lib/sandbox.server")).denySandbox(context.userId, "listContractorTax", companyId);
     const { data, error } = await ctx.supabase
       .from("contractor_tax")
       .select("contractor_key, contractor_name, legal_name, business_name, address, fed_classification, tin_type, tin_last4, w9_status, electronic_consent, deliveries, audit, updated_at")
@@ -52,9 +53,10 @@ const W9Input = z.object({
 export const saveW9 = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => W9Input.parse(input))
-  .handler(async ({ data, context }) => { await (await import("@/lib/sandbox.server")).denySandbox(context.userId, "saveW9");
+  .handler(async ({ data, context }) => {
     const ctx = context as Ctx;
     const companyId = await taxCompany(ctx, "edit");
+    await (await import("@/lib/sandbox.server")).denySandbox(context.userId, "saveW9", companyId);
     const tin = validateTin(data.tin, data.tinType);
     if (!tin.ok) throw new Error(tin.error);
     const { data: enc, error: encErr } = await ctx.supabase
@@ -94,9 +96,10 @@ const StatusInput = z.object({
 export const setW9Status = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => StatusInput.parse(input))
-  .handler(async ({ data, context }) => { await (await import("@/lib/sandbox.server")).denySandbox(context.userId, "setW9Status");
+  .handler(async ({ data, context }) => {
     const ctx = context as Ctx;
     const companyId = await taxCompany(ctx, "edit");
+    await (await import("@/lib/sandbox.server")).denySandbox(context.userId, "setW9Status", companyId);
     const { data: existing } = await ctx.supabase
       .from("contractor_tax").select("audit").eq("company_id", companyId).eq("contractor_key", data.contractorKey).maybeSingle();
     const audit = [...(existing?.audit ?? []), { at: new Date().toISOString(), who: ctx.userId, action: `W-9 status → ${data.status}` }];
@@ -123,9 +126,10 @@ const DeliveryInput = z.object({
 export const recordDelivery = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => DeliveryInput.parse(input))
-  .handler(async ({ data, context }) => { await (await import("@/lib/sandbox.server")).denySandbox(context.userId, "recordDelivery");
+  .handler(async ({ data, context }) => {
     const ctx = context as Ctx;
     const companyId = await taxCompany(ctx, "edit");
+    await (await import("@/lib/sandbox.server")).denySandbox(context.userId, "recordDelivery", companyId);
     const { data: existing } = await ctx.supabase
       .from("contractor_tax").select("deliveries, audit").eq("company_id", companyId).eq("contractor_key", data.contractorKey).maybeSingle();
     const at = new Date().toISOString();
@@ -149,9 +153,10 @@ export const recordDelivery = createServerFn({ method: "POST" })
 export const get1099FormData = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => z.object({ contractorKey: z.string().max(60) }).parse(input))
-  .handler(async ({ data, context }) => { await (await import("@/lib/sandbox.server")).denySandbox(context.userId, "get1099FormData");
+  .handler(async ({ data, context }) => {
     const ctx = context as Ctx;
     const companyId = await taxCompany(ctx, "view");
+    await (await import("@/lib/sandbox.server")).denySandbox(context.userId, "get1099FormData", companyId);
     const { data: row, error } = await ctx.supabase
       .from("contractor_tax")
       .select("contractor_name, legal_name, business_name, address, fed_classification, tin_type, tin_enc")

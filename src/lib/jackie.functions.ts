@@ -25,7 +25,7 @@ export const saveJackieLine = createServerFn({ method: "POST" })
   .inputValidator((d: { companyId: string; phoneNumber: string; businessName: string; transferNumber?: string; enabled: boolean }) => d)
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context as unknown as Ctx;
-    await (await import("@/lib/sandbox.server")).denySandbox(userId, "saveJackieLine");
+    await (await import("@/lib/sandbox.server")).denySandbox(userId, "saveJackieLine", data.companyId);
     const phone = toE164(data.phoneNumber);
     if (!phone) throw new Error("Enter the Twilio number as a 10-digit US number");
     const transfer = data.transferNumber?.trim() ? toE164(data.transferNumber) : null;

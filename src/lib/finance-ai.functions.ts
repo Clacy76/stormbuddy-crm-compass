@@ -14,7 +14,7 @@ const GATEWAY = "https://ai.gateway.lovable.dev/v1";
 export const suggestCategory = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input)=>z.object({companyId:z.string().uuid(),description:z.string().trim().min(3).max(2000)}).parse(input))
-  .handler(async ({ data,context }) => { await (await import("@/lib/sandbox.server")).denySandbox(context.userId, "suggestCategory");
+  .handler(async ({ data,context }) => { await (await import("@/lib/sandbox.server")).denySandbox(context.userId, "suggestCategory", data.companyId);
     await assertOperational(context.supabase,data.companyId,'ai');
     const permission=await context.supabase.rpc('has_perm',{_company:data.companyId,_area:'accounting',_action:'edit'});
     if(permission.error||!permission.data)throw new Error('Accounting permission required');

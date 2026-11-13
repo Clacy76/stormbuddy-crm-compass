@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { newTeamInviteCode, normalizeTeamEmail, TEAM_INVITE_ROLES, usableSeatLimit, type TeamDeliveryStatus, type TeamInvite, type TeamOverview } from "./team-invites";
+import { newTeamInviteCode, normalizeTeamEmail, TEAM_INVITE_ROLES, workspaceSeatLimit, type TeamDeliveryStatus, type TeamInvite, type TeamOverview } from "./team-invites";
 
 const companyInput = z.object({ companyId: z.string().uuid() });
 const inviteInput = companyInput.extend({ email: z.string().trim().email().max(320), role: z.enum(TEAM_INVITE_ROLES) });
@@ -21,7 +21,7 @@ function inviteDto(row: InviteRow): TeamInvite & { company_id: string } {
   };
 }
 
-async function deliverInvite(row: InviteRow, companyName: string) {
+async function deliverInvite(row: InviteRow, companyName: string, isSandbox: boolean) {
   const invite = inviteDto(row);
   const origin = new URL(getRequest().url).origin;
   const link = `${origin}/team-invite/${invite.code}`;
@@ -30,7 +30,7 @@ async function deliverInvite(row: InviteRow, companyName: string) {
   try {
     const { sendTemplateEmail } = await import("@/lib/email-templates/send-email");
     const result = await sendTemplateEmail("team-invite", invite.email ?? "", {
-      templateData: { companyName, role: invite.role, link, expires: new Date(invite.expires_at).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" }) },
+      templateData: { companyName, role: invite.role, link, sandbox: isSandbox, expires: new Date(invite.expires_at).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" }) },
       idempotencyKey: `team-invite-${invite.code}`,
     });
     if (result.sent) {
@@ -58,8 +58,10 @@ export const getTeamOverview = createServerFn({ method: "GET" })
   .inputValidator((input) => companyInput.parse(input))
   .handler(async ({ data, context }): Promise<TeamOverview> => {
     const { supabase, userId } = context;
-    const { data: membership, error: membershipError } = await supabase.from("company_members").select("role").eq("company_id", data.companyId).eq("user_id", userId).maybeSingle();
+    const { data: membership, error: membershipError } = await supabase.from("company_members").select("role, companies(name, is_sandbox)").eq("company_id", data.companyId).eq("user_id", userId).maybeSingle();
     if (membershipError || !membership) throw new Error("You are not a member of this company");
+    const company = membership.companies as { name: string; is_sandbox: boolean } | null;
+    const isSandbox = company?.is_sandbox ?? false;
     const { data: canManage, error: permissionError } = await supabase.rpc("has_perm", { _company: data.companyId, _area: "admin", _action: "manage" });
     if (permissionError) throw new Error("Could not verify team permissions");
     const [membersResult, invitesResult, billingResult] = await Promise.all([
@@ -72,9 +74,10 @@ export const getTeamOverview = createServerFn({ method: "GET" })
     const profilesResult = ids.length ? await supabase.from("profiles").select("id, display_name, email").in("id", ids) : { data: [], error: null };
     if (profilesResult.error) throw new Error("Could not load member profiles");
     const profiles = profilesResult.data ?? [];
-    const seatLimit = usableSeatLimit(billingResult.data ?? []);
+    const seatLimit = workspaceSeatLimit(billingResult.data ?? [], isSandbox);
     return {
       companyId: data.companyId,
+      isSandbox,
       canManage: Boolean(canManage),
       members: (membersResult.data ?? []).map((member) => {
         const profile = profiles.find((row) => row.id === member.user_id);
@@ -82,7 +85,7 @@ export const getTeamOverview = createServerFn({ method: "GET" })
       }),
       invites: (invitesResult.data ?? []).map((invite) => inviteDto({ ...invite, company_id: data.companyId })),
       seatLimit,
-      entitlementSource: seatLimit == null ? "not_synced" : "billing",
+      entitlementSource: isSandbox ? "sandbox" : seatLimit == null ? "not_synced" : "billing",
     };
   });
 
@@ -90,26 +93,25 @@ export const createTeamInvite = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input) => inviteInput.parse(input))
   .handler(async ({ data, context }) => {
-    await (await import("./sandbox.server")).denySandbox(context.userId, "createTeamInvite", data.companyId);
-    const { data: company, error: companyError } = await context.supabase.from("companies").select("name").eq("id", data.companyId).single();
+    const { data: company, error: companyError } = await context.supabase.from("companies").select("name, is_sandbox").eq("id", data.companyId).single();
     if (companyError) throw new Error("Company not found");
     const { data: row, error } = await context.supabase.rpc("create_company_invite", {
       _company: data.companyId, _email: normalizeTeamEmail(data.email), _role: data.role, _code: newTeamInviteCode(),
     });
     if (error || !row) throw new Error(error?.message ?? "Invitation could not be saved");
-    return deliverInvite(row as InviteRow, company.name);
+    return deliverInvite(row as InviteRow, company.name, company.is_sandbox);
   });
 
 export const resendTeamInvite = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input) => resendInput.parse(input))
   .handler(async ({ data, context }) => {
-    const { data: current, error: currentError } = await context.supabase.from("company_invites").select("company_id, companies(name)").eq("code", data.code.toUpperCase()).single();
+    const { data: current, error: currentError } = await context.supabase.from("company_invites").select("company_id, companies(name, is_sandbox)").eq("code", data.code.toUpperCase()).single();
     if (currentError || !current) throw new Error("Invitation not found or you cannot manage it");
-    await (await import("./sandbox.server")).denySandbox(context.userId, "resendTeamInvite", current.company_id);
+    const company = current.companies as { name: string; is_sandbox: boolean } | null;
     const { data: row, error } = await context.supabase.rpc("resend_company_invite", { _code: data.code.toUpperCase(), _new_code: newTeamInviteCode() });
     if (error || !row) throw new Error(error?.message ?? "Invitation could not be resent");
-    return deliverInvite(row as InviteRow, (current.companies as { name: string } | null)?.name ?? "Your company");
+    return deliverInvite(row as InviteRow, company?.name ?? "Your company", company?.is_sandbox ?? false);
   });
 
 export const revokeTeamInvite = createServerFn({ method: "POST" })
@@ -118,7 +120,6 @@ export const revokeTeamInvite = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { data: current, error: currentError } = await context.supabase.from("company_invites").select("company_id").eq("code", data.code.toUpperCase()).single();
     if (currentError || !current) throw new Error("Invitation not found or you cannot manage it");
-    await (await import("./sandbox.server")).denySandbox(context.userId, "revokeTeamInvite", current.company_id);
     const { error } = await context.supabase.rpc("revoke_company_invite", { _code: data.code.toUpperCase() });
     if (error) throw new Error(error.message);
     return { revoked: true };
@@ -130,5 +131,7 @@ export const acceptTeamInvite = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { data: companyId, error } = await context.supabase.rpc("accept_invite", { _code: data.token.toUpperCase() });
     if (error || !companyId) throw new Error(error?.message ?? "This invitation could not be accepted");
-    return { companyId };
+    const { data: company, error: companyError } = await context.supabase.from("companies").select("is_sandbox").eq("id", companyId).single();
+    if (companyError || !company) throw new Error("Invitation accepted, but the workspace could not be loaded");
+    return { companyId, isSandbox: company.is_sandbox };
   });

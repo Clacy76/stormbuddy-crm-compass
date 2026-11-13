@@ -61,7 +61,7 @@ function Admin() {
         </CardContent>
       </Card>
       <Card className="lg:col-span-2">
-        <CardHeader><CardTitle>Team & seats</CardTitle><p className="text-xs text-muted-foreground">Live company members, pending invitations and synced billing entitlements.</p></CardHeader>
+        <CardHeader><CardTitle>Team & seats</CardTitle><p className="text-xs text-muted-foreground">{active.isSandbox ? "Sandbox teammates join this same isolated workspace. Any valid email domain is accepted; no paid seats are used." : "Live company members, pending invitations and synced billing entitlements."}</p></CardHeader>
         <CardContent><TeamInvites /></CardContent>
       </Card>
       <Card className="lg:col-span-2">

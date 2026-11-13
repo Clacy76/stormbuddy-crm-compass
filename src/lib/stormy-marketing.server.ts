@@ -28,7 +28,7 @@ export async function readMarketingWorkspace(client: SupabaseClient<Database>, c
 export async function generateMarketingDraft(client: SupabaseClient<Database>, userId: string, raw: z.input<typeof marketingGenerateSchema>) {
   const input = marketingGenerateSchema.parse(raw);
   await requireMarketing(client, input.companyId, "edit");
-  await denySandbox(userId, "marketingAI");
+  await denySandbox(userId, "marketingAI", input.companyId);
   await assertOperational(client, input.companyId, "ai");
   const { data: brand, error } = await client.from("marketing_brand").select("*").eq("company_id", input.companyId).maybeSingle();
   if (error) throw new Error(error.message);

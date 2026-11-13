@@ -22,8 +22,8 @@ export const measureRoof = createServerFn({ method: "POST" })
     if (!ok) throw new Error("You don't have permission to order measurements");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const sb = await import("@/lib/sandbox.server");
-    if (await sb.sandboxCompanyOf(context.userId)) {
-      // Demo accounts get a labeled sample roof; Google is never called.
+    if (await sb.sandboxCompanyOf(context.userId) === data.companyId) {
+      // Demo accounts get a labeled sample roof only inside the sandbox; Google is never called for it.
       const { demoRoof } = await import("@/lib/sandbox-rules");
       const r = demoRoof(data.address);
       await sb.logSandbox(context.userId, data.companyId, "measure", { address: data.address });

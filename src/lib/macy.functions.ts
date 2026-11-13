@@ -110,10 +110,11 @@ async function claimRun(supabase: Db, id: string, allowRerun: boolean) {
 export const runMacyOnSupplement = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) => Input.parse(d))
-  .handler(async ({ data, context }) => { await (await import("@/lib/sandbox.server")).denySandbox(context.userId, "runMacyOnSupplement");
+  .handler(async ({ data, context }) => {
     const supabase = context.supabase as unknown as Db;
     const { data: sup, error } = await supabase.from("supplements").select("*").eq("id", data.supplementId).maybeSingle();
     if (error || !sup) throw new Error("Supplement not found.");
+    await (await import("@/lib/sandbox.server")).denySandbox(context.userId, "runMacyOnSupplement", sup.company_id);
     await assertOperational(context.supabase,sup.company_id,'ai');
     const { data: canEdit } = await supabase.rpc("has_perm", { _company: sup.company_id, _area: "jobs", _action: "edit" });
     if (!canEdit) throw new Error("You don't have permission to edit this supplement.");
@@ -150,10 +151,10 @@ export const stormyStartMacy = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) => z.object({ supplementId: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
-    await (await import("@/lib/sandbox.server")).denySandbox(context.userId, "stormyStartMacy");
     const supabase = context.supabase as unknown as Db;
     const { data: sup } = await supabase.from("supplements").select("*").eq("id", data.supplementId).maybeSingle();
     if (!sup) return { ok: false as const, reason: "I couldn't find that supplement, or you can't see it." };
+    await (await import("@/lib/sandbox.server")).denySandbox(context.userId, "stormyStartMacy", sup.company_id);
     await assertOperational(context.supabase, sup.company_id, "ai");
     const { data: canEdit } = await supabase.rpc("has_perm", { _company: sup.company_id, _area: "jobs", _action: "edit" });
     if (!canEdit) return { ok: false as const, reason: "You need job edit permission to start Macy." };

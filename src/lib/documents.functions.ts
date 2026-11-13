@@ -11,10 +11,11 @@ export const sendForSignature = createServerFn({ method: "POST" })
     days: Math.min(30, Math.max(1, Math.round(Number(d.days) || 7))),
     origin: String(d.origin),
   }))
-  .handler(async ({ data, context }) => { await (await import("@/lib/sandbox.server")).denySandbox(context.userId, "sendForSignature");
+  .handler(async ({ data, context }) => {
     const { supabase } = context;
     const { data: doc, error } = await supabase.from("documents").select("*, companies(name)").eq("id", data.documentId).single();
     if (error || !doc) throw new Error("Document not found or not allowed");
+    await (await import("@/lib/sandbox.server")).denySandbox(context.userId, "sendForSignature", doc.company_id);
     if (doc.status === "signed") throw new Error("Already signed");
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(doc.signer_email)) throw new Error("Add a valid signer email first");
     const bytes = crypto.getRandomValues(new Uint8Array(32));

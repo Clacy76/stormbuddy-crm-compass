@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { deliveryLabel, newTeamInviteCode, normalizeTeamEmail, pendingSeatReservations, teamInviteStatus, usableSeatLimit, validTeamEmail, type TeamInvite } from "./team-invites";
+import { deliveryLabel, newTeamInviteCode, normalizeTeamEmail, pendingSeatReservations, teamInviteStatus, usableSeatLimit, validTeamEmail, workspaceSeatLimit, type TeamInvite } from "./team-invites";
 
 const invite = (patch: Partial<TeamInvite>): TeamInvite => ({
   code: "A".repeat(64), email: "rep@example.com", role: "sales", expires_at: "2026-11-20T00:00:00Z",
@@ -12,6 +12,11 @@ describe("team invitation rules", () => {
     expect(normalizeTeamEmail("  Rep@Example.COM ")).toBe("rep@example.com");
     expect(validTeamEmail("rep@example.com")).toBe(true);
     expect(validTeamEmail("not-an-email")).toBe(false);
+  });
+
+  it("allows sandbox administrators to invite external email domains", () => {
+    expect(validTeamEmail("arturo@external-contractor.net")).toBe(true);
+    expect(validTeamEmail("teammate@gmail.com")).toBe(true);
   });
 
   it("creates a 64-character, 256-bit hexadecimal token", () => {
@@ -40,6 +45,13 @@ describe("team invitation rules", () => {
     expect(usableSeatLimit([{ ...row, environment: "sandbox" }], now)).toBeNull();
     expect(usableSeatLimit([{ ...row, status: "canceled" }], now)).toBe(6);
     expect(usableSeatLimit([{ ...row, current_period_end: "2026-11-01T00:00:00Z" }], now)).toBeNull();
+  });
+
+  it("never reserves a live paid seat for a sandbox workspace", () => {
+    const live = { environment: "live", status: "active", product_area: "crm", seat_limit: 1, current_period_end: "2026-12-01T00:00:00Z" };
+    const now = Date.parse("2026-11-13T00:00:00Z");
+    expect(workspaceSeatLimit([live], false, now)).toBe(1);
+    expect(workspaceSeatLimit([live], true, now)).toBeNull();
   });
 
   it("does not call sender acceptance guaranteed inbox delivery", () => {

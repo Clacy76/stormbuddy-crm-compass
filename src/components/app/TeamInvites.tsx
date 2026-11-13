@@ -73,9 +73,11 @@ export function TeamInvites({ showMembers = true }: { showMembers?: boolean }) {
       <div className="flex flex-wrap items-center gap-2">
         <Badge variant="secondary">{data.members.length} active {data.members.length === 1 ? "member" : "members"}</Badge>
         <Badge variant="outline">{pending} pending</Badge>
-        <span className="text-xs text-muted-foreground">{data.seatLimit == null
-          ? "No live seat limit has been synced from billing."
-          : `${data.members.length} of ${data.seatLimit} seats used · ${Math.max(0, data.seatLimit - data.members.length - pending)} unreserved`}</span>
+        <span className="text-xs text-muted-foreground">{data.isSandbox
+          ? "Sandbox teammates do not reserve or consume paid CRM seats."
+          : data.seatLimit == null
+            ? "No live seat limit has been synced from billing."
+            : `${data.members.length} of ${data.seatLimit} seats used · ${Math.max(0, data.seatLimit - data.members.length - pending)} unreserved`}</span>
       </div>
 
       {showMembers && <div className="space-y-2">
@@ -96,7 +98,7 @@ export function TeamInvites({ showMembers = true }: { showMembers?: boolean }) {
             <div><Label htmlFor={`invite-role-${active.companyId}`}>Company role</Label><select id={`invite-role-${active.companyId}`} className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm" value={role} onChange={(event) => setRole(event.target.value as DashRole)}>{ROLES.filter((item) => isOwner || item.id !== "owner").map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></div>
           </div>
           <Button type="submit" disabled={Boolean(busy) || !email.trim()}><UserPlus />{busy === "create" ? "Saving invitation…" : "Invite teammate"}</Button>
-          <p className="text-xs text-muted-foreground">The link expires in 14 days, works once, and only the confirmed invited email can accept it. Creating an invitation does not prove email delivery.</p>
+          <p className="text-xs text-muted-foreground">{data.isSandbox ? "Any valid email domain is welcome. Acceptance adds the person to this same isolated sandbox with the selected role; it never creates a paid seat or live supplier access. " : ""}The link expires in 14 days, works once, and only the confirmed invited email can accept it. Creating an invitation does not prove email delivery.</p>
         </form>
 
         {latest && <div className="rounded-lg border border-border bg-muted/30 p-3 text-sm">

@@ -19,11 +19,12 @@ export interface TeamInvite {
 
 export interface TeamOverview {
   companyId: string;
+  isSandbox: boolean;
   canManage: boolean;
   members: Array<{ user_id: string; role: string; name: string; email: string; created_at: string }>;
   invites: TeamInvite[];
   seatLimit: number | null;
-  entitlementSource: "billing" | "not_synced";
+  entitlementSource: "billing" | "not_synced" | "sandbox";
 }
 
 export function normalizeTeamEmail(value: string): string {
@@ -50,6 +51,10 @@ export function teamInviteStatus(invite: Pick<TeamInvite, "used_at" | "revoked_a
 export function usableSeatLimit(rows: Array<{ environment: string; status: string; product_area: string; seat_limit: number; current_period_end: string | null }>, now = Date.now()): number | null {
   const limits = rows.filter((row) => row.environment === "live" && row.product_area === "crm" && hasAccess(row.status, row.current_period_end, now)).map((row) => row.seat_limit);
   return limits.length ? Math.max(...limits) : null;
+}
+
+export function workspaceSeatLimit(rows: Array<{ environment: string; status: string; product_area: string; seat_limit: number; current_period_end: string | null }>, isSandbox: boolean, now = Date.now()): number | null {
+  return isSandbox ? null : usableSeatLimit(rows, now);
 }
 
 export function pendingSeatReservations(invites: TeamInvite[], now = new Date()): number {
