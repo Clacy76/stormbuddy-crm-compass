@@ -19,6 +19,7 @@ import { abcOrderRefresh, abcSubmit } from "@/lib/abc.functions";
 import { ABC_DELIVERY_SERVICES, type AbcDeliveryService } from "@/lib/abc";
 import { materialOrderList, materialOrderSave, supplierSearch, supplierStatus, supplierSubmitUnavailable } from "@/lib/supplier.functions";
 import { isSupplier, knownPriceTotal, orderStateLabel, SUPPLIERS, type MaterialLine, type SupplierName } from "@/lib/supplier";
+import { WarrantyCheck } from "@/components/app/WarrantyCheck";
 
 export const Route = createFileRoute("/_authenticated/dashboard/materials")({
   validateSearch: (search: Record<string, unknown>): { job?: string | undefined; squares?: number | undefined; supplier?: SupplierName | undefined; draft?: string | undefined; supplierConnection?: string | undefined } => ({

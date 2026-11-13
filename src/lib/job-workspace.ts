@@ -1,7 +1,7 @@
 // Pure rules for the lead/job workspace: road map milestones, next action, sections.
 // A milestone only counts as done when a real record proves it.
 
-export type Section = "overview" | "inspection" | "sales" | "production" | "financials" | "documents";
+export type Section = "overview" | "inspection" | "sales" | "production" | "warranty" | "financials" | "documents";
 export type MilestoneStatus = "done" | "current" | "blocked" | "upcoming";
 export type JobType = "retail" | "insurance";
 

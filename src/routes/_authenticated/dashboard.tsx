@@ -25,6 +25,7 @@ import { CrmScreenshot } from "@/components/app/CrmScreenshot";
 import { PlatformAdminLink } from "@/components/app/PlatformAdminLink";
 import { AccountOperationalGate } from '@/components/app/AccountOperationalGate';
 import { SandboxBanner } from '@/components/app/SandboxBanner';
+import { NotificationBell } from "@/components/app/NotificationBell";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({

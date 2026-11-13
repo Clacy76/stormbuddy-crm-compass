@@ -11,9 +11,13 @@ import { useCompanyRecord } from "@/lib/company-records";
 
 
 import { PageHead, Panel } from "@/components/app/P2";
+import { ProductionQueue } from "@/components/app/ProductionQueue";
 
 export const Route = createFileRoute("/_authenticated/dashboard/production")({
-  head: () => demoPageMeta("Production Schedule", "Installs, crews, deliveries and inspections with conflict detection."),
+  validateSearch: (search: Record<string, unknown>): { handoff?: string | undefined } => ({
+    ...(typeof search["handoff"] === "string" ? { handoff: search["handoff"] } : {}),
+  }),
+  head: () => demoPageMeta("Production Schedule", "Review customer-agreed handoffs, installs, crews, deliveries and inspections with conflict detection."),
   component: Production,
 });
 
