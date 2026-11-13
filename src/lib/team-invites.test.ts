@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { deliveryLabel, newTeamInviteCode, normalizeTeamEmail, pendingSeatReservations, teamInviteStatus, usableSeatLimit, validTeamEmail, workspaceSeatLimit, type TeamInvite } from "./team-invites";
+import { deliveryLabel, newTeamInviteCode, normalizeTeamEmail, pendingSeatReservations, teamInviteFailureNote, teamInviteStatus, usableSeatLimit, validTeamEmail, workspaceSeatLimit, type TeamInvite } from "./team-invites";
 
 const invite = (patch: Partial<TeamInvite>): TeamInvite => ({
   code: "A".repeat(64), email: "rep@example.com", role: "sales", expires_at: "2026-11-20T00:00:00Z",
@@ -57,5 +57,18 @@ describe("team invitation rules", () => {
   it("does not call sender acceptance guaranteed inbox delivery", () => {
     expect(deliveryLabel("sent")).toBe("Email accepted by sender");
     expect(deliveryLabel("failed")).toBe("Email not sent");
+  });
+
+  it("explains that an unverified sender domain blocks email but preserves the invitation", () => {
+    const note = teamInviteFailureNote({ code: "domain_not_verified" });
+    expect(note).toContain("Invitation saved");
+    expect(note).toContain("sender domain needs repair");
+    expect(note).toContain("Copy the invitation link");
+  });
+
+  it("distinguishes disabled email and sending limits without leaking provider details", () => {
+    expect(teamInviteFailureNote({ code: "emails_disabled" })).toContain("currently disabled");
+    expect(teamInviteFailureNote({ status: 429 })).toContain("sending limit was reached");
+    expect(teamInviteFailureNote(new Error("secret provider response"))).not.toContain("secret provider response");
   });
 });
