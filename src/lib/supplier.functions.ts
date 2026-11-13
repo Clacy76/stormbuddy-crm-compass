@@ -19,7 +19,6 @@ async function requirePerm(ctx: Ctx, companyId: string, area: "purchasing" | "in
 }
 async function realCompany(ctx: Ctx, companyId: string) {
   const sandbox = await import("./sandbox.server");
-  if (await sandbox.sandboxCompanyOf(ctx.userId)) throw new Error("Practice workspaces cannot connect supplier accounts");
   await sandbox.denySandbox(ctx.userId, "supplier_connection", companyId);
 }
 function requireEnvironment(supplier: SupplierName, environment: SupplierEnvironment) {

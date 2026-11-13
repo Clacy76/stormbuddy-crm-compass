@@ -59,7 +59,7 @@ export const qxoSubmit = createServerFn({ method: "POST" }).middleware([requireS
   .inputValidator((d) => Company.extend({ orderId: z.string().uuid(), confirmed: z.literal(true) }).parse(d))
   .handler(async ({ data, context }) => {
     const sbx = await import("./sandbox.server");
-    if (await sbx.sandboxCompanyOf(context.userId)) {
+    if (await sbx.sandboxCompanyOf(context.userId) === data.companyId) {
       await requirePerm(context, data.companyId, "purchasing", "edit");
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
       const id = demoOrderId(data.orderId);

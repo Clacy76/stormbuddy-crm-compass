@@ -19,10 +19,16 @@ export async function logSandbox(userId: string, companyId: string, event: strin
 }
 /** Refuses any paid, outbound or provider action for demo accounts or demo companies. */
 export async function denySandbox(userId: string, label: string, companyId?: string | null) {
+  // A person may belong to a real company and one invited sandbox. The target workspace,
+  // not the person's other memberships, determines whether a paid/provider action is blocked.
+  if (companyId) {
+    if (!(await isSandboxCompany(companyId))) return;
+    await logSandbox(userId, companyId, "blocked", { action: label });
+    throw new Error(SANDBOX_BLOCKED);
+  }
   const own = await sandboxCompanyOf(userId);
-  const flagged = own ?? (companyId && (await isSandboxCompany(companyId)) ? companyId : null);
-  if (!flagged) return;
-  await logSandbox(userId, flagged, "blocked", { action: label });
+  if (!own) return;
+  await logSandbox(userId, own, "blocked", { action: label });
   throw new Error(SANDBOX_BLOCKED);
 }
 /** Stormy daily cap for demo accounts; returns null for real accounts. */
