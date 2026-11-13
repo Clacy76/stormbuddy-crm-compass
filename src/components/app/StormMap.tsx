@@ -156,7 +156,7 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
         };
         box.append(btn, lbl);
         // Start moving automatically so the radar never looks frozen.
-        window.setTimeout(() => { if (!timer && mapRef.current === map) btn.click(); }, 0);
+        window.setTimeout(() => { if (!timer) btn.click(); }, 0);
         return box;
       };
       player.addTo(map);
