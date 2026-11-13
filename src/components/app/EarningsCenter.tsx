@@ -14,9 +14,12 @@ import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { money } from "@/lib/finance-data";
 import {
-  calcCommission, canAdjustPay, commissionSeed, commissionTotal, earningsSummary, METHOD_LABEL, REP_GOAL, REP_LEADS_ASSIGNED, repActivity, TODAY,
+  calcCommission, canAdjustPay, commissionSeed, commissionTotal, earningsSummary, METHOD_LABEL,
   type Commission,
 } from "@/lib/phase2";
+import { useCrm } from "@/components/app/CrmContext";
+
+const TODAY = new Date().toISOString().slice(0, 10);
 import { downloadPayCsv, downloadPayExcel, downloadPayPdf, type PayInfo } from "@/lib/pay-export";
 import { pct } from "@/components/app/P2";
 
@@ -34,15 +37,16 @@ export function useCommissions() {
     const { data, error } = await supabase.from("commissions").select("id, rep_user_id, rep_name, data").eq("company_id", active.companyId).order("updated_at");
     if (error) { toast.error("Couldn't load commissions"); return; }
     let rows = data ?? [];
-    if (!rows.length && canAdjustPay(active.role) && !seedingCompanies.has(active.companyId)) {
+    if (!rows.length && active.isSandbox && canAdjustPay(active.role) && !seedingCompanies.has(active.companyId)) {
       seedingCompanies.add(active.companyId);
       const seed = commissionSeed.map(({ id: _id, ...c }) => ({ company_id: active.companyId, rep_name: c.rep, data: c as unknown as Json }));
       const ins = await supabase.from("commissions").insert(seed).select("id, rep_user_id, rep_name, data");
+      if (ins.error) toast.error("Couldn't prepare the sandbox commission examples");
       rows = ins.data ?? [];
     }
     setList(rows.map((r) => ({ ...(r.data as unknown as Commission), id: r.id, rep: r.rep_name, repUserId: r.rep_user_id })));
     setLoaded(true);
-  }, [active.companyId, active.role]);
+  }, [active.companyId, active.isSandbox, active.role]);
   useEffect(() => { void reload(); }, [reload]);
   return { list, loaded, reload };
 }
@@ -98,6 +102,7 @@ function PayPanel({ title, sub, tone, icon: Icon, children, action }: { title: s
 
 export function EarningsCenter() {
   const { displayName } = useCompany();
+  const { leads, events } = useCrm();
   const { list: rows, reload } = useCommissions();
   const list = rows.map((c) => ({ ...c, rep: "me" }));
   const rep = { name: displayName, rate: list.find((c) => c.rule.method === "pct_contract")?.rule.rate ?? 0 };
@@ -108,7 +113,7 @@ export function EarningsCenter() {
   const [notes, setNotes] = useState("");
   const [calc, setCalc] = useState("");
 
-  const s = earningsSummary(list, "me", { from, to, leadsAssigned: REP_LEADS_ASSIGNED, goal: REP_GOAL });
+  const s = earningsSummary(list, "me", { from, to, leadsAssigned: leads.length, goal: 0 });
   const mine = list.filter((c) => (!c.signedOn || (c.signedOn >= from && c.signedOn <= to)));
   const info: PayInfo = {
     paid: s.paid, approved: s.approved, earned: s.earned, projected: s.projected,
@@ -126,18 +131,18 @@ export function EarningsCenter() {
     await reload();
   };
 
+  const openLeads = leads.filter((lead) => lead.status !== "Won" && lead.status !== "Lost").length;
   const actions = [
-    repActivity.followUpsDue && { text: `Call ${repActivity.followUpsDue} leads due for follow-up`, to: "/dashboard/leads" as const },
-    { text: "Get Oakmont HOA's proposal signed — " + money(s.projected) + " commission waiting", to: "/dashboard/proposals" as const },
-    { text: "Knock doors in the Plano wind campaign", to: "/dashboard/campaigns" as const },
-  ].filter(Boolean) as { text: string; to: "/dashboard/leads" | "/dashboard/proposals" | "/dashboard/campaigns" }[];
+    openLeads > 0 && { text: `Review ${openLeads} open lead${openLeads === 1 ? "" : "s"}`, to: "/dashboard/leads" as const },
+    s.projected > 0 && { text: `Review proposals linked to ${money(s.projected)} projected commission`, to: "/dashboard/proposals" as const },
+  ].filter(Boolean) as { text: string; to: "/dashboard/leads" | "/dashboard/proposals" }[];
 
   const activityStats = [
-    { label: "Assigned leads", value: REP_LEADS_ASSIGNED },
-    { label: "Follow-ups due", value: repActivity.followUpsDue },
-    { label: "Appointments", value: repActivity.appointments },
-    { label: "Inspections", value: repActivity.inspections },
-    { label: "Proposals sent", value: repActivity.proposalsSent },
+    { label: "Accessible leads", value: leads.length },
+    { label: "Open leads", value: openLeads },
+    { label: "Appointments", value: events.length },
+    { label: "Inspections", value: leads.filter((lead) => lead.status === "Inspection").length },
+    { label: "Proposals sent", value: leads.filter((lead) => lead.status === "Proposal").length },
     { label: "Contracts", value: s.contracts },
   ];
 
@@ -168,20 +173,19 @@ export function EarningsCenter() {
         <PayKpi label="This month" value={money(s.thisMonth)} tone="green" icon={CalendarCheck} />
         <PayKpi label="Sales generated" value={money(s.totalSales)} tone="blue" icon={DollarSign} />
         <PayKpi label="Contracts signed" value={String(s.contracts)} note={`Avg ${money(s.avgContract)}`} tone="neutral" icon={FileSignature} />
-        <PayKpi label="Lead conversion" value={pct(s.conversion)} note={`${REP_LEADS_ASSIGNED} leads assigned`} tone="blue" icon={Target} />
+        <PayKpi label="Lead conversion" value={pct(s.conversion)} note={`${leads.length} accessible leads`} tone="blue" icon={Target} />
         <div className="relative overflow-hidden rounded-xl border border-border bg-card bg-gradient-to-br from-kpi-green/25 to-transparent p-4 transition hover:-translate-y-0.5 hover:shadow-lift">
           <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Sales goal</p>
-          <p className="mt-1 font-display text-xl font-extrabold text-ink">{s.goalProgress.toFixed(0)}%</p>
-          <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted">
-            <div className="h-2 rounded-full bg-gradient-to-r from-kpi-green to-primary transition-all" style={{ width: `${Math.min(s.goalProgress, 100)}%` }} />
-          </div>
-          <p className="mt-1 text-xs text-muted-foreground">of {money(REP_GOAL)}</p>
+          <p className="mt-1 font-display text-xl font-extrabold text-ink">Not tracked</p>
+          <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted" />
+          <p className="mt-1 text-xs text-muted-foreground">Set a goal on the command center; commission totals above remain actual saved records.</p>
         </div>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
         <PayPanel title="My next actions" sub="Tap one to jump straight to it" tone="blue" icon={ListTodo}>
           <ul className="flex flex-col gap-2 text-sm">
+            {actions.length === 0 && <li className="text-sm text-muted-foreground">No open leads or projected commissions need action.</li>}
             {actions.map((a, i) => (
               <li key={a.text}>
                 <Link to={a.to} className="group flex items-center gap-2.5 rounded-lg border border-border/60 px-3 py-2 transition hover:border-primary/40 hover:bg-muted/40">
@@ -261,11 +265,12 @@ export function CommissionReviews({ role }: { role: string }) {
   const [resp, setResp] = useState<Record<string, string>>({});
   const [adj, setAdj] = useState<Record<string, string>>({});
   if (!canAdjustPay(role)) return null;
-  const update = async (id: string, f: (c: Commission) => Commission) => {
-    const c = list.find((x) => x.id === id); if (!c) return;
+  const update = async (id: string, f: (c: Commission) => Commission): Promise<boolean> => {
+    const c = list.find((x) => x.id === id); if (!c) return false;
     const { id: _id, repUserId: _r, ...rest } = f(c) as Row;
     const { error } = await supabase.from("commissions").update({ data: rest as unknown as Json, updated_at: new Date().toISOString() }).eq("id", id);
-    if (error) toast.error(error.message); else await reload();
+    if (error) { toast.error(error.message); return false; }
+    await reload(); return true;
   };
   const assign = async (id: string, userId: string) => {
     const { error } = await supabase.from("commissions").update({ rep_user_id: userId || null }).eq("id", id);
@@ -292,8 +297,7 @@ export function CommissionReviews({ role }: { role: string }) {
                   <Input className="h-7 w-20" type="number" aria-label={`Adjustment ${c.jobId}`} placeholder="±$" value={adj[c.id] ?? ""} onChange={(e) => setAdj({ ...adj, [c.id]: e.target.value })} />
                   <Button size="sm" className="h-7" onClick={() => {
                     const amount = Number(adj[c.id]) || 0;
-                    update(c.id, (x) => ({ ...x, adjustments: amount ? [...x.adjustments, { at: TODAY, by: role, amount, note: resp[c.id] || "Dispute adjustment" }] : x.adjustments, dispute: { ...x.dispute!, response: resp[c.id] || "Reviewed", status: "Resolved" } }));
-                    toast.success("Dispute resolved");
+                    void update(c.id, (x) => ({ ...x, adjustments: amount ? [...x.adjustments, { at: TODAY, by: role, amount, note: resp[c.id] || "Dispute adjustment" }] : x.adjustments, dispute: { ...x.dispute!, response: resp[c.id] || "Reviewed", status: "Resolved" } })).then((saved) => { if (saved) toast.success("Dispute resolved"); });
                   }}>Resolve</Button>
                 </span>
               )}</> : "—"}</TableCell>
