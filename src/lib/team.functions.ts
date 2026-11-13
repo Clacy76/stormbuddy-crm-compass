@@ -58,8 +58,10 @@ export const getTeamOverview = createServerFn({ method: "GET" })
   .inputValidator((input) => companyInput.parse(input))
   .handler(async ({ data, context }): Promise<TeamOverview> => {
     const { supabase, userId } = context;
-    const { data: membership, error: membershipError } = await supabase.from("company_members").select("role").eq("company_id", data.companyId).eq("user_id", userId).maybeSingle();
+    const { data: membership, error: membershipError } = await supabase.from("company_members").select("role, companies(name, is_sandbox)").eq("company_id", data.companyId).eq("user_id", userId).maybeSingle();
     if (membershipError || !membership) throw new Error("You are not a member of this company");
+    const company = membership.companies as { name: string; is_sandbox: boolean } | null;
+    const isSandbox = company?.is_sandbox ?? false;
     const { data: canManage, error: permissionError } = await supabase.rpc("has_perm", { _company: data.companyId, _area: "admin", _action: "manage" });
     if (permissionError) throw new Error("Could not verify team permissions");
     const [membersResult, invitesResult, billingResult] = await Promise.all([

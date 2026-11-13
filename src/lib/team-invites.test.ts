@@ -14,6 +14,11 @@ describe("team invitation rules", () => {
     expect(validTeamEmail("not-an-email")).toBe(false);
   });
 
+  it("allows sandbox administrators to invite external email domains", () => {
+    expect(validTeamEmail("arturo@external-contractor.net")).toBe(true);
+    expect(validTeamEmail("teammate@gmail.com")).toBe(true);
+  });
+
   it("creates a 64-character, 256-bit hexadecimal token", () => {
     const token = newTeamInviteCode();
     expect(token).toMatch(/^[A-F0-9]{64}$/);

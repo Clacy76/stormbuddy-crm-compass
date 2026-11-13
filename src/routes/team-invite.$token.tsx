@@ -52,8 +52,8 @@ function TeamInviteAcceptance() {
       <section className="w-full max-w-md rounded-xl border border-border bg-card p-6 text-center shadow-sm">
         {state === "accepted" ? <>
           <CheckCircle2 className="mx-auto h-10 w-10 text-kpi-green" />
-          <h1 className="mt-4 font-display text-2xl font-bold">You're on the team</h1>
-          <p className="mt-2 text-sm text-muted-foreground">Your company access is saved. Open StormBuddy to start with the role your company assigned.</p>
+          <h1 className="mt-4 font-display text-2xl font-bold">You're on the {sandbox ? "sandbox " : ""}team</h1>
+          <p className="mt-2 text-sm text-muted-foreground">{sandbox ? "Your access to the inviter's existing isolated workspace is saved. No live company, paid seat or supplier account was created." : "Your company access is saved. Open StormBuddy to start with the role your company assigned."}</p>
           <Button asChild className="mt-5 w-full"><Link to="/dashboard">Open StormBuddy</Link></Button>
         </> : state === "error" ? <>
           <Mail className="mx-auto h-10 w-10 text-muted-foreground" />

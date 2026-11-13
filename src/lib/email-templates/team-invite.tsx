@@ -31,7 +31,7 @@ export const template = {
   component: Email,
   subject: (d: Record<string, any>) => `${d['companyName'] || 'Your company'} — StormBuddy team invitation`,
   displayName: 'Team invitation',
-  previewData: { companyName: 'Example Roofing', role: 'sales', link: 'https://example.com', expires: 'November 27, 2026' },
+  previewData: { companyName: 'Example Roofing', role: 'sales', link: 'https://example.com', expires: 'November 27, 2026', sandbox: false },
 } satisfies TemplateEntry
 
 const main = { backgroundColor: '#ffffff', fontFamily: 'Arial, sans-serif' }
