@@ -631,6 +631,13 @@
       "when": 1794534567640,
       "tag": "0089_sandbox_same_workspace_team_invites",
       "breakpoints": true
+    },
+    {
+      "idx": 90,
+      "version": "7",
+      "when": 1794534731758,
+      "tag": "0090_allow_existing_users_one_sandbox_team",
+      "breakpoints": true
     }
   ]
 }
