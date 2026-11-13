@@ -133,6 +133,7 @@ function Workspace() {
                 <GlobalSearch items={nav} />
                 <CreateMenu />
                 <AccountMenu />
+                <NotificationBell />
                 <StormBell />
                 <LanguageToggle />
                 <PaletteMenu />
