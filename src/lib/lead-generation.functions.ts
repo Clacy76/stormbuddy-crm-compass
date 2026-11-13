@@ -60,7 +60,7 @@ export const saveLeadProvider = createServerFn({ method: "POST" }).middleware([r
   if (result.error) throw new Error("Could not update saved providers.");
   return { ok: true };
 });
-export const createLeadQuote = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator((d: unknown) => QuoteInput.parse(d)).handler(async ({ data, context }) => { await (await import("@/lib/sandbox.server")).denySandbox(context.userId, "createLeadQuote");
+export const createLeadQuote = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator((d: unknown) => QuoteInput.parse(d)).handler(async ({ data, context }) => { await (await import("@/lib/sandbox.server")).denySandbox(context.userId, "createLeadQuote", data.companyId);
   await authorize(context.supabase, data.companyId, "create");
   const { data: existing } = await context.supabase.from("leadgen_requests").select("id").eq("company_id", data.companyId).eq("id", data.requestId).maybeSingle();
   if (existing) return { id: existing.id, status: "awaiting_delivery" };

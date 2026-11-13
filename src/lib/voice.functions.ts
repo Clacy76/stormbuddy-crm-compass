@@ -65,7 +65,7 @@ export const getVoiceUsage = createServerFn({ method: "POST" })
 export const setVoiceOverage = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: { companyId: string; enabled: boolean; capCents?: number | undefined; rateApproved: boolean }) => d)
-  .handler(async ({ data, context }) => { await (await import("@/lib/sandbox.server")).denySandbox(context.userId, "setVoiceOverage");
+  .handler(async ({ data, context }) => { await (await import("@/lib/sandbox.server")).denySandbox(context.userId, "setVoiceOverage", data.companyId);
     const ctx = context as unknown as Ctx;
     await requireVoiceRole(ctx, data.companyId, true);
     if (data.enabled) {

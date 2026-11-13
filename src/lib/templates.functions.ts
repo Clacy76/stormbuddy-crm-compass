@@ -23,7 +23,7 @@ End with signature lines for the customer and the contractor.`;
 export const draftTemplate = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) => Input.parse(d))
-  .handler(async ({ data, context }) => { await (await import("@/lib/sandbox.server")).denySandbox(context.userId, "draftTemplate");
+  .handler(async ({ data, context }) => { await (await import("@/lib/sandbox.server")).denySandbox(context.userId, "draftTemplate", data.companyId);
     await assertOperational(context.supabase,data.companyId,'ai');
     const { data: isOwner } = await context.supabase.rpc("has_company_role", { _company: data.companyId, _roles: ["owner"] });
     if (!isOwner) throw new Error("Only the company owner can generate templates.");
