@@ -16,7 +16,7 @@ export function DailyBriefing({ role, newLeads, activeJobs, stormHits }: { role:
     if (activeJobs > 0) next.push({ id: "jobs", text: `${activeJobs} active job${activeJobs === 1 ? "" : "s"} in your ${role === "owner" ? "company" : "assigned work"}`, link: "/dashboard/jobs" });
     return next;
   }, [activeJobs, newLeads, role, stormHits]);
-  const [saved, setSaved] = useSaved<Saved>("sb-briefing", { date: TODAY, items: [] });
+  const [saved, setSaved] = useStored<Saved>("sb-briefing", { date: TODAY, items: [] });
   const state: Saved = saved.date === TODAY ? saved : { date: TODAY, items: [] };
   const checked = new Set(state.items.filter((i) => i.done).map((i) => i.id));
   const toggle = (id: string) => {
