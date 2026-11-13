@@ -356,6 +356,7 @@ function LeadWorkspace() {
             ) : <Badge>{lead.status}</Badge>}
             {canEdit && <select aria-label="Job type" className="h-9 rounded-md border border-input bg-background px-2 text-sm" value={jobType} onChange={(e) => update({ jobType: e.target.value as JobType })}><option value="retail">Retail job</option><option value="insurance">Insurance job</option></select>}
             <span className="rounded-md bg-muted px-3 py-1.5 text-sm">Rep: {lead.rep}</span>
+            {job && perms("jobs") !== "none" && <ProductionHandoffDialog jobId={job.id} leadId={lead.id} customer={lead.name} context={handoffContext} />}
             {perms("jobs") !== "none" && (job ? <Button asChild size="sm" variant="outline"><Link to="/dashboard/materials" search={{ job: job.id, squares: orderSquares ?? undefined }}><Package className="h-4 w-4" />Order Materials</Link></Button> : <Button size="sm" variant="outline" onClick={goMaterials}><Package className="h-4 w-4" />Order Materials</Button>)}
             <Button size="sm" variant="outline" onClick={() => { setSection("sales"); window.setTimeout(() => document.getElementById("proposal-builder")?.scrollIntoView({ behavior: "smooth", block: "start" }), 120); }}><FileText className="h-4 w-4" />Proposals</Button>
           </div>
