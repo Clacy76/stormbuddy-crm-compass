@@ -3,6 +3,11 @@ import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 
 const project = z.object({ companyId: z.string().uuid(), leadId: z.string().min(1).max(100) });
+async function denyPropertySandbox(context: { supabase: any; userId: string }, propertyId: string, label: string) {
+  const { data: property } = await context.supabase.from('monitored_properties').select('company_id').eq('id', propertyId).maybeSingle();
+  if (!property) throw new Error('Property not found or not accessible');
+  await (await import('@/lib/sandbox.server')).denySandbox(context.userId, label, property.company_id);
+}
 export const getPropertyMonitoring = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => project.parse(input)).handler(async ({ data, context }) => {
     const { data: property, error } = await context.supabase.from('monitored_properties').select('*').eq('company_id', data.companyId).eq('lead_rec_id', data.leadId).maybeSingle();
