@@ -19,11 +19,12 @@ export interface TeamInvite {
 
 export interface TeamOverview {
   companyId: string;
+  isSandbox: boolean;
   canManage: boolean;
   members: Array<{ user_id: string; role: string; name: string; email: string; created_at: string }>;
   invites: TeamInvite[];
   seatLimit: number | null;
-  entitlementSource: "billing" | "not_synced";
+  entitlementSource: "billing" | "not_synced" | "sandbox";
 }
 
 export function normalizeTeamEmail(value: string): string {

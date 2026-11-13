@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { newTeamInviteCode, normalizeTeamEmail, TEAM_INVITE_ROLES, usableSeatLimit, type TeamDeliveryStatus, type TeamInvite, type TeamOverview } from "./team-invites";
+import { newTeamInviteCode, normalizeTeamEmail, TEAM_INVITE_ROLES, workspaceSeatLimit, type TeamDeliveryStatus, type TeamInvite, type TeamOverview } from "./team-invites";
 
 const companyInput = z.object({ companyId: z.string().uuid() });
 const inviteInput = companyInput.extend({ email: z.string().trim().email().max(320), role: z.enum(TEAM_INVITE_ROLES) });

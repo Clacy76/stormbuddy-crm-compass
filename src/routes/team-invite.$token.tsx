@@ -25,6 +25,7 @@ function TeamInviteAcceptance() {
   const started = useRef(false);
   const [state, setState] = useState<"checking" | "signin" | "accepting" | "accepted" | "error">("checking");
   const [message, setMessage] = useState("");
+  const [sandbox, setSandbox] = useState(false);
   const authPath = `/auth?redirect=${encodeURIComponent(`/team-invite/${token}`)}`;
 
   useEffect(() => {

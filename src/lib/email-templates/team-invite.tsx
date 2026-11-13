@@ -2,7 +2,7 @@ import React from 'react'
 import { Body, Button, Container, Head, Heading, Html, Preview, Text } from '@react-email/components'
 import type { TemplateEntry } from './registry'
 
-interface Props { companyName?: string; role?: string; link?: string; expires?: string }
+interface Props { companyName?: string; role?: string; link?: string; expires?: string; sandbox?: boolean }
 
 const roleNames: Record<string, string> = {
   owner: 'Owner', sales_manager: 'Sales manager', sales: 'Sales rep', pm: 'Project manager',

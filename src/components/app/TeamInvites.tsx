@@ -73,9 +73,11 @@ export function TeamInvites({ showMembers = true }: { showMembers?: boolean }) {
       <div className="flex flex-wrap items-center gap-2">
         <Badge variant="secondary">{data.members.length} active {data.members.length === 1 ? "member" : "members"}</Badge>
         <Badge variant="outline">{pending} pending</Badge>
-        <span className="text-xs text-muted-foreground">{data.seatLimit == null
-          ? "No live seat limit has been synced from billing."
-          : `${data.members.length} of ${data.seatLimit} seats used · ${Math.max(0, data.seatLimit - data.members.length - pending)} unreserved`}</span>
+        <span className="text-xs text-muted-foreground">{data.isSandbox
+          ? "Sandbox teammates do not reserve or consume paid CRM seats."
+          : data.seatLimit == null
+            ? "No live seat limit has been synced from billing."
+            : `${data.members.length} of ${data.seatLimit} seats used · ${Math.max(0, data.seatLimit - data.members.length - pending)} unreserved`}</span>
       </div>
 
       {showMembers && <div className="space-y-2">
