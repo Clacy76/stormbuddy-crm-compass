@@ -179,6 +179,13 @@ function LeadWorkspace() {
   const withItems = [...proposals].filter((p) => p.details?.items?.length).sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
   const estimate = withItems?.details ? { p: withItems, t: totals(withItems.details) } : null;
   const canCreateJob = perms("jobs", "create") !== "none";
+  const handoffContext = {
+    documents: [
+      ...docs.slice(0, 15).map((doc) => ({ title: doc.title, status: doc.status })),
+      ...proposals.slice(0, 10).map((proposal) => ({ title: proposal.summary || "Proposal", status: "saved" })),
+    ].slice(0, 30),
+    checklist: ms.map((item) => ({ label: item.label, status: item.status })),
+  };
   const handOff = () => {
     if (job || !canCreateJob) return;
     if (!window.confirm(`Create a production job for ${lead.name} at ${lead.address} (value ${usd(lead.value)}) and mark the lead Won? Material orders are saved on that job.`)) return;
