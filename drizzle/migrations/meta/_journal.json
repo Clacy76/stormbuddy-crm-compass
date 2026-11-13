@@ -603,6 +603,13 @@
       "when": 1794532286800,
       "tag": "0085_production_handoffs_and_warranty_checks",
       "breakpoints": true
+    },
+    {
+      "idx": 86,
+      "version": "7",
+      "when": 1794532475649,
+      "tag": "0086_warranty_tenant_and_confirmation_guards",
+      "breakpoints": true
     }
   ]
 }
