@@ -51,7 +51,7 @@ function AuthPage() {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
       } else if (mode === "up") {
-        const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin, data: { full_name: name } } });
+        const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: `${window.location.origin}/auth?redirect=${encodeURIComponent(dest)}`, data: { full_name: name } } });
         if (error) throw error;
         if (!data.session) setSent("Check your email to confirm your account, then sign in.");
       } else {
@@ -66,7 +66,7 @@ function AuthPage() {
 
   const oauth = async (p: "google" | "lovable") => {
     if(isNative()){toast.error('Native browser sign-in needs verified app links. Use your existing email and password.');return;}
-    const r = await lovable.auth.signInWithOAuth(p, { redirect_uri: window.location.origin + "/auth" });
+    const r = await lovable.auth.signInWithOAuth(p, { redirect_uri: `${window.location.origin}/auth?redirect=${encodeURIComponent(dest)}` });
     if (r.error) toast.error(r.error.message ?? "Sign-in failed");
   };
 

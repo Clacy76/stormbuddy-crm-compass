@@ -48,7 +48,7 @@ export function AppointmentEditor({
             <Button type="submit" className="flex-1">Save changes</Button>
             {onDelete && <Button type="button" variant="outline" onClick={() => onDelete(form.id)}><Trash2 className="h-4 w-4" />Remove</Button>}
           </div>
-          <p className="text-[11px] text-muted-foreground">Demo workspace — appointments are sample data.</p>
+          <p className="text-[11px] text-muted-foreground">Appointments are saved to this company.</p>
         </form>
       </DialogContent>
     </Dialog>

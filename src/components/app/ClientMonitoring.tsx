@@ -13,7 +13,7 @@ export function ClientMonitoring() {
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState("All clients");
   const [selected, setSelected] = useState(clients[0]?.id);
-  const visible = clients.filter((c) => `${c.name} ${c.address}`.toLowerCase().includes(q.toLowerCase()) && (filter !== "Storm affected" || c.affected) && (filter !== "HarborShield 360" || c.harbor === "Connected (demo)"));
+  const visible = clients.filter((c) => `${c.name} ${c.address}`.toLowerCase().includes(q.toLowerCase()) && (filter !== "Storm affected" || c.affected) && (filter !== "HarborShield 360" || c.harbor.toLowerCase().includes("connected")));
   const client = clients.find((c) => c.id === selected);
   return (
     <section className="rounded-lg border border-border bg-card">
@@ -27,7 +27,7 @@ export function ClientMonitoring() {
           <div className="max-h-72 overflow-y-auto">{visible.map((c) => (
             <button key={c.id} className={`block w-full border-t border-border p-3 text-left ${selected === c.id ? "bg-primary/5" : ""}`} onClick={() => setSelected(c.id)}>
               <span className="block font-semibold">{c.name}</span><span className="block text-xs text-muted-foreground">{c.address}</span>
-              {c.affected && <span className="mt-1 block text-xs text-warning-ink">Sample storm impact</span>}
+              {c.affected && <span className="mt-1 block text-xs text-warning-ink">Storm impact flagged</span>}
             </button>))}
             {!visible.length && <p className="p-5 text-sm text-muted-foreground">No clients match.</p>}
           </div>
@@ -39,7 +39,7 @@ export function ClientMonitoring() {
           <Button asChild className="w-full"><Link to="/dashboard/harborshield"><ShieldCheck />HarborShield 360</Link></Button>
         </div>}
       </div>
-      <p className="border-t border-border px-4 py-2 text-xs text-muted-foreground">Client list is sample data until your real clients are added.</p>
+      <p className="border-t border-border px-4 py-2 text-xs text-muted-foreground">Client homes and monitoring choices are saved to this company.</p>
     </section>
   );
 }
