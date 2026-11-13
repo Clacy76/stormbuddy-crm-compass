@@ -85,7 +85,7 @@ export const getTeamOverview = createServerFn({ method: "GET" })
       }),
       invites: (invitesResult.data ?? []).map((invite) => inviteDto({ ...invite, company_id: data.companyId })),
       seatLimit,
-      entitlementSource: seatLimit == null ? "not_synced" : "billing",
+      entitlementSource: isSandbox ? "sandbox" : seatLimit == null ? "not_synced" : "billing",
     };
   });
 
