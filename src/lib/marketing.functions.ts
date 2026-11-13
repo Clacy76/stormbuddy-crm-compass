@@ -204,7 +204,7 @@ export const saveCampaign = createServerFn({ method: "POST" })
 export const startCampaignCheckout = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: { companyId: string; campaignId: string; recipientCount: number; env: "sandbox" | "live" }) => d)
-  .handler(async ({ data, context }) => { await (await import("@/lib/sandbox.server")).denySandbox(context.userId, "startCampaignCheckout");
+  .handler(async ({ data, context }) => { await (await import("@/lib/sandbox.server")).denySandbox(context.userId, "startCampaignCheckout", data.companyId);
     const {assertWebPurchase}=await import('./native-payments.server');assertWebPurchase();
     const ctx = context as unknown as Ctx;
     await requireCampaigns(ctx, data.companyId, "edit");
@@ -249,7 +249,7 @@ export const startCampaignCheckout = createServerFn({ method: "POST" })
 export const scheduleCampaign = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: { companyId: string; campaignId: string; scheduledAt: string | null }) => d)
-  .handler(async ({ data, context }) => { await (await import("@/lib/sandbox.server")).denySandbox(context.userId, "scheduleCampaign");
+  .handler(async ({ data, context }) => { await (await import("@/lib/sandbox.server")).denySandbox(context.userId, "scheduleCampaign", data.companyId);
     const ctx = context as unknown as Ctx;
     await requireCampaigns(ctx, data.companyId, "edit");
     const { data: c } = await ctx.supabase.from("marketing_campaigns").select("status").eq("id", data.campaignId).eq("company_id", data.companyId).maybeSingle();
@@ -285,7 +285,7 @@ export const cancelCampaign = createServerFn({ method: "POST" })
 export const confirmAndSendCampaign = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: { companyId: string; campaignId: string; confirm: boolean }) => d)
-  .handler(async ({ data, context }) => { await (await import("@/lib/sandbox.server")).denySandbox(context.userId, "confirmAndSendCampaign");
+  .handler(async ({ data, context }) => { await (await import("@/lib/sandbox.server")).denySandbox(context.userId, "confirmAndSendCampaign", data.companyId);
     const ctx = context as unknown as Ctx;
     await requireCampaigns(ctx, data.companyId, "edit");
     if (!data.confirm) throw new Error("Final confirmation is required before sending");
@@ -392,7 +392,7 @@ export const confirmAndSendCampaign = createServerFn({ method: "POST" })
 export const importContacts = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: { companyId: string; contacts: { email: string; name?: string | undefined }[]; attested: boolean }) => d)
-  .handler(async ({ data, context }) => { await (await import("@/lib/sandbox.server")).denySandbox(context.userId, "importContacts");
+  .handler(async ({ data, context }) => { await (await import("@/lib/sandbox.server")).denySandbox(context.userId, "importContacts", data.companyId);
     const ctx = context as unknown as Ctx;
     await requireCampaigns(ctx, data.companyId, "edit");
     if (!data.attested) throw new Error("You must confirm every imported person gave permission to receive your marketing emails");
@@ -427,7 +427,7 @@ export const getWebsiteRequests = createServerFn({ method: "POST" })
 export const createWebsiteRequest = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: { companyId: string; kind: string; domain?: string | undefined; services?: string | undefined; serviceAreas?: string | undefined; leadRouting?: string | undefined; migrationNotes?: string | undefined; updateDetails?: string | undefined; galleryUrls?: string[] | undefined; packageId?: string | undefined }) => d)
-  .handler(async ({ data, context }) => { await (await import("@/lib/sandbox.server")).denySandbox(context.userId, "createWebsiteRequest");
+  .handler(async ({ data, context }) => { await (await import("@/lib/sandbox.server")).denySandbox(context.userId, "createWebsiteRequest", data.companyId);
     const ctx = context as unknown as Ctx;
     await requireCampaigns(ctx, data.companyId, "edit");
     if (!WEBSITE_KINDS.includes(data.kind as (typeof WEBSITE_KINDS)[number])) throw new Error("Unknown request type");

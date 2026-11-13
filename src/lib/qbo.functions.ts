@@ -52,7 +52,7 @@ export const qboStatus = createServerFn({ method: "POST" })
 export const qboStartConnect = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: { companyId: string }) => d)
-  .handler(async ({ data, context }) => { await (await import("@/lib/sandbox.server")).denySandbox(context.userId, "qboStartConnect");
+  .handler(async ({ data, context }) => { await (await import("@/lib/sandbox.server")).denySandbox(context.userId, "qboStartConnect", data.companyId);
     const ctx = context as unknown as Ctx;
     await requireAccounting(ctx, data.companyId, "edit");
     const cfg = qboConfigured(process.env);
@@ -88,7 +88,7 @@ export const qboListMappings = createServerFn({ method: "POST" })
 export const qboFetchRemoteLists = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: { companyId: string }) => d)
-  .handler(async ({ data, context }) => { await (await import("@/lib/sandbox.server")).denySandbox(context.userId, "qboFetchRemoteLists");
+  .handler(async ({ data, context }) => { await (await import("@/lib/sandbox.server")).denySandbox(context.userId, "qboFetchRemoteLists", data.companyId);
     const ctx = context as unknown as Ctx;
     await requireAccounting(ctx, data.companyId, "view");
     const server = await import("./qbo.server");
@@ -137,7 +137,7 @@ export const qboDeleteMapping = createServerFn({ method: "POST" })
 export const qboPreviewSync = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: { companyId: string }) => d)
-  .handler(async ({ data, context }) => { await (await import("@/lib/sandbox.server")).denySandbox(context.userId, "qboPreviewSync");
+  .handler(async ({ data, context }) => { await (await import("@/lib/sandbox.server")).denySandbox(context.userId, "qboPreviewSync", data.companyId);
     const ctx = context as unknown as Ctx;
     await requireAccounting(ctx, data.companyId, "view");
     const { count: mappings } = await ctx.supabase
@@ -160,7 +160,7 @@ export const qboPreviewSync = createServerFn({ method: "POST" })
 export const qboRunSync = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: { companyId: string }) => d)
-  .handler(async ({ data, context }) => { await (await import("@/lib/sandbox.server")).denySandbox(context.userId, "qboRunSync");
+  .handler(async ({ data, context }) => { await (await import("@/lib/sandbox.server")).denySandbox(context.userId, "qboRunSync", data.companyId);
     const ctx = context as unknown as Ctx;
     await requireAccounting(ctx, data.companyId, "edit");
     const server = await import("./qbo.server");
@@ -218,7 +218,7 @@ export const qboRunSync = createServerFn({ method: "POST" })
 export const qboSetSyncMode = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: { companyId: string; enabled: boolean; mode: "off" | "manual" | "auto" }) => d)
-  .handler(async ({ data, context }) => { await (await import("@/lib/sandbox.server")).denySandbox(context.userId, "qboSetSyncMode");
+  .handler(async ({ data, context }) => { await (await import("@/lib/sandbox.server")).denySandbox(context.userId, "qboSetSyncMode", data.companyId);
     const ctx = context as unknown as Ctx;
     await requireAccounting(ctx, data.companyId, "edit");
     const mode = data.enabled ? data.mode === "auto" ? "auto" : "manual" : "off";
