@@ -245,12 +245,12 @@ function Books({ role, payroll }: { role: Role; payroll: boolean }) {
           </div>
           <section className="rounded-lg border border-border bg-card p-4">
             <p className="font-display text-sm font-bold text-ink">Revenue forecast</p>
-            <p className="text-xs text-muted-foreground">Last 6 months and the next 3, following the recent trend (thousands of dollars)</p>
+            <p className="text-xs text-muted-foreground">Actual billed invoices from up to 6 saved months, plus a simple trend estimate only when history exists</p>
             <div className="mt-4 flex h-40 items-end gap-2">
-              {(() => { const hist = revenueSeries.slice(-6).map((r) => r.revenue); const next = projectRevenue(hist, 3); const all = [...hist.map((v, i) => ({ v, label: revenueSeries.slice(-6)[i]!.m, f: false })), ...next.map((v, i) => ({ v, label: `+${i + 1} mo`, f: true }))]; const max = Math.max(...all.map((a) => a.v), 1); return all.map((a, i) => (
+              {revenueByMonth.length === 0 ? <p className="self-center text-sm text-muted-foreground">No invoice history yet. The forecast starts after you record invoices.</p> : (() => { const hist = revenueByMonth.map((row) => row.value); const next = hist.length >= 2 ? projectRevenue(hist, 3) : []; const all = [...revenueByMonth.map((row) => ({ v: row.value, label: row.label, f: false })), ...next.map((v, i) => ({ v, label: `+${i + 1} mo`, f: true }))]; const max = Math.max(...all.map((a) => a.v), 1); return all.map((a, i) => (
                 <div key={i} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
-                  <span className="text-[10px] text-muted-foreground">${a.v}k</span>
-                  <div className={`w-full rounded-t ${a.f ? "border-2 border-dashed border-primary bg-primary/20" : "bg-primary/70"}`} style={{ height: `${(a.v / max) * 100}%` }} />
+                  <span className="text-[10px] text-muted-foreground">{money(a.v)}</span>
+                  <div className={`w-full rounded-t ${a.f ? "border-2 border-dashed border-primary bg-primary/20" : "bg-primary/70"}`} style={{ height: `${Math.max(2, (a.v / max) * 100)}%` }} />
                   <span className="text-[10px] text-muted-foreground">{a.label}</span>
                 </div>
               )); })()}
@@ -264,10 +264,11 @@ function Books({ role, payroll }: { role: Role; payroll: boolean }) {
           <p className="font-display text-sm font-bold text-ink">Revenue performance</p>
           <p className="text-xs text-muted-foreground">Billed revenue by month</p>
           <div className="mt-4 flex h-40 items-end gap-2">
-            {[62, 48, 74, 90, 66, 100].map((h, i) => (
-              <div key={i} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
-                <div className="w-full rounded-t bg-primary/70" style={{ height: `${h}%` }} />
-                <span className="text-[10px] text-muted-foreground">{["Jun", "Jul", "Aug", "Sep", "Oct", "Nov"][i]}</span>
+            {revenueByMonth.length === 0 ? <p className="self-center text-sm text-muted-foreground">No billed invoices recorded yet.</p> : revenueByMonth.map((row) => (
+              <div key={row.month} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
+                <span className="text-[10px] text-muted-foreground">{money(row.value)}</span>
+                <div className="w-full rounded-t bg-primary/70" style={{ height: `${Math.max(2, (row.value / Math.max(...revenueByMonth.map((item) => item.value), 1)) * 100)}%` }} />
+                <span className="text-[10px] text-muted-foreground">{row.label}</span>
               </div>
             ))}
           </div>
