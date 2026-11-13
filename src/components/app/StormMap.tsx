@@ -62,7 +62,7 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
       const hybrid = L.layerGroup([L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, attribution: "Imagery © Esri" + data }), hybridLabels]);
       const terrain = L.tileLayer("https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png", { maxZoom: 17, attribution: "© OpenTopoMap, OpenStreetMap" + data });
       const dark = darkMapLayer();
-      const radar = L.tileLayer("https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/{z}/{x}/{y}.png", { opacity: 0.45, maxNativeZoom: 10, className: "radar-smooth", attribution: "Radar: NEXRAD via Iowa Mesonet" });
+      const radar = L.tileLayer("https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/{z}/{x}/{y}.png?t=" + radarStamp(), { opacity: 0.45, maxNativeZoom: 10, className: "radar-smooth", attribution: "Radar: NEXRAD via Iowa Mesonet" });
       const storm = L.layerGroup([darkMapLayer(), L.tileLayer("https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/{z}/{x}/{y}.png", { opacity: 0.7, maxNativeZoom: 10, className: "radar-smooth", attribution: "Radar: NEXRAD" })]);
       const bases: Record<string, L.Layer> = { "Light": light, "Street": street, "Satellite": satellite, "Satellite + labels": hybrid, "Terrain": terrain, "Dark": dark, "Storm radar": storm };
       (bases[baseRef.current] ?? street).addTo(map);
@@ -135,7 +135,7 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
       }
       // Storm playback: NEXRAD radar frames from 50 minutes ago to now, looped like a weather app.
       const offsets = [50, 45, 40, 35, 30, 25, 20, 15, 10, 5, 0];
-      const frames = offsets.map((m) => L.tileLayer(`https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913${m ? `-m${String(m).padStart(2, "0")}m` : ""}/{z}/{x}/{y}.png`, { opacity: 0, zIndex: 400, maxNativeZoom: 10, className: "radar-smooth", attribution: "Radar loop: NEXRAD via Iowa Mesonet" }));
+      const frames = offsets.map((m) => L.tileLayer(`https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913${m ? `-m${String(m).padStart(2, "0")}m` : ""}/{z}/{x}/{y}.png?t=${radarStamp()}`, { opacity: 0, zIndex: 400, maxNativeZoom: 10, className: "radar-smooth", attribution: "Radar loop: NEXRAD via Iowa Mesonet" }));
       let timer: number | undefined; let idx = 0;
       const player = new L.Control({ position: "topright" });
       player.onAdd = () => {
@@ -155,9 +155,17 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
           timer = window.setInterval(() => { idx = (idx + 1) % frames.length; show(); }, idx === frames.length - 1 ? 1500 : 700);
         };
         box.append(btn, lbl);
+        // Start moving automatically so the radar never looks frozen.
+        window.setTimeout(() => { if (!timer) btn.click(); }, 0);
         return box;
       };
       player.addTo(map);
+      // NEXRAD updates every ~5 min; re-request tiles so cached images never freeze the view.
+      const refresh = window.setInterval(() => {
+        const t = radarStamp();
+        frames.forEach((f, i) => { const m = offsets[i]; f.setUrl(`https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913${m ? `-m${String(m).padStart(2, "0")}m` : ""}/{z}/{x}/{y}.png?t=${t}`); });
+        radar.setUrl(`https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/{z}/{x}/{y}.png?t=${t}`);
+      }, 5 * 60_000);
       for (const r of reports) {
         const radius = 7; // fixed screen size: a report is a point, not an area
         const tip = document.createElement("div");
@@ -200,7 +208,7 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
       }
       const resize = new ResizeObserver(() => map.invalidateSize()); resize.observe(element.current);
       updateHailCenter();
-      teardown = () => { if (timer) window.clearInterval(timer); const ctr = map.getCenter(); viewRef.current = { center: [ctr.lat, ctr.lng], zoom: map.getZoom() }; element.current?.removeEventListener("wheel", onWheel); resize.disconnect(); map.remove(); mapRef.current = null; };
+      teardown = () => { if (timer) window.clearInterval(timer); window.clearInterval(refresh); const ctr = map.getCenter(); viewRef.current = { center: [ctr.lat, ctr.lng], zoom: map.getZoom() }; element.current?.removeEventListener("wheel", onWheel); resize.disconnect(); map.remove(); mapRef.current = null; };
     });
     void build();
     const observer = new MutationObserver(() => { teardown?.(); teardown = undefined; void build(); });
@@ -225,3 +233,6 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
 
   return <div ref={element} style={{ height }} className="w-full overflow-hidden rounded-lg border border-border" aria-label="NOAA storm reports map" />;
 }
+
+/** Five-minute bucket so radar tiles refresh with each NEXRAD update. */
+function radarStamp(): number { return Math.floor(Date.now() / 300_000); }
