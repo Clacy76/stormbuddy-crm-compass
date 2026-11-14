@@ -102,6 +102,29 @@ export const uploadRoofImageryReference = createServerFn({ method: "POST" })
     return { ok: true, id: saved.id };
   });
 
+export const deleteRoofImageryReference = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: { companyId: string; referenceId: string }) => {
+    if (!uuid(data.companyId) || !uuid(data.referenceId)) throw new Error("Invalid uploaded reference");
+    return { companyId: data.companyId, referenceId: data.referenceId };
+  })
+  .handler(async ({ data, context }) => {
+    await permission(context.supabase, data.companyId, "edit");
+    const { data: reference } = await context.supabase.from("roof_imagery_references").select("id,storage_path").eq("id", data.referenceId).eq("company_id", data.companyId).maybeSingle();
+    if (!reference) throw new Error("Uploaded reference not found");
+    const [{ data: selected }, { data: used }] = await Promise.all([
+      context.supabase.from("roof_imagery_workspaces").select("id").eq("company_id", data.companyId).eq("selected_reference_id", data.referenceId).limit(1),
+      context.supabase.from("roof_measurements").select("id").eq("company_id", data.companyId).filter("visual_source->>referenceId", "eq", data.referenceId).limit(1),
+    ]);
+    if (selected?.length || used?.length) throw new Error("Switch the workspace away from this upload and retain references used by saved reports");
+    const { error } = await context.supabase.from("roof_imagery_references").delete().eq("id", data.referenceId).eq("company_id", data.companyId);
+    if (error) throw new Error(error.message);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error: storageError } = await supabaseAdmin.storage.from("field-photos").remove([reference.storage_path]);
+    if (storageError) throw new Error("Reference metadata was removed, but private file cleanup failed");
+    return { ok: true };
+  });
+
 export const saveRoofImagerySelection = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data: { companyId: string; sourceId: string; provider: ImageryProvider; referenceId?: string | undefined; coverageReview: CoverageReview; calibration?: UploadCalibration | null | undefined }) => {
