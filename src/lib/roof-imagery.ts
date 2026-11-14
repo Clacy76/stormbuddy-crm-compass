@@ -47,10 +47,10 @@ export interface VisualSourceSnapshot {
 }
 
 export const IMAGERY_PROVIDER_CATALOG = [
-  { id: "google_maps", label: "Google Maps", status: "Connected", detail: "Georeferenced satellite map. Interactive capture date is not supplied; Google Solar's date belongs only to the numerical scan.", action: "Compare" },
-  { id: "upload", label: "Uploaded reference", status: "Available", detail: "Private visual baseline. Tracing requires explicit scale, center, dimensions and north-up calibration.", action: "Upload / compare" },
+  { id: "google_maps", label: "Google Maps", status: "Authorization required", detail: "New satellite tracing is disabled pending verified rights. Never combined with uploaded or specialist imagery.", action: "Rights review required" },
+  { id: "upload", label: "Licensed / user-owned ortho", status: "Available separately", detail: "Private provider-separate view. Tracing requires permission evidence and explicit scale, center, dimensions and north-up calibration.", action: "Upload / measure" },
   { id: "apple_mapkit", label: "Apple MapKit", status: "Not connected", detail: "Requires verified Apple credentials, domain capability and applicable imagery terms. No Apple imagery is loaded.", action: "Setup required" },
-  { id: "nearmap", label: "Nearmap", status: "Not connected", detail: "Requires a verified licensed account, API credentials and permitted imagery/capture-date capabilities. No Nearmap imagery is loaded.", action: "Setup required" },
+  { id: "nearmap", label: "Nearmap", status: "Not connected", detail: "Coverage can provide survey dates and Tile API Web Mercator imagery. A licensed account, credentials and measurement rights remain unverified.", action: "Setup required" },
 ] as const;
 
 const EARTH_METERS_PER_DEGREE = 111_320;
@@ -88,9 +88,25 @@ export function uploadedImageBounds(calibration: UploadCalibration): { sw: LatLn
   };
 }
 
-/** Uploaded screenshots cannot produce geometry until calibrated; included traces must remain inside the calibrated image. */
-export function imageryTraceError(selection: ImagerySelection, facets: TraceFacet[]): string | null {
-  if (selection.provider === "google_maps") return null;
+export function uploadedPixelToPoint(x: number, y: number, calibration: UploadCalibration): LatLng {
+  const eastMeters = (x - calibration.pixelWidth / 2) * calibration.metersPerPixel;
+  const northMeters = (calibration.pixelHeight / 2 - y) * calibration.metersPerPixel;
+  return {
+    lat: calibration.centerLat + northMeters / EARTH_METERS_PER_DEGREE,
+    lng: calibration.centerLng + eastMeters / (EARTH_METERS_PER_DEGREE * Math.cos(calibration.centerLat * Math.PI / 180)),
+  };
+}
+
+export function uploadedPointToPixel(point: LatLng, calibration: UploadCalibration): { x: number; y: number } {
+  const northMeters = (point.lat - calibration.centerLat) * EARTH_METERS_PER_DEGREE;
+  const eastMeters = (point.lng - calibration.centerLng) * EARTH_METERS_PER_DEGREE * Math.cos(calibration.centerLat * Math.PI / 180);
+  return { x: calibration.pixelWidth / 2 + eastMeters / calibration.metersPerPixel, y: calibration.pixelHeight / 2 - northMeters / calibration.metersPerPixel };
+}
+
+/** Uploaded screenshots cannot produce geometry until calibrated; new ortho reports cannot import Google-derived guides. */
+export function imageryTraceError(selection: ImagerySelection, facets: TraceFacet[], googleTracingAuthorized = false): string | null {
+  if (selection.provider === "google_maps") return googleTracingAuthorized ? null : "Google satellite tracing is disabled pending verified imagery-use rights.";
+  if (facets.some((facet) => facet.source === "google-seeded")) return "Uploaded ortho reports cannot import Google-seeded guides. Trace directly on the separate uploaded image.";
   if (!selection.referenceId) return "Choose an uploaded reference for this comparison.";
   const invalid = calibrationError(selection.calibration);
   if (invalid) return invalid;

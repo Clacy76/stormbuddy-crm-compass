@@ -3,6 +3,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { calibrationError, imageryBytesMatchMime, type CoverageReview, type ImageryProvider, type UploadCalibration } from "./roof-imagery";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "@/integrations/supabase/types";
+import { GOOGLE_TRACING_RIGHTS_MESSAGE, imageryRightsFromFlags } from "./imagery-rights";
 
 const uuid = (value: unknown) => /^[0-9a-f-]{36}$/i.test(String(value ?? ""));
 const coverageValues: CoverageReview[] = ["not_reviewed", "complete", "partial", "obstructed"];
@@ -23,6 +24,43 @@ async function permission(supabase: SupabaseClient<Database>, companyId: string,
   const { data: allowed } = await supabase.rpc("has_perm", { _company: companyId, _area: "leads", _action: action });
   if (!allowed) throw new Error(action === "edit" ? "You don't have permission to change measurement imagery" : "You don't have permission to view measurement imagery");
 }
+
+export const getImageryAccess = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: { companyId: string }) => {
+    if (!uuid(data.companyId)) throw new Error("Invalid company");
+    return { companyId: data.companyId };
+  })
+  .handler(async ({ data, context }) => {
+    await permission(context.supabase, data.companyId, "view");
+    const sb = await import("@/lib/sandbox.server");
+    return { ...imageryRightsFromFlags(process.env), sandbox: await sb.sandboxCompanyOf(context.userId) === data.companyId };
+  });
+
+/** Starts a provider-independent measurement without geocoding, Solar, Google imagery, or an existing scan. */
+export const createUploadedRoofWorkspace = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: { companyId: string; leadRecId?: string; address: string }) => {
+    if (!uuid(data.companyId)) throw new Error("Invalid company");
+    const address = String(data.address ?? "").trim();
+    if (address.length < 5 || address.length > 200) throw new Error("Enter a full street address");
+    return { companyId: data.companyId, leadRecId: String(data.leadRecId ?? "").slice(0, 80), address };
+  })
+  .handler(async ({ data, context }) => {
+    await permission(context.supabase, data.companyId, "edit");
+    const recent = await context.supabase.from("roof_measurements").select("*").eq("company_id", data.companyId).eq("provider", "Uploaded ortho workspace").eq("address", data.address).gte("created_at", new Date(Date.now() - 120_000).toISOString()).order("created_at", { ascending: false }).limit(1);
+    const existing = recent.data?.find((row) => data.leadRecId ? row.lead_rec_id === data.leadRecId : !row.lead_rec_id);
+    if (existing) return existing;
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: saved, error } = await supabaseAdmin.from("roof_measurements").insert({
+      company_id: data.companyId, lead_rec_id: data.leadRecId || null, address: data.address, created_by: context.userId,
+      status: "done", sqft: 0, squares: 0, squares_waste: 0, waste_pct: 10, pitch_degrees: 0, facets: 0, flat_pct: 0, segments: [],
+      provider: "Uploaded ortho workspace", building_match_status: "unverified",
+      message: "Provider-independent workspace. Upload a permitted ortho reference, enter its real calibration, and trace in the separate provider view. No Google data has been requested or imported.",
+    }).select("*").single();
+    if (error) throw new Error(error.message);
+    return saved;
+  });
 
 export const getRoofImageryWorkspace = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -143,11 +181,12 @@ export const saveRoofImagerySelection = createServerFn({ method: "POST" })
   })
   .handler(async ({ data, context }) => {
     await permission(context.supabase, data.companyId, "edit");
+    if (data.provider === "google_maps" && !imageryRightsFromFlags(process.env).googleTracing) throw new Error(GOOGLE_TRACING_RIGHTS_MESSAGE);
     const { data: source } = await context.supabase.from("roof_measurements").select("id").eq("id", data.sourceId).eq("company_id", data.companyId).maybeSingle();
     if (!source) throw new Error("Measurement not found");
     if (data.provider === "upload") {
-      const { data: reference } = await context.supabase.from("roof_imagery_references").select("id,pixel_width,pixel_height").eq("id", data.referenceId!).eq("company_id", data.companyId).eq("source_measurement_id", data.sourceId).maybeSingle();
-      if (!reference) throw new Error("Uploaded reference must belong to this measurement");
+      const { data: reference } = await context.supabase.from("roof_imagery_references").select("id,pixel_width,pixel_height,permission_confirmed").eq("id", data.referenceId!).eq("company_id", data.companyId).eq("source_measurement_id", data.sourceId).maybeSingle();
+      if (!reference || reference.permission_confirmed !== true) throw new Error("Uploaded reference must belong to this measurement and include its permission attestation");
       if (data.calibration && (data.calibration.pixelWidth !== reference.pixel_width || data.calibration.pixelHeight !== reference.pixel_height)) throw new Error("Calibration dimensions must match the uploaded image");
     }
     const { data: saved, error } = await context.supabase.from("roof_imagery_workspaces").upsert({
