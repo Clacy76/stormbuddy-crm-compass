@@ -16,7 +16,7 @@ describe("official storm sources", () => {
     expect(filterOfficialReports(rows, "OK", { hail: true, wind: false, tornado: false }, 1.5)).toEqual([rows[0]]);
     expect(filterOfficialReports(rows, "OK", { hail: true, wind: false, tornado: false }, 2)).toEqual([]);
   });
-  it("filters NWS alerts by official state codes and hazard", () => {
+  it("filters NWS alerts by official state codes, hazard and actual expiry", () => {
     const rows = [{ event: "Tornado Warning", states: ["OK"] }, { event: "Severe Thunderstorm Warning", states: ["TX"] }] as WeatherAlert[];
     expect(filterOfficialAlerts(rows, "OK", { hail: true, wind: true, tornado: true })).toEqual([rows[0]]);
     expect(filterOfficialAlerts(rows, "OK", { hail: true, wind: true, tornado: false })).toEqual([]);
