@@ -181,18 +181,18 @@ function Overview() {
           <StormMap reports={reports} alerts={[]} pins={pins} focus={null} home={home} liveHail={liveHail} height={MAP_HEIGHT[layout.mapSize]} onSelectPin={(p) => void navigate({ to: "/dashboard/leads/$leadId", params: { leadId: p.id } })} />
         </Suspense></ClientOnly>
         {hail.length === 0 ? (
-          <div className="absolute left-14 top-3 z-[500] flex items-center gap-2 rounded-full border border-border/60 bg-card/70 px-3 py-1 text-[11px] text-muted-foreground shadow-sm backdrop-blur-sm">
+          <div className="absolute left-14 top-14 z-[500] flex items-center gap-2 rounded-full border border-border/60 bg-card/70 px-3 py-1 text-[11px] text-muted-foreground shadow-sm backdrop-blur-sm">
             <span>{hailQ.isLoading ? "Loading hail…" : "No spotter hail · radar checked in company area"}</span>
             <Link to="/dashboard/storm" className="font-semibold text-foreground hover:underline">Storm tracker →</Link>
           </div>
         ) : !hailOpen ? (
-          <Button size="sm" variant="outline" onClick={() => {if(hailTop)void navigate({to:'/dashboard/storm',search:stormFocusSearch(hailTop)});}} className="absolute left-14 top-3 z-[500] flex h-auto max-w-[calc(100%-8rem)] flex-wrap items-center gap-2 rounded-lg bg-card/90 px-3 py-1 text-[11px] font-bold text-ink-primary backdrop-blur-sm sb-hail-flash">
+          <Button size="sm" variant="outline" onClick={() => {if(hailTop)void navigate({to:'/dashboard/storm',search:stormFocusSearch(hailTop)});}} className="absolute left-14 top-14 z-[500] flex h-auto max-w-[calc(100%-8rem)] flex-wrap items-center gap-2 rounded-lg bg-card/90 px-3 py-1 text-[11px] font-bold text-ink-primary backdrop-blur-sm sb-hail-flash">
             Hail detected{hail[0] && <span className="font-semibold text-foreground">· up to {formatMagnitude(hail[0]).replace(" hail", "")}{hail[0].source === "radar" ? " estimated" : " reported"}</span>}
             {hailFlash && <span className="sb-hail-dot rounded-full bg-kpi-orange/25 px-1.5 py-0.5 text-[9px] font-extrabold uppercase text-kpi-orange">New</span>}
             <ChevronDown className="h-3.5 w-3.5" />
           </Button>
         ) : (
-        <div className="absolute left-14 top-3 z-[500] w-60 max-w-[calc(100%-5rem)] rounded-lg border border-border bg-card/90 p-3 text-xs backdrop-blur-sm sb-hail-flash">
+        <div className="absolute left-14 top-14 z-[500] w-60 max-w-[calc(100%-5rem)] rounded-lg border border-border bg-card/90 p-3 text-xs backdrop-blur-sm sb-hail-flash">
           <Button size="sm" variant="ghost" onClick={() => setHailOpen(false)} className="flex h-auto w-full justify-between gap-2 p-0 text-left text-xs font-bold text-ink-primary">Hail detected<ChevronUp className="h-3.5 w-3.5 shrink-0" /></Button>
           <p className="mt-1 text-muted-foreground">{activity.spotterReports} spotter reports · today/yesterday; {activity.radarCells} company-area radar cells · last 24h. Radar sizes are estimates.</p>
           {hail[0] && <p className="mt-1">Largest: <span className="font-semibold">{formatMagnitude(hail[0]).replace(" hail", "")}</span> in {hail[0].location}, {hail[0].state}</p>}
