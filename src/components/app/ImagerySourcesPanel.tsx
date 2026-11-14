@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { ImagePlus, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
@@ -63,6 +63,7 @@ export function ImagerySourcesPanel({ companyId, sourceId, canEdit, center, onSe
   const [scaleDescription, setScaleDescription] = useState("");
   const [projection, setProjection] = useState("");
   const [attribution, setAttribution] = useState("");
+  const attributionRef = useRef<HTMLInputElement>(null);
   const [permission, setPermission] = useState(false);
   const loadFn = useServerFn(getRoofImageryWorkspace);
   const saveFn = useServerFn(saveRoofImagerySelection);
@@ -122,11 +123,11 @@ export function ImagerySourcesPanel({ companyId, sourceId, canEdit, center, onSe
       const result = await uploadFn({ data: {
         companyId, sourceId, name: file.name, mime: file.type, ...details,
         captureDate: captureDate || undefined, scaleDescription: scaleDescription || undefined, projection: projection || undefined,
-        attribution, permissionConfirmed: permission,
+        attribution: attributionRef.current?.value.trim() || attribution, permissionConfirmed: permission,
       } });
       await load();
       setSelection((current) => ({ provider: "upload", referenceId: result.id, coverageReview: current.coverageReview, calibration: null }));
-      setCaptureDate(""); setScaleDescription(""); setProjection(""); setAttribution(""); setPermission(false); setWidthMeters(""); setNorthUp(false);
+      setCaptureDate(""); setScaleDescription(""); setProjection(""); setAttribution(""); if (attributionRef.current) attributionRef.current.value = ""; setPermission(false); setWidthMeters(""); setNorthUp(false);
       toast.success("Private reference uploaded · choose Save source selection to persist it");
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Couldn't upload reference"); }
     finally { setUploading(false); }
@@ -155,11 +156,11 @@ export function ImagerySourcesPanel({ companyId, sourceId, canEdit, center, onSe
       </button>)}</div>}
       {canEdit && <details className="rounded-md border p-2"><summary className="cursor-pointer font-medium">Upload a private reference</summary><div className="mt-2 grid gap-2 sm:grid-cols-2">
         <label className="text-xs">Capture date (optional)<input aria-label="Reference capture date" type="date" value={captureDate} onChange={(event) => setCaptureDate(event.target.value)} className="mt-1 h-9 w-full rounded-md border bg-background px-2" /></label>
-        <label className="text-xs">Attribution / source (required)<input aria-label="Reference attribution" value={attribution} maxLength={300} onInput={(event) => setAttribution(event.currentTarget.value)} onChange={(event) => setAttribution(event.target.value)} className="mt-1 h-9 w-full rounded-md border bg-background px-2" placeholder="Who supplied this image?" /></label>
+        <label className="text-xs">Attribution / source (required)<input aria-label="Reference attribution" ref={attributionRef} defaultValue="" maxLength={300} onInput={(event) => setAttribution(event.currentTarget.value)} onChange={(event) => setAttribution(event.target.value)} className="mt-1 h-9 w-full rounded-md border bg-background px-2" placeholder="Who supplied this image?" /></label>
         <label className="text-xs">Scale note (optional)<input aria-label="Reference scale note" value={scaleDescription} maxLength={300} onChange={(event) => setScaleDescription(event.target.value)} className="mt-1 h-9 w-full rounded-md border bg-background px-2" placeholder="Unknown unless supplied" /></label>
         <label className="text-xs">Projection (optional)<input aria-label="Reference projection" value={projection} maxLength={200} onChange={(event) => setProjection(event.target.value)} className="mt-1 h-9 w-full rounded-md border bg-background px-2" placeholder="Unknown / screenshot" /></label>
         <label className="flex items-center gap-2 text-xs sm:col-span-2"><input type="checkbox" checked={permission} onChange={(event) => setPermission(event.target.checked)} />I have permission to use and privately store this reference.</label>
-        <label className="sm:col-span-2"><span className="sr-only">Reference image file</span><input aria-label="Reference image file" type="file" accept="image/png,image/jpeg,image/webp" disabled={uploading || !permission || attribution.trim().length < 3} onChange={(event) => { void upload(event.target.files?.[0]); event.target.value = ""; }} className="text-xs" /></label>
+        <label className="sm:col-span-2"><span className="sr-only">Reference image file</span><input aria-label="Reference image file" type="file" accept="image/png,image/jpeg,image/webp" disabled={uploading || !permission} onChange={(event) => { void upload(event.target.files?.[0]); event.target.value = ""; }} className="text-xs" /></label>
       </div></details>}
       {selectedReference && <div className="rounded-md bg-muted/40 p-2">
         <p className="text-xs font-semibold">Optional tracing calibration · leave width blank for visual-only</p>
