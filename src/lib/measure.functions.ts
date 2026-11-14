@@ -3,6 +3,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { avgPitchDegrees, flatPercent, planeTotals, squares, squaresWithWaste, sqftFromM2, DEFAULT_WASTE, type Segment } from "@/lib/roof-math";
 import { traceFacetError, traceTotals, type TraceFacet } from "@/lib/roof-trace";
 import { classifyTracedEdges, traceEdgeInputError, tracedEdgeTotals, type TraceEdgeKindInput } from "@/lib/roof-edges";
+import { imageryTraceError, visualSourceSnapshot, type ImageryReferenceMetadata, type ImagerySelection, type VisualSourceSnapshot } from "@/lib/roof-imagery";
 import type { Json } from "@/integrations/supabase/types";
 
 async function googleRequestError(response: Response, operation: string): Promise<Error> {
@@ -152,6 +153,7 @@ export const saveAdjustedRoof = createServerFn({ method: "POST" })
       source_report_id: src.id,
       source_raw: src.source_raw, source_building_id: src.source_building_id, source_building_name: src.source_building_name, source_building_center: src.source_building_center,
       building_match_status: src.building_match_status, building_match_confirmed_by: src.building_match_confirmed_by, building_match_confirmed_at: src.building_match_confirmed_at,
+      visual_source: src.visual_source,
       message: `Boxes adjusted by hand from report ${String(src.id).slice(0, 8).toUpperCase()}. Approximate rectangles, not measured facet edges. Verify on site before ordering.`, 
     }).select("*").single();
     if (error) throw new Error(error.message);
@@ -186,6 +188,30 @@ export const saveTracedRoof = createServerFn({ method: "POST" })
     const { data: src } = await supabaseAdmin.from("roof_measurements").select("*").eq("id", data.sourceId).eq("company_id", data.companyId).single();
     if (!src || src.status !== "done" || typeof src.lat !== "number" || typeof src.lng !== "number") throw new Error("Original scan not found");
     if (src.lead_rec_id && data.leadRecId && src.lead_rec_id !== data.leadRecId) throw new Error("The correction must stay on the original report's lead");
+    const { data: imageryWorkspace } = await supabaseAdmin.from("roof_imagery_workspaces").select("*").eq("company_id", data.companyId).eq("source_measurement_id", data.sourceId).maybeSingle();
+    let selection: ImagerySelection = { provider: "google_maps", coverageReview: "not_reviewed", calibration: null };
+    if (imageryWorkspace) selection = {
+      provider: imageryWorkspace.selected_provider as ImagerySelection["provider"],
+      referenceId: imageryWorkspace.selected_reference_id ?? undefined,
+      coverageReview: imageryWorkspace.coverage_review as ImagerySelection["coverageReview"],
+      calibration: imageryWorkspace.calibration as unknown as ImagerySelection["calibration"],
+    };
+    else if (src.visual_source && !Array.isArray(src.visual_source)) {
+      const savedVisual = src.visual_source as unknown as VisualSourceSnapshot;
+      if (savedVisual.provider === "google_maps" || savedVisual.provider === "upload") selection = {
+        provider: savedVisual.provider, referenceId: savedVisual.referenceId,
+        coverageReview: savedVisual.coverageReview, calibration: savedVisual.calibration ?? null,
+      };
+    }
+    const sourceError = imageryTraceError(selection, data.facets);
+    if (sourceError) throw new Error(sourceError);
+    let reference: ImageryReferenceMetadata | undefined;
+    if (selection.provider === "upload") {
+      const { data: row } = await supabaseAdmin.from("roof_imagery_references").select("*").eq("id", selection.referenceId!).eq("company_id", data.companyId).maybeSingle();
+      if (!row) throw new Error("The selected uploaded reference is no longer available");
+      reference = { id: row.id, captureDate: row.capture_date, scaleDescription: row.scale_description, projection: row.projection, attribution: row.attribution, pixelWidth: row.pixel_width, pixelHeight: row.pixel_height };
+    }
+    const visualSource = visualSourceSnapshot(selection, reference);
     for (const f of data.facets) {
       for (const p of f.path) {
         if (Math.abs(p.lat - src.lat) > 0.02 || Math.abs(p.lng - src.lng) > 0.02) throw new Error("Facets must stay on the scanned property");
@@ -206,19 +232,20 @@ export const saveTracedRoof = createServerFn({ method: "POST" })
       status: "done", solar: src.solar, lat: src.lat, lng: src.lng, sqft: t.sqft, squares: squares(t.sqft), squares_waste: squaresWithWaste(t.sqft, DEFAULT_WASTE), waste_pct: DEFAULT_WASTE,
       pitch_degrees: t.pitchDegrees, facets: segmentRows.filter((r) => r.source === "hand-traced" && r.included).length, flat_pct: t.flatPct, segments: segmentRows as unknown as Json, ground_sqft: t.groundSqft,
       imagery_quality: src.imagery_quality, formatted_address: src.formatted_address, imagery_date: src.imagery_date,
-      provider: "Map-traced correction over Google satellite imagery",
+      provider: src.provider,
+      visual_source: visualSource as unknown as Json,
       source_report_id: src.id,
       source_raw: src.source_raw, source_building_id: src.source_building_id, source_building_name: src.source_building_name, source_building_center: src.source_building_center,
       building_match_status: src.building_match_status, building_match_confirmed_by: src.building_match_confirmed_by, building_match_confirmed_at: src.building_match_confirmed_at,
       trace_edges: edges as unknown as Json, trace_edge_totals: edgeTotals as unknown as Json,
       trace_metadata: {
-        tracingImageryDate: null,
-        tracingImageryStatus: "unknown",
-        tracingImageryNote: "The Solar imagery date describes the source scan, not the interactive tiles used for tracing.",
+        tracingImageryDate: visualSource.captureDate,
+        tracingImageryStatus: visualSource.provider === "google_maps" ? "provider_date_unknown" : visualSource.calibrationStatus,
+        tracingImageryNote: `${visualSource.providerLabel} was the visual tracing source. ${visualSource.provider === "google_maps" ? "Interactive tile capture date is unknown; the Solar imagery date belongs only to the numerical scan." : "Uploaded capture metadata and calibration are user-supplied."} Source switching alone is not remeasurement or an accuracy claim.`, 
         uphillAzimuthSemantics: "Degrees clockwise from north; 0 north, 90 east.",
         edgeReview: edgeTotals.complete ? "classified_geometry" : "needs_review",
       },
-      message: `Manual structure trace from report ${String(src.id).slice(0, 8).toUpperCase()}. Original report retained. Included hand-traced facets only; property boundaries and roof coverage require on-site verification. ${edgeTotals.complete ? "Edge lengths are classified traced geometry, not manufacturer-verified dimensions." : "Edge review is incomplete; unclassified or inconsistent edges have no reported length."}`,
+      message: `Manual structure trace from report ${String(src.id).slice(0, 8).toUpperCase()} over ${visualSource.providerLabel}. Original report and numerical source retained. Included hand-traced facets only; property boundaries and roof coverage require on-site verification. ${edgeTotals.complete ? "Edge lengths are classified traced geometry, not manufacturer-verified dimensions." : "Edge review is incomplete; unclassified or inconsistent edges have no reported length."}`, 
     }).select("*").single();
     if (error) throw new Error(error.message);
     return saved;

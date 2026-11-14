@@ -4684,6 +4684,136 @@ export type Database = {
           },
         ]
       }
+      roof_imagery_references: {
+        Row: {
+          attribution: string
+          byte_size: number
+          capture_date: string | null
+          company_id: string
+          created_at: string
+          id: string
+          mime_type: string
+          original_name: string
+          permission_confirmed: boolean
+          pixel_height: number
+          pixel_width: number
+          projection: string | null
+          scale_description: string | null
+          source_measurement_id: string
+          storage_path: string
+          uploaded_by: string
+        }
+        Insert: {
+          attribution: string
+          byte_size: number
+          capture_date?: string | null
+          company_id: string
+          created_at?: string
+          id?: string
+          mime_type: string
+          original_name: string
+          permission_confirmed?: boolean
+          pixel_height: number
+          pixel_width: number
+          projection?: string | null
+          scale_description?: string | null
+          source_measurement_id: string
+          storage_path: string
+          uploaded_by: string
+        }
+        Update: {
+          attribution?: string
+          byte_size?: number
+          capture_date?: string | null
+          company_id?: string
+          created_at?: string
+          id?: string
+          mime_type?: string
+          original_name?: string
+          permission_confirmed?: boolean
+          pixel_height?: number
+          pixel_width?: number
+          projection?: string | null
+          scale_description?: string | null
+          source_measurement_id?: string
+          storage_path?: string
+          uploaded_by?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "roof_imagery_references_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "roof_imagery_references_source_measurement_id_fkey"
+            columns: ["source_measurement_id"]
+            isOneToOne: false
+            referencedRelation: "roof_measurements"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      roof_imagery_workspaces: {
+        Row: {
+          calibration: Json | null
+          company_id: string
+          coverage_review: string
+          id: string
+          selected_provider: string
+          selected_reference_id: string | null
+          source_measurement_id: string
+          updated_at: string
+          updated_by: string
+        }
+        Insert: {
+          calibration?: Json | null
+          company_id: string
+          coverage_review?: string
+          id?: string
+          selected_provider?: string
+          selected_reference_id?: string | null
+          source_measurement_id: string
+          updated_at?: string
+          updated_by: string
+        }
+        Update: {
+          calibration?: Json | null
+          company_id?: string
+          coverage_review?: string
+          id?: string
+          selected_provider?: string
+          selected_reference_id?: string | null
+          source_measurement_id?: string
+          updated_at?: string
+          updated_by?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "roof_imagery_workspaces_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "roof_imagery_workspaces_selected_reference_id_fkey"
+            columns: ["selected_reference_id"]
+            isOneToOne: false
+            referencedRelation: "roof_imagery_references"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "roof_imagery_workspaces_source_measurement_id_fkey"
+            columns: ["source_measurement_id"]
+            isOneToOne: true
+            referencedRelation: "roof_measurements"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       roof_measurements: {
         Row: {
           address: string
@@ -4720,6 +4850,7 @@ export type Database = {
           trace_edge_totals: Json | null
           trace_edges: Json | null
           trace_metadata: Json | null
+          visual_source: Json | null
           waste_pct: number
         }
         Insert: {
@@ -4757,6 +4888,7 @@ export type Database = {
           trace_edge_totals?: Json | null
           trace_edges?: Json | null
           trace_metadata?: Json | null
+          visual_source?: Json | null
           waste_pct?: number
         }
         Update: {
@@ -4794,6 +4926,7 @@ export type Database = {
           trace_edge_totals?: Json | null
           trace_edges?: Json | null
           trace_metadata?: Json | null
+          visual_source?: Json | null
           waste_pct?: number
         }
         Relationships: [
