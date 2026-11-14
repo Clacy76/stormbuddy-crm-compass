@@ -13,7 +13,7 @@ export function QuickMeasure({ companyId, open, onOpenChange }: { companyId: str
         <DialogHeader><DialogTitle>Measure a roof</DialogTitle></DialogHeader>
         <p className="text-sm text-muted-foreground">Enter an address, then choose Start licensed ortho to upload permitted imagery and calibrate a separate measurement view. Automatic Google Solar measurement is paused unless its energy-system use is authorized. No customer or lead is needed.</p>
         <AddressAutocomplete id="quick-measure-address" value={address} onChange={setAddress} onPick={(s) => { setAddress(s.label); setSignal((n) => n + 1); }} placeholder="Street address, city, state" />
-        <RoofMeasure companyId={companyId} address={address} canEdit measureSignal={signal} onTraceOpen={() => onOpenChange(false)} />
+        <RoofMeasure companyId={companyId} address={address} canEdit measureSignal={signal} />
       </DialogContent>
     </Dialog>
   );
