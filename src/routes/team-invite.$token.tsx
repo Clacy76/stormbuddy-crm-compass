@@ -63,8 +63,8 @@ function TeamInviteAcceptance() {
         </> : state === "signin" ? <>
           <Mail className="mx-auto h-10 w-10 text-primary" />
           <h1 className="mt-4 font-display text-2xl font-bold">Your team invitation</h1>
-          <p className="mt-2 text-sm text-muted-foreground">Sign in or create an account using the exact email address that received this invitation. Your email must be confirmed before you can join.</p>
-          <Button asChild className="mt-5 w-full"><a href={authPath}>Sign in or create account</a></Button>
+          <p className="mt-2 text-sm text-muted-foreground">Continue with the exact email address that received this invitation. We’ll send a secure one-time link; the verified email must match before you can join.</p>
+          <Button asChild className="mt-5 w-full"><a href={authPath}>Continue with invited email</a></Button>
         </> : <>
           <h1 className="font-display text-2xl font-bold">{state === "accepting" ? "Accepting your invitation…" : "Checking your invitation…"}</h1>
           <p className="mt-2 text-sm text-muted-foreground">Verify the invited email and company access.</p>

@@ -31,8 +31,8 @@ export async function downloadPartnerPacket(partner: string, code: string) {
   doc.addPage(); header("Set up your login (5 minutes)", 2); y = 110;
   list([
     `Open ${SANDBOX_URL} on a computer or phone.`,
-    "Create a NEW login with your work email and a password. Do not use an account that already belongs to a roofing company.",
-    "Confirm your email if asked, then sign in.",
+    "Enter a work email that does not already belong to a roofing company, then select “Email me a secure sign-in link”.",
+    "Open the expiring one-time link in that inbox to sign in.",
     "On “Set up your company”, ignore “Create company”. Type your access code in the “Invite code” box and press “Join with invite code”.",
     `You land in your own “${name} Training” workspace. The orange Partner Demo banner at the top confirms you are in the sandbox.`,
     "The guided tour opens on your first visit. You can reopen it anytime with “Guided tour” in the banner.",
