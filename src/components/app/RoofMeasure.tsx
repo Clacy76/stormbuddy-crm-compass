@@ -240,11 +240,11 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
             <div><p className="text-xs text-muted-foreground">Requested address</p><p>{m.address}</p></div>
             <div><p className="text-xs text-muted-foreground">Resolved address</p><p>{m.formatted_address ?? NA}</p></div>
             <div><p className="text-xs text-muted-foreground">Original report</p><p>{m.source_report_id ? `${m.source_report_id.slice(0, 8).toUpperCase()} · retained unchanged` : "Original source scan"}</p></div>
-            <div><p className="text-xs text-muted-foreground">Google building resource / ID</p><p>{m.source_building_name ?? NA}{m.source_building_id ? ` / ${m.source_building_id}` : ""}</p></div>
-            <div><p className="text-xs text-muted-foreground">Solar building center</p><p>{typeof sourceCenter?.lat === "number" && typeof sourceCenter?.lng === "number" ? `${sourceCenter.lat.toFixed(7)}, ${sourceCenter.lng.toFixed(7)}` : NA}</p></div>
-            <div><p className="text-xs text-muted-foreground">Geocoder location · not building center</p><p>{typeof m.lat === "number" && typeof m.lng === "number" ? `${m.lat.toFixed(7)}, ${m.lng.toFixed(7)}` : NA}</p></div>
-            <div><p className="text-xs text-muted-foreground">Source imagery date / quality</p><p>{m.imagery_date ?? NA} / {m.imagery_quality ?? NA}</p></div>
-            <div><p className="text-xs text-muted-foreground">Original upstream response</p><p>{m.source_raw ? "Retained unmodified" : "Not retained by this older report"}</p></div>
+            <div><p className="text-xs text-muted-foreground">{visualSource?.provider === "upload" ? "Google building resource · not imported" : "Google building resource / ID"}</p><p>{m.source_building_name ?? NA}{m.source_building_id ? ` / ${m.source_building_id}` : ""}</p></div>
+            <div><p className="text-xs text-muted-foreground">{visualSource?.provider === "upload" ? "Solar building center · not imported" : "Solar building center"}</p><p>{typeof sourceCenter?.lat === "number" && typeof sourceCenter?.lng === "number" ? `${sourceCenter.lat.toFixed(7)}, ${sourceCenter.lng.toFixed(7)}` : NA}</p></div>
+            <div><p className="text-xs text-muted-foreground">{visualSource?.provider === "upload" ? "Uploaded ortho calibration center" : "Geocoder location · not building center"}</p><p>{typeof m.lat === "number" && typeof m.lng === "number" ? `${m.lat.toFixed(7)}, ${m.lng.toFixed(7)}` : NA}</p></div>
+            <div><p className="text-xs text-muted-foreground">{visualSource?.provider === "upload" ? "Numerical provider imagery · not imported" : "Source imagery date / quality"}</p><p>{m.imagery_date ?? NA} / {m.imagery_quality ?? NA}</p></div>
+            <div><p className="text-xs text-muted-foreground">Original upstream response</p><p>{m.source_raw ? "Retained unmodified" : visualSource?.provider === "upload" ? "Not imported into this independent ortho report" : "Not retained by this older report"}</p></div>
             <div><p className="text-xs text-muted-foreground">Tracing imagery</p><p>{traceMetadata ? "Date unknown; separate from Solar source imagery" : "Not a traced correction"}</p></div>
           </div>
           {visualSource && <div className="mt-3 rounded-md bg-muted/40 p-2">
