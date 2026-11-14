@@ -98,4 +98,14 @@ describe("classified traced roof edges", () => {
     const initial = classifyTracedEdges([square, shifted]);
     expect(initial.some((edge) => edge.shared)).toBe(true);
   });
+
+  it("preserves edge and total values through the saved JSON/export round trip", () => {
+    const initial = classifyTracedEdges([square]);
+    const edges = classifyTracedEdges([square], kindsFor(initial, "eave"));
+    const restored = JSON.parse(JSON.stringify(edges)) as typeof edges;
+    const totals = tracedEdgeTotals(restored);
+    expect(restored).toEqual(edges);
+    expect(totals.byKind.eave).toBeCloseTo(tracedEdgeTotals(edges).byKind.eave!, 10);
+    expect(Number.isFinite(totals.byKind.eave)).toBe(true);
+  });
 });

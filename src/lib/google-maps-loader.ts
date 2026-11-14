@@ -53,12 +53,15 @@ export function loadRoofGoogleMaps(key: string | undefined, channel: string | un
       const gg = w.google;
       if (!gg?.maps) return fail(new Error("Google Maps initialized without its map library"));
       settled = true;
-      cleanup();
+      window.clearTimeout(timer);
+      if (w.__roofTraceInit === callback) { if (oldCallback) w.__roofTraceInit = oldCallback; else delete w.__roofTraceInit; }
+      // Keep gm_authFailure installed: Google can reject authorization after the library initializes.
       resolve(gg);
     };
     const authFailure = () => {
       oldAuthFailure?.();
       const error = new Error(GOOGLE_MAP_AUTH_MESSAGE);
+      authorizationError = error;
       for (const listener of authListeners) listener(error.message);
       fail(error, true);
     };

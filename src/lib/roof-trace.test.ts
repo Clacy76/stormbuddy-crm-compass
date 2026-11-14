@@ -121,6 +121,24 @@ describe("traceFacetError", () => {
     const path = [p[0], p[2], p[1], p[3]].filter((x): x is {lat:number;lng:number} => !!x);
     expect(traceFacetError([{ ...good, path }])).not.toBeNull();
   });
+  it("rejects negative and nonfinite pitch instead of producing nonfinite totals", () => {
+    expect(traceFacetError([{ ...good, pitchDegrees: -1 }])).toMatch(/Pitch/);
+    expect(traceFacetError([{ ...good, pitchDegrees: Number.NaN }])).toMatch(/Pitch/);
+    expect(traceFacetError([{ ...good, pitchDegrees: Number.POSITIVE_INFINITY }])).toMatch(/Pitch/);
+  });
+  it("accepts exactly 20/12 and rejects more than the UI maximum", () => {
+    expect(traceFacetError([{ ...good, pitchDegrees: riseToDegrees(20) }])).toBeNull();
+    expect(traceFacetError([{ ...good, pitchDegrees: riseToDegrees(20) + 0.01 }])).toMatch(/Pitch/);
+  });
+  it("rejects oversized submissions instead of truncating geometry", () => {
+    expect(traceFacetError(Array.from({ length: 61 }, () => ({ ...good })))).toMatch(/1 and 60/);
+    const path = Array.from({ length: 41 }, (_, i) => ({ lat: 33 + (i % 7) * 0.00002, lng: -96 + Math.floor(i / 7) * 0.00002 }));
+    expect(traceFacetError([{ ...good, path }])).toMatch(/3 to 40/);
+  });
+  it("restores per-facet uphill direction for save/reopen", () => {
+    const restored = seedFacetsFromSegments(traceTotals([{ ...good, uphillAzimuthDegrees: 135 }]).rows);
+    expect(restored[0]?.uphillAzimuthDegrees).toBe(135);
+  });
 });
 
 describe("pathBounds", () => {
