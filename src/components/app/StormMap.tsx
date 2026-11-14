@@ -89,7 +89,7 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
     };
     void Promise.all([import("leaflet"), import("@/lib/dark-map")]).then(([L, { darkMapLayer }]) => {
       if (disposed || !element.current) return;
-      map = L.map(element.current, { center: viewRef.current.center, zoom: viewRef.current.zoom, minZoom: 1, maxZoom: 19, zoomSnap: 0.25, zoomDelta: 0.5, scrollWheelZoom: false });
+      map = L.map(element.current, { center: viewRef.current.center, zoom: viewRef.current.zoom, minZoom: 1, maxZoom: 19, zoomSnap: 0.25, zoomDelta: 0.5, scrollWheelZoom: false, inertia: false });
       mapRef.current = map;
       element.current.addEventListener("wheel", onWheel, { passive: false });
       const data = " · NOAA SPC/NWS/MRMS";
@@ -295,7 +295,7 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
       if (valid.length) {
         fittedRef.current = true;
         const bounds = L.latLngBounds(valid.map((p) => [p.lat, p.lng] as [number,number]));
-        console.trace("STORM_DEBUG pins fit"); if (valid.length === 1) map.setView(bounds.getCenter(), 13, { animate: false }); else map.fitBounds(bounds, { padding: [40,40], maxZoom: 14, animate: false });
+        if (valid.length === 1) map.setView(bounds.getCenter(), 13, { animate: false }); else map.fitBounds(bounds, { padding: [40,40], maxZoom: 14, animate: false });
       }
     }
   }, [bundle, pins, home?.lat, home?.lng, home?.address, showPins]);
@@ -303,7 +303,7 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
   useEffect(() => {
     if (!home || fittedRef.current || !bundle) return;
     viewRef.current = { center: [home.lat, home.lng], zoom: 9 };
-    console.trace("STORM_DEBUG home setView"); bundle.map.setView([home.lat, home.lng], 9, { animate: false });
+    bundle.map.setView([home.lat, home.lng], 9, { animate: false });
   }, [bundle, home?.lat, home?.lng]);
 
   useEffect(() => {
@@ -312,7 +312,7 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
     viewRef.current = { center: [focus.lat, focus.lng], zoom: focus.zoom };
     const bounds = focus.bounds?.filter((p) => validLatLng(p[0], p[1]));
     if (bounds?.length) { fittedFocusRef.current = focus; bundle.map.fitBounds(bounds, { padding: [40,40], maxZoom: 12, animate: false }); }
-    else { console.trace("STORM_DEBUG focus setView"); bundle.map.setView([focus.lat, focus.lng], focus.zoom, { animate: false }); }
+    else bundle.map.setView([focus.lat, focus.lng], focus.zoom, { animate: false });
   }, [bundle, focus]);
 
   const statusMessages = [radarError, radarTileError, hailError].filter(Boolean) as string[];
