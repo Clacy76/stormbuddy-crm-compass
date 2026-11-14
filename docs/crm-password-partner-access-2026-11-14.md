@@ -48,5 +48,5 @@
 - Publishing was scheduled for `https://newlook.stormbuddy.co`. The single post-publish normal-site check still rendered the previous email-only auth screen; deployment completion and the production password flow are **NOT CONFIRMED**. No polling loop was run.
 
 ## J. Next action
-- Publish the approved CRM update, verify the normal `/auth` page and both production invitation URLs, then give Curtis the two direct links.
-- Each partner opens their own link, uses the exact invited email, verifies the one-time email, accepts, creates a private password, and opens Super Admin. Later sign-ins use that email and password.
+- Wait for the scheduled deployment; the last normal-site check still showed the old auth screen. Curtis receives the two distinct direct links in chat, with the release limitation stated.
+- After the password screen is serving, each partner opens their own link, uses the exact invited email, verifies the one-time email, accepts, creates a private password, and opens Super Admin. Later sign-ins use that email and password.
