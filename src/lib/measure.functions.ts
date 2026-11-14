@@ -191,19 +191,33 @@ export const saveTracedRoof = createServerFn({ method: "POST" })
       }
     }
     const t = traceTotals(data.facets);
+    const edges = classifyTracedEdges(data.facets, data.edgeKinds);
+    const edgeTotals = tracedEdgeTotals(edges);
     const segmentRows = t.rows.map((r) => ({
       pitchDegrees: r.pitchDegrees, azimuthDegrees: 0, areaM2: r.areaM2, groundAreaM2: r.groundAreaM2,
       sw: { lat: r.sw.lat, lng: r.sw.lng }, ne: { lat: r.ne.lat, lng: r.ne.lng },
       path: r.path.map((p) => ({ lat: p.lat, lng: p.lng })), source: r.source,
       structure: r.structure ?? "Main house", included: r.included !== false,
+      ...(r.uphillAzimuthDegrees !== undefined ? { uphillAzimuthDegrees: r.uphillAzimuthDegrees } : {}),
     }));
     const { data: saved, error } = await supabaseAdmin.from("roof_measurements").insert({
-      company_id: data.companyId, lead_rec_id: data.leadRecId || null, address: src.address, created_by: context.userId,
+      company_id: data.companyId, lead_rec_id: src.lead_rec_id ?? (data.leadRecId || null), address: src.address, created_by: context.userId,
       status: "done", solar: src.solar, lat: src.lat, lng: src.lng, sqft: t.sqft, squares: squares(t.sqft), squares_waste: squaresWithWaste(t.sqft, DEFAULT_WASTE), waste_pct: DEFAULT_WASTE,
-      pitch_degrees: t.pitchDegrees, facets: segmentRows.length, flat_pct: t.flatPct, segments: segmentRows as unknown as Json, ground_sqft: t.groundSqft,
+      pitch_degrees: t.pitchDegrees, facets: segmentRows.filter((r) => r.source === "hand-traced" && r.included).length, flat_pct: t.flatPct, segments: segmentRows as unknown as Json, ground_sqft: t.groundSqft,
       imagery_quality: src.imagery_quality, formatted_address: src.formatted_address, imagery_date: src.imagery_date,
       provider: "Map-traced correction over Google satellite imagery",
-      message: `Manual structure trace from report ${String(src.id).slice(0, 8).toUpperCase()}. Only included hand-traced facets count; approximate guides do not. Property boundaries and roof coverage require on-site verification. Edge lengths unavailable.`,
+      source_report_id: src.id,
+      source_raw: src.source_raw, source_building_id: src.source_building_id, source_building_name: src.source_building_name, source_building_center: src.source_building_center,
+      building_match_status: src.building_match_status, building_match_confirmed_by: src.building_match_confirmed_by, building_match_confirmed_at: src.building_match_confirmed_at,
+      trace_edges: edges as unknown as Json, trace_edge_totals: edgeTotals as unknown as Json,
+      trace_metadata: {
+        tracingImageryDate: null,
+        tracingImageryStatus: "unknown",
+        tracingImageryNote: "The Solar imagery date describes the source scan, not the interactive tiles used for tracing.",
+        uphillAzimuthSemantics: "Degrees clockwise from north; 0 north, 90 east.",
+        edgeReview: edgeTotals.complete ? "classified_geometry" : "needs_review",
+      },
+      message: `Manual structure trace from report ${String(src.id).slice(0, 8).toUpperCase()}. Original report retained. Included hand-traced facets only; property boundaries and roof coverage require on-site verification. ${edgeTotals.complete ? "Edge lengths are classified traced geometry, not manufacturer-verified dimensions." : "Edge review is incomplete; unclassified or inconsistent edges have no reported length."}`,
     }).select("*").single();
     if (error) throw new Error(error.message);
     return saved;
