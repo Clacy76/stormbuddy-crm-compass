@@ -1,5 +1,7 @@
 # Storm Buddy optimization roadmap
 
+- [ ] Will login recovery (Nov 14): inspect actual auth attempts, simplify current sign-in/forgot-password flow, confirm which owner-approved email should receive partner admin access, and verify the real user path without changing roles from a display-name guess.
+
 - [ ] Access flow sweep (Nov 14): verify every public/auth/invite/onboarding/native/server/DB provisioning path follows supplier-independent authorized CRM access. Repair stale supplier-code handoffs and partner instructions without changing settled records, supplier permissions, or unrelated settings. Run focused tests/build/browser checks; any new app fix requires separate release approval.
 
 - [x] Independent CRM password access (Nov 14): generic company invites no longer branch by QXO/SRS/ABC prefix; existing authorized users get email/password sign-in, existing-account email links and recovery, and verified invited users can create their own password after acceptance. 40 focused tests, preview build, mobile Workbench/dark and local authenticated/fake-invite browser checks passed. Basic release security checks found no issues (not deep analysis); Curtis approved publishing and deployment was scheduled. The one normal-site check still showed the previous email-only screen, so live release is NOT CONFIRMED. No email, supplier orders or cross-tenant grants. Real partner password save/sign-in remains unverified until each accepts. Report: docs/crm-password-partner-access-2026-11-14.md.
