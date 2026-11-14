@@ -645,6 +645,13 @@
       "when": 1794615849619,
       "tag": "0091_roof_trace_provenance_and_edges",
       "breakpoints": true
+    },
+    {
+      "idx": 92,
+      "version": "7",
+      "when": 1794616831056,
+      "tag": "0092_roof_imagery_source_comparison",
+      "breakpoints": true
     }
   ]
 }
