@@ -114,6 +114,12 @@ html[data-native="true"] body {padding-top:env(safe-area-inset-top);padding-bott
   --hail-5: #dc2626;
   --hail-6: #991b1b;
   --hail-7: #6b21a8;
+  /* Presentation-only precipitation ramp; provider tiles retain their actual values. */
+  --radar-green: oklch(0.75 0.22 145);
+  --radar-yellow: oklch(0.9 0.2 95);
+  --radar-orange: oklch(0.72 0.22 50);
+  --radar-red: oklch(0.58 0.24 28);
+  --radar-purple: oklch(0.45 0.24 305);
   --warning-foreground: oklch(0.25 0.05 60);
   --warning-ink: var(--warning-foreground);
   --navy: oklch(0.27 0.06 245);
@@ -527,9 +533,28 @@ html[data-native="true"] body {padding-top:env(safe-area-inset-top);padding-bott
   #po-print .no-print { display: none !important; }
 }
 
-/* Radar is ~1km/pixel: upscale smoothly and soften edges so storms read as clouds, not blocks. */
-.radar-smooth img.leaflet-tile { image-rendering: auto; }
-.leaflet-layer.radar-smooth { filter: blur(var(--radar-blur, 3px)) saturate(1.15); }
+/* Shared weather map: vivid provider radar without blurring or changing its data values. */
+.radar-vivid img.leaflet-tile { image-rendering: auto; }
+.leaflet-layer.radar-vivid { filter: saturate(1.35) contrast(1.04); }
+.sb-weather-map .leaflet-container { background: var(--muted); font: inherit; touch-action: none; }
+.sb-weather-map .leaflet-control-attribution { margin-bottom: 76px; max-width: min(75%, 32rem); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: color-mix(in oklab, var(--card) 88%, transparent); color: var(--muted-foreground); font-size: 9px; }
+.sb-weather-map .leaflet-control-attribution a { color: var(--ink-primary); }
+.sb-map-control, .sb-map-panel { border: 1px solid var(--border); border-radius: 0.65rem; background: color-mix(in oklab, var(--card) 94%, transparent); color: var(--card-foreground); box-shadow: var(--shadow-lift); backdrop-filter: blur(8px); }
+.sb-map-control button, .sb-map-panel button { cursor: pointer; }
+.sb-map-control:focus-visible, .sb-map-panel button:focus-visible, .sb-map-panel select:focus-visible, .sb-timeline-button:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.sb-map-panel { max-height: calc(100% - 9rem); overflow-y: auto; overscroll-behavior: contain; }
+.sb-radar-ramp { background: linear-gradient(90deg, var(--radar-green), var(--radar-yellow), var(--radar-orange), var(--radar-red), var(--radar-purple)); }
+.sb-timeline-button { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; flex: 0 0 auto; border-radius: 0.5rem; color: var(--foreground); cursor: pointer; }
+.sb-timeline-button:hover { background: var(--muted); }
+.sb-timeline-button:disabled { cursor: not-allowed; opacity: 0.45; }
+.sb-timeline-play { background: var(--primary); color: var(--primary-foreground); }
+.sb-timeline-play:hover { background: var(--primary); }
+.sb-radar-slider { display: block; height: 1rem; accent-color: var(--primary); cursor: pointer; }
+@media (max-width: 640px) {
+  .sb-weather-map .leaflet-control-attribution { max-width: 68%; margin-bottom: 82px; font-size: 8px; }
+  .sb-map-panel { max-height: calc(100% - 10rem); }
+  .sb-radar-timeline { padding-inline: 0.5rem; }
+}
 @media print {
   body:has(#exterior-report.printing) * { visibility: hidden; }
   #exterior-report.printing, #exterior-report.printing * { visibility: visible; }
