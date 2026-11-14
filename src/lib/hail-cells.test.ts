@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cellAt, cellBounds, cellRuns, radarPeriodLabel } from "./hail-cells";
+import { cellAt, cellBounds, cellLookup, cellRuns, radarPeriodLabel } from "./hail-cells";
 import { tileCells } from "./mrms";
 
 describe("MRMS cell geometry", () => {
@@ -23,6 +23,12 @@ describe("MRMS cell geometry", () => {
     const cells = [{ lat: 27.605, lng: -98.425, inches: 1.75 }, { lat: 27.605, lng: -98.405, inches: 1.75 }];
     expect(cellAt(cells, 27.606, -98.424)).toBe(1.75);
     expect(cellAt(cells, 27.605, -98.415)).toBe(0);
+  });
+  it("indexes hover reads without scanning or filling gaps", () => {
+    const cells = [{ lat: 27.605, lng: -98.425, inches: 1.75 }, { lat: 27.605, lng: -98.405, inches: 1.25 }];
+    const lookup = cellLookup(cells);
+    expect(lookup(27.606, -98.424)).toBe(1.75);
+    expect(lookup(27.605, -98.415)).toBe(0);
   });
   it("labels the observation window and staleness", () => {
     expect(radarPeriodLabel("2026-11-10T17:25:00Z", false)).toBe("Radar hail footprint (NOAA MRMS MESH) · 24 h ending 2026-11-10 17:25 UTC");

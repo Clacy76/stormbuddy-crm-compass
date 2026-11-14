@@ -17,13 +17,15 @@ type Admin = (typeof import("@/integrations/supabase/client.server"))["supabaseA
 
 /** Refreshes the rolling 24-hour live hail layer. */
 export async function ingestLive(db: Admin) {
-  const { tiles, cells } = await decodeMeshTiles(await download(LIVE_URL));
-  const valid_at = new Date().toISOString();
+  const { tiles, cells, validAt } = await decodeMeshTiles(await download(LIVE_URL));
+  // Fail closed on freshness: a successful download must not make an old product look newly observed.
+  if (!validAt) throw new Error("MRMS source reference time missing or invalid");
+  const valid_at = validAt;
   const rows = [...tiles].map(([k, v]) => { const [a, o] = k.split(",").map(Number); return { tile_lat: a!, tile_lon: o!, cells: toHex(v), valid_at }; });
   for (let i = 0; i < rows.length; i += 100) { const { error } = await db.from("hail_live").upsert(rows.slice(i, i + 100)); if (error) throw error; }
   const { error } = await db.from("hail_live").delete().lt("valid_at", valid_at);
   if (error) throw error;
-  return { cells, tiles: rows.length };
+  return { cells, tiles: rows.length, validAt: valid_at };
 }
 
 /** Stores one convective day's 24-hour max hail. */

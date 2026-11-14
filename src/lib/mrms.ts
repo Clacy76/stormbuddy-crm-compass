@@ -4,6 +4,18 @@
 export const MIN_HAIL_INCHES = 0.5;
 export interface HailCell { lat: number; lng: number; inches: number }
 
+/** GRIB2 section 1 reference time: the source product's valid/reference time, never our download time. */
+export function gribReferenceTime(b: Uint8Array): string | null {
+  if (b.length < 35) return null;
+  const dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
+  if (dv.getUint32(0) !== 0x47524942 || dv.getUint32(16) !== 21 || b[20] !== 1) return null;
+  const year = dv.getUint16(28), month = b[30]!, day = b[31]!, hour = b[32]!, minute = b[33]!, second = b[34]!;
+  const ms = Date.UTC(year, month - 1, day, hour, minute, second);
+  const d = new Date(ms);
+  if (!Number.isFinite(ms) || d.getUTCFullYear() !== year || d.getUTCMonth() !== month - 1 || d.getUTCDate() !== day || d.getUTCHours() !== hour || d.getUTCMinutes() !== minute || d.getUTCSeconds() !== second) return null;
+  return d.toISOString();
+}
+
 const toInches = (b: number) => b / 20;
 const fromInches = (n: number) => Math.min(255, Math.round(n * 20));
 
@@ -20,10 +32,11 @@ async function readAll(stream: ReadableStream<Uint8Array>) {
 }
 
 /** Decodes a gzipped MRMS MESH GRIB2 file and returns hail ≥ min inches grouped into 1° tiles of (dy, dx, size) byte triples. */
-export async function decodeMeshTiles(gz: Uint8Array, minInches = MIN_HAIL_INCHES): Promise<{ tiles: Map<string, number[]>; cells: number }> {
+export async function decodeMeshTiles(gz: Uint8Array, minInches = MIN_HAIL_INCHES): Promise<{ tiles: Map<string, number[]>; cells: number; validAt: string | null }> {
   const b = await readAll(await inflate(gz, "gzip"));
   const dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
   if (dv.getUint32(0) !== 0x47524942) throw new Error("Not GRIB");
+  const validAt = gribReferenceTime(b);
   let i = 16; let nx = 0, ny = 0, lat1 = 0, lon1 = 0, R = 0, E = 0, D = 0, png: Uint8Array | null = null;
   while (i < b.length - 4 && dv.getUint32(i) !== 0x37373737) {
     const len = dv.getUint32(i); const sec = b[i + 4];
@@ -84,7 +97,7 @@ export async function decodeMeshTiles(gz: Uint8Array, minInches = MIN_HAIL_INCHE
       }
     }
   }
-  return { tiles, cells };
+  return { tiles, cells, validAt };
 }
 
 export const toHex = (bytes: number[]) => "\\x" + bytes.map((n) => n.toString(16).padStart(2, "0")).join("");

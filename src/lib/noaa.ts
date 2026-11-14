@@ -1,7 +1,31 @@
 // Browser-safe NOAA helpers: SPC storm report parsing and client proximity checks.
 export type ReportKind = "hail" | "wind" | "tornado";
 export interface StormReport { kind: ReportKind; time: string; magnitude: string; location: string; county: string; state: string; lat: number; lng: number; comments: string; observedAt?: string | null; day?: string; }
-export interface WeatherAlert { id: string; event: string; headline: string; areaDesc: string; expires: string; polygons: [number, number][][]; sent?: string; onset?: string; states?: string[]; sourceUrl?: string; }
+export interface WeatherAlert { id: string; event: string; headline: string; areaDesc: string; expires: string; polygons: [number, number][][]; /** Interior rings aligned with polygons; GeoJSON input is [lng,lat], map output is [lat,lng]. */ polygonHoles?: [number,number][][][]; sent?: string; onset?: string; states?: string[]; sourceUrl?: string; }
+
+export function validLatLng(lat: number, lng: number) {
+  return Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
+}
+
+/** Converts NWS GeoJSON [lng,lat] outer/interior rings into Leaflet [lat,lng], preserving holes. */
+export function alertGeometry(g: { type?: string; coordinates?: unknown } | null): { polygons: [number,number][][]; polygonHoles: [number,number][][][] } {
+  const polygons: [number,number][][] = [], polygonHoles: [number,number][][][] = [];
+  const ring = (value: unknown): [number,number][] => Array.isArray(value) ? value.flatMap((point) => {
+    if (!Array.isArray(point)) return [];
+    const lng = Number(point[0]), lat = Number(point[1]);
+    return validLatLng(lat, lng) ? [[lat, lng] as [number,number]] : [];
+  }) : [];
+  const add = (value: unknown) => {
+    if (!Array.isArray(value)) return;
+    const outer = ring(value[0]);
+    if (outer.length < 3) return;
+    polygons.push(outer);
+    polygonHoles.push(value.slice(1).map(ring).filter((r) => r.length >= 3));
+  };
+  if (g?.type === "Polygon") add(g.coordinates);
+  if (g?.type === "MultiPolygon" && Array.isArray(g.coordinates)) for (const polygon of g.coordinates) add(polygon);
+  return { polygons, polygonHoles };
+}
 
 /** SPC report files: "today", "yesterday", or a YYYY-MM-DD date (convective day, 12Z–12Z). */
 export function spcReportUrl(day: string) {
@@ -26,17 +50,18 @@ export function parseSpcCsv(csv: string): StormReport[] {
     const parts = line.split(",");
     if (parts.length < 7) continue;
     const lat = Number(parts[5]); const lng = Number(parts[6]);
-    if (!Number.isFinite(lat) || !Number.isFinite(lng)) continue;
+    if (!validLatLng(lat, lng)) continue;
     out.push({ kind, time: parts[0]!, magnitude: parts[1]!, location: parts[2]!, county: parts[3]!, state: parts[4]!, lat, lng, comments: parts.slice(7).join(",") });
   }
   return out;
 }
 
 /** Hail size is reported in hundredths of an inch (175 = 1.75"). */
-export function hailInches(magnitude: string) { const n = Number(magnitude); return Number.isFinite(n) ? n / 100 : null; }
+export function hailInches(magnitude: string) { const n = Number(magnitude); return Number.isFinite(n) && n >= 0 ? n / 100 : null; }
 
 export function formatMagnitude(r: StormReport) {
   if (r.kind === "hail") { const s = hailInches(r.magnitude); return s === null ? "Size unknown" : `${s.toFixed(2)}" hail`; }
+  // SPC's current report-page documentation explicitly states "Wind Gusts in MPH".
   if (r.kind === "wind") return r.magnitude === "UNK" ? "Wind damage" : `${r.magnitude} mph wind`;
   return r.magnitude === "UNK" ? "Tornado" : `${r.magnitude} tornado`;
 }
@@ -51,6 +76,11 @@ export function formatReportDateTime(r: StormReport) {
   if (!Number.isFinite(d.getTime())) return formatReportTime(r.time);
   const date = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric", year: "numeric" }).format(d);
   return `${date} · ${formatReportTime(r.time)}`;
+}
+
+export function formatLocalDateTime(value: string | null | undefined) {
+  if (!value || !Number.isFinite(Date.parse(value))) return "Local time unavailable";
+  return new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" }).format(new Date(value));
 }
 
 export function milesBetween(aLat: number, aLng: number, bLat: number, bLng: number) {

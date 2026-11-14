@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useCrm } from "@/components/app/CrmContext";
 import { getActiveAlerts, getStormReports } from "@/lib/noaa.functions";
-import { CLIENT_HAIL_RADIUS_MILES, formatMagnitude, formatReportDateTime, formatReportTime, type ReportKind, type StormReport } from "@/lib/noaa";
+import { CLIENT_HAIL_RADIUS_MILES, formatLocalDateTime, formatMagnitude, formatReportDateTime, formatReportTime, type ReportKind, type StormReport } from "@/lib/noaa";
 import { AddressAutocomplete } from "@/components/app/AddressAutocomplete";
 import { geocodeAddress, reverseGeocode } from "@/lib/geocode.functions";
 import type { StormMapFocus, MapPin } from "@/components/app/StormMap";
@@ -60,7 +60,7 @@ function Storm() {
   const { leads, setLeads } = useCrm();
   const [shownMarkers, setShownMarkers] = useState<Record<string, boolean>>(Object.fromEntries(MARKER_TYPES.map((m) => [m, true])));
   const [hiddenReps, setHiddenReps] = useState<Record<string, boolean>>({});
-  const { simulated, simulate, clearSimulated, home, setHomeAddress, watchedReports, liveHail, liveHailAt } = useStormWatch();
+  const { simulated, simulate, clearSimulated, home, setHomeAddress, watchedReports, liveHail, liveHailAt, liveHailError } = useStormWatch();
   const [homeInput, setHomeInput] = useState("");
   const [savingHome, setSavingHome] = useState(false);
   const [day, setDay] = useState("today");
@@ -90,11 +90,13 @@ function Storm() {
 
   const reportsQ = useQuery({ queryKey: ["spc", day], queryFn: () => getStormReports({ data: { day } }), staleTime: 5 * 60_000, refetchInterval: 5 * 60_000 });
   const alertsQ = useQuery({ queryKey: ["nws-alerts"], queryFn: () => getActiveAlerts(), staleTime: 2 * 60_000, refetchInterval: 2 * 60_000 });
+  const [alertClock, setAlertClock] = useState(() => Date.now());
+  useEffect(() => { const timer = window.setInterval(() => setAlertClock(Date.now()), 60_000); return () => window.clearInterval(timer); }, []);
 
   const all = useMemo(() => [...(reportsQ.data?.reports ?? []), ...simulated], [reportsQ.data, simulated]);
   const reports = useMemo(() => filterOfficialReports(all, stateFilter, show, minHail), [all, stateFilter, show, minHail]);
   const officialReports = useMemo(() => filterOfficialReports(reportsQ.data?.reports ?? [], stateFilter, show, minHail), [reportsQ.data, stateFilter, show, minHail]);
-  const alerts = useMemo(() => showAlerts ? filterOfficialAlerts(alertsQ.data?.alerts ?? [], stateFilter, show) : [], [alertsQ.data, stateFilter, show, showAlerts]);
+  const alerts = useMemo(() => showAlerts ? filterOfficialAlerts(alertsQ.data?.alerts ?? [], stateFilter, show, alertClock) : [], [alertsQ.data, stateFilter, show, showAlerts, alertClock]);
   const hits = useMemo(() => findLeadHits(leads, all), [leads, all]);
 
   // The lookup checks the day on screen plus the today/yesterday window the alerts watch.
@@ -126,7 +128,7 @@ function Storm() {
 
   const unmapped = leads.filter((l) => l.lat == null || l.lng == null).length;
   const counts = { hail: all.filter((r) => r.kind === "hail").length, wind: all.filter((r) => r.kind === "wind").length, tornado: all.filter((r) => r.kind === "tornado").length };
-  const largest = all.filter((r) => r.kind === "hail").sort((a, b) => Number(b.magnitude) - Number(a.magnitude)).slice(0, 8);
+  const largest = reports.filter((r) => r.kind === "hail").sort((a, b) => Number(b.magnitude) - Number(a.magnitude)).slice(0, 8);
   const go = (lat: number, lng: number, zoom = 9) => setFocus({ lat, lng, zoom, key: Date.now() });
   const windowLabel = day === "today" ? "today and yesterday" : day === "yesterday" ? "yesterday and today" : `${day}, plus today and yesterday`;
 
@@ -219,7 +221,7 @@ function Storm() {
             {[0, 1, 1.75, 2.5].map((v) => <option key={v} value={v}>{v ? `${v}"+` : "Any"}</option>)}
           </select>
         </label>
-        <span className="text-xs text-muted-foreground">Company-area radar: {liveHailAt ? `${liveHail.length} hail spots · refreshed ${new Date(liveHailAt).toLocaleTimeString()}` : "waiting for NOAA update"}. Map hail follows the viewed area · last 24h.</span>
+        <span className="text-xs text-muted-foreground">{liveHailError ?? (liveHailAt ? `Company-area MRMS: ${liveHail.length} cells · NOAA source time ${formatLocalDateTime(liveHailAt)}` : "Loading company-area MRMS hail estimates…")} Map hail follows the viewed area · rolling 24-hour maximum.</span>
       </CardContent></Card>
 
       {simulated.length > 0 && <div className="flex flex-wrap items-center gap-3 rounded-md border-2 border-dashed border-primary bg-primary/10 p-3 text-sm">
@@ -240,18 +242,18 @@ function Storm() {
           {selected && <PinSpotlight pin={selected} onClose={() => setSelected(null)} />}
           <Card><CardHeader><CardTitle className="flex items-center gap-2 text-base"><Search className="h-5 w-5 text-ink-primary" />Check an address</CardTitle></CardHeader>
             <CardContent className="space-y-2 text-sm">
-              <p className="text-xs text-muted-foreground">Type any address — a lead's home, a prospect's street, a job site — to see whether hail landed on it.</p>
+              <p className="text-xs text-muted-foreground">Type any address — a lead's home, a prospect's street, a job site — to check nearby observed reports and separate radar estimates.</p>
               <form className="flex gap-2" onSubmit={(e) => void runCheck(e)}>
                 <AddressAutocomplete className="h-9" placeholder="123 Main St, Denver CO" value={checkInput} onChange={setCheckInput} near={home} onPick={(sug) => { const result = checkAddress(sug.label, { lat: sug.lat, lng: sug.lng, precision: "address" }, checkPool); setCheck(result); go(result.lat, result.lng, 12); }} />
                 <Button size="sm" type="submit" disabled={checking}>{checking ? "…" : "Check"}</Button>
               </form>
               {check && <>
                 {check.hit ? <div className="rounded-md border border-destructive/40 bg-destructive/5 p-2">
-                  <p className="font-semibold text-destructive">Hail hit this address</p>
+                  <p className="font-semibold text-destructive">Hail report near this address</p>
                   <p className="text-xs">{formatMagnitude(check.hit.report)} · {check.hit.miles.toFixed(1)} mi away · {formatReportTime(check.hit.report.time)}</p>
                   <p className="text-xs text-muted-foreground">Reported near {check.hit.report.location}, {check.hit.report.county} Co., {check.hit.report.state}</p>
                 </div> : <div className="rounded-md border border-success/40 bg-success/5 p-2">
-                  <p className="font-semibold text-success">No hail within {CLIENT_HAIL_RADIUS_MILES} miles</p>
+                  <p className="font-semibold text-success">No nearby hail report in this window</p>
                   <p className="text-xs text-muted-foreground">{check.nearest ? `Closest report: ${formatMagnitude(check.nearest.report)}, ${check.nearest.miles.toFixed(0)} mi away near ${check.nearest.report.location}, ${check.nearest.report.state}` : check.hailReportsChecked === 0 ? "No hail reported anywhere in the U.S. for this window." : "No hail reports nearby."}</p>
                 </div>}
                 {check.precision === "city" && <p className="text-xs text-warning-ink">Located at the centre of the city — a full street address gives a truer answer.</p>}
@@ -333,10 +335,10 @@ function Storm() {
               </form>
               <Button size="sm" variant="outline" className="w-full" onClick={() => go(home.lat, home.lng, 9)}>Back to my area</Button>
             </CardContent></Card>
-          <Card><CardHeader><CardTitle className="flex items-center gap-2 text-base"><Home className="h-5 w-5 text-ink-primary" />Leads hit by hail</CardTitle></CardHeader>
+          <Card><CardHeader><CardTitle className="flex items-center gap-2 text-base"><Home className="h-5 w-5 text-ink-primary" />Leads near hail reports</CardTitle></CardHeader>
             <CardContent className="space-y-2 text-sm">
-              <p className="text-xs text-muted-foreground">Watching {leadPins.length} lead {leadPins.length === 1 ? "address" : "addresses"}{unmapped > 0 ? ` · ${unmapped} still being located` : ""}. Hail within {CLIENT_HAIL_RADIUS_MILES} miles counts as a hit.</p>
-              {hits.length === 0 ? <p className="text-muted-foreground">No leads hit for this day.</p> : hits.map(({ lead, report, miles }) => (
+              <p className="text-xs text-muted-foreground">Watching {leadPins.length} lead {leadPins.length === 1 ? "address" : "addresses"}{unmapped > 0 ? ` · ${unmapped} still being located` : ""}. Reports within {CLIENT_HAIL_RADIUS_MILES} miles flag follow-up; they do not confirm roof damage.</p>
+              {hits.length === 0 ? <p className="text-muted-foreground">No leads near reports for this day.</p> : hits.map(({ lead, report, miles }) => (
                 <Button variant="outline" key={lead.id} className="block h-auto w-full whitespace-normal rounded-md border border-destructive/40 bg-destructive/5 p-2 text-left hover:bg-destructive/10" onClick={() => go(report.lat, report.lng, 12)}>
                   <strong>{lead.name}</strong>
                   <div className="text-xs text-muted-foreground">{formatMagnitude(report)} · {miles.toFixed(1)} mi away{report.location === "Simulated storm" ? " · simulated" : ""}</div>
@@ -361,7 +363,7 @@ function Storm() {
 
       <ClientMonitoring />
 
-      <p className="text-xs text-muted-foreground">Source: NOAA Storm Prediction Center preliminary local storm reports (convective day runs 12:00 UTC–12:00 UTC next day) and National Weather Service active alerts. Geography and hazard filters apply to official reports and alerts; radar remains a separate rolling 24-hour estimate. Provider links do not indicate verified live broadcasts. Preliminary reports can be incomplete or revised; verify damage on site. Not for life-safety decisions — follow official NWS warnings.</p>
+      <p className="text-xs text-muted-foreground">Sources: RainViewer past precipitation-radar frames; NOAA Storm Prediction Center preliminary ground reports (convective day runs 12:00 UTC–12:00 UTC next day); National Weather Service active alerts; and NOAA MRMS rolling 24-hour maximum hail-size estimates. These layers are different evidence: precipitation radar does not verify hail or roof damage, MRMS cells are modeled estimates rather than measured storm paths, and report dots are not affected-area polygons. Geography and hazard filters apply to official reports and alerts; MRMS remains a separate rolling window. Preliminary reports can be incomplete or revised; verify damage on site. Not for life-safety decisions — follow official NWS warnings.</p>
       <Button asChild variant="hero" size="lg"><a href="https://app.stormbuddy.co/login"><LogIn />Open StormBuddy's full hail map with your real clients</a></Button>
     </div>
   );

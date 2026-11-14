@@ -40,6 +40,18 @@ export function cellAt(cells: HailCell[], lat: number, lng: number): number {
   return best;
 }
 
+/** Constant-time hover lookup by integer cell row/column; gaps stay empty. */
+export function cellLookup(cells: HailCell[]) {
+  const index = new Map<string, number>();
+  const key = (lat: number, lng: number) => `${Math.round((lat - H) / MRMS_CELL_DEG)}:${Math.round((lng - H) / MRMS_CELL_DEG)}`;
+  for (const c of cells) {
+    if (!Number.isFinite(c.lat) || !Number.isFinite(c.lng) || !Number.isFinite(c.inches)) continue;
+    const k = key(c.lat, c.lng);
+    index.set(k, Math.max(index.get(k) ?? 0, c.inches));
+  }
+  return (lat: number, lng: number) => index.get(key(lat, lng)) ?? 0;
+}
+
 /** Observation-period label for the radar layer, which is a rolling window independent of the report day picker. */
 export function radarPeriodLabel(validAt: string | null, stale: boolean) {
   if (!validAt) return "Radar hail footprint unavailable";

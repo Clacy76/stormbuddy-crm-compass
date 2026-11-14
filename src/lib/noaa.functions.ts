@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { parseSpcCsv, spcReportUrl, type StormReport, type WeatherAlert } from "@/lib/noaa";
+import { alertGeometry, parseSpcCsv, spcReportUrl, type StormReport, type WeatherAlert } from "@/lib/noaa";
 import { convectiveDay, reportObservedAt } from "@/lib/storm-sources";
 
 const UA = "StormBuddy storm tracker (support@stormbuddy.co)";
@@ -34,18 +34,17 @@ export const getActiveAlerts = createServerFn({ method: "GET" }).handler(async (
     if (!res.ok) { console.error("NWS fetch failed", res.status, await res.text()); return { alerts: [], error: `NWS alerts unavailable (${res.status}).` }; }
     const json = (await res.json()) as { features?: Array<{ id: string; geometry: { type: string; coordinates: unknown } | null; properties: Record<string, unknown> }> };
     const alerts: WeatherAlert[] = (json.features ?? []).map((f) => {
-      const polygons: [number, number][][] = [];
-      const g = f.geometry;
-      const ring = (r: number[][]): [number, number][] => r.flatMap(([lng, lat]) => typeof lng === "number" && typeof lat === "number" ? [[lat, lng] as [number, number]] : []);
-      if (g?.type === "Polygon") polygons.push(ring((g.coordinates as number[][][])[0] ?? []));
-      if (g?.type === "MultiPolygon") for (const p of g.coordinates as number[][][][]) polygons.push(ring(p[0] ?? []));
+      const { polygons, polygonHoles } = alertGeometry(f.geometry);
       const p = f.properties;
       const codes = (p["geocode"] as { UGC?: string[] } | undefined)?.UGC ?? [];
-      return { id: f.id, event: String(p["event"] ?? ""), headline: String(p["headline"] ?? ""), areaDesc: String(p["areaDesc"] ?? ""), expires: String(p["expires"] ?? ""), polygons,
-        sent: String(p["sent"] ?? ""), onset: String(p["onset"] ?? ""), states: [...new Set(codes.map((c) => c.slice(0, 2)))],
-        sourceUrl: typeof p["web"] === "string" && p["web"].startsWith("https://") && new URL(p["web"]).hostname.endsWith("weather.gov") ? p["web"] : "https://www.weather.gov/" };
+      const web = typeof p["web"] === "string" ? p["web"] : "";
+      let sourceUrl = "https://www.weather.gov/";
+      try { const u = new URL(web); if (u.protocol === "https:" && (u.hostname === "weather.gov" || u.hostname.endsWith(".weather.gov"))) sourceUrl = u.toString(); } catch { /* use the official home page */ }
+      return { id: f.id, event: String(p["event"] ?? ""), headline: String(p["headline"] ?? ""), areaDesc: String(p["areaDesc"] ?? ""), expires: String(p["expires"] ?? ""), polygons, polygonHoles,
+        sent: String(p["sent"] ?? ""), onset: String(p["onset"] ?? ""), states: [...new Set(codes.map((c) => c.slice(0, 2)))], sourceUrl };
     });
-    return { alerts, error: null };
+    const now = Date.now();
+    return { alerts: alerts.filter((a) => !Number.isFinite(Date.parse(a.expires)) || Date.parse(a.expires) > now), error: null };
   } catch (e) {
     console.error("NWS fetch error", e);
     return { alerts: [], error: "Couldn't reach the National Weather Service." };

@@ -23,7 +23,11 @@ export function isLiveStale(validAt: string | null | undefined, now = Date.now()
 export function freshTiles<T extends { valid_at: string | null }>(rows: T[], now = Date.now()) {
   const fresh = rows.filter((r) => !isLiveStale(r.valid_at, now));
   const validAt = fresh.reduce<string | null>((m, r) => (!m || r.valid_at! > m ? r.valid_at : m), null);
-  return { fresh, validAt, staleCount: rows.length - fresh.length };
+  const lastValidAt = rows.reduce<string | null>((m, r) => {
+    const time = new Date(r.valid_at ?? "").getTime();
+    return Number.isFinite(time) && time <= now + 5 * 60_000 && (!m || r.valid_at! > m) ? r.valid_at : m;
+  }, null);
+  return { fresh, validAt, lastValidAt, staleCount: rows.length - fresh.length };
 }
 
 /** Live radar hail (last 24h, NOAA MRMS): map cells around the company area plus the size at each watched home. */
@@ -44,7 +48,7 @@ export const getLiveHail = createServerFn({ method: "POST" })
     const { data: rows, error } = await context.supabase.from("hail_live").select("tile_lat,tile_lon,cells,valid_at").in("tile_lat", lats).in("tile_lon", lons);
     if (error) { console.error(error); return { cells: [], truncated: false, hits: [], validAt: null, stale: true, error: "Live hail unavailable." }; }
     const byTile = new Map<string, HailCell[]>();
-    const { fresh, validAt, staleCount } = freshTiles(rows ?? []);
+    const { fresh, validAt, lastValidAt, staleCount } = freshTiles(rows ?? []);
     for (const r of fresh) {
       const k = `${r.tile_lat},${r.tile_lon}`; if (!keys.has(k)) continue;
       byTile.set(k, tileCells(r.tile_lat, r.tile_lon, fromHex(r.cells as unknown as string)));
@@ -66,7 +70,7 @@ export const getLiveHail = createServerFn({ method: "POST" })
       if (mapCells.length >= MAP_CELL_CAP) { truncated = true; break; }
       mapCells.push(c);
     }
-    return { cells: mapCells, truncated, hits, validAt, stale, staleTiles: staleCount, error: stale ? "Live radar hail is out of date; address alerts are paused." : null as string | null };
+    return { cells: mapCells, truncated, hits, validAt, lastValidAt, stale, staleTiles: staleCount, error: stale ? "Radar hail is out of date; stale cells and address alerts are paused." : staleCount > 0 ? `${staleCount} radar hail ${staleCount === 1 ? "tile is" : "tiles are"} out of date; only fresh cells are shown.` : null as string | null };
   });
 
 /** Two-year radar hail at one address from stored daily MRMS maps: largest size per day at home and within 1, 3, 10 miles. */
