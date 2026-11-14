@@ -1,8 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { authorizedInviteDestination, emailMagicLinkRequest, passwordRecoveryRequest, safeAuthDestination } from "./auth-entry";
+import { authorizedInviteDestination, emailMagicLinkRequest, passwordRecoveryRequest, passwordSignInRequest, safeAuthDestination, validateNewPassword } from "./auth-entry";
 
 describe("existing-account CRM entry", () => {
-  it("never creates an arbitrary account from the main sign-in page", () => {
+  it("uses email and password without creating an account or requiring a supplier", () => {
+    expect(passwordSignInRequest(" Partner@Example.com ", "correct horse battery staple")).toEqual({
+      email: "partner@example.com",
+      password: "correct horse battery staple",
+    });
+  });
+
+  it("requires a password and a valid email", () => {
+    expect(() => passwordSignInRequest("person@example.com", "")).toThrow("Enter your password.");
+    expect(() => passwordSignInRequest("not-an-email", "password")).toThrow("Enter a valid email address.");
+  });
+
+  it("never creates an arbitrary account from the main email-link page", () => {
     const request = emailMagicLinkRequest(" Person@Example.com ", "https://newlook.stormbuddy.co", "/dashboard");
     expect(request.email).toBe("person@example.com");
     expect(request.options.shouldCreateUser).toBe(false);
@@ -22,6 +34,18 @@ describe("existing-account CRM entry", () => {
 
   it("rejects malformed email before requesting a link", () => {
     expect(() => emailMagicLinkRequest("not-an-email", "https://newlook.stormbuddy.co", "/dashboard")).toThrow("Enter a valid email address.");
+  });
+});
+
+describe("invited-account password setup", () => {
+  it("accepts a matching password of at least 8 characters", () => {
+    expect(validateNewPassword("12345678", "12345678")).toBe("12345678");
+  });
+
+  it("rejects short, mismatched and overlong passwords", () => {
+    expect(() => validateNewPassword("1234567", "1234567")).toThrow("at least 8");
+    expect(() => validateNewPassword("12345678", "12345679")).toThrow("do not match");
+    expect(() => validateNewPassword("x".repeat(73), "x".repeat(73))).toThrow("no more than 72");
   });
 });
 

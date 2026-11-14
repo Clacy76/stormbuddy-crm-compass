@@ -5,6 +5,7 @@ import { CheckCircle2, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { acceptTeamInvite } from "@/lib/team.functions";
+import { InvitedPasswordSetup } from "@/components/app/InvitedPasswordSetup";
 
 export const Route = createFileRoute("/team-invite/$token")({
   head: () => ({ meta: [
@@ -50,12 +51,13 @@ function TeamInviteAcceptance() {
   return (
     <main className="flex min-h-screen items-center justify-center bg-muted/40 px-4 py-8">
       <section className="w-full max-w-md rounded-xl border border-border bg-card p-6 text-center shadow-sm">
-        {state === "accepted" ? <>
+        {state === "accepted" ? <div className="space-y-4">
           <CheckCircle2 className="mx-auto h-10 w-10 text-kpi-green" />
-          <h1 className="mt-4 font-display text-2xl font-bold">You're on the {sandbox ? "sandbox " : ""}team</h1>
-          <p className="mt-2 text-sm text-muted-foreground">{sandbox ? "Your access to the inviter's existing isolated workspace is saved. No live company, paid seat or supplier account was created." : "Your company access is saved. Open StormBuddy to start with the role your company assigned."}</p>
-          <Button asChild className="mt-5 w-full"><Link to="/dashboard">Open StormBuddy</Link></Button>
-        </> : state === "error" ? <>
+          <div><h1 className="mt-4 font-display text-2xl font-bold">You're on the {sandbox ? "sandbox " : ""}team</h1>
+          <p className="mt-2 text-sm text-muted-foreground">{sandbox ? "Your access to the inviter's existing isolated workspace is saved. No live company, paid seat or supplier account was created." : "Your company access is saved. Open StormBuddy to start with the role your company assigned."}</p></div>
+          <InvitedPasswordSetup />
+          <Button asChild className="w-full"><Link to="/dashboard">Open StormBuddy</Link></Button>
+        </div> : state === "error" ? <>
           <Mail className="mx-auto h-10 w-10 text-muted-foreground" />
           <h1 className="mt-4 font-display text-2xl font-bold">Invitation not accepted</h1>
           <p className="mt-2 text-sm text-muted-foreground">{message}</p>
@@ -63,10 +65,10 @@ function TeamInviteAcceptance() {
         </> : state === "signin" ? <>
           <Mail className="mx-auto h-10 w-10 text-primary" />
           <h1 className="mt-4 font-display text-2xl font-bold">Your team invitation</h1>
-          <p className="mt-2 text-sm text-muted-foreground">Continue with the exact email address that received this invitation. We’ll send a secure one-time link; the verified email must match before you can join.</p>
+          <p className="mt-2 text-sm text-muted-foreground">Use the exact email address that received this invitation. Existing users can sign in with a password; new users can verify their email with the invitation setup link.</p>
           <Button asChild className="mt-5 w-full"><a href={authPath}>Continue with invited email</a></Button>
         </> : <>
-          <h1 className="font-display text-2xl font-bold">{state === "accepting" ? "Accepting your invitation…" : "Checking your invitation…"}</h1>
+          <h1 className="mt-4 font-display text-2xl font-bold">{state === "accepting" ? "Accepting your invitation…" : "Checking your invitation…"}</h1>
           <p className="mt-2 text-sm text-muted-foreground">Verify the invited email and company access.</p>
         </>}
       </section>
