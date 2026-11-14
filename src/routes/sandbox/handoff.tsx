@@ -30,7 +30,7 @@ function Handoff() {
     if (!token) { setMsg("No sandbox link found. Start again at stormbuddy.co/sandbox."); return; }
     void (async () => {
       const { data: { session } } = await supabase.auth.getSession();
-      if (!session) { setNeedLogin(true); setMsg("Sign in or create a login with the work email your code was issued to. Your link stays valid for about two minutes."); return; }
+      if (!session) { setNeedLogin(true); setMsg("Request a secure email link for the work email your code was issued to. Your sandbox link stays valid for about two minutes."); return; }
       try { await redeem({ data: { token } }); sessionStorage.removeItem(KEY); void navigate({ to: "/dashboard", replace: true }); }
       catch (e) { sessionStorage.removeItem(KEY); setMsg(e instanceof Error ? e.message : "Could not open the sandbox."); }
     })();
