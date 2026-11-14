@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calibrationError, imageryBytesMatchMime, imageryTraceError, uploadedImageBounds, visualSourceSnapshot, type ImagerySelection, type UploadCalibration } from "./roof-imagery";
+import { calibrationError, imageryBytesMatchMime, imageryTraceError, uploadedImageBounds, uploadedPixelToPoint, uploadedPointToPixel, visualSourceSnapshot, type ImagerySelection, type UploadCalibration } from "./roof-imagery";
 import type { TraceFacet } from "./roof-trace";
 
 const calibration: UploadCalibration = { metersPerPixel: 0.1, centerLat: 33, centerLng: -96, pixelWidth: 1000, pixelHeight: 800, northUpConfirmed: true };
@@ -46,9 +46,19 @@ describe("roof imagery source and calibration safeguards", () => {
     expect(imageryTraceError(upload, [outside])).toMatch(/inside the calibrated reference/);
   });
 
-  it("does not let excluded guides outside an upload block real included geometry", () => {
-    const guide = { ...facet, source: "google-seeded" as const, included: false, path: facet.path.map((point) => ({ ...point, lat: 34 })) };
-    expect(imageryTraceError(upload, [facet, guide])).toBeNull();
+  it("fails closed on Google tracing and never imports Google guides into an ortho report", () => {
+    expect(imageryTraceError({ provider: "google_maps", coverageReview: "not_reviewed" }, [facet])).toMatch(/disabled pending verified/);
+    expect(imageryTraceError({ provider: "google_maps", coverageReview: "not_reviewed" }, [facet], true)).toBeNull();
+    const guide = { ...facet, source: "google-seeded" as const, included: false };
+    expect(imageryTraceError(upload, [facet, guide])).toMatch(/cannot import Google-seeded/);
+  });
+
+  it("round-trips separate ortho image pixels and georeferenced points", () => {
+    const point = uploadedPixelToPoint(125, 225, calibration);
+    const pixel = uploadedPointToPixel(point, calibration);
+    expect(pixel.x).toBeCloseTo(125, 8);
+    expect(pixel.y).toBeCloseTo(225, 8);
+    expect(uploadedPointToPixel({ lat: 33, lng: -96 }, calibration)).toEqual({ x: 500, y: 400 });
   });
 
   it("computes bounds from user scale without inventing capture metadata", () => {
