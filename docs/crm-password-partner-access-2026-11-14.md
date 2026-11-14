@@ -31,7 +31,7 @@
 
 ## F. QC status
 - **PASS (preview):** supplier-independent CRM entry, password form, recovery UI, invitation validation, authenticated admin read-back, focused tests, and build.
-- **NOT VERIFIED:** either partner's real inbox, real first-time password save, real password sign-in, or accepted role. Those require the named partner to complete their own verified onboarding; no test password or account was created for them.
+- **UPDATED:** Will's real account, successful sign-in and assigned role were later verified; his exact self-chosen password method was not inspected. Arturo's real inbox, first-time password save, sign-in and accepted role remain unverified until he completes onboarding.
 
 ## G. Known issues / blockers
 - Arturo remains pending until he accepts. Will is assigned on his separately confirmed existing account; invitation creation was never treated as role assignment.
@@ -48,5 +48,5 @@
 - Publishing completed sufficiently for a later live browser check at `https://newlook.stormbuddy.co/auth` to confirm email/password sign-in and the forgot-password form with no supplier requirement. Additional sweep repairs after this report remain preview-only in `docs/access-flow-sweep-2026-11-14.md`.
 
 ## J. Next action
-- Wait for the scheduled deployment; the last normal-site check still showed the old auth screen. Curtis receives the two distinct direct links in chat, with the release limitation stated.
-- After the password screen is serving, each partner opens their own link, uses the exact invited email, verifies the one-time email, accepts, creates a private password, and opens Super Admin. Later sign-ins use that email and password.
+- Will now signs in with `whoward@tothpros.com` and his password or **Forgot password?**; his previous `whoward@tothshield.com` link is revoked and must not be used.
+- Arturo can use his separate pending link after verifying his exact email, accepting, and creating his private password.
