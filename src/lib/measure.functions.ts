@@ -137,13 +137,14 @@ export const saveAdjustedRoof = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: src } = await supabaseAdmin.from("roof_measurements").select("*").eq("id", data.sourceId).eq("company_id", data.companyId).single();
     if (!src || src.status !== "done" || typeof src.lat !== "number" || typeof src.lng !== "number") throw new Error("Original scan not found");
+    if (src.lead_rec_id && data.leadRecId && src.lead_rec_id !== data.leadRecId) throw new Error("The correction must stay on the original report's lead");
     for (const p of data.planes) {
       if (Math.abs(p.sw.lat - src.lat) > 0.02 || Math.abs(p.ne.lat - src.lat) > 0.02 || Math.abs(p.sw.lng - src.lng) > 0.02 || Math.abs(p.ne.lng - src.lng) > 0.02) throw new Error("Planes must stay on the scanned property");
     }
     const t = planeTotals(data.planes.map((p) => ({ pitchDegrees: p.pitchDegrees, rotationDegrees: p.rotationDegrees ?? 0, sw: p.sw, ne: p.ne, ...(p.base ? { base: p.base } : {}) })));
     const segments = t.rows.map((r, i) => ({ pitchDegrees: r.pitchDegrees, rotationDegrees: r.rotationDegrees ?? 0, azimuthDegrees: data.planes[i]?.azimuthDegrees ?? 0, areaM2: r.areaM2, groundAreaM2: r.groundAreaM2, sw: { lat: r.sw.lat, lng: r.sw.lng }, ne: { lat: r.ne.lat, lng: r.ne.lng }, ...(r.base ? { base: { ...r.base, sw: { lat: r.base.sw.lat, lng: r.base.sw.lng }, ne: { lat: r.base.ne.lat, lng: r.base.ne.lng } } } : {}) }));
     const { data: saved, error } = await supabaseAdmin.from("roof_measurements").insert({
-      company_id: data.companyId, lead_rec_id: data.leadRecId || null, address: src.address, created_by: context.userId,
+      company_id: data.companyId, lead_rec_id: src.lead_rec_id ?? (data.leadRecId || null), address: src.address, created_by: context.userId,
       status: "done", solar: src.solar, lat: src.lat, lng: src.lng, sqft: t.sqft, squares: squares(t.sqft), squares_waste: squaresWithWaste(t.sqft, DEFAULT_WASTE), waste_pct: DEFAULT_WASTE,
       pitch_degrees: t.pitchDegrees, facets: segments.length, flat_pct: t.flatPct, segments, ground_sqft: t.groundSqft,
       imagery_quality: src.imagery_quality, formatted_address: src.formatted_address, imagery_date: src.imagery_date,
