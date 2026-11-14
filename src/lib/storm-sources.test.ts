@@ -21,7 +21,7 @@ describe("official storm sources", () => {
     const now = Date.parse("2026-11-14T18:30:00Z");
     expect(filterOfficialAlerts(rows, "OK", { hail: true, wind: true, tornado: true }, now)).toEqual([rows[0]]);
     expect(filterOfficialAlerts(rows, "TX", { hail: true, wind: true, tornado: true }, now)).toEqual([]);
-    expect(filterOfficialAlerts(rows, "OK", { hail: true, wind: true, tornado: false })).toEqual([]);
+    expect(filterOfficialAlerts(rows, "OK", { hail: true, wind: true, tornado: false }, now)).toEqual([]);
   });
 });
 import { freshTiles, isLiveStale } from "./hail.functions";
@@ -39,6 +39,7 @@ describe("per-tile live radar freshness", () => {
     expect(r.fresh.map((t) => t.id)).toEqual(["fresh"]);
     expect(r.staleCount).toBe(1);
     expect(r.validAt).toBe("2026-11-10T17:25:00Z");
+    expect(r.lastValidAt).toBe("2026-11-10T17:25:00Z");
   });
   it("drops missing and future timestamps", () => {
     const r = freshTiles([{ id: "none", valid_at: null }, { id: "future", valid_at: "2026-11-10T18:30:00Z" }, { id: "bad", valid_at: "nope" }], now);

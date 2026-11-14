@@ -30,7 +30,7 @@ describe("precipitation radar catalog", () => {
   it("labels exact source time and distinguishes stale from current frames", () => {
     const frame = catalog.radar.past[1]!;
     expect(radarUtcLabel(frame)).toBe("2026-11-14 18:40 UTC");
-    expect(radarLocalLabel(frame)).toContain("18:40");
+    expect(radarLocalLabel(frame)).toBe("Nov 14, 6:40 PM UTC");
     expect(radarIsStale(frame, now)).toBe(false);
     expect(radarIsStale(frame, Date.parse("2026-11-14T19:20:00Z"))).toBe(true);
     expect(radarIsStale(undefined, now)).toBe(true);
