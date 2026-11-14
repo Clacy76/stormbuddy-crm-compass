@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { saveTracedRoof } from "@/lib/measure.functions";
 import { fmtPitch, fmtSqft, fmtSquares, risePer12, riseToDegrees, squares } from "@/lib/roof-math";
 import { polygonGroundM2, seedFacetsFromSegments, traceFacetError, traceTotals, type ScanSegment, type TraceFacet } from "@/lib/roof-trace";
-import { classifyTracedEdges, GOOGLE_MAP_AUTH_MESSAGE as UNUSED, traceEdgeInputError, tracedEdgeTotals, TRACE_EDGE_KINDS, type TracedEdge, type TraceEdgeKindInput } from "@/lib/roof-edges";
+import { classifyTracedEdges, traceEdgeInputError, tracedEdgeTotals, TRACE_EDGE_KINDS, type TracedEdge, type TraceEdgeKindInput } from "@/lib/roof-edges";
 import { GOOGLE_MAP_AUTH_MESSAGE, loadRoofGoogleMaps, subscribeToGoogleMapAuthFailure } from "@/lib/google-maps-loader";
 import { Button } from "@/components/ui/button";
 import type { Tables } from "@/integrations/supabase/types";
