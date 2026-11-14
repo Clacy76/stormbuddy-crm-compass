@@ -23,6 +23,7 @@ export interface ScanSegment {
   source?: TraceFacet["source"];
   structure?: string;
   included?: boolean;
+  uphillAzimuthDegrees?: number;
   pitchDegrees: number;
   areaM2: number;
   groundAreaM2: number;
