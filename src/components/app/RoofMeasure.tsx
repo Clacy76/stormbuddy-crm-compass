@@ -4,7 +4,7 @@ import { Check, ChevronDown, Map, Maximize2, Minimize2, Move, Plus, RotateCcw, R
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { saveExteriorMeasurement } from "@/lib/exterior.functions";
-import { measureRoof, saveAdjustedRoof, IMG_H, IMG_W, IMG_ZOOM } from "@/lib/measure.functions";
+import { measureRoof, saveAdjustedRoof, setRoofBuildingMatch, IMG_H, IMG_W, IMG_ZOOM } from "@/lib/measure.functions";
 import { avgPitchDegrees, boxGroundM2, fmtPitch, fmtSqft, fmtSquares, planeTotals, risePer12, riseToDegrees, squares, squaresWithWaste, sqftFromM2 } from "@/lib/roof-math";
 import { Button } from "@/components/ui/button";
 import { TransformComponent, TransformWrapper } from "react-zoom-pan-pinch";
@@ -12,13 +12,14 @@ import { normalizeBoxRotation, rotateBoxPoint, singleAdjustmentBox } from "@/lib
 import { RoofTrace } from "@/components/app/RoofTrace";
 import { roofQuantities } from "@/lib/roof-quantities";
 import { LINEAR_FIELDS, linearByStructure, type SavedRoofLinesRow } from "@/lib/roof-linear";
+import type { TracedEdge, TraceEdgeTotals } from "@/lib/roof-edges";
 import { Card } from "@/components/ui/card";
 import { CollapseSection } from "@/components/app/CollapseSection";
 import { panelCorners, solarLayout } from "@/lib/solar-layout";
 import type { Tables } from "@/integrations/supabase/types";
 
 type M = Tables<"roof_measurements">;
-type Plane = { path?: { lat: number; lng: number }[]; source?: string; structure?: string; included?: boolean; rotationDegrees?: number; pitchDegrees: number; azimuthDegrees: number; areaM2: number; groundAreaM2: number; sw: { lat: number; lng: number }; ne: { lat: number; lng: number }; base?: { pitchDegrees: number; areaM2: number; groundAreaM2: number; sw: { lat: number; lng: number }; ne: { lat: number; lng: number } } };
+type Plane = { path?: { lat: number; lng: number }[]; source?: string; structure?: string; included?: boolean; uphillAzimuthDegrees?: number; rotationDegrees?: number; pitchDegrees: number; azimuthDegrees: number; areaM2: number; groundAreaM2: number; sw: { lat: number; lng: number }; ne: { lat: number; lng: number }; base?: { pitchDegrees: number; areaM2: number; groundAreaM2: number; sw: { lat: number; lng: number }; ne: { lat: number; lng: number } } };
 const WASTES = [0, 5, 10, 15, 20];
 const COLORS = ["#FF783D", "#3B82F6", "#22C55E", "#A855F7", "#EAB308", "#EC4899", "#14B8A6", "#F97316"];
 const NA = "Not available";
@@ -52,11 +53,13 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
   const [full, setFull] = useState(false);
   const [waste, setWaste] = useState(10);
   const [imgOk, setImgOk] = useState<Record<string, boolean>>({});
+  const [imgRetry, setImgRetry] = useState<Record<string, number>>({});
   const [canImg, setCanImg] = useState(false);
   const [editing, setEditing] = useState(false);
   const [tracing, setTracing] = useState(false);
   const [draft, setDraft] = useState<Plane[]>([]);
   const [saving, setSaving] = useState(false);
+  const [reviewingBuilding, setReviewingBuilding] = useState(false);
   const [drag, setDrag] = useState<{ i: number; corner: number } | null>(null);
   const [zoom, setZoom] = useState(1);
   const [solarN, setSolarN] = useState(0);
@@ -71,6 +74,7 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
   useEffect(() => { setCanImg(!/-devserver-.*\.lovableproject\.com$/.test(window.location.hostname)); }, []);
   const run = useServerFn(measureRoof);
   const saveAdj = useServerFn(saveAdjustedRoof);
+  const reviewBuilding = useServerFn(setRoofBuildingMatch);
   useEffect(() => {
     const q = supabase.from("roof_measurements").select("*").eq("company_id", companyId).order("created_at", { ascending: false });
     (quick ? q.is("lead_rec_id", null) : q.eq("lead_rec_id", leadId)).then(({ data }) => setList(data ?? []));
