@@ -1,7 +1,7 @@
 // Builds a partner onboarding packet PDF in the browser at code-reveal time.
 // The raw code is passed in memory only — never stored, logged or sent anywhere.
 export const PARTNER_NAMES: Record<string, string> = { QXO: "QXO", ABC: "ABC Supply", SRS: "SRS Distribution" };
-export const SANDBOX_URL = "https://newlook.stormbuddy.co/qxo-demo";
+export const SANDBOX_URL = "https://newlook.stormbuddy.co/sandbox/redeem";
 
 export async function downloadPartnerPacket(partner: string, code: string) {
   const { jsPDF } = await import("jspdf");
@@ -31,9 +31,9 @@ export async function downloadPartnerPacket(partner: string, code: string) {
   doc.addPage(); header("Set up your login (5 minutes)", 2); y = 110;
   list([
     `Open ${SANDBOX_URL} on a computer or phone.`,
-    "Enter a work email that does not already belong to a roofing company, then select “Email me a secure sign-in link”.",
-    "Open the expiring one-time link in that inbox to sign in.",
-    "On “Set up your company”, ignore “Create company”. Type your access code in the “Invite code” box and press “Join with invite code”.",
+    "Enter your supplier training code and a work email that does not already belong to a roofing company.",
+    "Select “Email me a sandbox setup link”, then open the expiring one-time link in that inbox. Existing users can choose password sign-in instead.",
+    "After verification, your code is checked again. You can create your own password before opening the workspace.",
     `You land in your own “${name} Training” workspace. The orange Partner Demo banner at the top confirms you are in the sandbox.`,
     "The guided tour opens on your first visit. You can reopen it anytime with “Guided tour” in the banner.",
   ]);

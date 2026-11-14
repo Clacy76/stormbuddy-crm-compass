@@ -25,6 +25,7 @@ import { Route as ApiTranslateRouteImport } from './routes/api/translate'
 import { Route as CrewTokenRouteImport } from './routes/crew.$token'
 import { Route as JoinTokenRouteImport } from './routes/join.$token'
 import { Route as SandboxHandoffRouteImport } from './routes/sandbox/handoff'
+import { Route as SandboxRedeemRouteImport } from './routes/sandbox/redeem'
 import { Route as SignTokenRouteImport } from './routes/sign.$token'
 import { Route as TeamInviteTokenRouteImport } from './routes/team-invite.$token'
 import { Route as AuthenticatedAdminInviteTokenRouteImport } from './routes/_authenticated/admin-invite.$token'
@@ -187,6 +188,11 @@ const JoinTokenRoute = JoinTokenRouteImport.update({
 const SandboxHandoffRoute = SandboxHandoffRouteImport.update({
   id: '/sandbox/handoff',
   path: '/sandbox/handoff',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SandboxRedeemRoute = SandboxRedeemRouteImport.update({
+  id: '/sandbox/redeem',
+  path: '/sandbox/redeem',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SignTokenRoute = SignTokenRouteImport.update({
@@ -694,6 +700,7 @@ export interface FileRoutesByFullPath {
   '/crew/$token': typeof CrewTokenRoute
   '/join/$token': typeof JoinTokenRoute
   '/sandbox/handoff': typeof SandboxHandoffRoute
+  '/sandbox/redeem': typeof SandboxRedeemRoute
   '/sign/$token': typeof SignTokenRoute
   '/team-invite/$token': typeof TeamInviteTokenRoute
   '/admin-invite/$token': typeof AuthenticatedAdminInviteTokenRoute
@@ -793,6 +800,7 @@ export interface FileRoutesByTo {
   '/crew/$token': typeof CrewTokenRoute
   '/join/$token': typeof JoinTokenRoute
   '/sandbox/handoff': typeof SandboxHandoffRoute
+  '/sandbox/redeem': typeof SandboxRedeemRoute
   '/sign/$token': typeof SignTokenRoute
   '/team-invite/$token': typeof TeamInviteTokenRoute
   '/admin-invite/$token': typeof AuthenticatedAdminInviteTokenRoute
@@ -895,6 +903,7 @@ export interface FileRoutesById {
   '/crew/$token': typeof CrewTokenRoute
   '/join/$token': typeof JoinTokenRoute
   '/sandbox/handoff': typeof SandboxHandoffRoute
+  '/sandbox/redeem': typeof SandboxRedeemRoute
   '/sign/$token': typeof SignTokenRoute
   '/team-invite/$token': typeof TeamInviteTokenRoute
   '/_authenticated/admin-invite/$token': typeof AuthenticatedAdminInviteTokenRoute
@@ -997,6 +1006,7 @@ export interface FileRouteTypes {
     | '/crew/$token'
     | '/join/$token'
     | '/sandbox/handoff'
+    | '/sandbox/redeem'
     | '/sign/$token'
     | '/team-invite/$token'
     | '/admin-invite/$token'
@@ -1096,6 +1106,7 @@ export interface FileRouteTypes {
     | '/crew/$token'
     | '/join/$token'
     | '/sandbox/handoff'
+    | '/sandbox/redeem'
     | '/sign/$token'
     | '/team-invite/$token'
     | '/admin-invite/$token'
@@ -1197,6 +1208,7 @@ export interface FileRouteTypes {
     | '/crew/$token'
     | '/join/$token'
     | '/sandbox/handoff'
+    | '/sandbox/redeem'
     | '/sign/$token'
     | '/team-invite/$token'
     | '/_authenticated/admin-invite/$token'
@@ -1296,6 +1308,7 @@ export interface RootRouteChildren {
   CrewTokenRoute: typeof CrewTokenRoute
   JoinTokenRoute: typeof JoinTokenRoute
   SandboxHandoffRoute: typeof SandboxHandoffRoute
+  SandboxRedeemRoute: typeof SandboxRedeemRoute
   SignTokenRoute: typeof SignTokenRoute
   TeamInviteTokenRoute: typeof TeamInviteTokenRoute
   ApiPublicBillingEntitlementRoute: typeof ApiPublicBillingEntitlementRoute
@@ -1430,6 +1443,13 @@ declare module '@tanstack/react-router' {
       path: '/sandbox/handoff'
       fullPath: '/sandbox/handoff'
       preLoaderRoute: typeof SandboxHandoffRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sandbox/redeem': {
+      id: '/sandbox/redeem'
+      path: '/sandbox/redeem'
+      fullPath: '/sandbox/redeem'
+      preLoaderRoute: typeof SandboxRedeemRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sign/$token': {
@@ -2212,6 +2232,7 @@ const rootRouteChildren: RootRouteChildren = {
   CrewTokenRoute: CrewTokenRoute,
   JoinTokenRoute: JoinTokenRoute,
   SandboxHandoffRoute: SandboxHandoffRoute,
+  SandboxRedeemRoute: SandboxRedeemRoute,
   SignTokenRoute: SignTokenRoute,
   TeamInviteTokenRoute: TeamInviteTokenRoute,
   ApiPublicBillingEntitlementRoute: ApiPublicBillingEntitlementRoute,
