@@ -55,6 +55,13 @@ export const IMAGERY_PROVIDER_CATALOG = [
 
 const EARTH_METERS_PER_DEGREE = 111_320;
 
+export function imageryBytesMatchMime(bytes: Uint8Array, mime: string): boolean {
+  if (mime === "image/png") return bytes.length >= 8 && [137, 80, 78, 71, 13, 10, 26, 10].every((value, index) => bytes[index] === value);
+  if (mime === "image/jpeg") return bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+  if (mime === "image/webp") return bytes.length >= 12 && String.fromCharCode(...bytes.slice(0, 4)) === "RIFF" && String.fromCharCode(...bytes.slice(8, 12)) === "WEBP";
+  return false;
+}
+
 export function calibrationError(calibration?: Partial<UploadCalibration> | null): string | null {
   if (!calibration) return "This upload is visual-only. Enter explicit calibration before tracing over it.";
   const values = [calibration.metersPerPixel, calibration.centerLat, calibration.centerLng, calibration.pixelWidth, calibration.pixelHeight];

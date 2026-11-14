@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { calibrationError, type CoverageReview, type ImageryProvider, type UploadCalibration } from "./roof-imagery";
+import { calibrationError, imageryBytesMatchMime, type CoverageReview, type ImageryProvider, type UploadCalibration } from "./roof-imagery";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "@/integrations/supabase/types";
 
@@ -84,6 +84,7 @@ export const uploadRoofImageryReference = createServerFn({ method: "POST" })
     if (!source) throw new Error("Measurement not found");
     const bytes = Uint8Array.from(atob(data.dataBase64), (character) => character.charCodeAt(0));
     if (bytes.length < 10 || bytes.length > 6_000_000) throw new Error("Reference image must be smaller than 6 MB");
+    if (!imageryBytesMatchMime(bytes, data.mime)) throw new Error("The file contents do not match its declared image type");
     const extension = data.mime === "image/png" ? "png" : data.mime === "image/webp" ? "webp" : "jpg";
     const path = `${data.companyId}/roof-imagery/${data.sourceId}/${crypto.randomUUID()}.${extension}`;
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");

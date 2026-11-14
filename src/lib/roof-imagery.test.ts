@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calibrationError, imageryTraceError, uploadedImageBounds, visualSourceSnapshot, type ImagerySelection, type UploadCalibration } from "./roof-imagery";
+import { calibrationError, imageryBytesMatchMime, imageryTraceError, uploadedImageBounds, visualSourceSnapshot, type ImagerySelection, type UploadCalibration } from "./roof-imagery";
 import type { TraceFacet } from "./roof-trace";
 
 const calibration: UploadCalibration = { metersPerPixel: 0.1, centerLat: 33, centerLng: -96, pixelWidth: 1000, pixelHeight: 800, northUpConfirmed: true };
@@ -60,6 +60,13 @@ describe("roof imagery source and calibration safeguards", () => {
 
   it("rejects a mismatched upload when creating provenance", () => {
     expect(() => visualSourceSnapshot(upload, { ...reference, id: "other" })).toThrow(/does not match/);
+  });
+
+  it("rejects files whose contents do not match the declared image type", () => {
+    expect(imageryBytesMatchMime(new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10, 0]), "image/png")).toBe(true);
+    expect(imageryBytesMatchMime(new Uint8Array([60, 104, 116, 109, 108, 62, 0, 0, 0]), "image/png")).toBe(false);
+    expect(imageryBytesMatchMime(new Uint8Array([255, 216, 255, 0]), "image/jpeg")).toBe(true);
+    expect(imageryBytesMatchMime(new Uint8Array([82, 73, 70, 70, 0, 0, 0, 0, 87, 69, 66, 80]), "image/webp")).toBe(true);
   });
 
   it("survives saved JSON provenance round trips without changing numerical-source status", () => {
