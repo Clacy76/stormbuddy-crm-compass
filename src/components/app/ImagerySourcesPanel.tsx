@@ -135,7 +135,7 @@ export function ImagerySourcesPanel({ companyId, sourceId, canEdit, center, onSe
   return <CollapseSection title="Imagery sources" className="rounded-md border p-3 text-sm">
     <p className="text-xs text-muted-foreground">Provider views stay separate. Selection never changes an old measurement and is not a remeasurement or accuracy claim. Google tracing is disabled unless applicable rights are verified; uploaded ortho imagery is never overlaid on Google.</p>
     <p className="mt-1 text-xs text-muted-foreground">Rights references: <a href="https://cloud.google.com/maps-platform/terms" target="_blank" rel="noreferrer" className="text-primary underline">Google Maps Terms §3.2.3(c,e)</a> · <a href="https://cloud.google.com/maps-platform/terms/maps-service-terms/" target="_blank" rel="noreferrer" className="text-primary underline">Solar Terms §20</a> · <a href="https://developer.nearmap.com/docs/coverage-api" target="_blank" rel="noreferrer" className="text-primary underline">Nearmap Coverage</a> / <a href="https://developer.nearmap.com/docs/tile-api" target="_blank" rel="noreferrer" className="text-primary underline">Tile API</a>.</p>
-    <div className="mt-2 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="mt-2 grid gap-2 sm:grid-cols-2">
       {IMAGERY_PROVIDER_CATALOG.map((provider) => {
         const active = selection.provider === provider.id;
         const available = provider.id === "upload" || (provider.id === "google_maps" && access?.googleTracing === true);
