@@ -107,6 +107,10 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
   const traced = planes.some((p) => p.path);
   const linear = ok && m && !quick ? linearByStructure(lineRows, planes as never, m.ground_sqft ? Number(m.ground_sqft) : null, m.pitch_degrees ? Number(m.pitch_degrees) : null, m.id, lineStyles) : [];
   const scopeRows = traced ? [...new Set(planes.filter((p) => p.source === "hand-traced").map((p) => p.structure ?? "Main house"))].map((s) => ({ name: s, area: planes.filter((p) => (p.structure ?? "Main house") === s && p.source === "hand-traced" && p.included !== false).reduce((n, p) => n + sqftFromM2(p.areaM2), 0) })) : [];
+  const tracedEdges = (Array.isArray(m?.trace_edges) ? m.trace_edges : []) as unknown as TracedEdge[];
+  const edgeSummary = (m?.trace_edge_totals && !Array.isArray(m.trace_edge_totals) ? m.trace_edge_totals : null) as unknown as TraceEdgeTotals | null;
+  const sourceCenter = (m?.source_building_center && !Array.isArray(m.source_building_center) ? m.source_building_center : null) as { lat?: number; lng?: number } | null;
+  const traceMetadata = (m?.trace_metadata && !Array.isArray(m.trace_metadata) ? m.trace_metadata : null) as { tracingImageryNote?: string } | null;
 
   // Corner dragging: convert pointer position to lat/lng and move the active corner.
   useEffect(() => {
