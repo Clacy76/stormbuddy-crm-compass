@@ -38,8 +38,8 @@ export function loadRoofGoogleMaps(key: string | undefined, channel: string | un
     const script = document.createElement("script");
     const cleanup = () => {
       window.clearTimeout(timer);
-      if (w.__roofTraceInit === callback) w.__roofTraceInit = oldCallback;
-      if (w.gm_authFailure === authFailure) w.gm_authFailure = oldAuthFailure;
+      if (w.__roofTraceInit === callback) { if (oldCallback) w.__roofTraceInit = oldCallback; else delete w.__roofTraceInit; }
+      if (w.gm_authFailure === authFailure) { if (oldAuthFailure) w.gm_authFailure = oldAuthFailure; else delete w.gm_authFailure; }
     };
     const fail = (error: Error, terminal = false) => {
       if (settled) return;
@@ -65,7 +65,7 @@ export function loadRoofGoogleMaps(key: string | undefined, channel: string | un
     const timer = window.setTimeout(() => fail(new Error("Google Maps did not finish loading. Check your connection and retry.")), timeoutMs);
     w.__roofTraceInit = callback;
     w.gm_authFailure = authFailure;
-    script.dataset.roofMapsLoader = "true";
+    script.dataset["roofMapsLoader"] = "true";
     script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(key)}&loading=async&callback=__roofTraceInit${channel ? `&channel=${encodeURIComponent(channel)}` : ""}`;
     script.async = true;
     script.referrerPolicy = "strict-origin-when-cross-origin";

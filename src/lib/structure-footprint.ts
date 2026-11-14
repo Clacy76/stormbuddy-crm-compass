@@ -17,7 +17,7 @@ export interface StructureFootprint {
 }
 
 export function structureFootprints(planes: ReportPlane[], groundSqft: number | null, pitchDegrees: number | null): StructureFootprint[] {
-  const traced = planes.filter((p) => p.path && p.path.length >= 3 && p.included !== false && p.source === "hand-traced");
+  const traced = planes.filter((p) => p.path && p.path.length >= 3 && p.included !== false && p.source !== "google-seeded");
   if (traced.length) {
     const names = [...new Set(traced.map((p) => p.structure ?? "Main house"))];
     return names.map((name) => {

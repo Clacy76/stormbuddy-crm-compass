@@ -25,13 +25,15 @@ const northNeighbor: TraceFacet = {
   uphillAzimuthDegrees: 180,
 };
 const kindsFor = (edges: ReturnType<typeof classifyTracedEdges>, sharedKind: TraceEdgeKindInput, outerKind: TraceEdgeKindInput = "eave") => Object.fromEntries(edges.map((edge) => [edge.id, edge.shared ? sharedKind : outerKind]));
+const withoutDirection = (): TraceFacet => { const facet = { ...square }; delete facet.uphillAzimuthDegrees; return facet; };
 
 describe("classified traced roof edges", () => {
   it("deduplicates a shared boundary and computes matching 3D plane length once", () => {
-    const initial = classifyTracedEdges([square, northNeighbor]);
+    const lower = { ...square, uphillAzimuthDegrees: 90 }, upper = { ...northNeighbor, uphillAzimuthDegrees: 90 };
+    const initial = classifyTracedEdges([lower, upper]);
     expect(initial.filter((edge) => edge.shared)).toHaveLength(1);
     const kinds = kindsFor(initial, "hip");
-    const edges = classifyTracedEdges([square, northNeighbor], kinds);
+    const edges = classifyTracedEdges([lower, upper], kinds);
     const shared = edges.find((edge) => edge.shared)!;
     expect(shared.status).toBe("ready");
     expect(shared.lengthMethod).toBe("3d-plane");
@@ -40,15 +42,15 @@ describe("classified traced roof edges", () => {
   });
 
   it("rejects adjoining planes that disagree on endpoint elevation", () => {
-    const mismatch = { ...northNeighbor, uphillAzimuthDegrees: 0 };
-    const initial = classifyTracedEdges([square, mismatch]);
-    const edges = classifyTracedEdges([square, mismatch], kindsFor(initial, "valley"));
+    const lower = { ...square, uphillAzimuthDegrees: 90 }, mismatch = { ...northNeighbor, uphillAzimuthDegrees: 270 };
+    const initial = classifyTracedEdges([lower, mismatch]);
+    const edges = classifyTracedEdges([lower, mismatch], kindsFor(initial, "valley"));
     expect(edges.find((edge) => edge.shared)?.status).toBe("plane_mismatch");
     expect(edges.find((edge) => edge.shared)?.lengthFt).toBeNull();
   });
 
   it("requires uphill direction for rakes, hips and valleys", () => {
-    const noDirection = { ...square, uphillAzimuthDegrees: undefined };
+    const noDirection = withoutDirection();
     const initial = classifyTracedEdges([noDirection]);
     const first = initial[0]!;
     const [edge] = classifyTracedEdges([noDirection], { [first.id]: "rake" });
@@ -57,7 +59,7 @@ describe("classified traced roof edges", () => {
   });
 
   it("uses ground length for a user-classified level eave and labels the assumption", () => {
-    const noDirection = { ...square, uphillAzimuthDegrees: undefined };
+    const noDirection = withoutDirection();
     const initial = classifyTracedEdges([noDirection]);
     const first = initial[0]!;
     const [edge] = classifyTracedEdges([noDirection], { [first.id]: "eave" });
