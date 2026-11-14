@@ -51,7 +51,8 @@ export const createUploadedRoofWorkspace = createServerFn({ method: "POST" })
     const recent = await context.supabase.from("roof_measurements").select("*").eq("company_id", data.companyId).eq("provider", "Uploaded ortho workspace").eq("address", data.address).gte("created_at", new Date(Date.now() - 120_000).toISOString()).order("created_at", { ascending: false }).limit(1);
     const existing = recent.data?.find((row) => data.leadRecId ? row.lead_rec_id === data.leadRecId : !row.lead_rec_id);
     if (existing) return existing;
-    const { data: saved, error } = await context.supabase.from("roof_measurements").insert({
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: saved, error } = await supabaseAdmin.from("roof_measurements").insert({
       company_id: data.companyId, lead_rec_id: data.leadRecId || null, address: data.address, created_by: context.userId,
       status: "done", sqft: 0, squares: 0, squares_waste: 0, waste_pct: 10, pitch_degrees: 0, facets: 0, flat_pct: 0, segments: [],
       provider: "Uploaded ortho workspace", building_match_status: "unverified",

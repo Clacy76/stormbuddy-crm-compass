@@ -419,7 +419,7 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
           {canEdit && <Button size="sm" variant="outline" disabled={busy || !address} onClick={() => void startOrtho()}><ImagePlus className="h-4 w-4" /> Start licensed ortho</Button>}
           {canEdit && !access?.sandbox && !access?.googleSolarMeasurement && <p className="w-full text-xs text-muted-foreground">{GOOGLE_SOLAR_RIGHTS_MESSAGE}</p>}
         </div>
-      {!m && <p className="mt-2 text-sm text-muted-foreground">{quick ? "Enter an address above, then press Measure roof. Nothing is tied to a customer until you save a lead." : `No measurement yet for ${address || "this address"}.`}</p>}
+      {!m && <p className="mt-2 text-sm text-muted-foreground">{quick ? "Enter an address above, then choose Start licensed ortho. Nothing is tied to a customer until you save a lead." : `No measurement yet for ${address || "this address"}. Choose Start licensed ortho to use permitted imagery.`}</p>}
       {m && !ok && <p className="mt-2 text-sm text-muted-foreground">{m.message}</p>}
       {tracing && m && ok && (
         <RoofTrace companyId={companyId} leadId={leadId} measurement={m} onClose={() => setTracing(false)}
