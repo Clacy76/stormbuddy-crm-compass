@@ -91,7 +91,6 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
       if (disposed || !element.current) return;
       map = L.map(element.current, { center: viewRef.current.center, zoom: viewRef.current.zoom, minZoom: 1, maxZoom: 19, zoomSnap: 0.25, zoomDelta: 0.5, scrollWheelZoom: false });
       mapRef.current = map;
-      if (import.meta.env.DEV) (window as unknown as { __stormDebugMap?: LeafletMap }).__stormDebugMap = map;
       element.current.addEventListener("wheel", onWheel, { passive: false });
       const data = " · NOAA SPC/NWS/MRMS";
       const bases: Record<BaseName, Layer> = {
