@@ -43,10 +43,12 @@ export function passwordRecoveryRequest(email: string, origin: string) {
   } as const;
 }
 
-export type AuthorizedInviteDestination = { kind: "team" | "platform"; token: string };
+export type AuthorizedInviteDestination = { kind: "team" | "platform" | "homeowner" | "room"; token: string };
 
 export function authorizedInviteDestination(value: string): AuthorizedInviteDestination | null {
   const match = /^\/(team-invite|admin-invite)\/([A-Fa-f0-9]{64})$/.exec(value);
-  if (!match) return null;
-  return { kind: match[1] === "team-invite" ? "team" : "platform", token: match[2]! };
+  if (match) return { kind: match[1] === "team-invite" ? "team" : "platform", token: match[2]! };
+  const project = /^\/join\/([A-Fa-f0-9]{48})(\?room=1)?$/.exec(value);
+  if (project) return { kind: project[2] ? "room" : "homeowner", token: project[1]! };
+  return null;
 }
