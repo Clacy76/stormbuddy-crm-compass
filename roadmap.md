@@ -1,6 +1,6 @@
 # Storm Buddy optimization roadmap
 
-- [ ] Will login recovery (Nov 14): inspect actual auth attempts, simplify current sign-in/forgot-password flow, confirm which owner-approved email should receive partner admin access, and verify the real user path without changing roles from a display-name guess.
+- [x] Will login recovery (Nov 14): auth logs showed verified whoward@tothpros.com recovery succeeded and sign-in completed; Curtis explicitly confirmed this is Will's correct login. Granted audited super_admin at 19:51:53 UTC and read it back ASSIGNED; latest sign-in 19:48:55 UTC. Revoked unused whoward@tothshield.com invite through owner RPC. Live /auth shows email/password and forgot-password form with no supplier requirement. No new email sent or display-name-based grant.
 
 - [ ] Access flow sweep (Nov 14): verify every public/auth/invite/onboarding/native/server/DB provisioning path follows supplier-independent authorized CRM access. Repair stale supplier-code handoffs and partner instructions without changing settled records, supplier permissions, or unrelated settings. Run focused tests/build/browser checks; any new app fix requires separate release approval.
 
