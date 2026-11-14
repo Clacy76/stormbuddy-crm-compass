@@ -1,4 +1,4 @@
-import type { ReportKind, StormReport, WeatherAlert } from "@/lib/noaa";
+import { hailInches, type ReportKind, type StormReport, type WeatherAlert } from "@/lib/noaa";
 
 /** SPC files cover noon UTC through noon UTC the next day. */
 export function convectiveDay(day: string, now = new Date()) {
@@ -21,11 +21,17 @@ export function reportObservedAt(time: string, day: string): string | null {
 }
 
 export function filterOfficialReports(reports: StormReport[], state: string, show: Record<ReportKind, boolean>, minHail: number) {
-  return reports.filter((r) => (!state || r.state === state) && show[r.kind] && (r.kind !== "hail" || Number(r.magnitude) / 100 >= minHail));
+  return reports.filter((r) => (!state || r.state === state) && show[r.kind] && (r.kind !== "hail" || (hailInches(r.magnitude) ?? -1) >= minHail));
 }
 
-export function filterOfficialAlerts(alerts: WeatherAlert[], state: string, show: Record<ReportKind, boolean>) {
+export function alertIsExpired(alert: Pick<WeatherAlert, "expires">, now = Date.now()) {
+  const expires = Date.parse(alert.expires);
+  return Number.isFinite(expires) && expires <= now;
+}
+
+export function filterOfficialAlerts(alerts: WeatherAlert[], state: string, show: Record<ReportKind, boolean>, now = Date.now()) {
   return alerts.filter((a) => {
+    if (alertIsExpired(a, now)) return false;
     if (state && !a.states?.includes(state)) return false;
     if (a.event.includes("Tornado")) return show.tornado;
     if (a.event.includes("Severe Thunderstorm")) return show.hail || show.wind;
