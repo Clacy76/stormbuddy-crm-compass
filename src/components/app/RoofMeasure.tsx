@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { Check, ChevronDown, Map, Maximize2, Minimize2, Move, Plus, RotateCcw, RotateCw, ZoomIn, ZoomOut, Scan, Printer, Ruler, Download, Trash2, X } from "lucide-react";
+import { Check, ChevronDown, ImagePlus, Map, Maximize2, Minimize2, Move, Plus, RotateCcw, RotateCw, ZoomIn, ZoomOut, Scan, Printer, Ruler, Download, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { saveExteriorMeasurement } from "@/lib/exterior.functions";
@@ -151,6 +151,7 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
   useEffect(() => { if (measureSignal > 0) goRef.current(); }, [measureSignal]);
 
   const go = async () => {
+    if (!access?.sandbox && !access?.googleSolarMeasurement) { toast.error(GOOGLE_SOLAR_RIGHTS_MESSAGE); return; }
     setBusy(true);
     try {
       const r = await run({ data: { companyId, leadRecId: leadId ?? "", address } });
@@ -159,7 +160,15 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
     } catch (e) { toast.error(e instanceof Error ? e.message : "Measurement failed"); }
     finally { setBusy(false); }
   };
-  goRef.current = () => { if (address && canEdit && !busy) void go(); };
+  goRef.current = () => { if (address && canEdit && !busy && (access?.sandbox || access?.googleSolarMeasurement)) void go(); };
+  const startOrtho = async () => {
+    setBusy(true);
+    try {
+      const row = await createOrtho({ data: { companyId, leadRecId: leadId ?? "", address } });
+      setList((current) => [row, ...current.filter((item) => item.id !== row.id)]); setSel(row.id); setEditing(false); setTracing(true);
+    } catch (cause) { toast.error(cause instanceof Error ? cause.message : "Couldn't start the ortho workspace"); }
+    finally { setBusy(false); }
+  };
   const setBuildingStatus = async (status: "unverified" | "confirmed" | "rejected") => {
     if (!m) return;
     setReviewingBuilding(true);
@@ -212,8 +221,8 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
             <p className="text-xs text-muted-foreground">{traced ? "Building scope: included manually labeled structures below." : "Building scope: one Google closest-building result; main-house identity and detached-roof coverage unverified. No automatic guest-house/shed discovery."}</p>
           </div>
           <div className="no-print flex flex-wrap gap-2">
-            {canEdit && planes.length > 0 && !editing && <Button size="sm" variant="outline" onClick={startEdit}><Move className="h-4 w-4" /> Adjust boxes</Button>}
-            {canEdit && planes.length > 0 && !editing && typeof m.lat === "number" && typeof m.lng === "number" && <Button size="sm" variant="outline" onClick={() => setTracing(true)}><Map className="h-4 w-4" /> Trace on map</Button>}
+            {canEdit && access?.googleAdjustments && planes.length > 0 && !editing && <Button size="sm" variant="outline" onClick={startEdit}><Move className="h-4 w-4" /> Adjust boxes</Button>}
+            {canEdit && (planes.length > 0 || m.provider === "Uploaded ortho workspace") && !editing && <Button size="sm" variant="outline" onClick={() => setTracing(true)}><Map className="h-4 w-4" /> Trace on licensed imagery</Button>}
             {editing && <>
               <Button size="sm" variant="outline" onClick={addBox} disabled={draft.length >= 60 || saving}><Plus className="h-4 w-4" /> Add box</Button>
               <Button size="sm" onClick={saveAdjustment} disabled={saving || draft.length === 0}><Check className="h-4 w-4" /> {saving ? "Saving…" : "Save as new report"}</Button>
@@ -255,7 +264,7 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
         <div className="no-print"><ImagerySourcesPanel companyId={companyId} sourceId={m.id} canEdit={canEdit} center={{ lat: m.lat!, lng: m.lng! }} /></div>
 
         <div className="grid gap-4 lg:grid-cols-5">
-          <CollapseSection title="Roof map" className="lg:col-span-3">
+          <CollapseSection title="Roof geometry · provider-separate" className="lg:col-span-3">
             <TransformWrapper key={m.id} minScale={1} maxScale={6} wheel={{ step: 0.08 }} panning={{ excluded: ["roof-handle"] }} doubleClick={{ disabled: true }} onTransform={(_, state) => setZoom(state.scale)}>
               {({ zoomIn, zoomOut, resetTransform }) => <>
                 <div className="no-print mb-2 flex items-center gap-1" role="toolbar" aria-label="Roof view zoom">
@@ -267,9 +276,7 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
                 <div className="overflow-hidden rounded-md border bg-muted" aria-label="Roof image viewport">
                   <TransformComponent wrapperStyle={{ width: "100%", aspectRatio: `${IMG_W}/${IMG_H}` }} contentStyle={{ width: "100%", height: "100%" }}>
                     <div className="relative h-full w-full">
-                      {canImg && KEY && m.lat && m.lng && imgOk[m.id] !== false
-                        ? <img key={`${m.id}-${imgRetry[m.id] ?? 0}`} draggable={false} crossOrigin="anonymous" referrerPolicy="strict-origin-when-cross-origin" src={`https://maps.googleapis.com/maps/api/staticmap?center=${m.lat},${m.lng}&zoom=${IMG_ZOOM}&size=${IMG_W}x${IMG_H}&scale=2&maptype=satellite&key=${KEY}`} onError={() => setImgOk((p) => ({ ...p, [m.id]: false }))} alt={`Satellite view of ${m.address}`} className="absolute inset-0 h-full w-full" />
-                        : <div className="absolute inset-0 grid place-items-center p-4 text-center text-sm text-muted-foreground"><div className="space-y-2"><p>{canImg ? "Property image unavailable. Saved roof geometry remains visible." : "The property photo shows on an authorized live preview or published origin."}</p>{canImg && KEY && <Button size="sm" variant="outline" className="no-print" onClick={() => { setImgOk((p) => ({ ...p, [m.id]: true })); setImgRetry((p) => ({ ...p, [m.id]: (p[m.id] ?? 0) + 1 })); }}>Retry property image</Button>}</div></div>}
+                      <div className="absolute inset-0 grid place-items-center bg-muted p-4 text-center text-xs text-muted-foreground"><p>Provider imagery is kept in separate source views. Saved roof geometry remains visible here without combining Google and non-Google maps.</p></div>
                       {typeof m.lat === "number" && typeof m.lng === "number" && shown.length > 0 && (
                         <svg ref={svgRef} viewBox={`0 0 ${IMG_W} ${IMG_H}`} className="absolute inset-0 h-full w-full touch-none">
                           {shown.map((p, i) => {
@@ -298,7 +305,7 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
             </TransformWrapper>
             <p className="mt-1 text-xs text-muted-foreground">{editing
               ? "Approximate adjusted-box estimate, not actual facet boundaries. Overlapping boxes may double-count coverage; verify before ordering."
-              : traced ? `Labeled hand-traced outlines; dashed guides/excluded facets do not count. Property boundaries require verification.${visualSource?.provider === "upload" ? " Saved trace used an uploaded reference; this underlay is a Google map for georeferenced context." : ""}` : "Google plane bounding boxes are approximate extents, not roof edges or proof of detached-building coverage."}</p>
+              : traced ? "Labeled hand-traced outlines; dashed guides/excluded facets do not count. Property boundaries require verification. The original imagery remains identified in saved provenance and is viewed only in its separate tracing workflow." : "Google plane bounding boxes are approximate extents, not roof edges or proof of detached-building coverage. New Solar calls are paused pending applicable use authorization."}</p>
           </CollapseSection>
           <div className="space-y-3 lg:col-span-2">
             {layout ? <div className="no-print rounded-md border p-3 text-sm" aria-label="Solar panel layout">
@@ -393,7 +400,6 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
             </div>
           ))}
           {!quick && canEdit && <Button size="sm" variant="outline" className="mt-2" onClick={() => document.getElementById("exterior-measure")?.scrollIntoView({ behavior: "smooth" })}>{linear.some((x) => x.status === "calculated") ? "Recalculate roof lines" : "Add valleys / edit roof lines"}</Button>}
-          {KEY && canImg && m?.lat && m?.lng && <CollapseSection title="Street View" className="mt-3"><div className="h-56 overflow-hidden rounded-md border bg-muted"><iframe title="Street View" src={`https://www.google.com/maps/embed/v1/streetview?key=${KEY}&location=${m.lat},${m.lng}&fov=80`} className="h-full w-full" loading="lazy" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" /></div></CollapseSection>}
           <p className="mt-2 text-xs text-muted-foreground">Google's roof data gives plane areas and pitches only, never edge lengths. This separate Buddy Scope calculator uses equivalent rectangles, pitch, gable/hip and valley-wing assumptions; its results are approximate and must not be confused with the classified traced edges above. Step/counter flashing isn't calculated.</p>
         </CollapseSection>
 
@@ -409,7 +415,9 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
           {list.length > 1 && <select aria-label="Measurement history" className="h-9 max-w-64 rounded-md border border-input bg-background px-2 text-sm" value={m?.id} onChange={(e) => { setSel(e.target.value); setEditing(false); }}>
             {list.map((x, i) => <option key={x.id} value={x.id}>{quick ? `${x.formatted_address ?? x.address} · ` : i === 0 ? "Latest · " : ""}{new Date(x.created_at).toLocaleDateString()}{x.status !== "done" ? " (no data)" : ""}</option>)}
           </select>}
-          {canEdit && <Button size="sm" disabled={busy || !address} onClick={go}>{busy ? "Measuring…" : m ? "Measure again" : "Measure roof"}</Button>}
+          {canEdit && <Button size="sm" disabled={busy || !address || !access || (!access.sandbox && !access.googleSolarMeasurement)} title={!access?.sandbox && !access?.googleSolarMeasurement ? GOOGLE_SOLAR_RIGHTS_MESSAGE : undefined} onClick={() => void go()}>{busy ? "Working…" : m ? "Measure again" : "Measure roof"}</Button>}
+          {canEdit && <Button size="sm" variant="outline" disabled={busy || !address} onClick={() => void startOrtho()}><ImagePlus className="h-4 w-4" /> Start licensed ortho</Button>}
+          {canEdit && !access?.sandbox && !access?.googleSolarMeasurement && <p className="w-full text-xs text-muted-foreground">{GOOGLE_SOLAR_RIGHTS_MESSAGE}</p>}
         </div>
       {!m && <p className="mt-2 text-sm text-muted-foreground">{quick ? "Enter an address above, then press Measure roof. Nothing is tied to a customer until you save a lead." : `No measurement yet for ${address || "this address"}.`}</p>}
       {m && !ok && <p className="mt-2 text-sm text-muted-foreground">{m.message}</p>}
