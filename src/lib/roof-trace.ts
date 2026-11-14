@@ -14,6 +14,8 @@ export interface TraceFacet {
   source: "google-seeded" | "hand-traced";
   structure?: string;
   included?: boolean;
+  /** Uphill direction clockwise from north. Required for true 3D hip/valley/rake lengths. */
+  uphillAzimuthDegrees?: number;
 }
 
 export interface ScanSegment {

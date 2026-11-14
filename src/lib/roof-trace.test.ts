@@ -149,7 +149,7 @@ describe("GAF benchmark diagnosis (recorded reference)", () => {
     { address: "3002 Meadowbend Cir, Richmond", gaf: 5987, raw: 5243, err: -12.4 },
     { address: "10339 Jennifer Cir, Forney", gaf: 4297, raw: 3052, err: -29.0 },
   ];
-  it("every raw scan undercounts vs GAF (incomplete segmentation, not math)", () => {
+  it("every raw scan undercounts vs GAF without proving the cause", () => {
     for (const r of rows) {
       const c = compareToBenchmark(r.raw, r.gaf);
       expect(c.signedPct).toBeLessThan(0);
