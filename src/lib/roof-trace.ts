@@ -3,7 +3,7 @@
 // map zoom/resize cannot change a measurement. Pitch is applied exactly once:
 // traced polygon = ground footprint; slope area = footprint × pitch multiplier.
 
-import { avgPitchDegrees, flatPercent, footprintM2, pitchMultiplier, risePer12, sqftFromM2, type LatLng } from "./roof-math";
+import { avgPitchDegrees, flatPercent, footprintM2, pitchMultiplier, risePer12, riseToDegrees, sqftFromM2, type LatLng } from "./roof-math";
 import polygonClipping, { type Polygon } from "polygon-clipping";
 
 export interface TraceFacet {
@@ -14,6 +14,8 @@ export interface TraceFacet {
   source: "google-seeded" | "hand-traced";
   structure?: string;
   included?: boolean;
+  /** Uphill direction clockwise from north. Required for true 3D hip/valley/rake lengths. */
+  uphillAzimuthDegrees?: number;
 }
 
 export interface ScanSegment {
@@ -21,6 +23,7 @@ export interface ScanSegment {
   source?: TraceFacet["source"];
   structure?: string;
   included?: boolean;
+  uphillAzimuthDegrees?: number;
   pitchDegrees: number;
   areaM2: number;
   groundAreaM2: number;
@@ -64,7 +67,7 @@ export function seedFacetsFromSegments(segments: ScanSegment[]): TraceFacet[] {
   return segments
     .filter((s) => s.areaM2 > 0 && s.ne.lat > s.sw.lat && s.ne.lng > s.sw.lng)
     .map((s) => {
-      if (s.path && s.path.length >= 3) return { path: s.path.map((p) => ({ ...p })), pitchDegrees: s.pitchDegrees, source: s.source ?? "hand-traced", structure: s.structure ?? "Main house", included: s.included ?? true };
+      if (s.path && s.path.length >= 3) return { path: s.path.map((p) => ({ ...p })), pitchDegrees: s.pitchDegrees, source: s.source ?? "hand-traced", structure: s.structure ?? "Main house", included: s.included ?? true, ...(s.uphillAzimuthDegrees !== undefined ? { uphillAzimuthDegrees: s.uphillAzimuthDegrees } : {}) };
       const box: LatLng[] = [
         { lat: s.sw.lat, lng: s.sw.lng },
         { lat: s.sw.lat, lng: s.ne.lng },
@@ -106,7 +109,8 @@ export function traceFacetError(facets: TraceFacet[]): string | null {
     }
     const ground = polygonGroundM2(f.path);
     if (ground < 1 || ground > 20000) return "A facet is too small or too large";
-    if (!Number.isFinite(f.pitchDegrees) || f.pitchDegrees < 0 || f.pitchDegrees > 60) return "Pitch must be between 0/12 and 20/12";
+    if (!Number.isFinite(f.pitchDegrees) || f.pitchDegrees < 0 || f.pitchDegrees > riseToDegrees(20) + 1e-9) return "Pitch must be between 0/12 and 20/12";
+    if (f.uphillAzimuthDegrees !== undefined && (!Number.isFinite(f.uphillAzimuthDegrees) || f.uphillAzimuthDegrees < 0 || f.uphillAzimuthDegrees >= 360)) return "Uphill direction must be between 0 and 359 degrees";
     if (f.source !== "google-seeded" && f.source !== "hand-traced") return "Unknown facet source";
     if (f.structure !== undefined && (!f.structure.trim() || f.structure.length > 60)) return "Name each structure (up to 60 characters)";
     if (selfIntersects(f.path)) return "A facet crosses itself; redraw its outline";

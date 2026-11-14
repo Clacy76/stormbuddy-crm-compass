@@ -4,7 +4,7 @@ import { Check, ChevronDown, Map, Maximize2, Minimize2, Move, Plus, RotateCcw, R
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { saveExteriorMeasurement } from "@/lib/exterior.functions";
-import { measureRoof, saveAdjustedRoof, IMG_H, IMG_W, IMG_ZOOM } from "@/lib/measure.functions";
+import { measureRoof, saveAdjustedRoof, setRoofBuildingMatch, IMG_H, IMG_W, IMG_ZOOM } from "@/lib/measure.functions";
 import { avgPitchDegrees, boxGroundM2, fmtPitch, fmtSqft, fmtSquares, planeTotals, risePer12, riseToDegrees, squares, squaresWithWaste, sqftFromM2 } from "@/lib/roof-math";
 import { Button } from "@/components/ui/button";
 import { TransformComponent, TransformWrapper } from "react-zoom-pan-pinch";
@@ -12,13 +12,14 @@ import { normalizeBoxRotation, rotateBoxPoint, singleAdjustmentBox } from "@/lib
 import { RoofTrace } from "@/components/app/RoofTrace";
 import { roofQuantities } from "@/lib/roof-quantities";
 import { LINEAR_FIELDS, linearByStructure, type SavedRoofLinesRow } from "@/lib/roof-linear";
+import type { TracedEdge, TraceEdgeTotals } from "@/lib/roof-edges";
 import { Card } from "@/components/ui/card";
 import { CollapseSection } from "@/components/app/CollapseSection";
 import { panelCorners, solarLayout } from "@/lib/solar-layout";
 import type { Tables } from "@/integrations/supabase/types";
 
 type M = Tables<"roof_measurements">;
-type Plane = { path?: { lat: number; lng: number }[]; source?: string; structure?: string; included?: boolean; rotationDegrees?: number; pitchDegrees: number; azimuthDegrees: number; areaM2: number; groundAreaM2: number; sw: { lat: number; lng: number }; ne: { lat: number; lng: number }; base?: { pitchDegrees: number; areaM2: number; groundAreaM2: number; sw: { lat: number; lng: number }; ne: { lat: number; lng: number } } };
+type Plane = { path?: { lat: number; lng: number }[]; source?: string; structure?: string; included?: boolean; uphillAzimuthDegrees?: number; rotationDegrees?: number; pitchDegrees: number; azimuthDegrees: number; areaM2: number; groundAreaM2: number; sw: { lat: number; lng: number }; ne: { lat: number; lng: number }; base?: { pitchDegrees: number; areaM2: number; groundAreaM2: number; sw: { lat: number; lng: number }; ne: { lat: number; lng: number } } };
 const WASTES = [0, 5, 10, 15, 20];
 const COLORS = ["#FF783D", "#3B82F6", "#22C55E", "#A855F7", "#EAB308", "#EC4899", "#14B8A6", "#F97316"];
 const NA = "Not available";
@@ -52,11 +53,13 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
   const [full, setFull] = useState(false);
   const [waste, setWaste] = useState(10);
   const [imgOk, setImgOk] = useState<Record<string, boolean>>({});
+  const [imgRetry, setImgRetry] = useState<Record<string, number>>({});
   const [canImg, setCanImg] = useState(false);
   const [editing, setEditing] = useState(false);
   const [tracing, setTracing] = useState(false);
   const [draft, setDraft] = useState<Plane[]>([]);
   const [saving, setSaving] = useState(false);
+  const [reviewingBuilding, setReviewingBuilding] = useState(false);
   const [drag, setDrag] = useState<{ i: number; corner: number } | null>(null);
   const [zoom, setZoom] = useState(1);
   const [solarN, setSolarN] = useState(0);
@@ -71,6 +74,7 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
   useEffect(() => { setCanImg(!/-devserver-.*\.lovableproject\.com$/.test(window.location.hostname)); }, []);
   const run = useServerFn(measureRoof);
   const saveAdj = useServerFn(saveAdjustedRoof);
+  const reviewBuilding = useServerFn(setRoofBuildingMatch);
   useEffect(() => {
     const q = supabase.from("roof_measurements").select("*").eq("company_id", companyId).order("created_at", { ascending: false });
     (quick ? q.is("lead_rec_id", null) : q.eq("lead_rec_id", leadId)).then(({ data }) => setList(data ?? []));
@@ -103,6 +107,10 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
   const traced = planes.some((p) => p.path);
   const linear = ok && m && !quick ? linearByStructure(lineRows, planes as never, m.ground_sqft ? Number(m.ground_sqft) : null, m.pitch_degrees ? Number(m.pitch_degrees) : null, m.id, lineStyles) : [];
   const scopeRows = traced ? [...new Set(planes.filter((p) => p.source === "hand-traced").map((p) => p.structure ?? "Main house"))].map((s) => ({ name: s, area: planes.filter((p) => (p.structure ?? "Main house") === s && p.source === "hand-traced" && p.included !== false).reduce((n, p) => n + sqftFromM2(p.areaM2), 0) })) : [];
+  const tracedEdges = (Array.isArray(m?.trace_edges) ? m.trace_edges : []) as unknown as TracedEdge[];
+  const edgeSummary = (m?.trace_edge_totals && !Array.isArray(m.trace_edge_totals) ? m.trace_edge_totals : null) as unknown as TraceEdgeTotals | null;
+  const sourceCenter = (m?.source_building_center && !Array.isArray(m.source_building_center) ? m.source_building_center : null) as { lat?: number; lng?: number } | null;
+  const traceMetadata = (m?.trace_metadata && !Array.isArray(m.trace_metadata) ? m.trace_metadata : null) as { tracingImageryNote?: string } | null;
 
   // Corner dragging: convert pointer position to lat/lng and move the active corner.
   useEffect(() => {
@@ -148,6 +156,16 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
     finally { setBusy(false); }
   };
   goRef.current = () => { if (address && canEdit && !busy) void go(); };
+  const setBuildingStatus = async (status: "unverified" | "confirmed" | "rejected") => {
+    if (!m) return;
+    setReviewingBuilding(true);
+    try {
+      const updated = await reviewBuilding({ data: { companyId, measurementId: m.id, status } });
+      setList((current) => current.map((row) => row.id === updated.id ? updated : row));
+      toast.success(status === "confirmed" ? "Building match confirmed · source geometry unchanged" : status === "rejected" ? "Building marked as not matching" : "Building returned to unverified");
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Couldn't review building match"); }
+    finally { setReviewingBuilding(false); }
+  };
   const print = () => {
     const el = document.getElementById("roof-report"); if (!el) return;
     el.classList.add("printing"); const done = () => { el.classList.remove("printing"); window.removeEventListener("afterprint", done); };
@@ -203,6 +221,27 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
           </div>
         </div>
 
+        <CollapseSection title={`Source & building match · ${m.building_match_status}`} className="rounded-md border p-3 text-sm">
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            <div><p className="text-xs text-muted-foreground">Requested address</p><p>{m.address}</p></div>
+            <div><p className="text-xs text-muted-foreground">Resolved address</p><p>{m.formatted_address ?? NA}</p></div>
+            <div><p className="text-xs text-muted-foreground">Original report</p><p>{m.source_report_id ? `${m.source_report_id.slice(0, 8).toUpperCase()} · retained unchanged` : "Original source scan"}</p></div>
+            <div><p className="text-xs text-muted-foreground">Google building resource / ID</p><p>{m.source_building_name ?? NA}{m.source_building_id ? ` / ${m.source_building_id}` : ""}</p></div>
+            <div><p className="text-xs text-muted-foreground">Solar building center</p><p>{typeof sourceCenter?.lat === "number" && typeof sourceCenter?.lng === "number" ? `${sourceCenter.lat.toFixed(7)}, ${sourceCenter.lng.toFixed(7)}` : NA}</p></div>
+            <div><p className="text-xs text-muted-foreground">Geocoder location · not building center</p><p>{typeof m.lat === "number" && typeof m.lng === "number" ? `${m.lat.toFixed(7)}, ${m.lng.toFixed(7)}` : NA}</p></div>
+            <div><p className="text-xs text-muted-foreground">Source imagery date / quality</p><p>{m.imagery_date ?? NA} / {m.imagery_quality ?? NA}</p></div>
+            <div><p className="text-xs text-muted-foreground">Original upstream response</p><p>{m.source_raw ? "Retained unmodified" : "Not retained by this older report"}</p></div>
+            <div><p className="text-xs text-muted-foreground">Tracing imagery</p><p>{traceMetadata ? "Date unknown; separate from Solar source imagery" : "Not a traced correction"}</p></div>
+          </div>
+          {traceMetadata?.tracingImageryNote && <p className="mt-2 text-xs text-muted-foreground">{traceMetadata.tracingImageryNote}</p>}
+          <div className="no-print mt-3 flex flex-wrap items-center gap-2">
+            {canEdit && m.building_match_status !== "confirmed" && <Button size="sm" variant="outline" disabled={reviewingBuilding} onClick={() => void setBuildingStatus("confirmed")}><Check className="h-4 w-4" /> Confirm this is the intended building</Button>}
+            {canEdit && m.building_match_status === "confirmed" && <Button size="sm" variant="outline" disabled={reviewingBuilding} onClick={() => void setBuildingStatus("unverified")}>Return to unverified</Button>}
+            {canEdit && m.building_match_status !== "rejected" && <Button size="sm" variant="ghost" disabled={reviewingBuilding} onClick={() => void setBuildingStatus("rejected")}>Wrong building</Button>}
+            <p className="text-xs text-muted-foreground">Review changes identity status only; it never changes area, edges, or the original response.</p>
+          </div>
+        </CollapseSection>
+
         <div className="grid gap-4 lg:grid-cols-5">
           <CollapseSection title="Roof map" className="lg:col-span-3">
             <TransformWrapper key={m.id} minScale={1} maxScale={6} wheel={{ step: 0.08 }} panning={{ excluded: ["roof-handle"] }} doubleClick={{ disabled: true }} onTransform={(_, state) => setZoom(state.scale)}>
@@ -217,8 +256,8 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
                   <TransformComponent wrapperStyle={{ width: "100%", aspectRatio: `${IMG_W}/${IMG_H}` }} contentStyle={{ width: "100%", height: "100%" }}>
                     <div className="relative h-full w-full">
                       {canImg && KEY && m.lat && m.lng && imgOk[m.id] !== false
-                        ? <img draggable={false} crossOrigin="anonymous" referrerPolicy="strict-origin-when-cross-origin" src={`https://maps.googleapis.com/maps/api/staticmap?center=${m.lat},${m.lng}&zoom=${IMG_ZOOM}&size=${IMG_W}x${IMG_H}&scale=2&maptype=satellite&key=${KEY}`} onError={() => setImgOk((p) => ({ ...p, [m.id]: false }))} alt={`Satellite view of ${m.address}`} className="absolute inset-0 h-full w-full" />
-                        : <p className="absolute inset-0 grid place-items-center p-4 text-center text-sm text-muted-foreground">{canImg ? "Property image unavailable for this address." : "The property photo shows on the live preview and published site."}</p>}
+                        ? <img key={`${m.id}-${imgRetry[m.id] ?? 0}`} draggable={false} crossOrigin="anonymous" referrerPolicy="strict-origin-when-cross-origin" src={`https://maps.googleapis.com/maps/api/staticmap?center=${m.lat},${m.lng}&zoom=${IMG_ZOOM}&size=${IMG_W}x${IMG_H}&scale=2&maptype=satellite&key=${KEY}`} onError={() => setImgOk((p) => ({ ...p, [m.id]: false }))} alt={`Satellite view of ${m.address}`} className="absolute inset-0 h-full w-full" />
+                        : <div className="absolute inset-0 grid place-items-center p-4 text-center text-sm text-muted-foreground"><div className="space-y-2"><p>{canImg ? "Property image unavailable. Saved roof geometry remains visible." : "The property photo shows on an authorized live preview or published origin."}</p>{canImg && KEY && <Button size="sm" variant="outline" className="no-print" onClick={() => { setImgOk((p) => ({ ...p, [m.id]: true })); setImgRetry((p) => ({ ...p, [m.id]: (p[m.id] ?? 0) + 1 })); }}>Retry property image</Button>}</div></div>}
                       {typeof m.lat === "number" && typeof m.lng === "number" && shown.length > 0 && (
                         <svg ref={svgRef} viewBox={`0 0 ${IMG_W} ${IMG_H}`} className="absolute inset-0 h-full w-full touch-none">
                           {shown.map((p, i) => {
@@ -307,7 +346,14 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
           </table>
         </div></CollapseSection>
 
-        <CollapseSection title="Linear measurements" className="rounded-md border p-3 text-sm">
+        {tracedEdges.length > 0 && <CollapseSection title={`Classified traced edges · ${edgeSummary?.complete ? "fully classified" : "review incomplete"}`} className="rounded-md border p-3 text-sm">
+          <p className="text-xs text-muted-foreground">Georeferenced polygon boundaries with shared edges deduplicated. 3D lengths use signed uphill plane projection. Level eave/ridge classifications and all roof coverage still require on-site verification.</p>
+          {edgeSummary && <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">{(["ridge", "hip", "valley", "eave", "rake"] as const).map((kind) => <Stat key={kind} k={`${kind} · classified`} v={edgeSummary.byKind[kind] !== undefined ? `${edgeSummary.byKind[kind]!.toFixed(1)} ft` : "Not classified"} />)}</div>}
+          {!edgeSummary?.complete && <p className="mt-2 text-sm text-destructive">Edge review is incomplete: {edgeSummary?.unclassified ?? 0} unclassified, {edgeSummary?.needsReview ?? 0} needing direction or plane correction. Partial values are not a complete roof-edge total.</p>}
+          <div className="mt-2 overflow-x-auto"><table className="w-full text-xs"><thead className="bg-muted text-left"><tr><th className="p-2">Type</th><th className="p-2">Facets</th><th className="p-2 text-right">Ground ft</th><th className="p-2 text-right">Reported length</th><th className="p-2">Basis / review</th></tr></thead><tbody>{tracedEdges.map((edge, i) => <tr key={`${edge.id}-${i}`} className="border-t"><td className="p-2 capitalize">{edge.kind}</td><td className="p-2">{edge.facetIndexes.map((index) => `F${index + 1}`).join(" + ")}{edge.shared ? " · shared once" : ""}</td><td className="p-2 text-right">{Number.isFinite(edge.groundLengthFt) ? edge.groundLengthFt.toFixed(1) : NA}</td><td className="p-2 text-right">{typeof edge.lengthFt === "number" && Number.isFinite(edge.lengthFt) ? `${edge.lengthFt.toFixed(1)} ft` : "Not reported"}</td><td className="p-2">{edge.lengthMethod === "3d-plane" ? "3D plane" : edge.lengthMethod === "level-classification" ? "Level classification" : edge.status}{edge.issue ? ` · ${edge.issue}` : ""}</td></tr>)}</tbody></table></div>
+        </CollapseSection>}
+
+        <CollapseSection title="Estimated roof lines · separate rectangle model" className="rounded-md border p-3 text-sm">
           {linear.map((st) => (
             <div key={st.structure} className="mt-2">
               {linear.length > 1 && <p className="text-xs font-semibold">{st.structure}</p>}
@@ -318,7 +364,7 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
               <p className="mt-1 text-xs text-muted-foreground">
                 {st.status === "calculated"
                   ? `Buddy Scope roof-lines estimate (${st.style} roof model), saved ${new Date(st.savedAt!).toLocaleDateString()}.${st.stale ? " Calculated on an older roof report; recalculate to match this one." : ""}`
-                  : st.status === "auto_estimate" ? `Live Buddy Scope estimate from the ${st.perimeterBasis === "traced" ? "traced outline" : "Google footprint (rectangle assumption)"} at ${st.autoInputs!.rise}/12 — not saved yet.`
+                  : st.status === "auto_estimate" ? `Approximate Buddy Scope estimate from an equivalent-rectangle model of the ${st.perimeterBasis === "traced" ? "unioned traced footprint" : "Google footprint"} at ${st.autoInputs!.rise}/12 — not a classified edge measurement and not saved yet.`
                   : "Not calculated yet: measure or trace this structure first."}
               </p>
               {st.status === "auto_estimate" && (
@@ -336,7 +382,7 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
           ))}
           {!quick && canEdit && <Button size="sm" variant="outline" className="mt-2" onClick={() => document.getElementById("exterior-measure")?.scrollIntoView({ behavior: "smooth" })}>{linear.some((x) => x.status === "calculated") ? "Recalculate roof lines" : "Add valleys / edit roof lines"}</Button>}
           {KEY && canImg && m?.lat && m?.lng && <CollapseSection title="Street View" className="mt-3"><div className="h-56 overflow-hidden rounded-md border bg-muted"><iframe title="Street View" src={`https://www.google.com/maps/embed/v1/streetview?key=${KEY}&location=${m.lat},${m.lng}&fov=80`} className="h-full w-full" loading="lazy" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" /></div></CollapseSection>}
-          <p className="mt-2 text-xs text-muted-foreground">Google's roof data gives plane areas and pitches only, never edge lengths. Line lengths come from Buddy Scope's roof-lines calculator (outline, pitch, gable/hip and valley wings) and are estimates to verify on site. Step/counter flashing isn't calculated by Buddy Scope.</p>
+          <p className="mt-2 text-xs text-muted-foreground">Google's roof data gives plane areas and pitches only, never edge lengths. This separate Buddy Scope calculator uses equivalent rectangles, pitch, gable/hip and valley-wing assumptions; its results are approximate and must not be confused with the classified traced edges above. Step/counter flashing isn't calculated.</p>
         </CollapseSection>
 
         <p className="text-xs text-muted-foreground">Source: {m.provider}. Area is sloped roof area (sq m × 10.7639). Pitch is the area-weighted average. Planes under 2/12 count as flat. Verify on site before ordering materials.</p>

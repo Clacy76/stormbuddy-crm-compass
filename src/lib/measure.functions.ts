@@ -2,7 +2,19 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { avgPitchDegrees, flatPercent, planeTotals, squares, squaresWithWaste, sqftFromM2, DEFAULT_WASTE, type Segment } from "@/lib/roof-math";
 import { traceFacetError, traceTotals, type TraceFacet } from "@/lib/roof-trace";
+import { classifyTracedEdges, traceEdgeInputError, tracedEdgeTotals, type TraceEdgeKindInput } from "@/lib/roof-edges";
 import type { Json } from "@/integrations/supabase/types";
+
+async function googleRequestError(response: Response, operation: string): Promise<Error> {
+  const body = await response.text();
+  let reason: string | undefined;
+  try { reason = (JSON.parse(body) as { error?: { details?: { reason?: string }[] } }).error?.details?.find((d) => d.reason)?.reason; } catch { /* provider body is diagnostic only */ }
+  console.error(`${operation} failed [${response.status}]`, reason ?? body.slice(0, 300));
+  if (response.status === 403 && reason === "API_KEY_HTTP_REFERRER_BLOCKED") return new Error("The Google server key has website restrictions. Set its application restrictions to None or IP addresses; keep browser keys website-restricted.");
+  if (response.status === 403 && reason === "API_KEY_SERVICE_BLOCKED") return new Error("The Google server key does not allow this API. Enable the required Geocoding/Solar API and add it to the server key's allowed APIs.");
+  if (response.status === 403) return new Error("Google denied the measurement request. Check the server key's API and application restrictions.");
+  return new Error(`${operation} failed (${response.status}). No measurement was saved; try again after the provider recovers.`);
+}
 
 export const DAILY_MEASURE_LIMIT = 200;
 export const IMG_ZOOM = 20, IMG_W = 640, IMG_H = 400;
@@ -57,17 +69,17 @@ export const measureRoof = createServerFn({ method: "POST" })
     };
 
     const g = await fetch(`${GW}/maps/api/geocode/json?address=${encodeURIComponent(data.address)}`, { headers });
-    if (!g.ok) throw new Error(`Address lookup failed [${g.status}]: ${(await g.text()).slice(0, 200)}`);
+    if (!g.ok) throw await googleRequestError(g, "Address lookup");
     const gj = await g.json() as { results?: { formatted_address?: string; geometry: { location: { lat: number; lng: number } } }[] };
     const formatted = gj.results?.[0]?.formatted_address ?? null;
     const loc = gj.results?.[0]?.geometry.location;
     if (!loc) return save({ status: "not_found", message: "Google couldn't find that address." });
 
-    const s = await fetch(`${GW}/solar/v1/buildingInsights:findClosest?location.latitude=${loc.lat}&location.longitude=${loc.lng}&requiredQuality=LOW&fields=imageryDate,imageryQuality,solarPotential.wholeRoofStats(areaMeters2,groundAreaMeters2),solarPotential.roofSegmentStats(pitchDegrees,azimuthDegrees,stats.areaMeters2,stats.groundAreaMeters2,boundingBox),solarPotential.solarPanels(center,orientation,yearlyEnergyDcKwh,segmentIndex),solarPotential.panelCapacityWatts,solarPotential.panelHeightMeters,solarPotential.panelWidthMeters,solarPotential.maxSunshineHoursPerYear`, { headers });
+    const s = await fetch(`${GW}/solar/v1/buildingInsights:findClosest?location.latitude=${loc.lat}&location.longitude=${loc.lng}&requiredQuality=LOW&fields=name,center,imageryDate,imageryQuality,solarPotential.wholeRoofStats(areaMeters2,groundAreaMeters2),solarPotential.roofSegmentStats(pitchDegrees,azimuthDegrees,stats.areaMeters2,stats.groundAreaMeters2,boundingBox),solarPotential.solarPanels(center,orientation,yearlyEnergyDcKwh,segmentIndex),solarPotential.panelCapacityWatts,solarPotential.panelHeightMeters,solarPotential.panelWidthMeters,solarPotential.maxSunshineHoursPerYear`, { headers });
     if (s.status === 404) return save({ status: "no_data", lat: loc.lat, lng: loc.lng, message: "Google has no roof data for this home yet (common for new builds and rural homes)." });
-    if (!s.ok) throw new Error(`Roof data request failed [${s.status}]: ${(await s.text()).slice(0, 200)}`);
+    if (!s.ok) throw await googleRequestError(s, "Roof data request");
     type LL = { latitude?: number; longitude?: number };
-    const sj = await s.json() as { imageryDate?: { year: number; month: number; day: number }; imageryQuality?: string; solarPotential?: { wholeRoofStats?: { areaMeters2?: number; groundAreaMeters2?: number }; panelCapacityWatts?: number; maxSunshineHoursPerYear?: number; solarPanels?: { yearlyEnergyDcKwh?: number; center?: LL; orientation?: string; segmentIndex?: number }[]; panelHeightMeters?: number; panelWidthMeters?: number; roofSegmentStats?: { pitchDegrees?: number; azimuthDegrees?: number; stats?: { areaMeters2?: number; groundAreaMeters2?: number }; boundingBox?: { sw?: LL; ne?: LL } }[] } };
+    const sj = await s.json() as { name?: string; center?: LL; imageryDate?: { year: number; month: number; day: number }; imageryQuality?: string; solarPotential?: { wholeRoofStats?: { areaMeters2?: number; groundAreaMeters2?: number }; panelCapacityWatts?: number; maxSunshineHoursPerYear?: number; solarPanels?: { yearlyEnergyDcKwh?: number; center?: LL; orientation?: string; segmentIndex?: number }[]; panelHeightMeters?: number; panelWidthMeters?: number; roofSegmentStats?: { pitchDegrees?: number; azimuthDegrees?: number; stats?: { areaMeters2?: number; groundAreaMeters2?: number }; boundingBox?: { sw?: LL; ne?: LL } }[] } };
     const raw = sj.solarPotential?.roofSegmentStats ?? [];
     const planes = raw.slice(0, 60).map((x) => ({ pitchDegrees: x.pitchDegrees ?? 0, azimuthDegrees: x.azimuthDegrees ?? 0, areaM2: x.stats?.areaMeters2 ?? 0, groundAreaM2: x.stats?.groundAreaMeters2 ?? 0, sw: { lat: x.boundingBox?.sw?.latitude ?? 0, lng: x.boundingBox?.sw?.longitude ?? 0 }, ne: { lat: x.boundingBox?.ne?.latitude ?? 0, lng: x.boundingBox?.ne?.longitude ?? 0 } }));
     const area = sj.solarPotential?.wholeRoofStats?.areaMeters2;
@@ -88,6 +100,11 @@ export const measureRoof = createServerFn({ method: "POST" })
       pitch_degrees: avgPitchDegrees(segs), facets: segs.length, flat_pct: flatPercent(segs),
       segments: planes, ground_sqft: ground ? sqftFromM2(ground) : null, imagery_quality: sj.imageryQuality ?? null, formatted_address: formatted,
       imagery_date: d ? `${d.year}-${String(d.month).padStart(2, "0")}-${String(d.day).padStart(2, "0")}` : null,
+      source_raw: sj as unknown as Json,
+      source_building_name: sj.name ?? null,
+      source_building_id: sj.name?.split("/").filter(Boolean).at(-1) ?? null,
+      source_building_center: sj.center && Number.isFinite(sj.center.latitude) && Number.isFinite(sj.center.longitude) ? { lat: sj.center.latitude, lng: sj.center.longitude } : null,
+      building_match_status: "unverified",
     });
   });
 
@@ -120,18 +137,22 @@ export const saveAdjustedRoof = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: src } = await supabaseAdmin.from("roof_measurements").select("*").eq("id", data.sourceId).eq("company_id", data.companyId).single();
     if (!src || src.status !== "done" || typeof src.lat !== "number" || typeof src.lng !== "number") throw new Error("Original scan not found");
+    if (src.lead_rec_id && data.leadRecId && src.lead_rec_id !== data.leadRecId) throw new Error("The correction must stay on the original report's lead");
     for (const p of data.planes) {
       if (Math.abs(p.sw.lat - src.lat) > 0.02 || Math.abs(p.ne.lat - src.lat) > 0.02 || Math.abs(p.sw.lng - src.lng) > 0.02 || Math.abs(p.ne.lng - src.lng) > 0.02) throw new Error("Planes must stay on the scanned property");
     }
     const t = planeTotals(data.planes.map((p) => ({ pitchDegrees: p.pitchDegrees, rotationDegrees: p.rotationDegrees ?? 0, sw: p.sw, ne: p.ne, ...(p.base ? { base: p.base } : {}) })));
     const segments = t.rows.map((r, i) => ({ pitchDegrees: r.pitchDegrees, rotationDegrees: r.rotationDegrees ?? 0, azimuthDegrees: data.planes[i]?.azimuthDegrees ?? 0, areaM2: r.areaM2, groundAreaM2: r.groundAreaM2, sw: { lat: r.sw.lat, lng: r.sw.lng }, ne: { lat: r.ne.lat, lng: r.ne.lng }, ...(r.base ? { base: { ...r.base, sw: { lat: r.base.sw.lat, lng: r.base.sw.lng }, ne: { lat: r.base.ne.lat, lng: r.base.ne.lng } } } : {}) }));
     const { data: saved, error } = await supabaseAdmin.from("roof_measurements").insert({
-      company_id: data.companyId, lead_rec_id: data.leadRecId || null, address: src.address, created_by: context.userId,
+      company_id: data.companyId, lead_rec_id: src.lead_rec_id ?? (data.leadRecId || null), address: src.address, created_by: context.userId,
       status: "done", solar: src.solar, lat: src.lat, lng: src.lng, sqft: t.sqft, squares: squares(t.sqft), squares_waste: squaresWithWaste(t.sqft, DEFAULT_WASTE), waste_pct: DEFAULT_WASTE,
       pitch_degrees: t.pitchDegrees, facets: segments.length, flat_pct: t.flatPct, segments, ground_sqft: t.groundSqft,
       imagery_quality: src.imagery_quality, formatted_address: src.formatted_address, imagery_date: src.imagery_date,
       provider: "Hand-adjusted from Google Solar API scan",
-      message: `Boxes adjusted by hand from report ${String(src.id).slice(0, 8).toUpperCase()}. Verify on site before ordering.`,
+      source_report_id: src.id,
+      source_raw: src.source_raw, source_building_id: src.source_building_id, source_building_name: src.source_building_name, source_building_center: src.source_building_center,
+      building_match_status: src.building_match_status, building_match_confirmed_by: src.building_match_confirmed_by, building_match_confirmed_at: src.building_match_confirmed_at,
+      message: `Boxes adjusted by hand from report ${String(src.id).slice(0, 8).toUpperCase()}. Approximate rectangles, not measured facet edges. Verify on site before ordering.`, 
     }).select("*").single();
     if (error) throw new Error(error.message);
     return saved;
@@ -140,19 +161,23 @@ export const saveAdjustedRoof = createServerFn({ method: "POST" })
 /** Saves a map-traced correction (facet polygons drawn over satellite imagery). Areas are recomputed server-side from lat/lng geometry; client-sent areas are ignored. No Google call, so it doesn't count against the daily limit. */
 export const saveTracedRoof = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { companyId: string; leadRecId?: string; sourceId: string; facets: TraceFacet[] }) => {
+  .inputValidator((d: { companyId: string; leadRecId?: string; sourceId: string; facets: TraceFacet[]; edgeKinds?: Record<string, TraceEdgeKindInput> }) => {
     if (!/^[0-9a-f-]{36}$/i.test(d.companyId)) throw new Error("Invalid company");
     if (!/^[0-9a-f-]{36}$/i.test(d.sourceId)) throw new Error("Invalid source report");
-    const facets = (Array.isArray(d.facets) ? d.facets : []).slice(0, 60).map((f) => ({
-      path: (Array.isArray(f?.path) ? f.path : []).slice(0, 40).map((p) => ({ lat: Number(p?.lat), lng: Number(p?.lng) })),
+    const input = Array.isArray(d.facets) ? d.facets : [];
+    if (input.length > 60) throw new Error("Keep between 1 and 60 roof facets; nothing was truncated");
+    if (input.some((f) => Array.isArray(f?.path) && f.path.length > 40)) throw new Error("Each facet needs 3 to 40 corners; nothing was truncated");
+    const facets = input.map((f) => ({
+      path: (Array.isArray(f?.path) ? f.path : []).map((p) => ({ lat: Number(p?.lat), lng: Number(p?.lng) })),
       pitchDegrees: Number(f?.pitchDegrees),
       source: f?.source,
       structure: String(f?.structure ?? "Main house").trim().slice(0, 60),
       included: f?.included !== false,
+      ...(f?.uphillAzimuthDegrees !== undefined ? { uphillAzimuthDegrees: Number(f.uphillAzimuthDegrees) } : {}),
     })) as TraceFacet[];
-    const err = traceFacetError(facets);
+    const err = traceFacetError(facets) ?? traceEdgeInputError(facets, d.edgeKinds ?? {});
     if (err) throw new Error(err);
-    return { companyId: d.companyId, leadRecId: String(d.leadRecId ?? "").slice(0, 80), sourceId: d.sourceId, facets };
+    return { companyId: d.companyId, leadRecId: String(d.leadRecId ?? "").slice(0, 80), sourceId: d.sourceId, facets, edgeKinds: d.edgeKinds ?? {} };
   })
   .handler(async ({ data, context }) => {
     const { data: ok } = await context.supabase.rpc("has_perm", { _company: data.companyId, _area: "leads", _action: "edit" });
@@ -160,27 +185,67 @@ export const saveTracedRoof = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: src } = await supabaseAdmin.from("roof_measurements").select("*").eq("id", data.sourceId).eq("company_id", data.companyId).single();
     if (!src || src.status !== "done" || typeof src.lat !== "number" || typeof src.lng !== "number") throw new Error("Original scan not found");
+    if (src.lead_rec_id && data.leadRecId && src.lead_rec_id !== data.leadRecId) throw new Error("The correction must stay on the original report's lead");
     for (const f of data.facets) {
       for (const p of f.path) {
         if (Math.abs(p.lat - src.lat) > 0.02 || Math.abs(p.lng - src.lng) > 0.02) throw new Error("Facets must stay on the scanned property");
       }
     }
     const t = traceTotals(data.facets);
+    const edges = classifyTracedEdges(data.facets, data.edgeKinds);
+    const edgeTotals = tracedEdgeTotals(edges);
     const segmentRows = t.rows.map((r) => ({
       pitchDegrees: r.pitchDegrees, azimuthDegrees: 0, areaM2: r.areaM2, groundAreaM2: r.groundAreaM2,
       sw: { lat: r.sw.lat, lng: r.sw.lng }, ne: { lat: r.ne.lat, lng: r.ne.lng },
       path: r.path.map((p) => ({ lat: p.lat, lng: p.lng })), source: r.source,
       structure: r.structure ?? "Main house", included: r.included !== false,
+      ...(r.uphillAzimuthDegrees !== undefined ? { uphillAzimuthDegrees: r.uphillAzimuthDegrees } : {}),
     }));
     const { data: saved, error } = await supabaseAdmin.from("roof_measurements").insert({
-      company_id: data.companyId, lead_rec_id: data.leadRecId || null, address: src.address, created_by: context.userId,
+      company_id: data.companyId, lead_rec_id: src.lead_rec_id ?? (data.leadRecId || null), address: src.address, created_by: context.userId,
       status: "done", solar: src.solar, lat: src.lat, lng: src.lng, sqft: t.sqft, squares: squares(t.sqft), squares_waste: squaresWithWaste(t.sqft, DEFAULT_WASTE), waste_pct: DEFAULT_WASTE,
-      pitch_degrees: t.pitchDegrees, facets: segmentRows.length, flat_pct: t.flatPct, segments: segmentRows as unknown as Json, ground_sqft: t.groundSqft,
+      pitch_degrees: t.pitchDegrees, facets: segmentRows.filter((r) => r.source === "hand-traced" && r.included).length, flat_pct: t.flatPct, segments: segmentRows as unknown as Json, ground_sqft: t.groundSqft,
       imagery_quality: src.imagery_quality, formatted_address: src.formatted_address, imagery_date: src.imagery_date,
       provider: "Map-traced correction over Google satellite imagery",
-      message: `Manual structure trace from report ${String(src.id).slice(0, 8).toUpperCase()}. Only included hand-traced facets count; approximate guides do not. Property boundaries and roof coverage require on-site verification. Edge lengths unavailable.`,
+      source_report_id: src.id,
+      source_raw: src.source_raw, source_building_id: src.source_building_id, source_building_name: src.source_building_name, source_building_center: src.source_building_center,
+      building_match_status: src.building_match_status, building_match_confirmed_by: src.building_match_confirmed_by, building_match_confirmed_at: src.building_match_confirmed_at,
+      trace_edges: edges as unknown as Json, trace_edge_totals: edgeTotals as unknown as Json,
+      trace_metadata: {
+        tracingImageryDate: null,
+        tracingImageryStatus: "unknown",
+        tracingImageryNote: "The Solar imagery date describes the source scan, not the interactive tiles used for tracing.",
+        uphillAzimuthSemantics: "Degrees clockwise from north; 0 north, 90 east.",
+        edgeReview: edgeTotals.complete ? "classified_geometry" : "needs_review",
+      },
+      message: `Manual structure trace from report ${String(src.id).slice(0, 8).toUpperCase()}. Original report retained. Included hand-traced facets only; property boundaries and roof coverage require on-site verification. ${edgeTotals.complete ? "Edge lengths are classified traced geometry, not manufacturer-verified dimensions." : "Edge review is incomplete; unclassified or inconsistent edges have no reported length."}`,
     }).select("*").single();
     if (error) throw new Error(error.message);
+    return saved;
+  });
+
+/** Records a person's review of Google's closest-building match without changing source geometry. */
+export const setRoofBuildingMatch = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { companyId: string; measurementId: string; status: "unverified" | "confirmed" | "rejected" }) => {
+    if (!/^[0-9a-f-]{36}$/i.test(d.companyId) || !/^[0-9a-f-]{36}$/i.test(d.measurementId)) throw new Error("Invalid measurement");
+    if (!["unverified", "confirmed", "rejected"].includes(d.status)) throw new Error("Invalid building-match status");
+    return { companyId: d.companyId, measurementId: d.measurementId, status: d.status };
+  })
+  .handler(async ({ data, context }) => {
+    const { data: ok } = await context.supabase.rpc("has_perm", { _company: data.companyId, _area: "leads", _action: "edit" });
+    if (!ok) throw new Error("You don't have permission to review this building");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const confirmed = data.status === "confirmed";
+    const { data: saved, error } = await supabaseAdmin.from("roof_measurements")
+      .update({
+        building_match_status: data.status,
+        building_match_confirmed_by: confirmed ? context.userId : null,
+        building_match_confirmed_at: confirmed ? new Date().toISOString() : null,
+      })
+      .eq("id", data.measurementId).eq("company_id", data.companyId).select("*").single();
+    if (error) throw new Error(error.message);
+    if (!saved) throw new Error("Measurement not found");
     return saved;
   });
 

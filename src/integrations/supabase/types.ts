@@ -4687,6 +4687,9 @@ export type Database = {
       roof_measurements: {
         Row: {
           address: string
+          building_match_confirmed_at: string | null
+          building_match_confirmed_by: string | null
+          building_match_status: string
           company_id: string
           created_at: string
           created_by: string
@@ -4705,14 +4708,25 @@ export type Database = {
           provider: string
           segments: Json | null
           solar: Json | null
+          source_building_center: Json | null
+          source_building_id: string | null
+          source_building_name: string | null
+          source_raw: Json | null
+          source_report_id: string | null
           sqft: number | null
           squares: number | null
           squares_waste: number | null
           status: string
+          trace_edge_totals: Json | null
+          trace_edges: Json | null
+          trace_metadata: Json | null
           waste_pct: number
         }
         Insert: {
           address: string
+          building_match_confirmed_at?: string | null
+          building_match_confirmed_by?: string | null
+          building_match_status?: string
           company_id: string
           created_at?: string
           created_by?: string
@@ -4731,14 +4745,25 @@ export type Database = {
           provider?: string
           segments?: Json | null
           solar?: Json | null
+          source_building_center?: Json | null
+          source_building_id?: string | null
+          source_building_name?: string | null
+          source_raw?: Json | null
+          source_report_id?: string | null
           sqft?: number | null
           squares?: number | null
           squares_waste?: number | null
           status?: string
+          trace_edge_totals?: Json | null
+          trace_edges?: Json | null
+          trace_metadata?: Json | null
           waste_pct?: number
         }
         Update: {
           address?: string
+          building_match_confirmed_at?: string | null
+          building_match_confirmed_by?: string | null
+          building_match_status?: string
           company_id?: string
           created_at?: string
           created_by?: string
@@ -4757,10 +4782,18 @@ export type Database = {
           provider?: string
           segments?: Json | null
           solar?: Json | null
+          source_building_center?: Json | null
+          source_building_id?: string | null
+          source_building_name?: string | null
+          source_raw?: Json | null
+          source_report_id?: string | null
           sqft?: number | null
           squares?: number | null
           squares_waste?: number | null
           status?: string
+          trace_edge_totals?: Json | null
+          trace_edges?: Json | null
+          trace_metadata?: Json | null
           waste_pct?: number
         }
         Relationships: [
@@ -4769,6 +4802,13 @@ export type Database = {
             columns: ["company_id"]
             isOneToOne: false
             referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "roof_measurements_source_report_id_fkey"
+            columns: ["source_report_id"]
+            isOneToOne: false
+            referencedRelation: "roof_measurements"
             referencedColumns: ["id"]
           },
         ]
