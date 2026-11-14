@@ -5,6 +5,8 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { saveExteriorMeasurement } from "@/lib/exterior.functions";
 import { measureRoof, saveAdjustedRoof, setRoofBuildingMatch, IMG_H, IMG_W, IMG_ZOOM } from "@/lib/measure.functions";
+import { createUploadedRoofWorkspace, getImageryAccess } from "@/lib/roof-imagery.functions";
+import { GOOGLE_SOLAR_RIGHTS_MESSAGE, type ImageryRights } from "@/lib/imagery-rights";
 import { avgPitchDegrees, boxGroundM2, fmtPitch, fmtSqft, fmtSquares, planeTotals, risePer12, riseToDegrees, squares, squaresWithWaste, sqftFromM2 } from "@/lib/roof-math";
 import { Button } from "@/components/ui/button";
 import { TransformComponent, TransformWrapper } from "react-zoom-pan-pinch";
@@ -25,7 +27,6 @@ type Plane = { path?: { lat: number; lng: number }[]; source?: string; structure
 const WASTES = [0, 5, 10, 15, 20];
 const COLORS = ["#FF783D", "#3B82F6", "#22C55E", "#A855F7", "#EAB308", "#EC4899", "#14B8A6", "#F97316"];
 const NA = "Not available";
-const KEY = import.meta.env["VITE_LOVABLE_CONNECTOR_GOOGLE_MAPS_BROWSER_KEY"] as string | undefined;
 
 /** Web-Mercator pixel position inside the static satellite image centered on (cLat,cLng). */
 function px(lat: number, lng: number, cLat: number, cLng: number) {
@@ -54,9 +55,7 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
   const [open, setOpen] = useState(false);
   const [full, setFull] = useState(false);
   const [waste, setWaste] = useState(10);
-  const [imgOk, setImgOk] = useState<Record<string, boolean>>({});
-  const [imgRetry, setImgRetry] = useState<Record<string, number>>({});
-  const [canImg, setCanImg] = useState(false);
+  const [access, setAccess] = useState<(ImageryRights & { sandbox: boolean }) | null>(null);
   const [editing, setEditing] = useState(false);
   const [tracing, setTracing] = useState(false);
   const [draft, setDraft] = useState<Plane[]>([]);
@@ -73,10 +72,12 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
   }, []);
   const svgRef = useRef<SVGSVGElement>(null);
   useEffect(() => { if (focusReport) setOpen(true); }, [focusReport, leadId]);
-  useEffect(() => { setCanImg(!/-devserver-.*\.lovableproject\.com$/.test(window.location.hostname)); }, []);
   const run = useServerFn(measureRoof);
   const saveAdj = useServerFn(saveAdjustedRoof);
   const reviewBuilding = useServerFn(setRoofBuildingMatch);
+  const accessFn = useServerFn(getImageryAccess);
+  const createOrtho = useServerFn(createUploadedRoofWorkspace);
+  useEffect(() => { void accessFn({ data: { companyId } }).then(setAccess).catch(() => setAccess(null)); }, [companyId, accessFn]);
   useEffect(() => {
     const q = supabase.from("roof_measurements").select("*").eq("company_id", companyId).order("created_at", { ascending: false });
     (quick ? q.is("lead_rec_id", null) : q.eq("lead_rec_id", leadId)).then(({ data }) => setList(data ?? []));
