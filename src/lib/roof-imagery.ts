@@ -15,9 +15,9 @@ export interface UploadCalibration {
 
 export interface ImagerySelection {
   provider: ImageryProvider;
-  referenceId?: string;
+  referenceId?: string | undefined;
   coverageReview: CoverageReview;
-  calibration?: UploadCalibration | null;
+  calibration?: UploadCalibration | null | undefined;
 }
 
 export interface ImageryReferenceMetadata {
@@ -39,9 +39,9 @@ export interface VisualSourceSnapshot {
   projection: string;
   attribution: string;
   coverageReview: CoverageReview;
-  referenceId?: string;
+  referenceId?: string | undefined;
   calibrationStatus: "georeferenced_provider" | "user_calibrated" | "visual_only";
-  calibration?: UploadCalibration;
+  calibration?: UploadCalibration | undefined;
   sourceSwitchEffect: "no_remeasurement_or_accuracy_claim";
   numericalSourceUnchanged: true;
 }

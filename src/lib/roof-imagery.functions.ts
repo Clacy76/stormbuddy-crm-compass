@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { calibrationError, type CoverageReview, type ImageryProvider, type UploadCalibration } from "./roof-imagery";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "@/integrations/supabase/types";
+import type { Database, Json } from "@/integrations/supabase/types";
 
 const uuid = (value: unknown) => /^[0-9a-f-]{36}$/i.test(String(value ?? ""));
 const coverageValues: CoverageReview[] = ["not_reviewed", "complete", "partial", "obstructed"];
@@ -60,7 +60,7 @@ export const getRoofImageryWorkspace = createServerFn({ method: "POST" })
 
 export const uploadRoofImageryReference = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: { companyId: string; sourceId: string; name: string; mime: string; dataBase64: string; pixelWidth: number; pixelHeight: number; captureDate?: string; scaleDescription?: string; projection?: string; attribution: string; permissionConfirmed: boolean }) => {
+  .inputValidator((data: { companyId: string; sourceId: string; name: string; mime: string; dataBase64: string; pixelWidth: number; pixelHeight: number; captureDate?: string | undefined; scaleDescription?: string | undefined; projection?: string | undefined; attribution: string; permissionConfirmed: boolean }) => {
     if (!uuid(data.companyId) || !uuid(data.sourceId)) throw new Error("Invalid measurement imagery workspace");
     if (!["image/png", "image/jpeg", "image/webp"].includes(data.mime)) throw new Error("Upload a PNG, JPEG or WebP reference image");
     if (typeof data.dataBase64 !== "string" || data.dataBase64.length < 10 || data.dataBase64.length > 8_200_000) throw new Error("Reference image must be smaller than 6 MB");
@@ -104,7 +104,7 @@ export const uploadRoofImageryReference = createServerFn({ method: "POST" })
 
 export const saveRoofImagerySelection = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: { companyId: string; sourceId: string; provider: ImageryProvider; referenceId?: string; coverageReview: CoverageReview; calibration?: UploadCalibration | null }) => {
+  .inputValidator((data: { companyId: string; sourceId: string; provider: ImageryProvider; referenceId?: string | undefined; coverageReview: CoverageReview; calibration?: UploadCalibration | null | undefined }) => {
     if (!uuid(data.companyId) || !uuid(data.sourceId)) throw new Error("Invalid measurement imagery workspace");
     if (!providerValues.includes(data.provider)) throw new Error("Unknown imagery provider");
     if (!coverageValues.includes(data.coverageReview)) throw new Error("Unknown roof-coverage review status");
@@ -129,7 +129,7 @@ export const saveRoofImagerySelection = createServerFn({ method: "POST" })
     const { data: saved, error } = await context.supabase.from("roof_imagery_workspaces").upsert({
       company_id: data.companyId, source_measurement_id: data.sourceId, selected_provider: data.provider,
       selected_reference_id: data.referenceId, coverage_review: data.coverageReview,
-      calibration: data.calibration, updated_by: context.userId, updated_at: new Date().toISOString(),
+      calibration: data.calibration as unknown as Json, updated_by: context.userId, updated_at: new Date().toISOString(),
     }, { onConflict: "source_measurement_id" }).select("*").single();
     if (error) throw new Error(error.message);
     return { ok: true, selection: { provider: saved.selected_provider, referenceId: saved.selected_reference_id, coverageReview: saved.coverage_review, calibration: saved.calibration } };
