@@ -156,6 +156,16 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
     finally { setBusy(false); }
   };
   goRef.current = () => { if (address && canEdit && !busy) void go(); };
+  const setBuildingStatus = async (status: "unverified" | "confirmed" | "rejected") => {
+    if (!m) return;
+    setReviewingBuilding(true);
+    try {
+      const updated = await reviewBuilding({ data: { companyId, measurementId: m.id, status } });
+      setList((current) => current.map((row) => row.id === updated.id ? updated : row));
+      toast.success(status === "confirmed" ? "Building match confirmed · source geometry unchanged" : status === "rejected" ? "Building marked as not matching" : "Building returned to unverified");
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Couldn't review building match"); }
+    finally { setReviewingBuilding(false); }
+  };
   const print = () => {
     const el = document.getElementById("roof-report"); if (!el) return;
     el.classList.add("printing"); const done = () => { el.classList.remove("printing"); window.removeEventListener("afterprint", done); };
