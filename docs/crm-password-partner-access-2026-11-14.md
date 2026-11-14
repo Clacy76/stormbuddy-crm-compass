@@ -15,7 +15,7 @@
 - No schema migration and no role-policy change.
 - Cloud email/password authentication was already enabled and was confirmed enabled.
 - Arturo: **PENDING, not ASSIGNED**. No `arturo@topshield.com` auth account or platform role exists as of final read-back. Fresh audited `super_admin` invitation expires `2026-11-21 19:39:50.720462+00`; previous pending invitation was revoked.
-- Will: **PENDING, not ASSIGNED**. No `whoward@tothshield.com` auth account or platform role exists as of final read-back. Fresh audited `super_admin` invitation expires `2026-11-21 19:39:51.828338+00`; previous pending invitation was revoked.
+- Will: **PENDING, not ASSIGNED**. No `whoward@tothshield.com` auth account or platform role exists as of final read-back. Fresh audited `super_admin` invitation expires `2026-11-21 19:44:33.592207+00`; previous pending invitations were revoked. A duplicated-link handoff issue was caught before sharing, and Will's replacement token fingerprint was read back against his exact pending invite; Arturo and Will now have distinct links.
 - Acceptance requires the exact verified email. No company membership, cross-tenant impersonation, supplier permission, paid seat, order, or customer grant was created. Existing legitimate administrator grants were preserved.
 
 ## D. Integrations
@@ -26,7 +26,8 @@
 - `40/40` focused tests passed across `auth-entry`, `crm-access`, `platform-admin`, `team-invites`, `sandbox-handoff`, and `qxo-enrollment`.
 - Preview build log: `build OK` at `2026-11-14T19:38:55Z`.
 - Browser checks passed on localhost: password endpoint receives normalized email/password; mocked invalid-password error renders; recovery succeeds with the email request intercepted; fake platform invite rejected without an OTP request; authenticated fake acceptance grants nothing and does not expose password setup; real admin page shows both exact invitations pending; no browser page errors.
-- Screenshots inspected for password entry, recovery, invite rejection, and administrator pending states.
+- Mobile Workbench/dark password entry was visible with no horizontal overflow. Screenshots inspected for password entry, recovery, invite rejection, administrator pending states, and mobile sign-in.
+- Both final production link token fingerprints were checked against distinct, pending, exact-email `super_admin` invitation rows. No production link was shared before the duplicate-link issue was corrected.
 
 ## F. QC status
 - **PASS (preview):** supplier-independent CRM entry, password form, recovery UI, invitation validation, authenticated admin read-back, focused tests, and build.
@@ -44,7 +45,7 @@
 ## I. Release readiness
 - Curtis explicitly approved **Publish now** after being told the normal website required publication.
 - Required release check: completed basic security checks reported `No security issues found`; this was not deep code analysis. The preceding scanner results were stale and had no listed findings, so a fresh basic scan was run before publishing.
-- Post-publish checks are recorded in the final task status; no claim of live completion is made from the preview build alone.
+- Publishing was scheduled for `https://newlook.stormbuddy.co`. The single post-publish normal-site check still rendered the previous email-only auth screen; deployment completion and the production password flow are **NOT CONFIRMED**. No polling loop was run.
 
 ## J. Next action
 - Publish the approved CRM update, verify the normal `/auth` page and both production invitation URLs, then give Curtis the two direct links.
