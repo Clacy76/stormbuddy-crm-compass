@@ -1,0 +1,4 @@
+# src/routes/api/public notes
+
+- Jackie inbound receptionist: Twilio webhooks under /api/public/jackie/* verify X-Twilio-Signature with the TWILIO_AUTH_TOKEN secret (503 without it) before any DB access; per-call state in jackie_calls, company line in jackie_lines; leads via findDuplicateLead into crm_records; minutes into voice_usage keyed by CallSid. Inbound only — no outbound calls/texts. Why: gateway connection keys cannot verify webhooks, and calls must never double-bill or create duplicate leads.
+- Renquest Command Center connector: signed hub routes under /api/public/renquest/* (renquest.ts pure protocol + tests); access changes only via service-role renquest_apply_access after online introspection, audited with actor_source='renquest_hub' and remote_actor_* (never a fake local actor); SSO not implemented. Why: remote administration must fail closed and never mint owners.
