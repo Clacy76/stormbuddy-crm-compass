@@ -8,7 +8,21 @@ function normalizedEmail(email: string): string {
   return value;
 }
 
-/** Main entry is existing-account only; authorized invitations use their verified server path. */
+/** Password sign-in never creates an account or grants company/platform access. */
+export function passwordSignInRequest(email: string, password: string) {
+  if (!password) throw new Error("Enter your password.");
+  return { email: normalizedEmail(email), password };
+}
+
+/** Initial password setup is available only after an authenticated invitation/recovery flow. */
+export function validateNewPassword(password: string, confirmation: string): string {
+  if (password.length < 8) throw new Error("Use at least 8 characters for your password.");
+  if (password.length > 72) throw new Error("Use no more than 72 characters for your password.");
+  if (password !== confirmation) throw new Error("The passwords do not match.");
+  return password;
+}
+
+/** Main email-link entry is existing-account only; authorized invitations use their verified server path. */
 export function emailMagicLinkRequest(email: string, origin: string, redirect: unknown) {
   const emailRedirectTo = new URL("/auth", origin);
   emailRedirectTo.searchParams.set("redirect", safeAuthDestination(redirect));

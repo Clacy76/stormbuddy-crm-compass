@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import type { DashRole } from "@/lib/dashboard-layout";
 import type { Override } from "@/lib/permissions";
+import { genericCompanyInviteRequest } from "@/lib/crm-access";
 
 export interface Membership { companyId: string; name: string; role: DashRole; isSandbox: boolean }
 interface CompanyState {
@@ -83,7 +84,8 @@ function Onboarding({ onDone }: { onDone: (id: string) => Promise<void> }) {
   useEffect(() => { void loadRequest(); }, [loadRequest]);
   const join = async () => {
     setBusy(true);
-    const { data, error } = /^(SRS|ABC)-/i.test(code.trim()) ? await supabase.rpc("accept_sandbox_invite", { _code: code }) : await supabase.rpc("accept_invite", { _code: code });
+    const invite = genericCompanyInviteRequest(code);
+    const { data, error } = await supabase.rpc(invite.rpc, invite.args);
     setBusy(false);
     if (error || !data) return void toast.error(error?.message ?? "That code is invalid, disabled or already used. Check it and try again.");
     await onDone(data);
@@ -103,11 +105,11 @@ function Onboarding({ onDone }: { onDone: (id: string) => Promise<void> }) {
         <div><h1 className="font-display text-xl font-bold">{pending ? "Your access is pending" : "Activate your CRM access"}</h1>
           <p className="text-sm text-muted-foreground">{pending
             ? `We received your request for “${request?.company_name}”. A Storm Buddy admin will review it; you'll have access as soon as it's approved.`
-            : "Signing in doesn't open the CRM by itself. Join with an invite code from your company owner, or request access for a new company."}</p></div>
+            : "Signing in doesn't open the CRM by itself. Join with an invitation from your company owner, or request access for a new company. Supplier connections are optional and separate."}</p></div>
         {request?.status === "rejected" && <p className="rounded-md border border-border bg-muted p-3 text-sm">Your last request wasn't approved.{request.decision_note ? ` Note: ${request.decision_note}` : ""} You can send a new one.</p>}
         <form className="grid gap-2" onSubmit={(e) => { e.preventDefault(); void join(); }}>
-          <Input aria-label="Invite code" placeholder="Invite code (non-QXO partner codes start with SRS- or ABC-)" value={code} onChange={(e) => setCode(e.target.value)} required />
-          <Button type="submit" disabled={busy}>Join with invite code</Button>
+          <Input aria-label="Company invite code" placeholder="Company invite code" value={code} onChange={(e) => setCode(e.target.value)} required />
+          <Button type="submit" disabled={busy}>Join with company invite code</Button>
         </form>
         {request !== undefined && !pending && (
           <form className="grid gap-2 border-t border-border pt-4" onSubmit={(e) => { e.preventDefault(); void ask(); }}>
