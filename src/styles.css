@@ -446,7 +446,7 @@ html[data-native="true"] body {padding-top:env(safe-area-inset-top);padding-bott
   body:has(#roof-report.printing) > *:not(:has(#roof-report.printing)) { display: none !important; }
   body:has(#roof-report.printing) * { visibility: hidden; }
   body #roof-report.printing, body #roof-report.printing * { visibility: visible; }
-  [role="dialog"]:has(#roof-report.printing) { position: static; inset: auto; translate: none; display: block; width: 100%; max-width: 760px; max-height: none; margin: 0; overflow: visible; transform: none; padding: 0; border: 0; box-shadow: none; }
+  [role="dialog"]:has(#roof-report.printing) { --tw-translate-x: 0px; --tw-translate-y: 0px; position: static; inset: auto; display: block; width: 100%; max-width: 760px; max-height: none; margin: 0; overflow: visible; transform: none; padding: 0; border: 0; box-shadow: none; }
   #roof-report.printing { position: static; width: 100%; max-width: 760px; padding: 24px; overflow: visible; }
   #roof-report.printing .no-print { display: none !important; }
 }
