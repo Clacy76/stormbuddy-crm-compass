@@ -316,7 +316,10 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
   }, [bundle, focus]);
 
   const statusMessages = [radarError, radarTileError, hailError].filter(Boolean) as string[];
-  const stale = radarIsStale(frame, clock);
+  const latestFrame = frames[frames.length - 1];
+  const viewingLatest = !!frame && frame.time === latestFrame?.time;
+  const stale = viewingLatest && radarIsStale(latestFrame, clock);
+  const historical = !!frame && !viewingLatest;
 
   return <div className="sb-weather-map relative w-full overflow-hidden rounded-lg border border-border bg-muted" style={{ height }}>
     <div ref={element} className="absolute inset-0" aria-label="Weather map with precipitation radar, NOAA hail estimates, observed reports and NWS warnings" />
