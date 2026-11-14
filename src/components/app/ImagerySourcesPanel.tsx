@@ -163,7 +163,7 @@ export function ImagerySourcesPanel({ companyId, sourceId, canEdit, center, onSe
           <label className="text-xs">Image center latitude<input aria-label="Calibration center latitude" type="number" step="0.0000001" value={centerLat} disabled={!canEdit} onChange={(event) => setCenterLat(event.target.value)} className="mt-1 h-9 w-full rounded-md border bg-background px-2" /></label>
           <label className="text-xs">Image center longitude<input aria-label="Calibration center longitude" type="number" step="0.0000001" value={centerLng} disabled={!canEdit} onChange={(event) => setCenterLng(event.target.value)} className="mt-1 h-9 w-full rounded-md border bg-background px-2" /></label>
         </div>
-        <label className="mt-2 flex items-center gap-2 text-xs"><input type="checkbox" checked={northUp} disabled={!canEdit} onChange={(event) => setNorthUp(event.target.checked)} />The image is north-up, unrotated and uns skewed; I entered its real-world center and width.</label>
+        <label className="mt-2 flex items-center gap-2 text-xs"><input type="checkbox" checked={northUp} disabled={!canEdit} onChange={(event) => setNorthUp(event.target.checked)} />The image is north-up, unrotated and unskewed; I entered its real-world center and width.</label>
         <p className="mt-1 text-xs text-muted-foreground">This user calibration is a local-tangent approximation, not provider georeferencing or proof of accuracy. Rotated/skewed screenshots stay visual-only.</p>
       </div>}
     </div>}
