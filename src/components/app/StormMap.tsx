@@ -295,7 +295,7 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
       if (valid.length) {
         fittedRef.current = true;
         const bounds = L.latLngBounds(valid.map((p) => [p.lat, p.lng] as [number,number]));
-        if (valid.length === 1) map.setView(bounds.getCenter(), 13, { animate: false }); else map.fitBounds(bounds, { padding: [40,40], maxZoom: 14, animate: false });
+        console.trace("STORM_DEBUG pins fit"); if (valid.length === 1) map.setView(bounds.getCenter(), 13, { animate: false }); else map.fitBounds(bounds, { padding: [40,40], maxZoom: 14, animate: false });
       }
     }
   }, [bundle, pins, home?.lat, home?.lng, home?.address, showPins]);
@@ -303,7 +303,7 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
   useEffect(() => {
     if (!home || fittedRef.current || !bundle) return;
     viewRef.current = { center: [home.lat, home.lng], zoom: 9 };
-    bundle.map.setView([home.lat, home.lng], 9, { animate: false });
+    console.trace("STORM_DEBUG home setView"); bundle.map.setView([home.lat, home.lng], 9, { animate: false });
   }, [bundle, home?.lat, home?.lng]);
 
   useEffect(() => {
@@ -312,7 +312,7 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
     viewRef.current = { center: [focus.lat, focus.lng], zoom: focus.zoom };
     const bounds = focus.bounds?.filter((p) => validLatLng(p[0], p[1]));
     if (bounds?.length) { fittedFocusRef.current = focus; bundle.map.fitBounds(bounds, { padding: [40,40], maxZoom: 12, animate: false }); }
-    else bundle.map.setView([focus.lat, focus.lng], focus.zoom, { animate: false });
+    else { console.trace("STORM_DEBUG focus setView"); bundle.map.setView([focus.lat, focus.lng], focus.zoom, { animate: false }); }
   }, [bundle, focus]);
 
   const statusMessages = [radarError, radarTileError, hailError].filter(Boolean) as string[];
