@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { demoOrderId, demoRoof, SANDBOX_DAILY_STORMY_LIMIT, stormyCapReached, SANDBOX_BLOCKED, sandboxInviteEmailAllowed } from "./sandbox-rules";
+import { demoOrderId, demoRoof, SANDBOX_DAILY_STORMY_LIMIT, stormyCapReached, SANDBOX_BLOCKED, sandboxInviteEmailAllowed, normalizeSandboxCode } from "./sandbox-rules";
 describe("QXO sandbox rules", () => {
+  it("keeps supplier codes on the isolated sandbox path and rejects QXO code fallback", () => {
+    expect(normalizeSandboxCode(" srs-abc-123 ")).toBe("SRS-ABC-123");
+    expect(normalizeSandboxCode("ABC-123")).toBe("ABC-123");
+    expect(() => normalizeSandboxCode("QXO-123")).toThrow("verified corporate email");
+    expect(() => normalizeSandboxCode(" ")).toThrow("valid sandbox code");
+  });
   it("caps Stormy at 30 demo messages per day", () => {
     expect(SANDBOX_DAILY_STORMY_LIMIT).toBe(30);
     expect(stormyCapReached(29)).toBe(false);

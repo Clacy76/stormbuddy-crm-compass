@@ -1,4 +1,10 @@
 /** QXO partner sandbox rules. Pure so they can be tested; the server and database enforce them. */
+export function normalizeSandboxCode(value: string): string {
+  const code = value.trim().toUpperCase();
+  if (code.length < 3 || code.length > 128) throw new Error("Enter a valid sandbox code.");
+  if (code.startsWith("QXO-")) throw new Error("QXO uses verified corporate email enrollment.");
+  return code;
+}
 export const SANDBOX_DAILY_STORMY_LIMIT = 30;
 export const SANDBOX_BLOCKED = "Demo mode — this action is simulated. Nothing was charged, sent or ordered.";
 export function stormyCapReached(usedToday: number, limit = SANDBOX_DAILY_STORMY_LIMIT) { return usedToday >= limit; }

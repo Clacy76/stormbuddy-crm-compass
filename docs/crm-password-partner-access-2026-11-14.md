@@ -15,7 +15,7 @@
 - No schema migration and no role-policy change.
 - Cloud email/password authentication was already enabled and was confirmed enabled.
 - Arturo: **PENDING, not ASSIGNED**. No `arturo@topshield.com` auth account or platform role exists as of final read-back. Fresh audited `super_admin` invitation expires `2026-11-21 19:39:50.720462+00`; previous pending invitation was revoked.
-- Will: **PENDING, not ASSIGNED**. No `whoward@tothshield.com` auth account or platform role exists as of final read-back. Fresh audited `super_admin` invitation expires `2026-11-21 19:44:33.592207+00`; previous pending invitations were revoked. A duplicated-link handoff issue was caught before sharing, and Will's replacement token fingerprint was read back against his exact pending invite; Arturo and Will now have distinct links.
+- **Correction after Will's real login:** Curtis explicitly confirmed Will's correct account is `whoward@tothpros.com`. Will is now **ASSIGNED `super_admin`**, granted at `2026-11-14 19:51:53.095426+00` and read back from `platform_roles`; his verified account signed in successfully at `19:48:55.995438+00`. The unused `whoward@tothshield.com` invitation was revoked at `19:52:35.441094+00`. The earlier pending status referred to the wrong email and is superseded.
 - Acceptance requires the exact verified email. No company membership, cross-tenant impersonation, supplier permission, paid seat, order, or customer grant was created. Existing legitimate administrator grants were preserved.
 
 ## D. Integrations
@@ -31,10 +31,10 @@
 
 ## F. QC status
 - **PASS (preview):** supplier-independent CRM entry, password form, recovery UI, invitation validation, authenticated admin read-back, focused tests, and build.
-- **NOT VERIFIED:** either partner's real inbox, real first-time password save, real password sign-in, or accepted role. Those require the named partner to complete their own verified onboarding; no test password or account was created for them.
+- **UPDATED:** Will's real account, successful sign-in and assigned role were later verified; his exact self-chosen password method was not inspected. Arturo's real inbox, first-time password save, sign-in and accepted role remain unverified until he completes onboarding.
 
 ## G. Known issues / blockers
-- Both partners remain pending until they accept. Invitation creation is not role assignment.
+- Arturo remains pending until he accepts. Will is assigned on his separately confirmed existing account; invitation creation was never treated as role assignment.
 - Transactional invitation email delivery still depends on the sender-domain repair; direct single-use links are the no-email fallback.
 - Platform access does not grant blanket tenant CRM data access. Separate company membership remains required for company records.
 
@@ -45,8 +45,8 @@
 ## I. Release readiness
 - Curtis explicitly approved **Publish now** after being told the normal website required publication.
 - Required release check: completed basic security checks reported `No security issues found`; this was not deep code analysis. The preceding scanner results were stale and had no listed findings, so a fresh basic scan was run before publishing.
-- Publishing was scheduled for `https://newlook.stormbuddy.co`. The single post-publish normal-site check still rendered the previous email-only auth screen; deployment completion and the production password flow are **NOT CONFIRMED**. No polling loop was run.
+- Publishing completed sufficiently for a later live browser check at `https://newlook.stormbuddy.co/auth` to confirm email/password sign-in and the forgot-password form with no supplier requirement. Additional sweep repairs after this report remain preview-only in `docs/access-flow-sweep-2026-11-14.md`.
 
 ## J. Next action
-- Wait for the scheduled deployment; the last normal-site check still showed the old auth screen. Curtis receives the two distinct direct links in chat, with the release limitation stated.
-- After the password screen is serving, each partner opens their own link, uses the exact invited email, verifies the one-time email, accepts, creates a private password, and opens Super Admin. Later sign-ins use that email and password.
+- Will now signs in with `whoward@tothpros.com` and his password or **Forgot password?**; his previous `whoward@tothshield.com` link is revoked and must not be used.
+- Arturo can use his separate pending link after verifying his exact email, accepting, and creating his private password.

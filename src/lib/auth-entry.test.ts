@@ -29,6 +29,10 @@ describe("existing-account CRM entry", () => {
     expect(authorizedInviteDestination(`/team-invite/${token}`)).toEqual({ kind: "team", token });
     expect(authorizedInviteDestination(`/admin-invite/${token.toLowerCase()}`)).toEqual({ kind: "platform", token: token.toLowerCase() });
     expect(authorizedInviteDestination(`/team-invite/${token}?extra=true`)).toBeNull();
+    const project = "b".repeat(48);
+    expect(authorizedInviteDestination(`/join/${project}`)).toEqual({ kind: "homeowner", token: project });
+    expect(authorizedInviteDestination(`/join/${project}?room=1`)).toEqual({ kind: "room", token: project });
+    expect(authorizedInviteDestination(`/join/${project}?room=0`)).toBeNull();
     expect(authorizedInviteDestination("/dashboard")).toBeNull();
   });
 
