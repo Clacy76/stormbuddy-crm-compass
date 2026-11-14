@@ -224,3 +224,28 @@ export const saveTracedRoof = createServerFn({ method: "POST" })
     return saved;
   });
 
+/** Records a person's review of Google's closest-building match without changing source geometry. */
+export const setRoofBuildingMatch = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { companyId: string; measurementId: string; status: "unverified" | "confirmed" | "rejected" }) => {
+    if (!/^[0-9a-f-]{36}$/i.test(d.companyId) || !/^[0-9a-f-]{36}$/i.test(d.measurementId)) throw new Error("Invalid measurement");
+    if (!["unverified", "confirmed", "rejected"].includes(d.status)) throw new Error("Invalid building-match status");
+    return { companyId: d.companyId, measurementId: d.measurementId, status: d.status };
+  })
+  .handler(async ({ data, context }) => {
+    const { data: ok } = await context.supabase.rpc("has_perm", { _company: data.companyId, _area: "leads", _action: "edit" });
+    if (!ok) throw new Error("You don't have permission to review this building");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const confirmed = data.status === "confirmed";
+    const { data: saved, error } = await supabaseAdmin.from("roof_measurements")
+      .update({
+        building_match_status: data.status,
+        building_match_confirmed_by: confirmed ? context.userId : null,
+        building_match_confirmed_at: confirmed ? new Date().toISOString() : null,
+      })
+      .eq("id", data.measurementId).eq("company_id", data.companyId).select("*").single();
+    if (error) throw new Error(error.message);
+    if (!saved) throw new Error("Measurement not found");
+    return saved;
+  });
+
