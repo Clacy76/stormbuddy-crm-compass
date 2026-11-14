@@ -221,6 +221,27 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
           </div>
         </div>
 
+        <CollapseSection title={`Source & building match · ${m.building_match_status}`} className="rounded-md border p-3 text-sm">
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            <div><p className="text-xs text-muted-foreground">Requested address</p><p>{m.address}</p></div>
+            <div><p className="text-xs text-muted-foreground">Resolved address</p><p>{m.formatted_address ?? NA}</p></div>
+            <div><p className="text-xs text-muted-foreground">Original report</p><p>{m.source_report_id ? `${m.source_report_id.slice(0, 8).toUpperCase()} · retained unchanged` : "Original source scan"}</p></div>
+            <div><p className="text-xs text-muted-foreground">Google building resource / ID</p><p>{m.source_building_name ?? NA}{m.source_building_id ? ` / ${m.source_building_id}` : ""}</p></div>
+            <div><p className="text-xs text-muted-foreground">Solar building center</p><p>{typeof sourceCenter?.lat === "number" && typeof sourceCenter?.lng === "number" ? `${sourceCenter.lat.toFixed(7)}, ${sourceCenter.lng.toFixed(7)}` : NA}</p></div>
+            <div><p className="text-xs text-muted-foreground">Geocoder location · not building center</p><p>{typeof m.lat === "number" && typeof m.lng === "number" ? `${m.lat.toFixed(7)}, ${m.lng.toFixed(7)}` : NA}</p></div>
+            <div><p className="text-xs text-muted-foreground">Source imagery date / quality</p><p>{m.imagery_date ?? NA} / {m.imagery_quality ?? NA}</p></div>
+            <div><p className="text-xs text-muted-foreground">Original upstream response</p><p>{m.source_raw ? "Retained unmodified" : "Not retained by this older report"}</p></div>
+            <div><p className="text-xs text-muted-foreground">Tracing imagery</p><p>{traceMetadata ? "Date unknown; separate from Solar source imagery" : "Not a traced correction"}</p></div>
+          </div>
+          {traceMetadata?.tracingImageryNote && <p className="mt-2 text-xs text-muted-foreground">{traceMetadata.tracingImageryNote}</p>}
+          <div className="no-print mt-3 flex flex-wrap items-center gap-2">
+            {canEdit && m.building_match_status !== "confirmed" && <Button size="sm" variant="outline" disabled={reviewingBuilding} onClick={() => void setBuildingStatus("confirmed")}><Check className="h-4 w-4" /> Confirm this is the intended building</Button>}
+            {canEdit && m.building_match_status === "confirmed" && <Button size="sm" variant="outline" disabled={reviewingBuilding} onClick={() => void setBuildingStatus("unverified")}>Return to unverified</Button>}
+            {canEdit && m.building_match_status !== "rejected" && <Button size="sm" variant="ghost" disabled={reviewingBuilding} onClick={() => void setBuildingStatus("rejected")}>Wrong building</Button>}
+            <p className="text-xs text-muted-foreground">Review changes identity status only; it never changes area, edges, or the original response.</p>
+          </div>
+        </CollapseSection>
+
         <div className="grid gap-4 lg:grid-cols-5">
           <CollapseSection title="Roof map" className="lg:col-span-3">
             <TransformWrapper key={m.id} minScale={1} maxScale={6} wheel={{ step: 0.08 }} panning={{ excluded: ["roof-handle"] }} doubleClick={{ disabled: true }} onTransform={(_, state) => setZoom(state.scale)}>
