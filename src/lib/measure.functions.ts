@@ -4,6 +4,7 @@ import { avgPitchDegrees, flatPercent, planeTotals, squares, squaresWithWaste, s
 import { traceFacetError, traceTotals, type TraceFacet } from "@/lib/roof-trace";
 import { classifyTracedEdges, traceEdgeInputError, tracedEdgeTotals, type TraceEdgeKindInput } from "@/lib/roof-edges";
 import { imageryTraceError, visualSourceSnapshot, type ImageryReferenceMetadata, type ImagerySelection, type VisualSourceSnapshot } from "@/lib/roof-imagery";
+import { GOOGLE_SOLAR_RIGHTS_MESSAGE, GOOGLE_TRACING_RIGHTS_MESSAGE, imageryRightsFromFlags } from "@/lib/imagery-rights";
 import type { Json } from "@/integrations/supabase/types";
 
 async function googleRequestError(response: Response, operation: string): Promise<Error> {
@@ -46,6 +47,8 @@ export const measureRoof = createServerFn({ method: "POST" })
       if (error) throw new Error(error.message);
       return saved;
     }
+
+    if (!imageryRightsFromFlags(process.env).googleSolarMeasurement) throw new Error(GOOGLE_SOLAR_RIGHTS_MESSAGE);
 
     // Double-click guard: reuse a measurement of the same lead (or same quick-measure address) from the last 2 minutes.
     const since2 = new Date(Date.now() - 120_000).toISOString();
@@ -135,6 +138,7 @@ export const saveAdjustedRoof = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { data: ok } = await context.supabase.rpc("has_perm", { _company: data.companyId, _area: "leads", _action: "edit" });
     if (!ok) throw new Error("You don't have permission to adjust measurements");
+    if (!imageryRightsFromFlags(process.env).googleAdjustments) throw new Error(GOOGLE_TRACING_RIGHTS_MESSAGE);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: src } = await supabaseAdmin.from("roof_measurements").select("*").eq("id", data.sourceId).eq("company_id", data.companyId).single();
     if (!src || src.status !== "done" || typeof src.lat !== "number" || typeof src.lng !== "number") throw new Error("Original scan not found");
@@ -186,7 +190,7 @@ export const saveTracedRoof = createServerFn({ method: "POST" })
     if (!ok) throw new Error("You don't have permission to adjust measurements");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: src } = await supabaseAdmin.from("roof_measurements").select("*").eq("id", data.sourceId).eq("company_id", data.companyId).single();
-    if (!src || src.status !== "done" || typeof src.lat !== "number" || typeof src.lng !== "number") throw new Error("Original scan not found");
+    if (!src || src.status !== "done") throw new Error("Original measurement workspace not found");
     if (src.lead_rec_id && data.leadRecId && src.lead_rec_id !== data.leadRecId) throw new Error("The correction must stay on the original report's lead");
     const { data: imageryWorkspace } = await supabaseAdmin.from("roof_imagery_workspaces").select("*").eq("company_id", data.companyId).eq("source_measurement_id", data.sourceId).maybeSingle();
     let selection: ImagerySelection = { provider: "google_maps", coverageReview: "not_reviewed", calibration: null };
@@ -203,18 +207,22 @@ export const saveTracedRoof = createServerFn({ method: "POST" })
         coverageReview: savedVisual.coverageReview, calibration: savedVisual.calibration ?? null,
       };
     }
-    const sourceError = imageryTraceError(selection, data.facets);
+    const rights = imageryRightsFromFlags(process.env);
+    const sourceError = imageryTraceError(selection, data.facets, rights.googleTracing);
     if (sourceError) throw new Error(sourceError);
     let reference: ImageryReferenceMetadata | undefined;
     if (selection.provider === "upload") {
-      const { data: row } = await supabaseAdmin.from("roof_imagery_references").select("*").eq("id", selection.referenceId!).eq("company_id", data.companyId).maybeSingle();
-      if (!row) throw new Error("The selected uploaded reference is no longer available");
+      const { data: row } = await supabaseAdmin.from("roof_imagery_references").select("*").eq("id", selection.referenceId!).eq("company_id", data.companyId).eq("source_measurement_id", data.sourceId).maybeSingle();
+      if (!row || row.permission_confirmed !== true) throw new Error("The selected uploaded reference is unavailable or lacks its permission attestation");
+      if (!selection.calibration || selection.calibration.pixelWidth !== row.pixel_width || selection.calibration.pixelHeight !== row.pixel_height) throw new Error("Calibration dimensions must match the uploaded image");
       reference = { id: row.id, captureDate: row.capture_date, scaleDescription: row.scale_description, projection: row.projection, attribution: row.attribution, pixelWidth: row.pixel_width, pixelHeight: row.pixel_height };
     }
     const visualSource = visualSourceSnapshot(selection, reference);
+    const propertyCenter = selection.provider === "upload" ? { lat: selection.calibration!.centerLat, lng: selection.calibration!.centerLng } : { lat: src.lat, lng: src.lng };
+    if (typeof propertyCenter.lat !== "number" || typeof propertyCenter.lng !== "number") throw new Error("A verified source or uploaded calibration center is required");
     for (const f of data.facets) {
       for (const p of f.path) {
-        if (Math.abs(p.lat - src.lat) > 0.02 || Math.abs(p.lng - src.lng) > 0.02) throw new Error("Facets must stay on the scanned property");
+        if (Math.abs(p.lat - propertyCenter.lat) > 0.02 || Math.abs(p.lng - propertyCenter.lng) > 0.02) throw new Error("Facets must stay on the measured property");
       }
     }
     const t = traceTotals(data.facets);
@@ -229,14 +237,14 @@ export const saveTracedRoof = createServerFn({ method: "POST" })
     }));
     const { data: saved, error } = await supabaseAdmin.from("roof_measurements").insert({
       company_id: data.companyId, lead_rec_id: src.lead_rec_id ?? (data.leadRecId || null), address: src.address, created_by: context.userId,
-      status: "done", solar: src.solar, lat: src.lat, lng: src.lng, sqft: t.sqft, squares: squares(t.sqft), squares_waste: squaresWithWaste(t.sqft, DEFAULT_WASTE), waste_pct: DEFAULT_WASTE,
+      status: "done", solar: selection.provider === "upload" ? null : src.solar, lat: propertyCenter.lat, lng: propertyCenter.lng, sqft: t.sqft, squares: squares(t.sqft), squares_waste: squaresWithWaste(t.sqft, DEFAULT_WASTE), waste_pct: DEFAULT_WASTE,
       pitch_degrees: t.pitchDegrees, facets: segmentRows.filter((r) => r.source === "hand-traced" && r.included).length, flat_pct: t.flatPct, segments: segmentRows as unknown as Json, ground_sqft: t.groundSqft,
-      imagery_quality: src.imagery_quality, formatted_address: src.formatted_address, imagery_date: src.imagery_date,
-      provider: src.provider,
+      imagery_quality: selection.provider === "upload" ? null : src.imagery_quality, formatted_address: selection.provider === "upload" ? null : src.formatted_address, imagery_date: selection.provider === "upload" ? null : src.imagery_date,
+      provider: selection.provider === "upload" ? "User-calibrated licensed ortho" : src.provider,
       visual_source: visualSource as unknown as Json,
       source_report_id: src.id,
-      source_raw: src.source_raw, source_building_id: src.source_building_id, source_building_name: src.source_building_name, source_building_center: src.source_building_center,
-      building_match_status: src.building_match_status, building_match_confirmed_by: src.building_match_confirmed_by, building_match_confirmed_at: src.building_match_confirmed_at,
+      source_raw: selection.provider === "upload" ? null : src.source_raw, source_building_id: selection.provider === "upload" ? null : src.source_building_id, source_building_name: selection.provider === "upload" ? null : src.source_building_name, source_building_center: selection.provider === "upload" ? null : src.source_building_center,
+      building_match_status: selection.provider === "upload" ? "unverified" : src.building_match_status, building_match_confirmed_by: selection.provider === "upload" ? null : src.building_match_confirmed_by, building_match_confirmed_at: selection.provider === "upload" ? null : src.building_match_confirmed_at,
       trace_edges: edges as unknown as Json, trace_edge_totals: edgeTotals as unknown as Json,
       trace_metadata: {
         tracingImageryDate: visualSource.captureDate,
@@ -245,7 +253,7 @@ export const saveTracedRoof = createServerFn({ method: "POST" })
         uphillAzimuthSemantics: "Degrees clockwise from north; 0 north, 90 east.",
         edgeReview: edgeTotals.complete ? "classified_geometry" : "needs_review",
       },
-      message: `Manual structure trace from report ${String(src.id).slice(0, 8).toUpperCase()} over ${visualSource.providerLabel}. Original report and numerical source retained. Included hand-traced facets only; property boundaries and roof coverage require on-site verification. ${edgeTotals.complete ? "Edge lengths are classified traced geometry, not manufacturer-verified dimensions." : "Edge review is incomplete; unclassified or inconsistent edges have no reported length."}`, 
+      message: `Manual structure trace from report ${String(src.id).slice(0, 8).toUpperCase()} over ${visualSource.providerLabel}. Original report retained unchanged. ${selection.provider === "upload" ? "This independent ortho report imports no Google imagery, Solar response, building resource, panels, or guides." : "Numerical source retained."} Included hand-traced facets only; property boundaries and roof coverage require on-site verification. ${edgeTotals.complete ? "Edge lengths are classified traced geometry, not manufacturer-verified dimensions." : "Edge review is incomplete; unclassified or inconsistent edges have no reported length."}`, 
     }).select("*").single();
     if (error) throw new Error(error.message);
     return saved;
