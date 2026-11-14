@@ -5,8 +5,8 @@ import { z } from "zod";
 import { normalizeTeamEmail, teamInviteStatus } from "./team-invites";
 
 const input = z.object({
-  kind: z.enum(["team", "platform"]),
-  token: z.string().regex(/^[A-Fa-f0-9]{64}$/),
+  kind: z.enum(["team", "platform", "homeowner", "room"]),
+  token: z.string().regex(/^(?:[A-Fa-f0-9]{48}|[A-Fa-f0-9]{64})$/),
   email: z.string().trim().email().max(320),
 });
 
@@ -29,11 +29,21 @@ export const requestAuthorizedInviteLink = createServerFn({ method: "POST" })
       const { data: invite, error } = await supabaseAdmin.from("company_invites").select("email, used_at, revoked_at, expires_at").eq("code", data.token.toUpperCase()).maybeSingle();
       if (error) console.error("Team invitation sign-in validation failed", error.message);
       authorized = Boolean(invite && !error && normalizeTeamEmail(invite.email ?? "") === email && teamInviteStatus(invite) === "pending");
-    } else {
-      const tokenHash = await sha256Hex(data.token.toLowerCase());
+    } else if (data.kind === "platform") {
+      const tokenHash = await sha256Hex(data.token);
       const { data: invite, error } = await supabaseAdmin.from("platform_admin_invites").select("email, accepted_at, revoked_at, expires_at").eq("token_hash", tokenHash).maybeSingle();
       if (error) console.error("Administrator invitation sign-in validation failed", error.message);
       authorized = Boolean(invite && !error && normalizeTeamEmail(invite.email ?? "") === email && !invite.accepted_at && !invite.revoked_at && Date.parse(invite.expires_at) > Date.now());
+    } else if (data.kind === "homeowner") {
+      const tokenHash = await sha256Hex(data.token);
+      const { data: invite, error } = await supabaseAdmin.from("homeowner_links").select("email, accepted_at, revoked_at, expires_at").eq("token_hash", tokenHash).maybeSingle();
+      if (error) console.error("Homeowner invitation sign-in validation failed", error.message);
+      authorized = Boolean(invite && !error && normalizeTeamEmail(invite.email) === email && !invite.accepted_at && !invite.revoked_at && Date.parse(invite.expires_at) > Date.now());
+    } else {
+      const tokenHash = await sha256Hex(data.token);
+      const { data: invite, error } = await supabaseAdmin.from("room_members").select("email, joined_at, revoked_at, expires_at").eq("token_hash", tokenHash).maybeSingle();
+      if (error) console.error("Project-room invitation sign-in validation failed", error.message);
+      authorized = Boolean(invite && !error && normalizeTeamEmail(invite.email) === email && !invite.joined_at && !invite.revoked_at && Date.parse(invite.expires_at ?? "") > Date.now());
     }
 
     if (!authorized) return { ok: false, message: FAILURE };
@@ -55,10 +65,11 @@ export const requestAuthorizedInviteLink = createServerFn({ method: "POST" })
       } },
     });
     const origin = new URL(getRequest().url).origin;
-    const path = data.kind === "team" ? "/team-invite/" : "/admin-invite/";
+    const path = data.kind === "team" ? "/team-invite/" : data.kind === "platform" ? "/admin-invite/" : "/join/";
+    const suffix = data.kind === "room" ? "?room=1" : "";
     const { error } = await auth.auth.signInWithOtp({
       email,
-      options: { shouldCreateUser: true, emailRedirectTo: `${origin}${path}${data.token}` },
+      options: { shouldCreateUser: true, emailRedirectTo: `${origin}${path}${data.token}${suffix}` },
     });
     if (error) {
       console.error("Authorized invitation email was not accepted", error.message);
