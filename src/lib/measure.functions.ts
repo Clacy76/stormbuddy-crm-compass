@@ -2,7 +2,19 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { avgPitchDegrees, flatPercent, planeTotals, squares, squaresWithWaste, sqftFromM2, DEFAULT_WASTE, type Segment } from "@/lib/roof-math";
 import { traceFacetError, traceTotals, type TraceFacet } from "@/lib/roof-trace";
+import { classifyTracedEdges, traceEdgeInputError, tracedEdgeTotals, type TraceEdgeKindInput } from "@/lib/roof-edges";
 import type { Json } from "@/integrations/supabase/types";
+
+async function googleRequestError(response: Response, operation: string): Promise<Error> {
+  const body = await response.text();
+  let reason: string | undefined;
+  try { reason = (JSON.parse(body) as { error?: { details?: { reason?: string }[] } }).error?.details?.find((d) => d.reason)?.reason; } catch { /* provider body is diagnostic only */ }
+  console.error(`${operation} failed [${response.status}]`, reason ?? body.slice(0, 300));
+  if (response.status === 403 && reason === "API_KEY_HTTP_REFERRER_BLOCKED") return new Error("The Google server key has website restrictions. Set its application restrictions to None or IP addresses; keep browser keys website-restricted.");
+  if (response.status === 403 && reason === "API_KEY_SERVICE_BLOCKED") return new Error("The Google server key does not allow this API. Enable the required Geocoding/Solar API and add it to the server key's allowed APIs.");
+  if (response.status === 403) return new Error("Google denied the measurement request. Check the server key's API and application restrictions.");
+  return new Error(`${operation} failed (${response.status}). No measurement was saved; try again after the provider recovers.`);
+}
 
 export const DAILY_MEASURE_LIMIT = 200;
 export const IMG_ZOOM = 20, IMG_W = 640, IMG_H = 400;
@@ -57,17 +69,17 @@ export const measureRoof = createServerFn({ method: "POST" })
     };
 
     const g = await fetch(`${GW}/maps/api/geocode/json?address=${encodeURIComponent(data.address)}`, { headers });
-    if (!g.ok) throw new Error(`Address lookup failed [${g.status}]: ${(await g.text()).slice(0, 200)}`);
+    if (!g.ok) throw await googleRequestError(g, "Address lookup");
     const gj = await g.json() as { results?: { formatted_address?: string; geometry: { location: { lat: number; lng: number } } }[] };
     const formatted = gj.results?.[0]?.formatted_address ?? null;
     const loc = gj.results?.[0]?.geometry.location;
     if (!loc) return save({ status: "not_found", message: "Google couldn't find that address." });
 
-    const s = await fetch(`${GW}/solar/v1/buildingInsights:findClosest?location.latitude=${loc.lat}&location.longitude=${loc.lng}&requiredQuality=LOW&fields=imageryDate,imageryQuality,solarPotential.wholeRoofStats(areaMeters2,groundAreaMeters2),solarPotential.roofSegmentStats(pitchDegrees,azimuthDegrees,stats.areaMeters2,stats.groundAreaMeters2,boundingBox),solarPotential.solarPanels(center,orientation,yearlyEnergyDcKwh,segmentIndex),solarPotential.panelCapacityWatts,solarPotential.panelHeightMeters,solarPotential.panelWidthMeters,solarPotential.maxSunshineHoursPerYear`, { headers });
+    const s = await fetch(`${GW}/solar/v1/buildingInsights:findClosest?location.latitude=${loc.lat}&location.longitude=${loc.lng}&requiredQuality=LOW&fields=name,center,imageryDate,imageryQuality,solarPotential.wholeRoofStats(areaMeters2,groundAreaMeters2),solarPotential.roofSegmentStats(pitchDegrees,azimuthDegrees,stats.areaMeters2,stats.groundAreaMeters2,boundingBox),solarPotential.solarPanels(center,orientation,yearlyEnergyDcKwh,segmentIndex),solarPotential.panelCapacityWatts,solarPotential.panelHeightMeters,solarPotential.panelWidthMeters,solarPotential.maxSunshineHoursPerYear`, { headers });
     if (s.status === 404) return save({ status: "no_data", lat: loc.lat, lng: loc.lng, message: "Google has no roof data for this home yet (common for new builds and rural homes)." });
-    if (!s.ok) throw new Error(`Roof data request failed [${s.status}]: ${(await s.text()).slice(0, 200)}`);
+    if (!s.ok) throw await googleRequestError(s, "Roof data request");
     type LL = { latitude?: number; longitude?: number };
-    const sj = await s.json() as { imageryDate?: { year: number; month: number; day: number }; imageryQuality?: string; solarPotential?: { wholeRoofStats?: { areaMeters2?: number; groundAreaMeters2?: number }; panelCapacityWatts?: number; maxSunshineHoursPerYear?: number; solarPanels?: { yearlyEnergyDcKwh?: number; center?: LL; orientation?: string; segmentIndex?: number }[]; panelHeightMeters?: number; panelWidthMeters?: number; roofSegmentStats?: { pitchDegrees?: number; azimuthDegrees?: number; stats?: { areaMeters2?: number; groundAreaMeters2?: number }; boundingBox?: { sw?: LL; ne?: LL } }[] } };
+    const sj = await s.json() as { name?: string; center?: LL; imageryDate?: { year: number; month: number; day: number }; imageryQuality?: string; solarPotential?: { wholeRoofStats?: { areaMeters2?: number; groundAreaMeters2?: number }; panelCapacityWatts?: number; maxSunshineHoursPerYear?: number; solarPanels?: { yearlyEnergyDcKwh?: number; center?: LL; orientation?: string; segmentIndex?: number }[]; panelHeightMeters?: number; panelWidthMeters?: number; roofSegmentStats?: { pitchDegrees?: number; azimuthDegrees?: number; stats?: { areaMeters2?: number; groundAreaMeters2?: number }; boundingBox?: { sw?: LL; ne?: LL } }[] } };
     const raw = sj.solarPotential?.roofSegmentStats ?? [];
     const planes = raw.slice(0, 60).map((x) => ({ pitchDegrees: x.pitchDegrees ?? 0, azimuthDegrees: x.azimuthDegrees ?? 0, areaM2: x.stats?.areaMeters2 ?? 0, groundAreaM2: x.stats?.groundAreaMeters2 ?? 0, sw: { lat: x.boundingBox?.sw?.latitude ?? 0, lng: x.boundingBox?.sw?.longitude ?? 0 }, ne: { lat: x.boundingBox?.ne?.latitude ?? 0, lng: x.boundingBox?.ne?.longitude ?? 0 } }));
     const area = sj.solarPotential?.wholeRoofStats?.areaMeters2;
@@ -88,6 +100,11 @@ export const measureRoof = createServerFn({ method: "POST" })
       pitch_degrees: avgPitchDegrees(segs), facets: segs.length, flat_pct: flatPercent(segs),
       segments: planes, ground_sqft: ground ? sqftFromM2(ground) : null, imagery_quality: sj.imageryQuality ?? null, formatted_address: formatted,
       imagery_date: d ? `${d.year}-${String(d.month).padStart(2, "0")}-${String(d.day).padStart(2, "0")}` : null,
+      source_raw: sj as unknown as Json,
+      source_building_name: sj.name ?? null,
+      source_building_id: sj.name?.split("/").filter(Boolean).at(-1) ?? null,
+      source_building_center: sj.center && Number.isFinite(sj.center.latitude) && Number.isFinite(sj.center.longitude) ? { lat: sj.center.latitude, lng: sj.center.longitude } : null,
+      building_match_status: "unverified",
     });
   });
 
