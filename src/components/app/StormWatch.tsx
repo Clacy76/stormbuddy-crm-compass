@@ -27,6 +27,7 @@ interface StormWatchState {
   /** Live NOAA radar hail cells (last 24h) around the company area. */
   liveHail: HailCell[];
   liveHailAt: string | null;
+  liveHailError: string | null;
 }
 export interface HomeBase { address: string; lat: number; lng: number }
 const DEFAULT_HOME: HomeBase = { address: "Washington, DC", lat: 38.9072, lng: -77.0369 };
@@ -73,7 +74,7 @@ export function StormWatchProvider({ children }: { children: ReactNode }) {
   // Radar hail measured right at a lead's roof counts as a hit, placed at the home itself.
   const radarHits = useMemo<StormReport[]>(() => (liveQ.data?.hits ?? []).flatMap((h) => {
     const p = points.find((x) => x.id === h.id); if (!p) return [];
-    return [{ kind: "hail" as const, time: "Radar, last 24h", magnitude: String(Math.round(h.inches * 100)), location: "Radar estimate (NOAA MRMS)", county: "", state: "", lat: p.lat, lng: p.lng, comments: `Radar-estimated hail within ${h.miles.toFixed(1)} mi of this address — not a confirmed roof hit` }];
+    return [{ kind: "hail" as const, time: "Radar, last 24h", magnitude: String(Math.round(h.inches * 100)), location: "Radar estimate (NOAA MRMS)", county: "", state: "", lat: p.lat, lng: p.lng, observedAt: liveQ.data?.validAt ?? null, comments: `Radar-estimated hail within ${h.miles.toFixed(1)} mi of this address — not a confirmed roof hit` }];
   }), [liveQ.data, points]);
   const reports = useMemo(() => [...(todayQ.data?.reports ?? []).map(r=>({...r,day:'today'})), ...(yesterdayQ.data?.reports ?? []).map(r=>({...r,day:'yesterday'})), ...radarHits.map(r=>({...r,day:'today'})), ...simulated.map(r=>({...r,day:'today'}))], [todayQ.data, yesterdayQ.data, radarHits, simulated]);
   const hits = useMemo(() => findLeadHits(leads, reports), [leads, reports]);
@@ -94,7 +95,7 @@ export function StormWatchProvider({ children }: { children: ReactNode }) {
     setSimulated((s) => [...s, simulatedHail(target.lat!, target.lng!, [1, 1.25, 1.75, 2.5][s.length % 4])]);
   };
 
-  return <Ctx.Provider value={{ hits, simulated, simulate, clearSimulated: () => setSimulated([]), home, setHomeAddress, watchedReports: reports, liveHail: liveQ.data?.cells ?? [], liveHailAt: liveQ.data?.validAt ?? null }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ hits, simulated, simulate, clearSimulated: () => setSimulated([]), home, setHomeAddress, watchedReports: reports, liveHail: liveQ.data?.cells ?? [], liveHailAt: liveQ.data?.validAt ?? liveQ.data?.lastValidAt ?? null, liveHailError: liveQ.isError ? "Company-area radar hail could not be loaded." : liveQ.data?.error ?? null }}>{children}</Ctx.Provider>;
 }
 
 export function useStormWatch() {

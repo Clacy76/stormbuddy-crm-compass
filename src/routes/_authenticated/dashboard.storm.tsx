@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useCrm } from "@/components/app/CrmContext";
 import { getActiveAlerts, getStormReports } from "@/lib/noaa.functions";
-import { CLIENT_HAIL_RADIUS_MILES, formatMagnitude, formatReportDateTime, formatReportTime, type ReportKind, type StormReport } from "@/lib/noaa";
+import { CLIENT_HAIL_RADIUS_MILES, formatLocalDateTime, formatMagnitude, formatReportDateTime, formatReportTime, type ReportKind, type StormReport } from "@/lib/noaa";
 import { AddressAutocomplete } from "@/components/app/AddressAutocomplete";
 import { geocodeAddress, reverseGeocode } from "@/lib/geocode.functions";
 import type { StormMapFocus, MapPin } from "@/components/app/StormMap";
@@ -60,7 +60,7 @@ function Storm() {
   const { leads, setLeads } = useCrm();
   const [shownMarkers, setShownMarkers] = useState<Record<string, boolean>>(Object.fromEntries(MARKER_TYPES.map((m) => [m, true])));
   const [hiddenReps, setHiddenReps] = useState<Record<string, boolean>>({});
-  const { simulated, simulate, clearSimulated, home, setHomeAddress, watchedReports, liveHail, liveHailAt } = useStormWatch();
+  const { simulated, simulate, clearSimulated, home, setHomeAddress, watchedReports, liveHail, liveHailAt, liveHailError } = useStormWatch();
   const [homeInput, setHomeInput] = useState("");
   const [savingHome, setSavingHome] = useState(false);
   const [day, setDay] = useState("today");
@@ -90,11 +90,13 @@ function Storm() {
 
   const reportsQ = useQuery({ queryKey: ["spc", day], queryFn: () => getStormReports({ data: { day } }), staleTime: 5 * 60_000, refetchInterval: 5 * 60_000 });
   const alertsQ = useQuery({ queryKey: ["nws-alerts"], queryFn: () => getActiveAlerts(), staleTime: 2 * 60_000, refetchInterval: 2 * 60_000 });
+  const [alertClock, setAlertClock] = useState(() => Date.now());
+  useEffect(() => { const timer = window.setInterval(() => setAlertClock(Date.now()), 60_000); return () => window.clearInterval(timer); }, []);
 
   const all = useMemo(() => [...(reportsQ.data?.reports ?? []), ...simulated], [reportsQ.data, simulated]);
   const reports = useMemo(() => filterOfficialReports(all, stateFilter, show, minHail), [all, stateFilter, show, minHail]);
   const officialReports = useMemo(() => filterOfficialReports(reportsQ.data?.reports ?? [], stateFilter, show, minHail), [reportsQ.data, stateFilter, show, minHail]);
-  const alerts = useMemo(() => showAlerts ? filterOfficialAlerts(alertsQ.data?.alerts ?? [], stateFilter, show) : [], [alertsQ.data, stateFilter, show, showAlerts]);
+  const alerts = useMemo(() => showAlerts ? filterOfficialAlerts(alertsQ.data?.alerts ?? [], stateFilter, show, alertClock) : [], [alertsQ.data, stateFilter, show, showAlerts, alertClock]);
   const hits = useMemo(() => findLeadHits(leads, all), [leads, all]);
 
   // The lookup checks the day on screen plus the today/yesterday window the alerts watch.
@@ -126,7 +128,7 @@ function Storm() {
 
   const unmapped = leads.filter((l) => l.lat == null || l.lng == null).length;
   const counts = { hail: all.filter((r) => r.kind === "hail").length, wind: all.filter((r) => r.kind === "wind").length, tornado: all.filter((r) => r.kind === "tornado").length };
-  const largest = all.filter((r) => r.kind === "hail").sort((a, b) => Number(b.magnitude) - Number(a.magnitude)).slice(0, 8);
+  const largest = reports.filter((r) => r.kind === "hail").sort((a, b) => Number(b.magnitude) - Number(a.magnitude)).slice(0, 8);
   const go = (lat: number, lng: number, zoom = 9) => setFocus({ lat, lng, zoom, key: Date.now() });
   const windowLabel = day === "today" ? "today and yesterday" : day === "yesterday" ? "yesterday and today" : `${day}, plus today and yesterday`;
 
