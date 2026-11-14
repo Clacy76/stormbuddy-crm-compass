@@ -75,7 +75,7 @@ function Welcome() {
       </section>
       <details className="rounded-lg border border-border bg-card p-4"><summary className="cursor-pointer font-semibold">What you can try</summary><div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{FEATURES.map((f) => <div key={f.t}><f.icon className="mb-2 h-5 w-5 text-primary" /><h2 className="text-sm font-semibold">{f.t}</h2><p className="text-sm text-muted-foreground">{f.d}</p></div>)}</div></details>
       <section className="flex gap-3 rounded-lg border border-border bg-muted/40 p-4 text-sm"><ShieldCheck className="h-5 w-5 shrink-0 text-primary" /><p>Demo safety: every rep receives a separate workspace and restricted demo sales role. Customers are fictional. No real charges, supplier orders, emails, texts or phone calls can happen from the demo. Jackie inbound and outbound scenarios are simulated.</p></section>
-      <section className="text-sm"><h2 className="font-semibold">SRS or ABC partner?</h2><p className="text-muted-foreground">The existing single-use or team-code fallback remains available for non-QXO partners. <Link className="text-primary underline" to="/auth">Sign in or create a login</Link>, then enter your SRS- or ABC- code when prompted.</p></section>
+      <section className="text-sm"><h2 className="font-semibold">SRS or ABC partner?</h2><p className="text-muted-foreground">Use the separate supplier-code entry for single-use or team training codes. <Link className="text-primary underline" to="/sandbox/redeem">Open supplier sandbox code entry</Link>. This is not required for normal CRM access.</p></section>
     </main>
   </div>;
 }
