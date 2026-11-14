@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useServerFn } from "@tanstack/react-start";
 import { Check, Plus, RefreshCw, Trash2, X } from "lucide-react";
@@ -8,6 +8,8 @@ import { fmtPitch, fmtSqft, fmtSquares, risePer12, riseToDegrees, squares } from
 import { polygonGroundM2, seedFacetsFromSegments, traceFacetError, traceTotals, type ScanSegment, type TraceFacet } from "@/lib/roof-trace";
 import { classifyTracedEdges, traceEdgeInputError, tracedEdgeTotals, TRACE_EDGE_KINDS, type TracedEdge, type TraceEdgeKindInput } from "@/lib/roof-edges";
 import { GOOGLE_MAP_AUTH_MESSAGE, loadRoofGoogleMaps, subscribeToGoogleMapAuthFailure } from "@/lib/google-maps-loader";
+import { ImagerySourcesPanel, type ImageryReferenceView } from "@/components/app/ImagerySourcesPanel";
+import { calibrationError, imageryTraceError, uploadedImageBounds, type ImagerySelection, type VisualSourceSnapshot } from "@/lib/roof-imagery";
 import { Button } from "@/components/ui/button";
 import type { Tables } from "@/integrations/supabase/types";
 
@@ -40,6 +42,10 @@ export function RoofTrace({ companyId, leadId, measurement, onSaved, onClose }: 
   const [mapErr, setMapErr] = useState<string | null>(null);
   const [mapAttempt, setMapAttempt] = useState(0);
   const [saving, setSaving] = useState(false);
+  const savedVisual = measurement.visual_source && !Array.isArray(measurement.visual_source) ? measurement.visual_source as unknown as VisualSourceSnapshot : null;
+  const [imagerySelection, setImagerySelection] = useState<ImagerySelection>(savedVisual ? { provider: savedVisual.provider, referenceId: savedVisual.referenceId, coverageReview: savedVisual.coverageReview, calibration: savedVisual.calibration ?? null } : { provider: "google_maps", coverageReview: "not_reviewed", calibration: null });
+  const [imageryReference, setImageryReference] = useState<ImageryReferenceView | null>(null);
+  const overlayRef = useRef<any>(null);
   const mapEl = useRef<HTMLDivElement>(null);
   const mapRef = useRef<any>(null);
   const polysRef = useRef<any[]>([]);
@@ -53,7 +59,8 @@ export function RoofTrace({ companyId, leadId, measurement, onSaved, onClose }: 
   const totals = useMemo(() => traceTotals(facets), [facets]);
   const edges = useMemo(() => classifyTracedEdges(facets, edgeKinds), [facets, edgeKinds]);
   const edgeTotals = useMemo(() => tracedEdgeTotals(edges), [edges]);
-  const validation = useMemo(() => traceFacetError(facets) ?? traceEdgeInputError(facets, edgeKinds), [facets, edgeKinds]);
+  const validation = useMemo(() => traceFacetError(facets) ?? imageryTraceError(imagerySelection, facets) ?? traceEdgeInputError(facets, edgeKinds), [facets, edgeKinds, imagerySelection]);
+  const onImagerySelection = useCallback((next: ImagerySelection, reference: ImageryReferenceView | null) => { setImagerySelection(next); setImageryReference(reference); }, []);
   const structures = [...new Set(facets.filter((f) => f.source === "hand-traced").map((f) => f.structure ?? "Main house"))];
   const edgeIds = edges.map((edge) => edge.id).join(";");
   useEffect(() => {
@@ -95,6 +102,18 @@ export function RoofTrace({ companyId, leadId, measurement, onSaved, onClose }: 
     return () => { dead = true; window.clearTimeout(tilesTimer); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mapAttempt]);
+
+  useEffect(() => {
+    overlayRef.current?.setMap(null);
+    overlayRef.current = null;
+    const gg = g(), map = mapRef.current;
+    if (!gg?.maps || !map || !ready || imagerySelection.provider !== "upload" || !imageryReference?.signedUrl || calibrationError(imagerySelection.calibration)) return;
+    const bounds = uploadedImageBounds(imagerySelection.calibration!);
+    const overlay = new gg.maps.GroundOverlay(imageryReference.signedUrl, new gg.maps.LatLngBounds(bounds.sw, bounds.ne), { map, opacity: 0.9, clickable: false });
+    overlayRef.current = overlay;
+    map.fitBounds(new gg.maps.LatLngBounds(bounds.sw, bounds.ne));
+    return () => { overlay.setMap(null); if (overlayRef.current === overlay) overlayRef.current = null; };
+  }, [ready, imagerySelection, imageryReference]);
 
   useEffect(() => {
     const gg = g(), map = mapRef.current;
@@ -172,7 +191,7 @@ export function RoofTrace({ companyId, leadId, measurement, onSaved, onClose }: 
           </> : <>
             <label className="text-sm">Structure <input aria-label="Structure to trace" maxLength={60} value={structure} onChange={(e) => setStructure(e.target.value)} className="h-8 w-44 rounded-md border bg-background px-2" list="roof-structure-names" /></label>
             <datalist id="roof-structure-names"><option value="Main house" /><option value="Guest house / shed" />{structures.map((s) => <option key={s} value={s} />)}</datalist>
-            <Button size="sm" variant="outline" onClick={() => setDrawing(true)} disabled={!ready || !!mapErr || facets.length >= 60}><Plus className="h-4 w-4" /> Trace structure facet</Button>
+            <Button size="sm" variant="outline" onClick={() => setDrawing(true)} disabled={!ready || !!mapErr || facets.length >= 60 || (imagerySelection.provider === "upload" && !!calibrationError(imagerySelection.calibration))}><Plus className="h-4 w-4" /> Trace structure facet</Button>
           </>}
           <Button size="sm" onClick={save} disabled={saving || !!validation || drawing}><Check className="h-4 w-4" /> {saving ? "Saving…" : "Save as new report"}</Button>
           <Button size="sm" variant="ghost" onClick={onClose}><X className="h-4 w-4" /> Close</Button>
@@ -186,6 +205,8 @@ export function RoofTrace({ companyId, leadId, measurement, onSaved, onClose }: 
         </div>
 
         <div className="min-h-0 overflow-y-auto border-t p-3 lg:border-l lg:border-t-0">
+          <ImagerySourcesPanel companyId={companyId} sourceId={measurement.id} canEdit center={{ lat: measurement.lat!, lng: measurement.lng! }} onSelectionChange={onImagerySelection} />
+          <p className="my-2 text-xs text-muted-foreground">Visual source: <strong>{imagerySelection.provider === "upload" ? "Uploaded reference" : "Google Maps"}</strong>. Numerical source remains <strong>{measurement.provider}</strong>. Save the source selection before saving a new trace.</p>
           <div className="grid grid-cols-2 gap-2 text-sm">
             <Stat k="Traced roof area" v={`${fmtSqft(totals.sqft)} sq ft`} />
             <Stat k="Squares (no waste)" v={fmtSquares(squares(totals.sqft))} />

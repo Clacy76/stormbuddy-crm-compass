@@ -15,6 +15,8 @@ import { LINEAR_FIELDS, linearByStructure, type SavedRoofLinesRow } from "@/lib/
 import type { TracedEdge, TraceEdgeTotals } from "@/lib/roof-edges";
 import { Card } from "@/components/ui/card";
 import { CollapseSection } from "@/components/app/CollapseSection";
+import { ImagerySourcesPanel } from "@/components/app/ImagerySourcesPanel";
+import type { VisualSourceSnapshot } from "@/lib/roof-imagery";
 import { panelCorners, solarLayout } from "@/lib/solar-layout";
 import type { Tables } from "@/integrations/supabase/types";
 
@@ -111,6 +113,7 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
   const edgeSummary = (m?.trace_edge_totals && !Array.isArray(m.trace_edge_totals) ? m.trace_edge_totals : null) as unknown as TraceEdgeTotals | null;
   const sourceCenter = (m?.source_building_center && !Array.isArray(m.source_building_center) ? m.source_building_center : null) as { lat?: number; lng?: number } | null;
   const traceMetadata = (m?.trace_metadata && !Array.isArray(m.trace_metadata) ? m.trace_metadata : null) as { tracingImageryNote?: string } | null;
+  const visualSource = (m?.visual_source && !Array.isArray(m.visual_source) ? m.visual_source : null) as VisualSourceSnapshot | null;
 
   // Corner dragging: convert pointer position to lat/lng and move the active corner.
   useEffect(() => {
@@ -233,6 +236,12 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
             <div><p className="text-xs text-muted-foreground">Original upstream response</p><p>{m.source_raw ? "Retained unmodified" : "Not retained by this older report"}</p></div>
             <div><p className="text-xs text-muted-foreground">Tracing imagery</p><p>{traceMetadata ? "Date unknown; separate from Solar source imagery" : "Not a traced correction"}</p></div>
           </div>
+          {visualSource && <div className="mt-3 rounded-md bg-muted/40 p-2">
+            <p className="text-xs font-semibold">Saved visual tracing source · {visualSource.providerLabel}</p>
+            <p className="text-xs text-muted-foreground">Capture: {visualSource.captureDate ?? "Unknown"} · Coverage: {visualSource.coverageReview.replaceAll("_", " ")} · {visualSource.calibrationStatus.replaceAll("_", " ")}</p>
+            <p className="text-xs text-muted-foreground">Scale: {visualSource.scale} · Projection: {visualSource.projection} · Attribution: {visualSource.attribution}</p>
+            <p className="text-xs text-muted-foreground">Visual source only. Numerical source remains {m.provider}; switching imagery did not remeasure this report or establish improved accuracy.</p>
+          </div>}
           {traceMetadata?.tracingImageryNote && <p className="mt-2 text-xs text-muted-foreground">{traceMetadata.tracingImageryNote}</p>}
           <div className="no-print mt-3 flex flex-wrap items-center gap-2">
             {canEdit && m.building_match_status !== "confirmed" && <Button size="sm" variant="outline" disabled={reviewingBuilding} onClick={() => void setBuildingStatus("confirmed")}><Check className="h-4 w-4" /> Confirm this is the intended building</Button>}
@@ -241,6 +250,8 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
             <p className="text-xs text-muted-foreground">Review changes identity status only; it never changes area, edges, or the original response.</p>
           </div>
         </CollapseSection>
+
+        <div className="no-print"><ImagerySourcesPanel companyId={companyId} sourceId={m.id} canEdit={canEdit} center={{ lat: m.lat!, lng: m.lng! }} /></div>
 
         <div className="grid gap-4 lg:grid-cols-5">
           <CollapseSection title="Roof map" className="lg:col-span-3">
@@ -286,7 +297,7 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
             </TransformWrapper>
             <p className="mt-1 text-xs text-muted-foreground">{editing
               ? "Approximate adjusted-box estimate, not actual facet boundaries. Overlapping boxes may double-count coverage; verify before ordering."
-              : traced ? "Labeled hand-traced outlines; dashed guides/excluded facets do not count. Property boundaries require verification." : "Google plane bounding boxes are approximate extents, not roof edges or proof of detached-building coverage."}</p>
+              : traced ? `Labeled hand-traced outlines; dashed guides/excluded facets do not count. Property boundaries require verification.${visualSource?.provider === "upload" ? " Saved trace used an uploaded reference; this underlay is a Google map for georeferenced context." : ""}` : "Google plane bounding boxes are approximate extents, not roof edges or proof of detached-building coverage."}</p>
           </CollapseSection>
           <div className="space-y-3 lg:col-span-2">
             {layout ? <div className="no-print rounded-md border p-3 text-sm" aria-label="Solar panel layout">
@@ -414,7 +425,7 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
             <Stat k="Pitch" v={fmtPitch(Number(m.pitch_degrees))} />
             <Stat k="Roof faces" v={String(m.facets)} />
             <Stat k="Flat area" v={`${m.flat_pct}%`} />
-            <Stat k="Photo date" v={m.imagery_date ?? "—"} />
+            <Stat k="Solar imagery date" v={m.imagery_date ?? "—"} />
             <Stat k="Measured" v={new Date(m.created_at).toLocaleDateString()} />
           </div>
           <Button size="sm" variant="ghost" className="mt-2" aria-expanded={open} onClick={() => { setOpen((o) => !o); setFull(false); setEditing(false); }}>
