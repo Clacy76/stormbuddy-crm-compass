@@ -147,7 +147,8 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
     const load = async () => {
       controller?.abort(); controller = new AbortController();
       try {
-        const res = await fetch(RAINVIEWER_CATALOG_URL, { signal: controller.signal, headers: { Accept: "application/json" } });
+        const catalogUrl = `${RAINVIEWER_CATALOG_URL}?_=${Math.floor(Date.now() / 300_000)}`;
+        const res = await fetch(catalogUrl, { signal: controller.signal, cache: "no-store", headers: { Accept: "application/json" } });
         if (!res.ok) throw new Error(`Radar catalog HTTP ${res.status}`);
         const parsed = parseRadarCatalog(await res.json());
         if (disposed) return;
@@ -334,7 +335,7 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
         <div><div className="flex items-center justify-between gap-2 font-semibold"><span>24-hour maximum hail estimate</span><span>NOAA MRMS</span></div><div className="mt-1 grid grid-cols-7 gap-1">{HAIL_SCALE.map((s, i) => <div key={s.label} className="text-center"><div className="h-2.5 rounded-sm" style={{ background: `var(--hail-${i + 1})` }} /><div className="mt-0.5 text-[9px]">{s.label}</div></div>)}</div><p className="mt-1 text-muted-foreground">Raw 0.01° (~1 km) MESH cells, to 0.05″. No gap filling, inferred tracks or report-based polygons. Estimates are not observed hail paths or verified damage.</p></div>
         <p><strong>Points:</strong> preliminary NOAA SPC ground reports with source time. Fixed-size dots are not affected areas.</p>
         <p><strong>Outlined areas:</strong> current NWS warnings/watches; expired alerts are removed.</p>
-        <div className="rounded-md border border-border bg-muted/60 p-2"><strong>{radarPeriodLabel(hailValidAt, hailStale)}</strong><p className="mt-1 text-muted-foreground">{visibleHail.length ? `${visibleHail.length.toLocaleString()} cells in this response` : mapHail.isLoading ? "Loading viewed-area hail cells…" : hailError ? "No hail cells shown because the source is unavailable or stale." : "No stored MRMS hail cells in this view; this is not an all-clear forecast."}{hailTruncated ? " · Response capped; zoom in for the complete viewed area." : ""}</p></div>
+        <div className="rounded-md border border-border bg-muted/60 p-2"><strong>{hailValidAt ? radarPeriodLabel(hailValidAt, hailStale) : mapHail.isLoading ? "Loading NOAA MRMS hail estimates…" : hailError ? "Radar hail footprint unavailable" : "No stored MRMS hail cells in this view"}</strong><p className="mt-1 text-muted-foreground">{visibleHail.length ? `${visibleHail.length.toLocaleString()} cells in this response` : mapHail.isLoading ? "Loading viewed-area hail cells…" : hailError ? "No hail cells shown because the source is unavailable or stale." : "No stored MRMS hail cells in this view; this is not an all-clear forecast."}{hailTruncated ? " · Response capped; zoom in for the complete viewed area." : ""}</p></div>
       </div>
     </section>}
 
