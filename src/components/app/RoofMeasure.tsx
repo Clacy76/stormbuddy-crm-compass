@@ -346,7 +346,14 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
           </table>
         </div></CollapseSection>
 
-        <CollapseSection title="Linear measurements" className="rounded-md border p-3 text-sm">
+        {tracedEdges.length > 0 && <CollapseSection title={`Classified traced edges · ${edgeSummary?.complete ? "fully classified" : "review incomplete"}`} className="rounded-md border p-3 text-sm">
+          <p className="text-xs text-muted-foreground">Georeferenced polygon boundaries with shared edges deduplicated. 3D lengths use signed uphill plane projection. Level eave/ridge classifications and all roof coverage still require on-site verification.</p>
+          {edgeSummary && <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">{(["ridge", "hip", "valley", "eave", "rake"] as const).map((kind) => <Stat key={kind} k={`${kind} · classified`} v={edgeSummary.byKind[kind] !== undefined ? `${edgeSummary.byKind[kind]!.toFixed(1)} ft` : "Not classified"} />)}</div>}
+          {!edgeSummary?.complete && <p className="mt-2 text-sm text-destructive">Edge review is incomplete: {edgeSummary?.unclassified ?? 0} unclassified, {edgeSummary?.needsReview ?? 0} needing direction or plane correction. Partial values are not a complete roof-edge total.</p>}
+          <div className="mt-2 overflow-x-auto"><table className="w-full text-xs"><thead className="bg-muted text-left"><tr><th className="p-2">Type</th><th className="p-2">Facets</th><th className="p-2 text-right">Ground ft</th><th className="p-2 text-right">Reported length</th><th className="p-2">Basis / review</th></tr></thead><tbody>{tracedEdges.map((edge, i) => <tr key={`${edge.id}-${i}`} className="border-t"><td className="p-2 capitalize">{edge.kind}</td><td className="p-2">{edge.facetIndexes.map((index) => `F${index + 1}`).join(" + ")}{edge.shared ? " · shared once" : ""}</td><td className="p-2 text-right">{Number.isFinite(edge.groundLengthFt) ? edge.groundLengthFt.toFixed(1) : NA}</td><td className="p-2 text-right">{typeof edge.lengthFt === "number" && Number.isFinite(edge.lengthFt) ? `${edge.lengthFt.toFixed(1)} ft` : "Not reported"}</td><td className="p-2">{edge.lengthMethod === "3d-plane" ? "3D plane" : edge.lengthMethod === "level-classification" ? "Level classification" : edge.status}{edge.issue ? ` · ${edge.issue}` : ""}</td></tr>)}</tbody></table></div>
+        </CollapseSection>}
+
+        <CollapseSection title="Estimated roof lines · separate rectangle model" className="rounded-md border p-3 text-sm">
           {linear.map((st) => (
             <div key={st.structure} className="mt-2">
               {linear.length > 1 && <p className="text-xs font-semibold">{st.structure}</p>}
