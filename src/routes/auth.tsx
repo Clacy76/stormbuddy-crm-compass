@@ -45,6 +45,13 @@ function AuthPage() {
     return () => data.subscription.unsubscribe();
   }, [dest, navigate]);
 
+  useEffect(() => {
+    setMode("signin");
+    setSent(null);
+    setInviteMessage("");
+    setPassword("");
+  }, [dest]);
+
   const switchMode = (next: AuthMode) => {
     setMode(next);
     setSent(null);
