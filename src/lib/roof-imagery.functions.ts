@@ -1,6 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { calibrationError, type CoverageReview, type ImageryProvider, type UploadCalibration } from "./roof-imagery";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
 
 const uuid = (value: unknown) => /^[0-9a-f-]{36}$/i.test(String(value ?? ""));
 const coverageValues: CoverageReview[] = ["not_reviewed", "complete", "partial", "obstructed"];
@@ -17,8 +19,8 @@ function calibrationInput(value: UploadCalibration | null | undefined): UploadCa
   return calibration;
 }
 
-async function permission(context: { supabase: { rpc: (name: string, args: object) => Promise<{ data: unknown }> } }, companyId: string, action: "view" | "edit") {
-  const { data: allowed } = await context.supabase.rpc("has_perm", { _company: companyId, _area: "leads", _action: action });
+async function permission(supabase: SupabaseClient<Database>, companyId: string, action: "view" | "edit") {
+  const { data: allowed } = await supabase.rpc("has_perm", { _company: companyId, _area: "leads", _action: action });
   if (!allowed) throw new Error(action === "edit" ? "You don't have permission to change measurement imagery" : "You don't have permission to view measurement imagery");
 }
 
@@ -29,7 +31,7 @@ export const getRoofImageryWorkspace = createServerFn({ method: "POST" })
     return { companyId: data.companyId, sourceId: data.sourceId };
   })
   .handler(async ({ data, context }) => {
-    await permission(context, data.companyId, "view");
+    await permission(context.supabase, data.companyId, "view");
     const [{ data: source }, { data: workspace }, { data: references }] = await Promise.all([
       context.supabase.from("roof_measurements").select("id").eq("id", data.sourceId).eq("company_id", data.companyId).maybeSingle(),
       context.supabase.from("roof_imagery_workspaces").select("*").eq("company_id", data.companyId).eq("source_measurement_id", data.sourceId).maybeSingle(),
@@ -77,7 +79,7 @@ export const uploadRoofImageryReference = createServerFn({ method: "POST" })
     };
   })
   .handler(async ({ data, context }) => {
-    await permission(context, data.companyId, "edit");
+    await permission(context.supabase, data.companyId, "edit");
     const { data: source } = await context.supabase.from("roof_measurements").select("id").eq("id", data.sourceId).eq("company_id", data.companyId).maybeSingle();
     if (!source) throw new Error("Measurement not found");
     const bytes = Uint8Array.from(atob(data.dataBase64), (character) => character.charCodeAt(0));
@@ -116,7 +118,7 @@ export const saveRoofImagerySelection = createServerFn({ method: "POST" })
     };
   })
   .handler(async ({ data, context }) => {
-    await permission(context, data.companyId, "edit");
+    await permission(context.supabase, data.companyId, "edit");
     const { data: source } = await context.supabase.from("roof_measurements").select("id").eq("id", data.sourceId).eq("company_id", data.companyId).maybeSingle();
     if (!source) throw new Error("Measurement not found");
     if (data.provider === "upload") {
