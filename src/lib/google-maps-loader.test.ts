@@ -56,6 +56,15 @@ describe("roof Google Maps loader", () => {
     expect(document.querySelectorAll("script[data-roof-maps-loader]")).toHaveLength(0);
   });
 
+  it("keeps handling authorization failures after library initialization", async () => {
+    const pending = loadRoofGoogleMaps("browser-key", undefined);
+    w().google = { maps: {} };
+    w().__roofTraceInit!();
+    await expect(pending).resolves.toBeDefined();
+    w().gm_authFailure!();
+    await expect(loadRoofGoogleMaps("browser-key", undefined)).rejects.toThrow(GOOGLE_MAP_AUTH_MESSAGE);
+  });
+
   it("identifies the managed-key custom-domain blocker without making a request", async () => {
     expect(googleMapsHostMessage("newlook.stormbuddy.co")).toBe(GOOGLE_MAP_AUTH_MESSAGE);
     expect(googleMapsHostMessage("id-preview--example.lovable.app")).toBeNull();
