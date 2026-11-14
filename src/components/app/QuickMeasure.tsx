@@ -8,7 +8,7 @@ export function QuickMeasure({ companyId, open, onOpenChange }: { companyId: str
   const [address, setAddress] = useState("");
   const [signal, setSignal] = useState(0);
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={onOpenChange} modal={false}>
       <DialogContent className="max-h-[90vh] max-w-4xl overflow-y-auto">
         <DialogHeader><DialogTitle>Measure a roof</DialogTitle></DialogHeader>
         <p className="text-sm text-muted-foreground">Enter an address, then choose Start licensed ortho to upload permitted imagery and calibrate a separate measurement view. Automatic Google Solar measurement is paused unless its energy-system use is authorized. No customer or lead is needed.</p>
