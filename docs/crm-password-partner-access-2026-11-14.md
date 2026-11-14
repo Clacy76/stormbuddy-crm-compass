@@ -43,7 +43,8 @@
 
 ## I. Release readiness
 - Curtis explicitly approved **Publish now** after being told the normal website required publication.
-- Release security scan and post-publish checks are recorded in the final task status; no claim of live completion is made from the preview build alone.
+- Required release check: completed basic security checks reported `No security issues found`; this was not deep code analysis. The preceding scanner results were stale and had no listed findings, so a fresh basic scan was run before publishing.
+- Post-publish checks are recorded in the final task status; no claim of live completion is made from the preview build alone.
 
 ## J. Next action
 - Publish the approved CRM update, verify the normal `/auth` page and both production invitation URLs, then give Curtis the two direct links.
