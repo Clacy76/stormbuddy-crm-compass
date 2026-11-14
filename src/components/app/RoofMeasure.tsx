@@ -47,7 +47,7 @@ function ll(x: number, y: number, cLat: number, cLng: number) {
 }
 const compass = (az: number) => ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][Math.round(((az % 360) + 360) % 360 / 45) % 8];
 
-export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport = false, measureSignal = 0 }: { companyId: string; leadId?: string | null; address: string; canEdit: boolean; focusReport?: boolean; measureSignal?: number }) {
+export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport = false, measureSignal = 0, onTraceOpen }: { companyId: string; leadId?: string | null; address: string; canEdit: boolean; focusReport?: boolean; measureSignal?: number; onTraceOpen?: () => void }) {
   const quick = !leadId;
   const [list, setList] = useState<M[]>([]);
   const [sel, setSel] = useState<string | null>(null);
@@ -161,11 +161,12 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
     finally { setBusy(false); }
   };
   goRef.current = () => { if (address && canEdit && !busy && (access?.sandbox || access?.googleSolarMeasurement)) void go(); };
+  const openTrace = () => { onTraceOpen?.(); setTracing(true); };
   const startOrtho = async () => {
     setBusy(true);
     try {
       const row = await createOrtho({ data: { companyId, leadRecId: leadId ?? "", address } });
-      setList((current) => [row, ...current.filter((item) => item.id !== row.id)]); setSel(row.id); setEditing(false); setTracing(true);
+      setList((current) => [row, ...current.filter((item) => item.id !== row.id)]); setSel(row.id); setEditing(false); openTrace();
     } catch (cause) { toast.error(cause instanceof Error ? cause.message : "Couldn't start the ortho workspace"); }
     finally { setBusy(false); }
   };
@@ -222,7 +223,7 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
           </div>
           <div className="no-print flex flex-wrap gap-2">
             {canEdit && access?.googleAdjustments && planes.length > 0 && !editing && <Button size="sm" variant="outline" onClick={startEdit}><Move className="h-4 w-4" /> Adjust boxes</Button>}
-            {canEdit && (planes.length > 0 || m.provider === "Uploaded ortho workspace") && !editing && <Button size="sm" variant="outline" onClick={() => setTracing(true)}><Map className="h-4 w-4" /> Trace on licensed imagery</Button>}
+            {canEdit && (planes.length > 0 || m.provider === "Uploaded ortho workspace") && !editing && <Button size="sm" variant="outline" onClick={openTrace}><Map className="h-4 w-4" /> Trace on licensed imagery</Button>}
             {editing && <>
               <Button size="sm" variant="outline" onClick={addBox} disabled={draft.length >= 60 || saving}><Plus className="h-4 w-4" /> Add box</Button>
               <Button size="sm" onClick={saveAdjustment} disabled={saving || draft.length === 0}><Check className="h-4 w-4" /> {saving ? "Saving…" : "Save as new report"}</Button>
