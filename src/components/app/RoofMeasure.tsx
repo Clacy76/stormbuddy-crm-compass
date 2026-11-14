@@ -364,7 +364,7 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
               <p className="mt-1 text-xs text-muted-foreground">
                 {st.status === "calculated"
                   ? `Buddy Scope roof-lines estimate (${st.style} roof model), saved ${new Date(st.savedAt!).toLocaleDateString()}.${st.stale ? " Calculated on an older roof report; recalculate to match this one." : ""}`
-                  : st.status === "auto_estimate" ? `Live Buddy Scope estimate from the ${st.perimeterBasis === "traced" ? "traced outline" : "Google footprint (rectangle assumption)"} at ${st.autoInputs!.rise}/12 — not saved yet.`
+                  : st.status === "auto_estimate" ? `Approximate Buddy Scope estimate from an equivalent-rectangle model of the ${st.perimeterBasis === "traced" ? "unioned traced footprint" : "Google footprint"} at ${st.autoInputs!.rise}/12 — not a classified edge measurement and not saved yet.`
                   : "Not calculated yet: measure or trace this structure first."}
               </p>
               {st.status === "auto_estimate" && (
@@ -382,7 +382,7 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
           ))}
           {!quick && canEdit && <Button size="sm" variant="outline" className="mt-2" onClick={() => document.getElementById("exterior-measure")?.scrollIntoView({ behavior: "smooth" })}>{linear.some((x) => x.status === "calculated") ? "Recalculate roof lines" : "Add valleys / edit roof lines"}</Button>}
           {KEY && canImg && m?.lat && m?.lng && <CollapseSection title="Street View" className="mt-3"><div className="h-56 overflow-hidden rounded-md border bg-muted"><iframe title="Street View" src={`https://www.google.com/maps/embed/v1/streetview?key=${KEY}&location=${m.lat},${m.lng}&fov=80`} className="h-full w-full" loading="lazy" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" /></div></CollapseSection>}
-          <p className="mt-2 text-xs text-muted-foreground">Google's roof data gives plane areas and pitches only, never edge lengths. Line lengths come from Buddy Scope's roof-lines calculator (outline, pitch, gable/hip and valley wings) and are estimates to verify on site. Step/counter flashing isn't calculated by Buddy Scope.</p>
+          <p className="mt-2 text-xs text-muted-foreground">Google's roof data gives plane areas and pitches only, never edge lengths. This separate Buddy Scope calculator uses equivalent rectangles, pitch, gable/hip and valley-wing assumptions; its results are approximate and must not be confused with the classified traced edges above. Step/counter flashing isn't calculated.</p>
         </CollapseSection>
 
         <p className="text-xs text-muted-foreground">Source: {m.provider}. Area is sloped roof area (sq m × 10.7639). Pitch is the area-weighted average. Planes under 2/12 count as flat. Verify on site before ordering materials.</p>

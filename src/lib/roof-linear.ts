@@ -1,7 +1,8 @@
 // Linear roof lengths shown in the lead roof report.
 // Google's roof data returns plane areas/pitches only — never edge lengths. Buddy Scope's lengths come from its
 // roof-lines calculator (footprint + pitch + gable/hip + valley wings), saved per structure as exterior_measurements
-// kind "roof_lines". This module maps those saved rows; it never derives a length on its own.
+// kind "roof_lines". This module also exposes the explicitly labeled equivalent-rectangle auto estimate.
+// Classified georeferenced edge geometry is handled separately by roof-edges.ts.
 import { structureFootprints, type ReportPlane } from "./structure-footprint";
 import { roofLines } from "./exterior-math";
 
