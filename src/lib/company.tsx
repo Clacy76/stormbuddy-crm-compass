@@ -7,6 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { DashRole } from "@/lib/dashboard-layout";
 import type { Override } from "@/lib/permissions";
 import { genericCompanyInviteRequest } from "@/lib/crm-access";
+import { canReadPlatform } from "@/lib/platform-admin";
 
 export interface Membership { companyId: string; name: string; role: DashRole; isSandbox: boolean }
 interface CompanyState {

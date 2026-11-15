@@ -15,7 +15,7 @@ export const getPlatformOverview = createServerFn({method:'GET'}).middleware([re
   if(roleResult.error || !canReadPlatform(roleResult.data?.role)) throw new Error('Platform administrator access required');
   const {supabaseAdmin: db}=await import('@/integrations/supabase/client.server');
   const since=new Date(Date.now()-30*86400000).toISOString();
-  const [companies,users,members,records,events,billing,campaigns,qbo,requests,hail,roles,audit,controls] = await Promise.all([
+  const [companies,users,members,records,events,billing,campaigns,qbo,requests,crmRequests,partnerInvites,hail,roles,audit,controls] = await Promise.all([
     db.from('companies').select('id,name,created_at').order('created_at',{ascending:false}),
     db.from('profiles').select('id',{count:'exact',head:true}),
     db.from('company_members').select('company_id',{count:'exact',head:true}),
