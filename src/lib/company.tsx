@@ -89,7 +89,7 @@ export async function signOut() {
   window.location.replace("/auth");
 }
 
-function Onboarding({ onDone }: { onDone: (id: string) => Promise<void> }) {
+function Onboarding({ email, onCheck, onDone }: { email: string; onCheck: () => Promise<void>; onDone: (id: string) => Promise<void> }) {
   const [name, setName] = useState("");
   const [note, setNote] = useState("");
   const [code, setCode] = useState("");
