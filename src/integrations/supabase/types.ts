@@ -6725,6 +6725,21 @@ export type Database = {
       is_sandbox_company: { Args: { _company: string }; Returns: boolean }
       is_sandbox_user: { Args: never; Returns: boolean }
       is_super_admin: { Args: never; Returns: boolean }
+      list_platform_access_invites: {
+        Args: never
+        Returns: {
+          accepted_at: string
+          created_at: string
+          display_name: string
+          email: string
+          expires_at: string
+          id: string
+          revoked_at: string
+          role: string
+          user_id: string
+          verified: boolean
+        }[]
+      }
       list_platform_admins: {
         Args: never
         Returns: {
@@ -6770,6 +6785,7 @@ export type Database = {
         Returns: undefined
       }
       qxo_email_domain: { Args: { _email: string }; Returns: string }
+      reconcile_platform_access: { Args: { _target: string }; Returns: number }
       record_qxo_enrollment_event: {
         Args: { _action: string; _detail?: Json; _email: string }
         Returns: undefined

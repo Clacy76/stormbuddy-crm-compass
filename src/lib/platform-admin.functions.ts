@@ -15,7 +15,7 @@ export const getPlatformOverview = createServerFn({method:'GET'}).middleware([re
   if(roleResult.error || !canReadPlatform(roleResult.data?.role)) throw new Error('Platform administrator access required');
   const {supabaseAdmin: db}=await import('@/integrations/supabase/client.server');
   const since=new Date(Date.now()-30*86400000).toISOString();
-  const [companies,users,members,records,events,billing,campaigns,qbo,requests,hail,roles,audit,controls] = await Promise.all([
+  const [companies,users,members,records,events,billing,campaigns,qbo,requests,crmRequests,partnerInvites,hail,roles,audit,controls] = await Promise.all([
     db.from('companies').select('id,name,created_at').order('created_at',{ascending:false}),
     db.from('profiles').select('id',{count:'exact',head:true}),
     db.from('company_members').select('company_id',{count:'exact',head:true}),
@@ -25,12 +25,14 @@ export const getPlatformOverview = createServerFn({method:'GET'}).middleware([re
     db.from('marketing_campaigns').select('status,actual_sent'),
     db.from('qbo_connections').select('status,last_success_at'),
     db.from('website_requests').select('id,company_id,kind,status,domain,created_at').order('created_at',{ascending:false}).limit(100),
+    roleResult.data?.role==='super_admin' ? db.from('crm_access_requests').select('id',{count:'exact',head:true}).eq('status','pending') : Promise.resolve({count:0,error:null}),
+    roleResult.data?.role==='super_admin' ? db.from('platform_admin_invites').select('id',{count:'exact',head:true}).is('accepted_at',null).is('revoked_at',null).gt('expires_at',new Date().toISOString()) : Promise.resolve({count:0,error:null}),
     db.from('hail_ingest').select('day,status,cells,updated_at').order('updated_at',{ascending:false}).limit(1),
     roleResult.data?.role==='super_admin' ? db.from('platform_roles').select('user_id,role,granted_at') : Promise.resolve({data:[],error:null}),
     roleResult.data?.role==='super_admin' ? db.from('platform_admin_audit').select('action,at').order('at',{ascending:false}).limit(30) : Promise.resolve({data:[],error:null}),
     db.from('platform_controls').select('scope,company_id,stormy_enabled,ai_enabled,account_enabled,reason,updated_at'),
   ]);
-  for(const result of [companies,users,members,records,events,billing,campaigns,qbo,requests,hail,roles,audit,controls]) if(result.error) throw new Error('Platform data could not be loaded');
+  for(const result of [companies,users,members,records,events,billing,campaigns,qbo,requests,crmRequests,partnerInvites,hail,roles,audit,controls]) if(result.error) throw new Error('Platform data could not be loaded');
   return {
     role:roleResult.data?.role, checkedAt:new Date().toISOString(),
     counts:{companies:companies.data?.length??0,users:users.count??0,memberships:members.count??0,records:records.count??0},
@@ -41,6 +43,7 @@ export const getPlatformOverview = createServerFn({method:'GET'}).middleware([re
     requests:roleResult.data?.role==='super_admin' ? requests.data??[] : [],requestStatuses:summarizeStatuses(requests.data??[]),hail:hail.data?.[0]??null,
     roles:roles.data??[],audit:audit.data??[],
     controls:controls.data??[],
+    access:{companyPending:crmRequests.count??0,partnerPending:partnerInvites.count??0},
     setup:{billingBridge:Boolean(process.env['BILLING_BRIDGE_SECRET']),quickBooks:Boolean(process.env['QBO_CLIENT_ID']&&process.env['QBO_CLIENT_SECRET']),bulkEmail:Boolean(process.env['MARKETING_EMAIL_API_KEY'])},
   };
 });
@@ -67,10 +70,26 @@ export const managePlatformAccess = createServerFn({method:'POST'}).middleware([
   if(result.error) throw new Error(result.error.message);
   return {saved:true};
 });
+export const reconcilePlatformAccess=createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator((d)=>z.object({userId:z.string().uuid()}).parse(d)).handler(async({data,context})=>{
+ const r=await context.supabase.rpc('reconcile_platform_access',{_target:data.userId});
+ if(r.error)throw new Error(r.error.message);
+ return {cleared:r.data??0};
+});
 export const listPlatformAdmins=createServerFn({method:'GET'}).middleware([requireSupabaseAuth]).handler(async({context})=>{
- const [admins,invites,audit]=await Promise.all([context.supabase.rpc('list_platform_admins'),context.supabase.from('platform_admin_invites').select('id,email,role,expires_at,created_at,accepted_at,revoked_at').order('created_at',{ascending:false}).limit(50),context.supabase.from('platform_admin_audit').select('action,at,target_email,actor').order('at',{ascending:false}).limit(50)]);
- if(admins.error)throw new Error('Super admin access required');
- return {admins:admins.data??[],invites:invites.data??[],audit:audit.data??[],me:context.userId};
+ const [admins,invites,audit]=await Promise.all([
+  context.supabase.rpc('list_platform_admins'),
+  context.supabase.rpc('list_platform_access_invites'),
+  context.supabase.from('platform_admin_audit').select('action,at,target_email,actor').order('at',{ascending:false}).limit(50),
+ ]);
+ if(admins.error||invites.error||audit.error)throw new Error('Super admin access required');
+ const ids=(admins.data??[]).map(a=>a.user_id);
+ const {supabaseAdmin:db}=await import('@/integrations/supabase/client.server');
+ const profiles=ids.length ? await db.from('profiles').select('id,display_name').in('id',ids) : {data:[],error:null};
+ if(profiles.error)throw new Error('Administrator names could not be loaded');
+ return {
+  admins:(admins.data??[]).map(a=>({...a,display_name:profiles.data?.find(p=>p.id===a.user_id)?.display_name??null})),
+  invites:invites.data??[],audit:audit.data??[],me:context.userId,
+ };
 });
 export const createPlatformInvite=createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator((d)=>z.object({email:z.string().email(),role:z.enum(['super_admin','partner'])}).parse(d)).handler(async({data,context})=>{
  const r=await context.supabase.rpc('create_platform_invite',{_email:data.email,_role:data.role,_days:7});

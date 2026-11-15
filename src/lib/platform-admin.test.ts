@@ -1,9 +1,26 @@
 import { describe, expect, it } from 'vitest';
-import { canReadPlatform, canManagePlatform, summarizeStatuses } from './platform-admin';
+import { canReadPlatform, canManagePlatform, platformInviteStatus, signedInDestination, summarizeStatuses } from './platform-admin';
 describe('platform access', () => {
   it('owner and company admin are not platform administrators', () => { expect(canReadPlatform('owner')).toBe(false); expect(canManagePlatform('admin')).toBe(false); });
   it('partners read analytics but cannot manage access', () => { expect(canReadPlatform('partner')).toBe(true); expect(canManagePlatform('partner')).toBe(false); });
   it('super admins can manage access', () => expect(canManagePlatform('super_admin')).toBe(true));
   it('missing roles deny access', () => expect(canReadPlatform(null)).toBe(false));
   it('counts actual statuses without fabricated successes', () => expect(summarizeStatuses([{status:'failed'},{status:'failed'},{status:'queued'}])).toEqual({failed:2,queued:1}));
+  it('routes platform-only partners to administration instead of company approval', () => {
+    expect(signedInDestination('/dashboard', 'super_admin', 0)).toBe('/super-admin');
+    expect(signedInDestination('/dashboard', 'partner', 0)).toBe('/super-admin');
+  });
+  it('preserves explicit destinations and normal company access', () => {
+    expect(signedInDestination('/dashboard/leads', 'super_admin', 0)).toBe('/dashboard/leads');
+    expect(signedInDestination('/dashboard', 'super_admin', 2)).toBe('/dashboard');
+    expect(signedInDestination('/dashboard', null, 0)).toBe('/dashboard');
+  });
+  it('does not treat revoked, accepted or expired invitations as pending', () => {
+    const future = '2026-11-21T00:00:00Z';
+    const now = new Date('2026-11-15T00:00:00Z');
+    expect(platformInviteStatus({accepted_at:null,revoked_at:null,expires_at:future},now)).toBe('pending');
+    expect(platformInviteStatus({accepted_at:'2026-11-14T00:00:00Z',revoked_at:null,expires_at:future},now)).toBe('accepted');
+    expect(platformInviteStatus({accepted_at:null,revoked_at:'2026-11-14T00:00:00Z',expires_at:future},now)).toBe('revoked');
+    expect(platformInviteStatus({accepted_at:null,revoked_at:null,expires_at:'2026-11-14T00:00:00Z'},now)).toBe('expired');
+  });
 });

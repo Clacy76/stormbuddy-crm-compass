@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import { authorizedInviteDestination, emailMagicLinkRequest, passwordRecoveryRequest, passwordSignInRequest, safeAuthDestination } from "@/lib/auth-entry";
 import { requestAuthorizedInviteLink } from "@/lib/auth-invites.functions";
+import { signedInDestination } from "@/lib/platform-admin";
 
 type AuthMode = "signin" | "recovery" | "email";
 
@@ -40,9 +41,19 @@ function AuthPage() {
   const invite = authorizedInviteDestination(dest);
 
   useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => { if (data.user) navigate({ to: dest, replace: true }); });
-    const { data } = supabase.auth.onAuthStateChange((event, session) => { if (event === "SIGNED_IN" && session) navigate({ to: dest, replace: true }); });
-    return () => data.subscription.unsubscribe();
+    let active = true;
+    const routeUser = async (userId: string) => {
+      const [platform, memberships] = await Promise.all([
+        supabase.from("platform_roles").select("role").eq("user_id", userId).maybeSingle(),
+        supabase.from("company_members").select("company_id", { count: "exact", head: true }).eq("user_id", userId),
+      ]);
+      if (!active) return;
+      const destination = platform.error || memberships.error ? dest : signedInDestination(dest, platform.data?.role, memberships.count ?? 0);
+      navigate({ to: destination, replace: true });
+    };
+    supabase.auth.getUser().then(({ data }) => { if (data.user) void routeUser(data.user.id); });
+    const { data } = supabase.auth.onAuthStateChange((event, session) => { if (event === "SIGNED_IN" && session) void routeUser(session.user.id); });
+    return () => { active = false; data.subscription.unsubscribe(); };
   }, [dest, navigate]);
 
   useEffect(() => {

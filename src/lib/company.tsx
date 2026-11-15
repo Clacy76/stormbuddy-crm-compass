@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -6,6 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { DashRole } from "@/lib/dashboard-layout";
 import type { Override } from "@/lib/permissions";
 import { genericCompanyInviteRequest } from "@/lib/crm-access";
+import { canReadPlatform } from "@/lib/platform-admin";
 
 export interface Membership { companyId: string; name: string; role: DashRole; isSandbox: boolean }
 interface CompanyState {
@@ -19,8 +21,10 @@ const KEY = "sb-company";
 
 /** Loads the signed-in user's companies. Roles come from the database, never the browser. */
 export function CompanyProvider({ children }: { children: ReactNode }) {
+  const navigate = useNavigate();
   const [user, setUser] = useState<{ id: string; email: string; name: string } | null>(null);
   const [companies, setCompanies] = useState<Membership[] | null>(null);
+  const [platformRole, setPlatformRole] = useState<string | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [overrides, setOverrides] = useState<Override[]>([]);
   const reloadPermissions = useCallback(async () => {
@@ -33,8 +37,12 @@ export function CompanyProvider({ children }: { children: ReactNode }) {
   const refresh = useCallback(async () => {
     const { data: u } = await supabase.auth.getUser();
     if (!u.user) return;
-    const { data: prof } = await supabase.from("profiles").select("display_name").eq("id", u.user.id).maybeSingle();
+    const [{ data: prof }, { data: platform }] = await Promise.all([
+      supabase.from("profiles").select("display_name").eq("id", u.user.id).maybeSingle(),
+      supabase.from("platform_roles").select("role").eq("user_id", u.user.id).maybeSingle(),
+    ]);
     setUser({ id: u.user.id, email: u.user.email ?? "", name: prof?.display_name || u.user.email || "" });
+    setPlatformRole(platform?.role ?? null);
     const { data, error } = await supabase.from("company_members").select("company_id, role, companies(name, is_sandbox)").eq("user_id", u.user.id);
     if (error) { toast.error("Couldn't load your companies"); return; }
     const list = (data ?? []).map((m) => { const company = m.companies as { name: string; is_sandbox: boolean } | null; return { companyId: m.company_id, role: m.role as DashRole, name: company?.name ?? "Company", isSandbox: company?.is_sandbox ?? false }; });
@@ -49,11 +57,21 @@ export function CompanyProvider({ children }: { children: ReactNode }) {
     });
   }, []);
   useEffect(() => { void refresh(); }, [refresh]);
+  const platformOnly = companies?.length === 0 && canReadPlatform(platformRole);
+  useEffect(() => {
+    if (platformOnly) void navigate({ to: "/super-admin", replace: true });
+  }, [navigate, platformOnly]);
+  useEffect(() => {
+    if (!user || companies === null || companies.length > 0 || platformOnly) return;
+    const timer = window.setInterval(() => { void refresh(); }, 10000);
+    return () => window.clearInterval(timer);
+  }, [companies?.length, platformOnly, refresh, user]);
 
   const setActive = (id: string) => { localStorage.setItem(KEY, id); setActiveId(id); };
+  if (platformOnly) return <div className="flex min-h-screen items-center justify-center text-sm text-muted-foreground">Opening your admin dashboard…</div>;
   if (!companies || !user) return <div className="flex min-h-screen items-center justify-center text-sm text-muted-foreground">Loading your account…</div>;
   const active = companies.find((c) => c.companyId === activeId);
-  if (!active) return <Onboarding onDone={async (id) => { localStorage.setItem(KEY, id); setActiveId(id); await refresh(); }} />;
+  if (!active) return <Onboarding email={user.email} onCheck={refresh} onDone={async (id) => { localStorage.setItem(KEY, id); setActiveId(id); await refresh(); }} />;
   return <Ctx.Provider value={{ userId: user.id, email: user.email, displayName: user.name, companies, active, setActive, refresh, overrides, reloadPermissions }}>{children}</Ctx.Provider>;
 }
 
@@ -71,7 +89,7 @@ export async function signOut() {
   window.location.replace("/auth");
 }
 
-function Onboarding({ onDone }: { onDone: (id: string) => Promise<void> }) {
+function Onboarding({ email, onCheck, onDone }: { email: string; onCheck: () => Promise<void>; onDone: (id: string) => Promise<void> }) {
   const [name, setName] = useState("");
   const [note, setNote] = useState("");
   const [code, setCode] = useState("");
@@ -102,11 +120,14 @@ function Onboarding({ onDone }: { onDone: (id: string) => Promise<void> }) {
   return (
     <div className="flex min-h-screen items-center justify-center bg-muted/40 px-4">
       <div className="grid w-full max-w-md gap-4 rounded-xl border border-border bg-card p-6">
-        <div><h1 className="font-display text-xl font-bold">{pending ? "Your access is pending" : "Activate your CRM access"}</h1>
+        <div><h1 className="font-display text-xl font-bold">{pending ? "Your company access is pending" : "Activate your CRM access"}</h1>
           <p className="text-sm text-muted-foreground">{pending
-            ? `We received your request for “${request?.company_name}”. A Storm Buddy admin will review it; you'll have access as soon as it's approved.`
+            ? `We received the ${email} request for “${request?.company_name}”. This is a company request, not a partner administrator approval. A Storm Buddy admin will review it.`
             : "Signing in doesn't open the CRM by itself. Join with an invitation from your company owner, or request access for a new company. Supplier connections are optional and separate."}</p></div>
+        <p className="rounded-md border border-border bg-muted p-3 text-xs text-muted-foreground">Partner or administrator? Open your exact-email administrator invitation. Once accepted, you go straight to Super Admin and do not need company approval.</p>
+        {pending && <div className="grid gap-2"><Button type="button" variant="outline" disabled={busy} onClick={() => { setBusy(true); void Promise.all([onCheck(), loadRequest()]).finally(() => setBusy(false)); }}>{busy ? "Checking…" : "Check access again"}</Button><p className="text-xs text-muted-foreground">Access also refreshes automatically every 10 seconds.</p></div>}
         {request?.status === "rejected" && <p className="rounded-md border border-border bg-muted p-3 text-sm">Your last request wasn't approved.{request.decision_note ? ` Note: ${request.decision_note}` : ""} You can send a new one.</p>}
+        {request?.status === "withdrawn" && <p className="rounded-md border border-border bg-muted p-3 text-sm">Your previous company request was withdrawn.{request.decision_note ? ` ${request.decision_note}` : ""}</p>}
         <form className="grid gap-2" onSubmit={(e) => { e.preventDefault(); void join(); }}>
           <Input aria-label="Company invite code" placeholder="Company invite code" value={code} onChange={(e) => setCode(e.target.value)} required />
           <Button type="submit" disabled={busy}>Join with company invite code</Button>
@@ -118,7 +139,7 @@ function Onboarding({ onDone }: { onDone: (id: string) => Promise<void> }) {
             <Button type="submit" variant="outline" disabled={busy}>Request access for a new company</Button>
           </form>
         )}
-        <button className="text-xs text-muted-foreground underline" onClick={() => void signOut()}>Sign out</button>
+        <button className="text-xs text-muted-foreground underline" onClick={() => void signOut()}>Not {email}? Sign out and use the correct account</button>
       </div>
     </div>
   );
