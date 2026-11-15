@@ -103,7 +103,7 @@ function Requests() {
             const alreadyAssigned = admins.some((admin) => admin.user_id === invite.user_id);
             return <div key={invite.id} className="rounded-md border border-border p-4 text-sm">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div><p className="font-semibold">{invite.display_name || (invite.verified ? "Verified account" : "Invitation pending")}</p><p>{invite.email}</p></div>
+                <div><p className="font-semibold">{invite.display_name || (invite.verified ? "Verified account" : status === "pending" ? "Invitation pending" : "Administrator invitation")}</p><p>{invite.email}</p></div>
                 <Badge variant={status === "pending" ? "default" : "secondary"}>{alreadyAssigned ? "ASSIGNED" : status.toUpperCase()}</Badge>
               </div>
               <p className="mt-2 text-xs text-muted-foreground">Requested role: {invite.role} · Expires {new Date(invite.expires_at).toLocaleString()}</p>
