@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { authorizedInviteDestination, emailMagicLinkRequest, passwordRecoveryRequest, passwordSignInRequest, safeAuthDestination, validateNewPassword } from "./auth-entry";
+import { authorizedInviteDestination, emailMagicLinkRequest, googleOAuthRedirect, passwordRecoveryRequest, passwordSignInRequest, safeAuthDestination, validateNewPassword } from "./auth-entry";
 
 describe("existing-account CRM entry", () => {
   it("uses email and password without creating an account or requiring a supplier", () => {
@@ -34,6 +34,12 @@ describe("existing-account CRM entry", () => {
     expect(authorizedInviteDestination(`/join/${project}?room=1`)).toEqual({ kind: "room", token: project });
     expect(authorizedInviteDestination(`/join/${project}?room=0`)).toBeNull();
     expect(authorizedInviteDestination("/dashboard")).toBeNull();
+  });
+
+  it("returns Google to the public auth page and preserves an invitation destination", () => {
+    const token = "a".repeat(64);
+    expect(googleOAuthRedirect("https://newlook.stormbuddy.co", `/admin-invite/${token}`)).toBe(`https://newlook.stormbuddy.co/auth?redirect=%2Fadmin-invite%2F${token}`);
+    expect(googleOAuthRedirect("https://newlook.stormbuddy.co", "https://evil.test/steal")).toBe("https://newlook.stormbuddy.co/auth?redirect=%2Fdashboard");
   });
 
   it("rejects malformed email before requesting a link", () => {

@@ -35,6 +35,13 @@ export function emailMagicLinkRequest(email: string, origin: string, redirect: u
   } as const;
 }
 
+/** Google returns to the public auth page with only a sanitized same-origin destination. */
+export function googleOAuthRedirect(origin: string, redirect: unknown) {
+  const redirectTo = new URL("/auth", origin);
+  redirectTo.searchParams.set("redirect", safeAuthDestination(redirect));
+  return redirectTo.toString();
+}
+
 /** Recovery never creates an account and returns only to the public password-setup page. */
 export function passwordRecoveryRequest(email: string, origin: string) {
   return {
