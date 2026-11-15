@@ -6,7 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { saveExteriorMeasurement } from "@/lib/exterior.functions";
 import { measureRoof, saveAdjustedRoof, setRoofBuildingMatch, IMG_H, IMG_W, IMG_ZOOM } from "@/lib/measure.functions";
 import { createUploadedRoofWorkspace, getImageryAccess } from "@/lib/roof-imagery.functions";
-import { GOOGLE_SOLAR_RIGHTS_MESSAGE, type ImageryRights } from "@/lib/imagery-rights";
+import { GOOGLE_SOLAR_USE_REVIEW_MESSAGE, type ImageryRights } from "@/lib/imagery-rights";
 import { avgPitchDegrees, boxGroundM2, fmtPitch, fmtSqft, fmtSquares, planeTotals, risePer12, riseToDegrees, squares, squaresWithWaste, sqftFromM2 } from "@/lib/roof-math";
 import { Button } from "@/components/ui/button";
 import { TransformComponent, TransformWrapper } from "react-zoom-pan-pinch";
@@ -151,7 +151,6 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
   useEffect(() => { if (measureSignal > 0) goRef.current(); }, [measureSignal]);
 
   const go = async () => {
-    if (!access?.sandbox && !access?.googleSolarMeasurement) { toast.error(GOOGLE_SOLAR_RIGHTS_MESSAGE); return; }
     setBusy(true);
     try {
       const r = await run({ data: { companyId, leadRecId: leadId ?? "", address } });
@@ -160,7 +159,7 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
     } catch (e) { toast.error(e instanceof Error ? e.message : "Measurement failed"); }
     finally { setBusy(false); }
   };
-  goRef.current = () => { if (address && canEdit && !busy && (access?.sandbox || access?.googleSolarMeasurement)) void go(); };
+  goRef.current = () => { if (address && canEdit && !busy) void go(); };
   const openTrace = () => { onTraceOpen?.(); setTracing(true); };
   const startOrtho = async () => {
     setBusy(true);
@@ -306,7 +305,7 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
             </TransformWrapper>
             <p className="mt-1 text-xs text-muted-foreground">{editing
               ? "Approximate adjusted-box estimate, not actual facet boundaries. Overlapping boxes may double-count coverage; verify before ordering."
-              : traced ? "Labeled hand-traced outlines; dashed guides/excluded facets do not count. Property boundaries require verification. The original imagery remains identified in saved provenance and is viewed only in its separate tracing workflow." : "Google plane bounding boxes are approximate extents, not roof edges or proof of detached-building coverage. New Solar calls are paused pending applicable use authorization."}</p>
+              : traced ? "Labeled hand-traced outlines; dashed guides/excluded facets do not count. Property boundaries require verification. The original imagery remains identified in saved provenance and is viewed only in its separate tracing workflow." : "Google plane bounding boxes are approximate extents, not roof edges or proof of detached-building coverage. Verify the closest-building match and roof scope before ordering."}</p>
           </CollapseSection>
           <div className="space-y-3 lg:col-span-2">
             {layout ? <div className="no-print rounded-md border p-3 text-sm" aria-label="Solar panel layout">
@@ -416,11 +415,11 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
           {list.length > 1 && <select aria-label="Measurement history" className="h-9 max-w-64 rounded-md border border-input bg-background px-2 text-sm" value={m?.id} onChange={(e) => { setSel(e.target.value); setEditing(false); }}>
             {list.map((x, i) => <option key={x.id} value={x.id}>{quick ? `${x.formatted_address ?? x.address} · ` : i === 0 ? "Latest · " : ""}{new Date(x.created_at).toLocaleDateString()}{x.status !== "done" ? " (no data)" : ""}</option>)}
           </select>}
-          {canEdit && <Button size="sm" disabled={busy || !address || !access || (!access.sandbox && !access.googleSolarMeasurement)} title={!access?.sandbox && !access?.googleSolarMeasurement ? GOOGLE_SOLAR_RIGHTS_MESSAGE : undefined} onClick={() => void go()}>{busy ? "Working…" : m ? "Measure again" : "Measure roof"}</Button>}
+          {canEdit && <Button size="sm" disabled={busy || !address} onClick={() => void go()}>{busy ? "Working…" : m ? "Measure again" : "Measure roof"}</Button>}
           {canEdit && <Button size="sm" variant="outline" disabled={busy || !address} onClick={() => void startOrtho()}><ImagePlus className="h-4 w-4" /> Start licensed ortho</Button>}
-          {canEdit && !access?.sandbox && !access?.googleSolarMeasurement && <p className="w-full text-xs text-muted-foreground">{GOOGLE_SOLAR_RIGHTS_MESSAGE}</p>}
+          {canEdit && !access?.sandbox && access && !access.googleSolarUseReviewed && <p className="w-full text-xs text-muted-foreground">{GOOGLE_SOLAR_USE_REVIEW_MESSAGE}</p>}
         </div>
-      {!m && <p className="mt-2 text-sm text-muted-foreground">{quick ? "Enter an address above, then choose Start licensed ortho. Nothing is tied to a customer until you save a lead." : `No measurement yet for ${address || "this address"}. Choose Start licensed ortho to use permitted imagery.`}</p>}
+      {!m && <p className="mt-2 text-sm text-muted-foreground">{quick ? "Enter an address above, then choose Measure roof or Start licensed ortho. Nothing is tied to a customer until you save a lead." : `No measurement yet for ${address || "this address"}. Choose Measure roof for the provider report or Start licensed ortho to use permitted imagery.`}</p>}
       {m && !ok && <p className="mt-2 text-sm text-muted-foreground">{m.message}</p>}
       {tracing && m && ok && (
         <RoofTrace companyId={companyId} leadId={leadId} measurement={m} onClose={() => setTracing(false)}

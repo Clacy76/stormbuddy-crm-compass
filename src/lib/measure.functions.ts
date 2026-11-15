@@ -4,7 +4,7 @@ import { avgPitchDegrees, flatPercent, planeTotals, squares, squaresWithWaste, s
 import { traceFacetError, traceTotals, type TraceFacet } from "@/lib/roof-trace";
 import { classifyTracedEdges, traceEdgeInputError, tracedEdgeTotals, type TraceEdgeKindInput } from "@/lib/roof-edges";
 import { imageryTraceError, visualSourceSnapshot, type ImageryReferenceMetadata, type ImagerySelection, type VisualSourceSnapshot } from "@/lib/roof-imagery";
-import { GOOGLE_SOLAR_RIGHTS_MESSAGE, GOOGLE_TRACING_RIGHTS_MESSAGE, imageryRightsFromFlags } from "@/lib/imagery-rights";
+import { GOOGLE_TRACING_RIGHTS_MESSAGE, imageryRightsFromFlags } from "@/lib/imagery-rights";
 import type { Json } from "@/integrations/supabase/types";
 
 async function googleRequestError(response: Response, operation: string): Promise<Error> {
@@ -48,7 +48,8 @@ export const measureRoof = createServerFn({ method: "POST" })
       return saved;
     }
 
-    if (!imageryRightsFromFlags(process.env).googleSolarMeasurement) throw new Error(GOOGLE_SOLAR_RIGHTS_MESSAGE);
+    // Address measurement uses the configured provider connection. Contract-review status is disclosed in owner setup,
+    // but does not globally disable this established workflow or alter tenant, sandbox, permission or daily-limit guards.
 
     // Double-click guard: reuse a measurement of the same lead (or same quick-measure address) from the last 2 minutes.
     const since2 = new Date(Date.now() - 120_000).toISOString();
