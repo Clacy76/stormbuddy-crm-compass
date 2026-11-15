@@ -37,8 +37,12 @@ export function CompanyProvider({ children }: { children: ReactNode }) {
   const refresh = useCallback(async () => {
     const { data: u } = await supabase.auth.getUser();
     if (!u.user) return;
-    const { data: prof } = await supabase.from("profiles").select("display_name").eq("id", u.user.id).maybeSingle();
+    const [{ data: prof }, { data: platform }] = await Promise.all([
+      supabase.from("profiles").select("display_name").eq("id", u.user.id).maybeSingle(),
+      supabase.from("platform_roles").select("role").eq("user_id", u.user.id).maybeSingle(),
+    ]);
     setUser({ id: u.user.id, email: u.user.email ?? "", name: prof?.display_name || u.user.email || "" });
+    setPlatformRole(platform?.role ?? null);
     const { data, error } = await supabase.from("company_members").select("company_id, role, companies(name, is_sandbox)").eq("user_id", u.user.id);
     if (error) { toast.error("Couldn't load your companies"); return; }
     const list = (data ?? []).map((m) => { const company = m.companies as { name: string; is_sandbox: boolean } | null; return { companyId: m.company_id, role: m.role as DashRole, name: company?.name ?? "Company", isSandbox: company?.is_sandbox ?? false }; });

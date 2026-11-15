@@ -43,6 +43,7 @@ export const getPlatformOverview = createServerFn({method:'GET'}).middleware([re
     requests:roleResult.data?.role==='super_admin' ? requests.data??[] : [],requestStatuses:summarizeStatuses(requests.data??[]),hail:hail.data?.[0]??null,
     roles:roles.data??[],audit:audit.data??[],
     controls:controls.data??[],
+    access:{companyPending:crmRequests.count??0,partnerPending:partnerInvites.count??0},
     setup:{billingBridge:Boolean(process.env['BILLING_BRIDGE_SECRET']),quickBooks:Boolean(process.env['QBO_CLIENT_ID']&&process.env['QBO_CLIENT_SECRET']),bulkEmail:Boolean(process.env['MARKETING_EMAIL_API_KEY'])},
   };
 });
