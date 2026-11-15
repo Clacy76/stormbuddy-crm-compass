@@ -12,6 +12,7 @@ import { vendors } from "@/lib/demo-data";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { platformPerks } from "@/lib/platform-perks";
 import { useCompany } from "@/lib/company";
+import { measurementMarketplaceRoute } from "@/lib/measure-entry";
 
 export const Route = createFileRoute("/_authenticated/dashboard/marketplace")({
   head: () => ({ meta: [
