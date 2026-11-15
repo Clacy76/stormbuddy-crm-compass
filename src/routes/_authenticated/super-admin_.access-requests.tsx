@@ -68,7 +68,7 @@ function Requests() {
   const invites = partners.data?.invites ?? [];
   const pendingInvites = invites.filter((invite) => platformInviteStatus(invite) === "pending");
   const companyPending = list.data?.filter((request) => request.status === "pending").length ?? 0;
-  const visibleInvites = [...invites].sort((a, b) => Number(platformInviteStatus(b) === "pending") - Number(platformInviteStatus(a) === "pending")).slice(0, 20);
+  const visibleInvites = invites.filter((invite) => ["pending", "accepted"].includes(platformInviteStatus(invite))).slice(0, 20);
 
   return (
     <div className="mx-auto max-w-6xl space-y-8 p-5 md:p-6">

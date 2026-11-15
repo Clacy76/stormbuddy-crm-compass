@@ -65,7 +65,7 @@ export function CompanyProvider({ children }: { children: ReactNode }) {
     if (!user || companies === null || companies.length > 0 || platformOnly) return;
     const timer = window.setInterval(() => { void refresh(); }, 10000);
     return () => window.clearInterval(timer);
-  }, [companies, platformOnly, refresh, user]);
+  }, [companies?.length, platformOnly, refresh, user]);
 
   const setActive = (id: string) => { localStorage.setItem(KEY, id); setActiveId(id); };
   if (platformOnly) return <div className="flex min-h-screen items-center justify-center text-sm text-muted-foreground">Opening your admin dashboard…</div>;
