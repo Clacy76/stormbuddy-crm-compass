@@ -32,7 +32,7 @@ export const getPlatformOverview = createServerFn({method:'GET'}).middleware([re
     roleResult.data?.role==='super_admin' ? db.from('platform_admin_audit').select('action,at').order('at',{ascending:false}).limit(30) : Promise.resolve({data:[],error:null}),
     db.from('platform_controls').select('scope,company_id,stormy_enabled,ai_enabled,account_enabled,reason,updated_at'),
   ]);
-  for(const result of [companies,users,members,records,events,billing,campaigns,qbo,requests,hail,roles,audit,controls]) if(result.error) throw new Error('Platform data could not be loaded');
+  for(const result of [companies,users,members,records,events,billing,campaigns,qbo,requests,crmRequests,partnerInvites,hail,roles,audit,controls]) if(result.error) throw new Error('Platform data could not be loaded');
   return {
     role:roleResult.data?.role, checkedAt:new Date().toISOString(),
     counts:{companies:companies.data?.length??0,users:users.count??0,memberships:members.count??0,records:records.count??0},

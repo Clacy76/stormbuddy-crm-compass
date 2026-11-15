@@ -21,8 +21,10 @@ const KEY = "sb-company";
 
 /** Loads the signed-in user's companies. Roles come from the database, never the browser. */
 export function CompanyProvider({ children }: { children: ReactNode }) {
+  const navigate = useNavigate();
   const [user, setUser] = useState<{ id: string; email: string; name: string } | null>(null);
   const [companies, setCompanies] = useState<Membership[] | null>(null);
+  const [platformRole, setPlatformRole] = useState<string | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [overrides, setOverrides] = useState<Override[]>([]);
   const reloadPermissions = useCallback(async () => {
