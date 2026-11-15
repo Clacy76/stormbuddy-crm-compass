@@ -1,5 +1,7 @@
 # Storm Buddy optimization roadmap
 
+- [ ] Restore Google sign-in (Nov 15): Curtis explicitly reversed the prior Google-button restriction; add managed Google OAuth alongside existing email/password and preserve exact-email invitation redirects and paid-access role safeguards.
+
 - [x] Super Admin CRM access (Nov 15): migration 0094 adds audited, Super Admin-only open/create-owner-workspace with per-user dedupe; prominent Open CRM dashboard button tested through owner dashboard, reload and repeat use. Will's verified whoward@tothpros.com retains super_admin and is now ASSIGNED owner of the real non-sandbox Sundial Roofing company through Curtis's audited approval. 17 focused tests, typecheck, build, anonymous/partner negatives and browser checks passed; no real Will login observed. Preview UI only, not published. Report: docs/super-admin-crm-access-2026-11-15.md.
 
 - [x] Curtis clacy@tothpros.com login correction (Nov 15): revoked the misspelled clacy@toppros.com invitation and created an audited seven-day super-admin invitation for the corrected exact email at 16:20:19 UTC. Production entry, first-time setup option and wrong-account rejection verified without sending email or consuming the token; access remains PENDING until Curtis accepts. Single-use link delivered only in chat, not stored in project docs.
