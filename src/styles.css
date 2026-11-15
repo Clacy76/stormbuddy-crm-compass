@@ -1222,3 +1222,24 @@ html:not([data-style="workbench"]) .wbk-order-state { font-size: .75rem; font-we
 html[data-style="workbench"] .sm-only { display: none !important; }
 html:not([data-style="workbench"]) .wb-only { display: none !important; }
 html:not([data-style="workbench"]) .lead-ov { display: block; }
+
+/* Google identity controls retain Google's required light/dark brand themes. */
+.google-sign-in-button {
+  min-height: 44px;
+  padding: 12px;
+  border: 1px solid #747775;
+  background: #FFFFFF;
+  color: #1F1F1F;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+}
+.google-sign-in-button:hover { background: #F2F2F2; color: #1F1F1F; }
+html.dark .google-sign-in-button,
+html[data-theme="dark"] .google-sign-in-button {
+  border-color: #8E918F;
+  background: #131314;
+  color: #E3E3E3;
+}
+html.dark .google-sign-in-button:hover,
+html[data-theme="dark"] .google-sign-in-button:hover { background: #131314; color: #E3E3E3; }

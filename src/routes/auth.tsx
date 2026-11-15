@@ -132,6 +132,14 @@ function AuthPage() {
             <Button variant="outline" className="mt-4 w-full" onClick={() => setSent(null)}>Use a different email</Button>
           </div>
         ) : (
+          <>
+          {mode === "signin" && <>
+            <Button type="button" variant="outline" className="google-sign-in-button mt-5 w-full gap-2.5 text-sm font-medium" disabled={oauthBusy} onClick={() => void signInWithGoogle()}>
+              <svg aria-hidden="true" className="h-[18px] w-[18px] shrink-0" viewBox="0 0 48 48"><path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29.75-.75 2.03-2.4 2.91l-.22 3.56h3.68c2.23-2.05 3.48-5.07 3.48-8.71z"/><path fill="#34A853" d="M12 24c0 1.94.38 3.79 1.05 5.47l-3.68 2.85C6.22 29.99 5.26 27.11 5.26 24s.96-5.99 2.58-8.32l4.22 3.27c-.67 1.68-1.05 3.53-1.05 5.47z"/><path fill="#FBBC05" d="M5.26 15.68C2.64 20.05 1.4 25.01 1.4 30.29c0 5.29 1.24 10.24 3.86 14.61l4.22-3.27C7.95 38.8 7.02 35.64 7.02 32.16s.93-6.64 2.46-9.47l-4.22-3.27z"/><path fill="#EA4335" d="M12 9.75c2.57 0 4.86.88 6.67 2.6l5-5C21.47 4.8 17.06 3 12 3 7.44 3 3.38 5.1 5.26 8.09l4.22 3.27C10.9 10.56 12 9.75 12 9.75z"/></svg>
+              {oauthBusy ? "Opening Google…" : "Sign in with Google"}
+            </Button>
+            <div className="my-3 flex items-center gap-3 text-xs text-muted-foreground"><span className="h-px flex-1 bg-border" /><span>or use email</span><span className="h-px flex-1 bg-border" /></div>
+          </>}
           <form className="mt-5 grid gap-3" onSubmit={submit}>
             <div>
               <Label htmlFor="em">Email</Label>
@@ -146,13 +154,14 @@ function AuthPage() {
             </div>}
             <Button className="w-full" type="submit" disabled={busy}>{busy ? mode === "signin" ? "Signing in…" : "Sending…" : mode === "recovery" ? "Send password setup link" : mode === "email" ? invite ? "Send invitation setup link" : "Email me a secure sign-in link" : "Sign in"}</Button>
           </form>
+          </>
         )}
         {!sent && inviteMessage && <p role="alert" className="mt-3 rounded-md bg-destructive/10 p-3 text-sm text-destructive">{inviteMessage}</p>}
         {!sent && mode !== "recovery" && <div className="mt-4 text-center text-xs">
           <button type="button" className="text-muted-foreground underline" onClick={() => switchMode(mode === "email" ? "signin" : "email")}>{mode === "email" ? "Back to email and password" : invite ? "First time? Use your invitation setup link" : "Use a one-time email link instead"}</button>
         </div>}
         {!sent && mode === "recovery" && <div className="mt-4 text-xs"><button type="button" className="text-ink-primary underline" onClick={() => switchMode("signin")}>Back to sign in</button></div>}
-        <p className="mt-4 text-xs text-muted-foreground">CRM access is separate from supplier accounts. New accounts require a valid email-bound invitation or approved enrollment; signing in alone never grants company or administrator access.</p>
+        <p className="mt-4 text-xs text-muted-foreground">CRM access is separate from supplier accounts. Company or administrator access requires a valid invitation or approval; signing in alone never grants it.</p>
       </div>
     </div>
   );
