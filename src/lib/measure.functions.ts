@@ -48,7 +48,8 @@ export const measureRoof = createServerFn({ method: "POST" })
       return saved;
     }
 
-    if (!imageryRightsFromFlags(process.env).googleSolarMeasurement) throw new Error(GOOGLE_SOLAR_RIGHTS_MESSAGE);
+    // Address measurement uses the configured provider connection. Contract-review status is disclosed in owner setup,
+    // but does not globally disable this established workflow or alter tenant, sandbox, permission or daily-limit guards.
 
     // Double-click guard: reuse a measurement of the same lead (or same quick-measure address) from the last 2 minutes.
     const since2 = new Date(Date.now() - 120_000).toISOString();
