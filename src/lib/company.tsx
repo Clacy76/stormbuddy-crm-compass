@@ -120,11 +120,14 @@ function Onboarding({ email, onCheck, onDone }: { email: string; onCheck: () => 
   return (
     <div className="flex min-h-screen items-center justify-center bg-muted/40 px-4">
       <div className="grid w-full max-w-md gap-4 rounded-xl border border-border bg-card p-6">
-        <div><h1 className="font-display text-xl font-bold">{pending ? "Your access is pending" : "Activate your CRM access"}</h1>
+        <div><h1 className="font-display text-xl font-bold">{pending ? "Your company access is pending" : "Activate your CRM access"}</h1>
           <p className="text-sm text-muted-foreground">{pending
-            ? `We received your request for “${request?.company_name}”. A Storm Buddy admin will review it; you'll have access as soon as it's approved.`
+            ? `We received the ${email} request for “${request?.company_name}”. This is a company request, not a partner administrator approval. A Storm Buddy admin will review it.`
             : "Signing in doesn't open the CRM by itself. Join with an invitation from your company owner, or request access for a new company. Supplier connections are optional and separate."}</p></div>
+        <p className="rounded-md border border-border bg-muted p-3 text-xs text-muted-foreground">Partner or administrator? Open your exact-email administrator invitation. Once accepted, you go straight to Super Admin and do not need company approval.</p>
+        {pending && <div className="grid gap-2"><Button type="button" variant="outline" disabled={busy} onClick={() => { setBusy(true); void Promise.all([onCheck(), loadRequest()]).finally(() => setBusy(false)); }}>{busy ? "Checking…" : "Check access again"}</Button><p className="text-xs text-muted-foreground">Access also refreshes automatically every 10 seconds.</p></div>}
         {request?.status === "rejected" && <p className="rounded-md border border-border bg-muted p-3 text-sm">Your last request wasn't approved.{request.decision_note ? ` Note: ${request.decision_note}` : ""} You can send a new one.</p>}
+        {request?.status === "withdrawn" && <p className="rounded-md border border-border bg-muted p-3 text-sm">Your previous company request was withdrawn.{request.decision_note ? ` ${request.decision_note}` : ""}</p>}
         <form className="grid gap-2" onSubmit={(e) => { e.preventDefault(); void join(); }}>
           <Input aria-label="Company invite code" placeholder="Company invite code" value={code} onChange={(e) => setCode(e.target.value)} required />
           <Button type="submit" disabled={busy}>Join with company invite code</Button>
