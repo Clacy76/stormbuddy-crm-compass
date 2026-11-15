@@ -7,7 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
-import { authorizedInviteDestination, emailMagicLinkRequest, passwordRecoveryRequest, passwordSignInRequest, safeAuthDestination } from "@/lib/auth-entry";
+import { lovable } from "@/integrations/lovable";
+import { authorizedInviteDestination, emailMagicLinkRequest, googleOAuthRedirect, passwordRecoveryRequest, passwordSignInRequest, safeAuthDestination } from "@/lib/auth-entry";
 import { requestAuthorizedInviteLink } from "@/lib/auth-invites.functions";
 import { signedInDestination } from "@/lib/platform-admin";
 
@@ -17,9 +18,9 @@ export const Route = createFileRoute("/auth")({
   validateSearch: (s: Record<string, unknown>): { redirect?: string } => (typeof s["redirect"] === "string" ? { redirect: s["redirect"] } : {}),
   head: () => ({ meta: [
     { title: "Sign in — StormBuddy" },
-    { name: "description", content: "Sign in to StormBuddy with your email and password or a secure email link." },
+    { name: "description", content: "Sign in to StormBuddy with Google, email and password, or a secure email link." },
     { property: "og:title", content: "Sign in — StormBuddy" },
-    { property: "og:description", content: "Sign in to StormBuddy with your email and password or a secure email link." },
+    { property: "og:description", content: "Sign in to StormBuddy with Google, email and password, or a secure email link." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
   ] }),
@@ -35,6 +36,7 @@ function AuthPage() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [oauthBusy, setOauthBusy] = useState(false);
   const [sent, setSent] = useState<"email" | "recovery" | "invite" | null>(null);
   const [inviteMessage, setInviteMessage] = useState("");
   const dest = safeAuthDestination(redirect);
@@ -68,6 +70,18 @@ function AuthPage() {
     setSent(null);
     setInviteMessage("");
     setPassword("");
+  };
+
+  const signInWithGoogle = async () => {
+    setOauthBusy(true);
+    try {
+      const result = await lovable.auth.signInWithOAuth("google", { redirect_uri: googleOAuthRedirect(window.location.origin, dest) });
+      if (result.error) throw result.error;
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "We could not open Google sign-in.");
+    } finally {
+      setOauthBusy(false);
+    }
   };
 
   const submit = async (event: React.FormEvent) => {
