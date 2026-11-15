@@ -1234,12 +1234,12 @@ html:not([data-style="workbench"]) .lead-ov { display: block; }
   line-height: 20px;
   font-weight: 500;
 }
-.google-sign-in-button:hover { background: #F2F2F2; color: #1F1F1F; }
+.google-sign-in-button:hover { background: #F2F2F2 !important; color: #1F1F1F !important; }
 html.dark .google-sign-in-button,
 html[data-theme="dark"] .google-sign-in-button {
-  border-color: #8E918F;
-  background: #131314;
-  color: #E3E3E3;
+  border-color: #8E918F !important;
+  background: #131314 !important;
+  color: #E3E3E3 !important;
 }
 html.dark .google-sign-in-button:hover,
-html[data-theme="dark"] .google-sign-in-button:hover { background: #131314; color: #E3E3E3; }
+html[data-theme="dark"] .google-sign-in-button:hover { background: #131314 !important; color: #E3E3E3 !important; }
