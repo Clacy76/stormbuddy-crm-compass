@@ -6762,6 +6762,7 @@ export type Database = {
         Returns: string
       }
       my_team_users: { Args: { _company: string }; Returns: string[] }
+      open_platform_crm: { Args: never; Returns: string }
       prepare_harborshield_binding: {
         Args: { _link: string; _property: string }
         Returns: string
