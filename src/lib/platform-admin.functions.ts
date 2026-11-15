@@ -25,6 +25,8 @@ export const getPlatformOverview = createServerFn({method:'GET'}).middleware([re
     db.from('marketing_campaigns').select('status,actual_sent'),
     db.from('qbo_connections').select('status,last_success_at'),
     db.from('website_requests').select('id,company_id,kind,status,domain,created_at').order('created_at',{ascending:false}).limit(100),
+    roleResult.data?.role==='super_admin' ? db.from('crm_access_requests').select('id',{count:'exact',head:true}).eq('status','pending') : Promise.resolve({count:0,error:null}),
+    roleResult.data?.role==='super_admin' ? db.from('platform_admin_invites').select('id',{count:'exact',head:true}).is('accepted_at',null).is('revoked_at',null).gt('expires_at',new Date().toISOString()) : Promise.resolve({count:0,error:null}),
     db.from('hail_ingest').select('day,status,cells,updated_at').order('updated_at',{ascending:false}).limit(1),
     roleResult.data?.role==='super_admin' ? db.from('platform_roles').select('user_id,role,granted_at') : Promise.resolve({data:[],error:null}),
     roleResult.data?.role==='super_admin' ? db.from('platform_admin_audit').select('action,at').order('at',{ascending:false}).limit(30) : Promise.resolve({data:[],error:null}),

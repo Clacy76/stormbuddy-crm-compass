@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import { authorizedInviteDestination, emailMagicLinkRequest, passwordRecoveryRequest, passwordSignInRequest, safeAuthDestination } from "@/lib/auth-entry";
 import { requestAuthorizedInviteLink } from "@/lib/auth-invites.functions";
+import { signedInDestination } from "@/lib/platform-admin";
 
 type AuthMode = "signin" | "recovery" | "email";
 
