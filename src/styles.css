@@ -1227,9 +1227,9 @@ html:not([data-style="workbench"]) .lead-ov { display: block; }
 .google-sign-in-button {
   min-height: 44px;
   padding: 12px;
-  border: 1px solid #747775;
-  background: #FFFFFF;
-  color: #1F1F1F;
+  border: 1px solid #747775 !important;
+  background: #FFFFFF !important;
+  color: #1F1F1F !important;
   font-size: 14px;
   line-height: 20px;
   font-weight: 500;
