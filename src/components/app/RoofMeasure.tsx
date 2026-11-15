@@ -6,7 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { saveExteriorMeasurement } from "@/lib/exterior.functions";
 import { measureRoof, saveAdjustedRoof, setRoofBuildingMatch, IMG_H, IMG_W, IMG_ZOOM } from "@/lib/measure.functions";
 import { createUploadedRoofWorkspace, getImageryAccess } from "@/lib/roof-imagery.functions";
-import { GOOGLE_SOLAR_RIGHTS_MESSAGE, type ImageryRights } from "@/lib/imagery-rights";
+import { GOOGLE_SOLAR_USE_REVIEW_MESSAGE, type ImageryRights } from "@/lib/imagery-rights";
 import { avgPitchDegrees, boxGroundM2, fmtPitch, fmtSqft, fmtSquares, planeTotals, risePer12, riseToDegrees, squares, squaresWithWaste, sqftFromM2 } from "@/lib/roof-math";
 import { Button } from "@/components/ui/button";
 import { TransformComponent, TransformWrapper } from "react-zoom-pan-pinch";

@@ -4,7 +4,7 @@ import { avgPitchDegrees, flatPercent, planeTotals, squares, squaresWithWaste, s
 import { traceFacetError, traceTotals, type TraceFacet } from "@/lib/roof-trace";
 import { classifyTracedEdges, traceEdgeInputError, tracedEdgeTotals, type TraceEdgeKindInput } from "@/lib/roof-edges";
 import { imageryTraceError, visualSourceSnapshot, type ImageryReferenceMetadata, type ImagerySelection, type VisualSourceSnapshot } from "@/lib/roof-imagery";
-import { GOOGLE_SOLAR_RIGHTS_MESSAGE, GOOGLE_TRACING_RIGHTS_MESSAGE, imageryRightsFromFlags } from "@/lib/imagery-rights";
+import { GOOGLE_TRACING_RIGHTS_MESSAGE, imageryRightsFromFlags } from "@/lib/imagery-rights";
 import type { Json } from "@/integrations/supabase/types";
 
 async function googleRequestError(response: Response, operation: string): Promise<Error> {
