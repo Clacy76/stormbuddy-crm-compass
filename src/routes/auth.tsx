@@ -116,14 +116,14 @@ function AuthPage() {
     ? "Set up or reset the password on an existing account."
     : mode === "email"
       ? invite ? "Verify the exact email attached to your invitation." : "Use a one-time sign-in link for an existing account."
-      : "Sign in with your email and password.";
+      : "Sign in with Google or your email and password.";
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-muted/40 px-4 py-6">
       <div className="w-full max-w-sm rounded-xl border border-border bg-card p-5 shadow-sm sm:p-6">
         <h1 className="font-display text-2xl font-extrabold">Storm<span className="text-primary">Buddy</span></h1>
         <p className="mt-1 text-sm text-muted-foreground">{title}</p>
-        {invite && mode === "signin" && <p className="mt-3 rounded-md bg-muted p-3 text-xs text-muted-foreground">Already have a password? Sign in below. New to StormBuddy? Use the invitation setup link option instead.</p>}
+        {invite && mode === "signin" && <p className="mt-3 rounded-md bg-muted p-3 text-xs text-muted-foreground">Use Google or your password to continue. New to StormBuddy? Google also works here, or use the invitation setup link option.</p>}
         {sent ? (
           <div role="status" className="mt-5 rounded-md bg-muted p-4 text-sm">
             <MailCheck className="mb-2 h-6 w-6 text-primary" />
