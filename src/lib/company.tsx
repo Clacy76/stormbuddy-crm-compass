@@ -139,7 +139,7 @@ function Onboarding({ email, onCheck, onDone }: { email: string; onCheck: () => 
             <Button type="submit" variant="outline" disabled={busy}>Request access for a new company</Button>
           </form>
         )}
-        <button className="text-xs text-muted-foreground underline" onClick={() => void signOut()}>Sign out</button>
+        <button className="text-xs text-muted-foreground underline" onClick={() => void signOut()}>Not {email}? Sign out and use the correct account</button>
       </div>
     </div>
   );
