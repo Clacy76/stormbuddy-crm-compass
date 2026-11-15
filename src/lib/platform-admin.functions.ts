@@ -70,10 +70,26 @@ export const managePlatformAccess = createServerFn({method:'POST'}).middleware([
   if(result.error) throw new Error(result.error.message);
   return {saved:true};
 });
+export const reconcilePlatformAccess=createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator((d)=>z.object({userId:z.string().uuid()}).parse(d)).handler(async({data,context})=>{
+ const r=await context.supabase.rpc('reconcile_platform_access',{_target:data.userId});
+ if(r.error)throw new Error(r.error.message);
+ return {cleared:r.data??0};
+});
 export const listPlatformAdmins=createServerFn({method:'GET'}).middleware([requireSupabaseAuth]).handler(async({context})=>{
- const [admins,invites,audit]=await Promise.all([context.supabase.rpc('list_platform_admins'),context.supabase.from('platform_admin_invites').select('id,email,role,expires_at,created_at,accepted_at,revoked_at').order('created_at',{ascending:false}).limit(50),context.supabase.from('platform_admin_audit').select('action,at,target_email,actor').order('at',{ascending:false}).limit(50)]);
- if(admins.error)throw new Error('Super admin access required');
- return {admins:admins.data??[],invites:invites.data??[],audit:audit.data??[],me:context.userId};
+ const [admins,invites,audit]=await Promise.all([
+  context.supabase.rpc('list_platform_admins'),
+  context.supabase.rpc('list_platform_access_invites'),
+  context.supabase.from('platform_admin_audit').select('action,at,target_email,actor').order('at',{ascending:false}).limit(50),
+ ]);
+ if(admins.error||invites.error||audit.error)throw new Error('Super admin access required');
+ const ids=(admins.data??[]).map(a=>a.user_id);
+ const {supabaseAdmin:db}=await import('@/integrations/supabase/client.server');
+ const profiles=ids.length ? await db.from('profiles').select('id,display_name').in('id',ids) : {data:[],error:null};
+ if(profiles.error)throw new Error('Administrator names could not be loaded');
+ return {
+  admins:(admins.data??[]).map(a=>({...a,display_name:profiles.data?.find(p=>p.id===a.user_id)?.display_name??null})),
+  invites:invites.data??[],audit:audit.data??[],me:context.userId,
+ };
 });
 export const createPlatformInvite=createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator((d)=>z.object({email:z.string().email(),role:z.enum(['super_admin','partner'])}).parse(d)).handler(async({data,context})=>{
  const r=await context.supabase.rpc('create_platform_invite',{_email:data.email,_role:data.role,_days:7});

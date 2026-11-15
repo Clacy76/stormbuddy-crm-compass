@@ -57,11 +57,21 @@ export function CompanyProvider({ children }: { children: ReactNode }) {
     });
   }, []);
   useEffect(() => { void refresh(); }, [refresh]);
+  const platformOnly = companies?.length === 0 && canReadPlatform(platformRole);
+  useEffect(() => {
+    if (platformOnly) void navigate({ to: "/super-admin", replace: true });
+  }, [navigate, platformOnly]);
+  useEffect(() => {
+    if (!user || companies === null || companies.length > 0 || platformOnly) return;
+    const timer = window.setInterval(() => { void refresh(); }, 10000);
+    return () => window.clearInterval(timer);
+  }, [companies, platformOnly, refresh, user]);
 
   const setActive = (id: string) => { localStorage.setItem(KEY, id); setActiveId(id); };
+  if (platformOnly) return <div className="flex min-h-screen items-center justify-center text-sm text-muted-foreground">Opening your admin dashboard…</div>;
   if (!companies || !user) return <div className="flex min-h-screen items-center justify-center text-sm text-muted-foreground">Loading your account…</div>;
   const active = companies.find((c) => c.companyId === activeId);
-  if (!active) return <Onboarding onDone={async (id) => { localStorage.setItem(KEY, id); setActiveId(id); await refresh(); }} />;
+  if (!active) return <Onboarding email={user.email} onCheck={refresh} onDone={async (id) => { localStorage.setItem(KEY, id); setActiveId(id); await refresh(); }} />;
   return <Ctx.Provider value={{ userId: user.id, email: user.email, displayName: user.name, companies, active, setActive, refresh, overrides, reloadPermissions }}>{children}</Ctx.Provider>;
 }
 
