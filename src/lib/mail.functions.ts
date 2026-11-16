@@ -32,7 +32,7 @@ export const getMailStatus = createServerFn({ method: "GET" }).middleware([requi
   const rows = await listConnectionStatus(context.userId);
   const { data: sigs } = await context.supabase.from("mail_settings").select("connector_id, signature").eq("user_id", context.userId);
   return {
-    encryptionReady: !!process.env.APP_USER_CONNECTION_KEY_SECRET,
+    encryptionReady: !!process.env['APP_USER_CONNECTION_KEY_SECRET'],
     providers: (["google_mail", "microsoft_outlook"] as const).map((c) => {
       const r = rows.find((x) => x.connector_id === c);
       return { connector: c, configured: !!clientKey(c), connected: !!r, email: r?.mailbox_email ?? null, reconnectRequired: !!r?.reconnect_required, signature: sigs?.find((s) => s.connector_id === c)?.signature ?? "" };

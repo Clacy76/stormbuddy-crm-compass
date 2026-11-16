@@ -90,7 +90,7 @@ type Row = { id: string; user_id: string; connector_id: string; provider_message
 const readFile = (f: File) => new Promise<MailAttachment>((res, rej) => { const r = new FileReader(); r.onload = () => res({ name: f.name, type: f.type, base64: String(r.result).split(",")[1] ?? "" }); r.onerror = () => rej(r.error); r.readAsDataURL(f); });
 
 /** Lead email panel: compose/reply from connected address, list private + shared conversations. */
-export function LeadEmail({ companyId, leadId, leadEmail, userId }: { companyId: string; leadId: string; leadEmail?: string; userId?: string }) {
+export function LeadEmail({ companyId, leadId, leadEmail, userId }: { companyId: string; leadId: string; leadEmail?: string | undefined; userId?: string | undefined }) {
   const qc = useQueryClient();
   const { data: status } = useMailStatus();
   const connected = status?.providers.filter((p) => p.connected && !p.reconnectRequired) ?? [];

@@ -29,7 +29,7 @@ describe("mail format", () => {
   it("builds Graph payload with signature and attachment", () => {
     const g = buildGraphMessage({ to: ["a@b.co"], subject: "S", text: "Body", signature: "Sig", attachments: [{ name: "a.png", type: "image/png", base64: "AA==" }] });
     expect(g.message.body.content).toBe("Body\n\n-- \nSig");
-    expect(g.message.attachments[0].contentBytes).toBe("AA==");
+    expect(g.message.attachments[0]?.contentBytes).toBe("AA==");
   });
   it("matches customer address in from/to only", () => {
     expect(involvesAddress({ from_addr: "Jane <JANE@x.com>", to_addrs: "me@y.com" }, "jane@x.com")).toBe(true);
