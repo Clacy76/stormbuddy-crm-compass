@@ -83,6 +83,7 @@ export const completeSalesMeetingConnect = createServerFn({ method: "POST" }).mi
   .inputValidator((input) => z.object({ companyId: companySchema, state: z.string().uuid(), code: z.string().min(1).max(2000) }).parse(input))
   .handler(async ({ data, context }) => {
     if (await hostScope(context, data.companyId) === "none") throw new Error("Only an authorized meeting host can connect an account.");
+    if (!process.env['APP_USER_CONNECTION_KEY_SECRET']) throw new Error("Secure host-credential storage is unavailable. Complete it before connecting.");
     const { exchangeAppUserOAuthCode, callAsAppUser } = await import("@/integrations/lovable/appUserConnector");
     const { connectionAPIKey, connectorId } = await exchangeAppUserOAuthCode(GATEWAY, data.code);
     if (connectorId !== "microsoft_teams") throw new Error("Connection returned the wrong provider.");
