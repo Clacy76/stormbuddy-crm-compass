@@ -30,6 +30,10 @@ export interface DailyPlanInput {
   audience_type: DailyPlanAudience;
   team_id: string | null;
   member_ids: string[];
+  series_id: string | null;
+  week_start: string | null;
+  territory: PlanTerritory;
+  goals: DailyPlanGoals;
 }
 
 export interface DailyPlan extends DailyPlanInput {
