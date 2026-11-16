@@ -91,7 +91,7 @@ export function MailConnections() {
               <p>This is usually Google's <b>Testing / approved-tester</b> block, not a StormBuddy password or inbox problem. It is different from a callback mismatch.</p>
               <p>The person who owns this Google Cloud OAuth client must open <a className="underline" href="https://console.cloud.google.com/auth/audience" target="_blank" rel="noreferrer">Google Auth Platform → Audience</a>, select the project that contains StormBuddy's Gmail client, and either:</p>
               <ul className="list-disc space-y-1 pl-5"><li>keep the app in <b>Testing</b> and add only the intended Google account under <b>Test users</b>; or</li><li>publish the app and complete Google's required Gmail API verification. Publishing alone does not bypass verification.</li></ul>
-              <p>StormBuddy cannot approve a tester or bypass Google verification. No tester should be added until Arturo's exact Google address is confirmed.</p>
+              <p>StormBuddy cannot approve a tester or bypass Google verification. Add a tester only after confirming the exact Google address that person will use.</p>
             </div>
           </details>}
           {p.connected && <div className="mt-3 space-y-1">
