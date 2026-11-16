@@ -1243,3 +1243,16 @@ html[data-theme="dark"] .google-sign-in-button {
 }
 html.dark .google-sign-in-button:hover,
 html[data-theme="dark"] .google-sign-in-button:hover { background: #131314 !important; color: #E3E3E3 !important; }
+
+/* Workbench hard-hat "Add teammate" action */
+.wb-hardhat { display: inline-flex; align-items: center; gap: .4rem; min-height: 44px; padding: .2rem .7rem .2rem .3rem; border-radius: .6rem;
+  border: 1px solid oklch(0.45 0.06 60 / .6); color: oklch(0.25 0.03 60); font-weight: 800; font-size: .8rem; cursor: pointer;
+  background: linear-gradient(oklch(0.5 0.02 80 / .06), oklch(0.5 0.02 80 / .06)), url("./assets/workbench-scuff.jpg") 0 0 / 160px, oklch(0.93 0.035 85);
+  background-blend-mode: soft-light; box-shadow: 0 2px 0 oklch(0.4 0.05 60 / .5), 0 3px 6px oklch(0 0 0 / .18); transition: transform .15s, box-shadow .15s; }
+.wb-hardhat:hover { transform: translateY(-1px) rotate(-1deg); box-shadow: 0 3px 0 oklch(0.4 0.05 60 / .5), 0 6px 10px oklch(0 0 0 / .22); }
+.wb-hardhat:active { transform: translateY(1px); box-shadow: 0 1px 0 oklch(0.4 0.05 60 / .5); }
+.wb-hardhat:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
+.wb-hardhat-svg { width: 42px; height: 30px; flex-shrink: 0; filter: drop-shadow(0 1px 1px oklch(0 0 0 / .3)); transition: transform .2s; }
+.wb-hardhat:hover .wb-hardhat-svg { transform: rotate(-6deg); }
+.wb-hardhat-label { white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .wb-hardhat, .wb-hardhat-svg { transition: none; } .wb-hardhat:hover, .wb-hardhat:hover .wb-hardhat-svg { transform: none; } }

@@ -264,6 +264,7 @@ function Overview() {
     <div className="flex flex-wrap items-center justify-between gap-4">
       <div><p className="text-[11px] font-bold uppercase tracking-widest text-ink-primary">Command center · {ROLES.find((r) => r.id === role)?.label}</p><h2 className="mt-1 text-2xl font-extrabold">Good morning, {companyName}!</h2></div>
       <div className="flex flex-wrap items-center gap-2">
+        <AddTeammateAction />
         {actualRole === "owner" && <label className="flex items-center gap-2 text-xs font-semibold text-muted-foreground" title="Preview only — access is set in Team & access">Preview as
           <select aria-label="Dashboard role" className="h-9 rounded-md border border-input bg-background px-2 text-sm text-foreground" value={role} onChange={(e) => pickRole(e.target.value as DashRole)}>{ROLES.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}</select>
         </label>}
@@ -273,7 +274,6 @@ function Overview() {
       </div>
     </div>
 
-    <AddTeammatesStrip />
     <RoleStrip role={role} />
     <DailyBriefing role={role} newLeads={leads.filter((l) => l.status === "New").length} activeJobs={jobs.filter((j) => j.stage < 5).length} stormHits={leadHits.length} />
 
@@ -321,16 +321,25 @@ function Overview() {
   </div>;
 }
 
-function AddTeammatesStrip() {
+function AddTeammateAction() {
   const { active, overrides } = useCompany();
   const [open, setOpen] = useState(false);
   // Uses the signed-in user's real company role, not the "Preview as" picker; the server re-checks on every invite.
   if (permsFor(active.role, overrides)("admin", "manage") === "none") return null;
   return <>
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 shadow-sm">
-      <div><p className="text-[11px] font-bold uppercase tracking-widest text-ink-primary">Your team</p><p className="text-sm text-muted-foreground">Invite teammates by email so they can sign up and use your CRM.</p></div>
-      <Button size="sm" onClick={() => setOpen(true)}><UserPlus className="mr-1 h-4 w-4" />Add teammates</Button>
-    </div>
+    <Button size="sm" className="sm-only min-h-9" onClick={() => setOpen(true)} title="Invite a teammate by email"><UserPlus className="mr-1 h-4 w-4" />Add teammate</Button>
+    <button type="button" onClick={() => setOpen(true)} aria-label="Add teammate — invite by email" title="Invite a teammate by email" className="wb-only wb-hardhat group">
+      <svg viewBox="0 0 64 44" className="wb-hardhat-svg" aria-hidden="true">
+        <defs><linearGradient id="hh-shell" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="oklch(0.9 0.16 90)" /><stop offset="1" stopColor="oklch(0.72 0.17 70)" /></linearGradient></defs>
+        <path d="M10 32c0-13 9.5-22 22-22s22 9 22 22z" fill="url(#hh-shell)" stroke="oklch(0.35 0.06 60)" strokeWidth="1.6" />
+        <path d="M28 10.5h8V31h-8z" fill="oklch(0.82 0.15 85)" stroke="oklch(0.35 0.06 60)" strokeWidth="1.2" />
+        <path d="M18 18c2-3 5-5 8-6" stroke="oklch(1 0 0 / .55)" strokeWidth="2.2" strokeLinecap="round" fill="none" />
+        <rect x="3" y="31" width="58" height="6" rx="3" fill="oklch(0.78 0.16 75)" stroke="oklch(0.35 0.06 60)" strokeWidth="1.6" />
+        <circle cx="52" cy="11" r="9" fill="oklch(0.55 0.15 150)" stroke="oklch(0.98 0 0)" strokeWidth="2" />
+        <path d="M52 6.5v9M47.5 11h9" stroke="oklch(0.99 0 0)" strokeWidth="2.4" strokeLinecap="round" />
+      </svg>
+      <span className="wb-hardhat-label">Add teammate</span>
+    </button>
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
         <DialogHeader><DialogTitle>Add teammates</DialogTitle><DialogDescription>Each invite is tied to one email address, expires, and can be resent or cancelled.</DialogDescription></DialogHeader>
