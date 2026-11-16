@@ -1,6 +1,17 @@
 # Storm Buddy optimization roadmap
 
-- [ ] Daily Team Plan/report-card refinement: capitalize Team; embed actual Where to Knock selector/context; add own-only doors/areas/calls/leads/follow-ups versus targets with company-local dates, known-zero vs unreported states, owner Daily Report totals and worker/area drill-down, and role/tenant enforcement without double counting or treating acknowledgement/Join as work. No real plans, notifications, meetings or publish during tests.
+## Current launch repair — Nov 16, 2026
+
+- [ ] Audit launch capabilities with route/file evidence and preserve working changes.
+- [ ] Verify and repair owner/admin-only team invites and partner approval without blanket bypasses.
+- [ ] Finish Daily Team Plan naming, published Where to Knock context, persistent rep doors/calls/areas and owner daily rollup checks.
+- [ ] Verify production handoff install details, owner notification and material-order action.
+- [ ] Verify truthful supplier connection/catalog/order states and isolated sandbox behavior.
+- [ ] Verify BuddyScope/weather failures, provenance and geometry claims; repair confirmed defects.
+- [ ] Remove confirmed demo-only handlers from real CRM flows and repair broken support/manual/navigation links.
+- [ ] Run focused flow/security tests, type-check and production build; write the capability inventory and A–J launch report. No real invitations, briefings, calls, orders, charges or deployment.
+
+- [x] Daily Team Plan/report-card refinement: capital Team; actual Where to Knock selector/context; own-only doors/areas/calls/leads/follow-ups versus targets with company-local dates, known-zero vs unreported states, owner Daily Report totals and worker/area drill-down, and role/tenant enforcement without double counting or treating acknowledgement/Join as work. Implementation completed; final build and launch evidence remain under the current launch repair.
 
 - [x] Company-owned virtual sales meetings (Nov 16): migration 0107 live for tenant/host/provider-scoped encrypted Teams connections, single-use OAuth state, scheduled/Meet now/manual-link meetings, explicit draft/publish, assigned recipients, Briefing join controls, reconnect/disconnect and role/audience enforcement. Teams server adapter fails closed and Zoom remains honestly setup-only. 54 focused tests, TypeScript, isolated production build, rolled-back DB role/privacy checks and signed-in Modern/Workbench screens passed; zero meetings/connections/recipients/OAuth states/notifications retained. No real provider calls, connections, invitations or publish. Report: docs/daily-team-plan-2026-11-16.md.
 - [ ] Teams live OAuth/provider acceptance — BLOCKED on workspace Teams App User Connector client and Entra app registration with delegated OnlineMeetings.ReadWrite/User.Read/offline access; no real consent or Graph meeting tested.
