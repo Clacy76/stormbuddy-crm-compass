@@ -11,7 +11,7 @@
 
 - Capped RainViewer at **native zoom 7**, allowing Leaflet to overzoom those real tiles through map zoom 19. The weather key discloses this enlargement. Existing provider/network failure and stale-frame states remain.
 - Preserved `event`, `source`, `kind`, `at`, `title`, absolute/relative `day`, and validated bounds in storm deep links. Invalid coordinates, malformed/reversed bounds, unsupported source/kind, invalid timestamps, and excessive zoom are rejected or bounded.
-- Added a selected-storm source/time card and focus ring. Focus waits for the existing lazy map bundle, scrolls after map readiness, enables the selected report filter without hiding other warning types, and pauses autoplay.
+- Added a selected-storm source/time card and a focus ring for point reports only. Bounds-based radar aggregates and warnings get no synthetic center marker. Focus waits for the existing lazy map bundle, scrolls after map readiness, enables the selected report filter without hiding other warning types, and pauses autoplay.
 - Multi-cell radar badges are explicitly labeled as company-area aggregates and fit only the actual detected cell bounds. Single radar cells retain their exact 0.01° bounds; spotter reports remain points. No storm track, damage footprint, or neighborhood polygon is inferred.
 - Radar customer alerts now retain the actual largest nearby cell coordinates, while the property remains context.
 - NWS “View affected area” computes the center from all official polygon vertices and fits the supplied geometry bounds; existing polygons/holes and expiry filtering remain unchanged.

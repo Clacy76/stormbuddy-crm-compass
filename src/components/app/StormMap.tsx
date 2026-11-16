@@ -338,7 +338,7 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
     layer.clearLayers();
     if (!focus || !validLatLng(focus.lat, focus.lng)) { layer.remove(); return; }
     const css = getComputedStyle(map.getContainer());
-    L.circleMarker([focus.lat, focus.lng], { radius: 13, color: css.getPropertyValue("--card").trim(), weight: 3, fillColor: css.getPropertyValue("--primary").trim(), fillOpacity: 0.22, interactive: false }).addTo(layer);
+    if (!focus.bounds?.length) L.circleMarker([focus.lat, focus.lng], { radius: 13, color: css.getPropertyValue("--card").trim(), weight: 3, fillColor: css.getPropertyValue("--primary").trim(), fillOpacity: 0.22, interactive: false }).addTo(layer);
     layer.addTo(map);
   }, [bundle, focus, themeVersion]);
 
