@@ -3,7 +3,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import type { Json } from "@/integrations/supabase/types";
+import type { Json, Database } from "@/integrations/supabase/types";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { dailyPlanManageScope } from "./daily-plan";
 import { validateSalesMeeting, zonedTimeToUtc, type SalesMeetingInput, type SalesMeetingWorkspace } from "./sales-meetings";
 

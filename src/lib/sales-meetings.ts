@@ -44,7 +44,7 @@ function localParts(value: Date, timezone: string) {
 export function zonedTimeToUtc(date: string, time: string, timezone: string) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time) || !isValidMeetingTimeZone(timezone)) throw new Error("Enter a valid date, time and timezone.");
   const [year, month, day] = date.split("-").map(Number);
-  const [hour, minute] = time.split(":").map(Number);
+  const [hour = 0, minute = 0] = time.split(":").map(Number);
   if (hour > 23 || minute > 59) throw new Error("Enter a valid meeting time.");
   const desired = Date.UTC(year!, month! - 1, day!, hour, minute);
   if (new Date(desired).toISOString().slice(0, 10) !== date) throw new Error("Enter a valid meeting date.");
