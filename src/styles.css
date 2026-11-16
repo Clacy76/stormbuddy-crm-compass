@@ -280,6 +280,10 @@ html[data-native="true"] body {padding-top:env(safe-area-inset-top);padding-bott
 .crm-workspace {
   background: var(--canvas);
 }
+.crm-workspace[data-mobile="true"] {
+  background: var(--sidebar);
+  color: var(--sidebar-foreground);
+}
 [data-sidebar="sidebar"] svg { color: var(--nav-muted); }
 .crm-workspace [data-sidebar="sidebar"] [data-active="true"] { background: var(--brand-orange); color: var(--brand-accent-fg); font-weight: 600; box-shadow: 0 6px 16px -6px color-mix(in oklab, var(--brand-orange) 75%, transparent); }
 .crm-workspace [data-sidebar="sidebar"] [data-sidebar="menu-button"] { font-weight: 600; }
@@ -319,9 +323,10 @@ html[data-native="true"] body {padding-top:env(safe-area-inset-top);padding-bott
    behind the menu as a watermark. Both are presentation only — never clickable. */
 .sb-brand-bar { background: var(--brand-navy); color: var(--navy-foreground); }
 .sb-brand-bar .sb-brand-accent { color: var(--brand-orange); }
-[data-sidebar="sidebar"] { position: relative; }
+[data-sidebar="sidebar"]:not([data-mobile="true"]) { position: relative; }
 [data-sidebar="sidebar"] > .sb-bg { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
-[data-sidebar="sidebar"] > :not(.sb-bg) { position: relative; z-index: 1; }
+[data-sidebar="sidebar"]:not([data-mobile="true"]) > :not(.sb-bg),
+[data-sidebar="sidebar"][data-mobile="true"] > div:not(.sr-only) { position: relative; z-index: 1; }
 .sb-bg-img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 46% 50%; opacity: 0.9; }
 .sb-bg::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to bottom, color-mix(in oklab, var(--nav-wash) 98%, transparent) 0%, color-mix(in oklab, var(--nav-wash) 94%, transparent) 34%, color-mix(in oklab, var(--nav-wash) 62%, transparent) 66%, color-mix(in oklab, var(--nav-wash) 12%, transparent) 100%); }
 .sb-cut { display: block; width: 100%; height: 36px; }
