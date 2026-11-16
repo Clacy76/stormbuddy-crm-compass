@@ -42,6 +42,8 @@ export interface DailyScorecard {
   neighborhoods: string[];
   leads: number;
   followups: number;
+  lead_ids: string[];
+  followup_ids: string[];
   week_start: string | null;
   week_leads: number;
   sources: { doors: string; calls: string; neighborhoods: string; leads: string; followups: string };
