@@ -35,7 +35,7 @@ import { stormActivity } from "@/lib/storm-activity";
 import { stormFocusSearch } from '@/lib/storm-focus';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { TeamInvites } from "@/components/app/TeamInvites";
-import { permsFor } from "@/lib/permissions";
+import { canShowTeamInviteAction } from "@/lib/team-invites";
 
 export const Route = createFileRoute("/_authenticated/dashboard/")({
   head: () => ({ meta: [

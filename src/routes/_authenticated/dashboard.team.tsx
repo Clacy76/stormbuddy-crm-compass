@@ -10,7 +10,8 @@ import { jobStages } from "@/lib/demo-data";
 import { demoPageMeta } from "@/lib/page-meta";
 import { useCompany } from "@/lib/company";
 import { useMembers } from "@/lib/members";
-import { permsFor, ROLE_LABELS } from "@/lib/permissions";
+import { ROLE_LABELS } from "@/lib/permissions";
+import { canManageCompanyMembers } from "@/lib/team-invites";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/_authenticated/dashboard/team")({

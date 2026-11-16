@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { deliveryLabel, newTeamInviteCode, normalizeTeamEmail, pendingSeatReservations, teamInviteFailureNote, teamInviteStatus, usableSeatLimit, validTeamEmail, workspaceSeatLimit, type TeamInvite } from "./team-invites";
+import { canManageCompanyMembers, canShowTeamInviteAction, deliveryLabel, newTeamInviteCode, normalizeTeamEmail, pendingSeatReservations, teamInviteFailureNote, teamInviteStatus, usableSeatLimit, validTeamEmail, workspaceSeatLimit, type TeamInvite } from "./team-invites";
+import { permsFor } from "./permissions";
 
 const invite = (patch: Partial<TeamInvite>): TeamInvite => ({
   code: "A".repeat(64), email: "rep@example.com", role: "sales", expires_at: "2026-11-20T00:00:00Z",

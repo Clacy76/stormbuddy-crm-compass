@@ -4,6 +4,16 @@ export const TEAM_INVITE_ROLES = ["owner", "sales_manager", "sales", "pm", "offi
 export type TeamInviteRole = (typeof TEAM_INVITE_ROLES)[number];
 export type TeamDeliveryStatus = "not_sent" | "sent" | "suppressed" | "failed";
 
+/** Company access is role-gated; saved record-permission overrides never grant member administration. */
+export function canManageCompanyMembers(role: string): boolean {
+  return role === "owner" || role === "admin";
+}
+
+/** Hide invitation controls in a sales/crew layout even when an owner is previewing that layout. */
+export function canShowTeamInviteAction(actualRole: string, displayedRole: string): boolean {
+  return canManageCompanyMembers(actualRole) && canManageCompanyMembers(displayedRole);
+}
+
 export interface TeamInvite {
   code: string;
   email: string | null;

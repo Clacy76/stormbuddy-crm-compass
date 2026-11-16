@@ -11,6 +11,7 @@ import { ROLES, type DashRole } from "@/lib/dashboard-layout";
 import { PageHead, Panel } from "@/components/app/P2";
 import { TeamInvites } from "@/components/app/TeamInvites";
 import { ACTIONS, AREAS, SCOPES, SCOPE_LABELS, ROLE_LABELS, permsFor, type Role, type Action, type Area } from "@/lib/permissions";
+import { canManageCompanyMembers } from "@/lib/team-invites";
 
 export const Route = createFileRoute("/_authenticated/dashboard/members")({
   head: () => demoPageMeta("Team & Access", "Invite your team, set each person's role, and manage company access."),
