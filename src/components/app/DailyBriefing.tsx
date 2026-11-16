@@ -1,15 +1,30 @@
 import { useMemo } from "react";
-import { Check, EyeOff, Sun } from "lucide-react";
+import { Check, ClipboardList, EyeOff, ListTodo, Sun } from "lucide-react";
 import { useStored } from "@/components/app/P2";
 import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import type { BriefItem } from "@/lib/phase2";
+import { useCompany } from "@/lib/company";
+import { briefingSignal, plansForToday, unreadLeadershipPlans } from "@/lib/daily-plan";
+import { useDailyPlanWorkspace } from "@/components/app/DailyPlan";
 
 const TODAY = new Date().toISOString().slice(0, 10);
 type Saved = { date: string; items: { id: string; done: boolean }[] };
+const roleLabels: Record<string, string> = { owner: "Owner", admin: "Admin", pm: "Production manager", sales_manager: "Sales manager", office: "Office", crew: "Crew", sales: "Sales" };
 
-/** A per-user checklist built only from CRM records the signed-in person can actually read. */
-export function DailyBriefing({ role, newLeads, activeJobs, stormHits }: { role: string; newLeads: number; activeJobs: number; stormHits: number }) {
+/** The single daily briefing: CRM review items, assigned leadership plans and the user's own open tasks. */
+export function DailyBriefing({ role, newLeads, activeJobs, stormHits, pendingTasks }: { role: string; newLeads: number; activeJobs: number; stormHits: number; pendingTasks: number }) {
+  const { active } = useCompany();
+  const planQuery = useDailyPlanWorkspace(active.companyId);
+  const workspace = planQuery.data;
+  const unreadPlans = useMemo(() => workspace ? unreadLeadershipPlans(workspace.plans, workspace.recipients, workspace.reads, workspace.currentUserId) : [], [workspace]);
+  const assignedToday = useMemo(() => {
+    if (!workspace) return [];
+    const assigned = workspace.plans.filter((plan) => workspace.recipients.some((row) => row.plan_id === plan.id && row.user_id === workspace.currentUserId));
+    return plansForToday(assigned, new Date());
+  }, [workspace]);
+  const briefingPlans = [...unreadPlans, ...assignedToday.filter((plan) => !unreadPlans.some((unread) => unread.id === plan.id))].slice(0, 2);
+  const signal = briefingSignal(unreadPlans.length, pendingTasks);
   const items = useMemo<BriefItem[]>(() => {
     const next: BriefItem[] = [];
     if (newLeads > 0) next.push({ id: "leads", text: `${newLeads} new lead${newLeads === 1 ? "" : "s"}`, link: "/dashboard/leads" });
@@ -27,16 +42,30 @@ export function DailyBriefing({ role, newLeads, activeJobs, stormHits }: { role:
     setSaved({ date: TODAY, items: items.map((i) => ({ id: i.id, done: next.has(i.id) })) });
   };
   const done = items.filter((i) => checked.has(i.id)).length;
-  if (hidden) return <Button size="sm" variant="outline" onClick={() => setHidden(false)}><Sun className="h-4 w-4 text-ink-primary" />Show today's briefing</Button>;
+  const signalClass = signal.tone === "leadership" ? "sb-briefing-leadership" : signal.tone === "tasks" ? "sb-briefing-tasks" : "";
+  if (hidden) return <Button size="sm" variant="outline" className={signalClass} onClick={() => setHidden(false)}><Sun className="h-4 w-4 text-ink-primary" />Show today's briefing{unreadPlans.length > 0 ? ` · ${unreadPlans.length} unread plan${unreadPlans.length === 1 ? "" : "s"}` : ""}</Button>;
   return (
-    <section aria-label="Daily briefing" className="overflow-hidden rounded-lg border border-ink-primary/20 bg-gradient-to-br from-storm to-card shadow-sm">
+    <section aria-label="Daily briefing" className={`overflow-hidden rounded-lg border bg-gradient-to-br from-storm to-card shadow-sm ${signalClass}`}>
       <div className="flex items-center justify-between gap-3 border-b border-border/60 px-4 py-3">
-        <div><p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">{role === "owner" ? "Owner" : role === "pm" ? "Production" : role === "office" ? "Office" : "Sales"} · Today</p>
-          <h2 className="mt-0.5 font-display text-lg font-bold text-ink">Good morning. You have {activeJobs} active {activeJobs === 1 ? "job" : "jobs"} and {newLeads} new {newLeads === 1 ? "lead" : "leads"}.</h2></div>
+        <div className="min-w-0"><p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">{roleLabels[role] ?? "Team"} · Today</p>
+          <h2 className="mt-0.5 font-display text-lg font-bold text-ink">Good morning. You have {activeJobs} active {activeJobs === 1 ? "job" : "jobs"} and {newLeads} new {newLeads === 1 ? "lead" : "leads"}.</h2>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {unreadPlans.length > 0 && <Link to="/dashboard/plan" className="sb-briefing-badge sb-briefing-green-badge"><ClipboardList className="h-3.5 w-3.5" />New leadership instructions · {unreadPlans.length} unread</Link>}
+            {signal.showPendingBadge && <Link to="/dashboard/calendar" className="sb-briefing-badge sb-briefing-blue-badge"><ListTodo className="h-3.5 w-3.5" />{pendingTasks} pending assigned task{pendingTasks === 1 ? "" : "s"}</Link>}
+          </div>
+        </div>
         <div className="flex shrink-0 items-center gap-2">
           {items.length > 0 && <span className="text-xs font-semibold text-muted-foreground">{done}/{items.length} reviewed</span>}
           <Button size="icon" variant="ghost" className="h-8 w-8 text-muted-foreground hover:bg-primary/10 hover:text-ink-primary" aria-label="Hide daily briefing" title="Hide daily briefing" onClick={() => setHidden(true)}><EyeOff className="h-4 w-4" /></Button>
         </div>
+      </div>
+      <div className="border-b border-border/50 px-4 py-3" aria-label="Leadership plan">
+        <div className="flex items-center justify-between gap-2"><p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-muted-foreground"><ClipboardList className="h-4 w-4" />Leadership plan</p><Link to="/dashboard/plan" className="text-xs font-semibold text-ink-primary hover:underline">Open Plan</Link></div>
+        {planQuery.isPending ? <p className="mt-2 text-sm text-muted-foreground">Loading assigned plan…</p> : planQuery.isError ? <div className="mt-2 flex flex-wrap items-center justify-between gap-2"><p className="text-sm text-destructive">Plan could not be loaded.</p><Button size="sm" variant="outline" onClick={() => void planQuery.refetch()}>Try again</Button></div> : briefingPlans.length === 0 ? <p className="mt-2 text-sm text-muted-foreground">No unread or current leadership plan assigned to you.</p> : <ul className="mt-2 space-y-2">{briefingPlans.map((plan) => {
+          const unread = unreadPlans.some((row) => row.id === plan.id);
+          return <li key={plan.id}><Link to="/dashboard/plan" className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border/60 bg-card/60 px-3 py-2 text-sm hover:border-primary/50"><span className="min-w-0"><span className="block font-semibold text-ink-primary">{plan.title}</span><span className="block text-xs text-muted-foreground">{plan.plan_date} · {plan.start_time.slice(0, 5)}–{plan.end_time.slice(0, 5)} {plan.timezone} · {plan.meeting_location}</span></span><span className={`text-xs font-bold ${unread ? "sb-briefing-unread-label" : "text-muted-foreground"}`}>{unread ? "● Unread · open to read" : "Read · open plan"}</span></Link></li>;
+        })}</ul>}
+        {!planQuery.isPending && !planQuery.isError && briefingPlans.length > 0 && <p className="mt-2 text-[11px] text-muted-foreground">Opening marks the current version read. Use Got it on the Plan page to acknowledge separately.</p>}
       </div>
       {items.length === 0 ? <p className="px-4 py-4 text-sm text-muted-foreground">No saved leads, active jobs or recent storm matches need review yet.</p> : <ul>{items.map((i) => (
         <li key={i.id} className="flex items-center gap-3 border-b border-border/40 px-4 py-2.5 text-sm last:border-0">
@@ -44,7 +73,7 @@ export function DailyBriefing({ role, newLeads, activeJobs, stormHits }: { role:
           <Link to={i.link} className={`font-medium text-ink-primary hover:underline ${checked.has(i.id) ? "line-through opacity-60" : ""}`}>{i.text}</Link>
         </li>
       ))}</ul>}
-      <p className="border-t border-border/60 bg-muted/20 px-4 py-2 text-[11px] text-muted-foreground">Built from your company's saved leads, jobs and storm matches. Your review checklist stays on this device.</p>
+      <p className="border-t border-border/60 bg-muted/20 px-4 py-2 text-[11px] text-muted-foreground">Review checkmarks stay on this device. Plan reads and Got it acknowledgements are saved separately in your company account.</p>
     </section>
   );
 }

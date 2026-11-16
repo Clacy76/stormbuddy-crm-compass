@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { acknowledgementProgress, dateForTimeZone, parsePlanList, plansForToday, validateDailyPlan, type DailyPlan, type DailyPlanInput } from "./daily-plan";
+import { acknowledgementProgress, briefingSignal, dailyPlanManageScope, dateForTimeZone, parsePlanList, plansForToday, unreadLeadershipPlans, validateDailyPlan, type DailyPlan, type DailyPlanInput } from "./daily-plan";
 
 const valid: DailyPlanInput = {
   title: "Morning canvass", plan_date: "2026-11-16", start_time: "08:00", end_time: "12:00", timezone: "America/Chicago",
@@ -34,4 +34,30 @@ describe("daily plan rules", () => {
   it("never shows drafts in today's staff assignments", () => expect(plansForToday([plan({ status: "draft" })], new Date("2026-11-16T15:00:00Z"))).toHaveLength(0));
   it("trims one-per-line checklist and material entries", () => expect(parsePlanList(" Safety \n\n Clipboards \n")).toEqual(["Safety", "Clipboards"]));
   it("counts acknowledgements only from current recipients", () => expect(acknowledgementProgress("p1", [{ plan_id: "p1", user_id: "u1" }, { plan_id: "p1", user_id: "u2" }], [{ plan_id: "p1", user_id: "u1", acknowledged_at: "now" }, { plan_id: "p1", user_id: "removed", acknowledged_at: "now" }])).toEqual({ assigned: 2, acknowledged: 1 }));
+  it("maps only owner/admin to company publishing and sales/production managers to managed teams", () => {
+    expect(dailyPlanManageScope("owner")).toBe("company");
+    expect(dailyPlanManageScope("admin")).toBe("company");
+    expect(dailyPlanManageScope("sales_manager")).toBe("managed_teams");
+    expect(dailyPlanManageScope("pm")).toBe("managed_teams");
+    expect(dailyPlanManageScope("sales")).toBe("none");
+    expect(dailyPlanManageScope("crew")).toBe("none");
+  });
+  it("marks an assigned published plan unread until its current version is read", () => {
+    const current = plan({ updated_at: "2026-11-16T18:00:00Z" });
+    expect(unreadLeadershipPlans([current], [{ plan_id: "p1", user_id: "sales" }], [], "sales")).toHaveLength(1);
+    expect(unreadLeadershipPlans([current], [{ plan_id: "p1", user_id: "sales" }], [{ plan_id: "p1", user_id: "sales", read_at: "2026-11-16T18:00:00Z" }], "sales")).toHaveLength(0);
+  });
+  it("makes a later plan update unread again without changing acknowledgement", () => {
+    const updated = plan({ updated_at: "2026-11-16T18:05:00Z" });
+    expect(unreadLeadershipPlans([updated], [{ plan_id: "p1", user_id: "sales" }], [{ plan_id: "p1", user_id: "sales", read_at: "2026-11-16T18:00:00Z" }], "sales")).toHaveLength(1);
+  });
+  it("does not mark drafts or another recipient's plan unread for this user", () => {
+    expect(unreadLeadershipPlans([plan({ status: "draft" })], [{ plan_id: "p1", user_id: "sales" }], [], "sales")).toHaveLength(0);
+    expect(unreadLeadershipPlans([plan({})], [{ plan_id: "p1", user_id: "crew" }], [], "sales")).toHaveLength(0);
+  });
+  it("gives green leadership precedence while retaining the blue pending-task badge", () => {
+    expect(briefingSignal(1, 3)).toEqual({ tone: "leadership", showPendingBadge: true });
+    expect(briefingSignal(0, 3)).toEqual({ tone: "tasks", showPendingBadge: true });
+    expect(briefingSignal(0, 0)).toEqual({ tone: "none", showPendingBadge: false });
+  });
 });
