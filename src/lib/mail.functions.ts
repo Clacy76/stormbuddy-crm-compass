@@ -5,12 +5,7 @@ import { buildGmailRaw, buildGraphMessage, canChangeSharing, GOOGLE_MAIL_SCOPES,
 
 const GATEWAY = "https://connector-gateway.lovable.dev";
 const SCOPES: Record<MailConnector, string[]> = {
-  google_mail: [
-    "https://www.googleapis.com/auth/userinfo.email",
-    "https://www.googleapis.com/auth/userinfo.profile",
-    "https://www.googleapis.com/auth/gmail.readonly",
-    "https://www.googleapis.com/auth/gmail.send",
-  ],
+  google_mail: [...GOOGLE_MAIL_SCOPES],
   microsoft_outlook: ["openid", "profile", "email", "offline_access", "User.Read", "Mail.Read", "Mail.Send"],
 };
 const clientKey = (c: MailConnector) => process.env[c === "google_mail" ? "GOOGLE_MAIL_APP_USER_CONNECTOR_CLIENT_API_KEY" : "MICROSOFT_OUTLOOK_APP_USER_CONNECTOR_CLIENT_API_KEY"];
