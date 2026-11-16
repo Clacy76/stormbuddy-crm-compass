@@ -48,7 +48,7 @@ There is no broad `https://mail.google.com/` full-mailbox scope. No scope was we
 1. The person who owns the Google Cloud OAuth client must open **Google Auth Platform → Audience**: https://console.cloud.google.com/auth/audience
 2. Select the project containing client `372332830839-9i1ej46c25g4gr79pmb1m6dd2a5t05et.apps.googleusercontent.com`.
 3. If **User type: External** and **Publishing status: Testing**, either:
-   - keep Testing and add **only Arturo's exact, confirmed Google address** under **Test users**; or
+   - keep Testing and add **only Curtis-confirmed `turomags@gmail.com`** under **Test users**; or
    - choose **Publish app** and complete Google's required Gmail API verification for the read/send scopes. Publishing alone is not a verification bypass.
 4. If the app is Internal, confirm Arturo's Google account belongs to that same Google Workspace organization; otherwise use the appropriate External/production configuration through the project owner. Do not infer or add an address.
 5. Open **Credentials**: https://console.cloud.google.com/apis/credentials and confirm the OAuth client retains exactly `https://connector-gateway.lovable.dev/api/v1/app-users/oauth2/callback` as an authorized redirect URI. Do not register a StormBuddy/custom domain in its place.

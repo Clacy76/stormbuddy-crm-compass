@@ -2,7 +2,7 @@
 
 ## Urgent Gmail OAuth blocker — Nov 16, 2026
 
-- [ ] Use Curtis-confirmed turomags@gmail.com for the remaining diagnosis; check for authorized Google Cloud Audience/Test users administration and add/save only that address only if the exact client is accessible and confirmed Testing, otherwise document that no change was made and provide the owner path.
+- [x] Used Curtis-confirmed turomags@gmail.com for the remaining diagnosis and checked authorized administration paths. Google Cloud API/IAM connector capability exists, but no Google Cloud connection or Console-owner access is available; Testing cannot be confirmed and NO test-user change was made. Exact owning client/project number and owner-facing Audience/Credentials path are documented without mailbox reads or email sends.
 
 - [x] Diagnosed the linked per-user Gmail client, offline access, exact read/send/identity scopes and live gateway callback; Arturo's wording matches Google's Testing/approved-tester denial, while console audience/owner status is not connector-inspectable. Repaired safe error propagation, persistent owner guidance, honest profile verification and disconnect behavior. Twelve tests, build and no-mailbox browser fixtures passed; exact Google Cloud owner action is in docs/gmail-oauth-arturo-2026-11-16.md. No test user, consent, inbox access, email or publish.
 
