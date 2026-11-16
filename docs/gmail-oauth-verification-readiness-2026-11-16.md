@@ -140,6 +140,8 @@ This checklist was prepared only; no demonstration email, mailbox sync, consent,
 - Signed-out browser checks rendered `/oauth/gmail` and `/privacy`, including the Limited Use and deletion disclosures.
 - A fresh runtime OAuth start confirmed the exact two scopes, offline access, existing client ID, and unchanged gateway callback. Google navigation was intercepted before sign-in/consent.
 - Browser run reported no page errors and no same-origin HTTP failures.
+- Preview harness reported **build OK** at **2026-11-16T20:18:33Z**.
+- A final database count confirmed **zero** verification fixture rows remained.
 - Public screenshots were inspected for the integration page, privacy page, and deletion dialog.
 
 ## I. Remaining blockers and honest limits
