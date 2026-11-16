@@ -1,6 +1,7 @@
 // Phase 2 rules: earnings, briefings, job profit, scheduling, storm campaigns,
 // customer progress and purchasing. All sample records are fictional demo data.
 import { money } from "@/lib/finance-data";
+import { greetingLabel, greetingPeriodForHour, type GreetingPeriod } from "@/lib/greeting";
 
 export const TODAY = "2026-11-01";
 
@@ -94,7 +95,7 @@ export interface BriefData {
   messagesWaiting: number; docsAwaiting: number; jobsToday: number; inspections: number;
   repOwed: number; repPending: number; goalPct: number; proposalsAwaiting: number;
 }
-export function buildBriefing(role: string, d: BriefData): { greeting: string; items: BriefItem[] } {
+export function buildBriefing(role: string, d: BriefData, period: GreetingPeriod = greetingPeriodForHour(new Date().getHours())): { greeting: string; items: BriefItem[] } {
   const items: BriefItem[] = [];
   const add = (ok: unknown, id: string, text: string, link: string) => { if (ok) items.push({ id, text, link }); };
   if (role === "sales") {
@@ -122,8 +123,8 @@ export function buildBriefing(role: string, d: BriefData): { greeting: string; i
     add(d.payrollPending, "payroll", `${d.payrollPending} payroll change(s) need approval`, "/dashboard/accounting");
   }
   const greeting = role === "owner" || !role
-    ? `Good morning. You have ${d.activeJobs} active jobs, ${d.newLeads} new leads and ${d.overdueInvoices} overdue invoices.`
-    : `Good morning. ${items.length} item(s) need your attention today.`;
+    ? `${greetingLabel(period)}. You have ${d.activeJobs} active jobs, ${d.newLeads} new leads and ${d.overdueInvoices} overdue invoices.`
+    : `${greetingLabel(period)}. ${items.length} item(s) need your attention today.`;
   return { greeting, items };
 }
 

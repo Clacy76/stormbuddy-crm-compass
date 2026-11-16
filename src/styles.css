@@ -301,6 +301,10 @@ html[data-native="true"] body {padding-top:env(safe-area-inset-top);padding-bott
   background: var(--sidebar-accent);
   color: var(--sidebar-accent-foreground);
 }
+.crm-workspace [data-sidebar="sidebar"] [data-active="true"]:hover {
+  background: var(--brand-orange);
+  color: var(--brand-accent-fg);
+}
 .crm-workspace [data-sidebar="sidebar"] :is(a, button):focus-visible {
   outline: 2px solid var(--sidebar-ring);
   outline-offset: -2px;
