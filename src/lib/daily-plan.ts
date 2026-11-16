@@ -92,6 +92,8 @@ export function validateDailyPlan(input: DailyPlanInput) {
   if (!input.title.trim() || input.title.trim().length > 120) errors.push("Enter a plan title of 120 characters or fewer.");
   const parsedDate = new Date(`${input.plan_date}T00:00:00Z`);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(input.plan_date) || Number.isNaN(parsedDate.getTime()) || parsedDate.toISOString().slice(0, 10) !== input.plan_date) errors.push("Enter a valid plan date.");
+  if ((input.series_id && !input.week_start) || (!input.series_id && input.week_start)) errors.push("Weekly series and week start must stay together.");
+  if (input.week_start && (mondayForDate(input.week_start) !== input.week_start || input.plan_date < input.week_start || input.plan_date > weekDates(input.week_start, [6])[0]!)) errors.push("Daily assignments must remain inside their Monday–Sunday week.");
   if (!/^\d{2}:\d{2}$/.test(input.start_time) || !/^\d{2}:\d{2}$/.test(input.end_time) || input.end_time <= input.start_time) errors.push("End time must be after start time on the plan date.");
   if (!isValidTimeZone(input.timezone)) errors.push("Enter a valid IANA timezone, such as America/Chicago.");
   if (!input.meeting_location.trim()) errors.push("Enter a meeting location.");
