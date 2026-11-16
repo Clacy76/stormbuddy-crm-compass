@@ -1,8 +1,10 @@
-import { setWorkerUrl } from 'maplibre-gl';
-import { maplibreGL } from '@maplibre/maplibre-gl-leaflet';
-import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
-import 'maplibre-gl/dist/maplibre-gl.css';
-export function darkMapLayer(){
- setWorkerUrl(workerUrl);
- return maplibreGL({style:'https://tiles.openfreemap.org/styles/dark',attributionControl:{customAttribution:'© OpenFreeMap · © OpenStreetMap contributors'}});
+import { tileLayer, type TileLayer } from "leaflet";
+
+/** Raster dark basemap: keeps the Dark option usable without WebGL2 or an API key. */
+export function darkMapLayer(): TileLayer {
+  return tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
+    subdomains: "abcd",
+    maxZoom: 20,
+    attribution: "© OpenStreetMap contributors · © CARTO",
+  });
 }
