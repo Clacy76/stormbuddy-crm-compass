@@ -10,7 +10,8 @@ export const Route = createFileRoute("/api/oauth/mail/return")({
         const code = url.searchParams.get("code") ?? "";
         const success = url.searchParams.get("success") === "true";
         const offline = url.searchParams.get("offline_access_allowed");
-        const error = url.searchParams.get("error");
+        // Provider error codes are safe to relay; never relay descriptions, codes, state, or credentials on failure.
+        const error = (url.searchParams.get("error") ?? "").slice(0, 120) || null;
         const result = success && offline === "false" ? { success: true, connectorId, code: null }
           : success && code ? { success: true, connectorId, code }
           : { success: false, connectorId, error: error ?? (success ? "Missing code" : "Connection failed") };

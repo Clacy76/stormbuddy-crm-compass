@@ -58,7 +58,7 @@ export const startMailConnect = createServerFn({ method: "POST" }).middleware([r
 export const completeMailConnect = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
   .inputValidator((i: { connector: string; code: string }) => ({ ...connectorInput(i), code: String(i.code ?? "").slice(0, 2000) }))
   .handler(async ({ data, context }) => {
-    const { exchangeAppUserOAuthCode, callAsAppUser } = await import("@/integrations/lovable/appUserConnector");
+    const { exchangeAppUserOAuthCode, callAsAppUser, appUserReconnectRequired } = await import("@/integrations/lovable/appUserConnector");
     const { saveConnectionKeyForUser } = await import("@/lib/appUserConnections.server");
     const { connectionAPIKey, connectorId } = await exchangeAppUserOAuthCode(GATEWAY, data.code);
     if (connectorId !== data.connector) throw new Error("Connection returned the wrong mailbox type.");

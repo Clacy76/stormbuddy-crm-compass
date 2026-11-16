@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildGmailRaw, buildGraphMessage, canChangeSharing, encodeHeader, involvesAddress, validateOutgoing, MAX_ATTACHMENT_BYTES } from "./mail-format";
+import { buildGmailRaw, buildGraphMessage, canChangeSharing, encodeHeader, GOOGLE_APP_USER_CALLBACK, involvesAddress, mailConnectError, validateOutgoing, MAX_ATTACHMENT_BYTES } from "./mail-format";
 
 const dec = (raw: string) => new TextDecoder().decode(Uint8Array.from(atob(raw.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0)));
 
