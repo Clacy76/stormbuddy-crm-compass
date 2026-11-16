@@ -22,9 +22,8 @@ export function TerritoryAndGoals({ form, setForm }: { form: DailyPlanInput; set
   const [zoneBusy, setZoneBusy] = useState(false);
   const findZones = useServerFn(getKnockZones);
   const loadBasis = useServerFn(getActivityTargetBasis);
-  const basisQuery = useQuery({ queryKey: ["activity-target-basis", form.plan_date, form.timezone], enabled: isValidTimeZone(form.timezone) && !!form.plan_date, queryFn: () => loadBasis({ data: { companyId: "", date: form.plan_date, timezone: form.timezone } }) });
-  const companyId = useCompanyRecordCompanyId();
-  const basis = useQuery({ queryKey: ["activity-target-basis", companyId, form.plan_date, form.timezone], enabled: !!companyId && isValidTimeZone(form.timezone) && !!form.plan_date, queryFn: () => loadBasis({ data: { companyId, date: form.plan_date, timezone: form.timezone } }), staleTime: 60_000 });
+  const { active } = useCompany();
+  const basis = useQuery({ queryKey: ["activity-target-basis", active.companyId, form.plan_date, form.timezone], enabled: isValidTimeZone(form.timezone) && !!form.plan_date, queryFn: () => loadBasis({ data: { companyId: active.companyId, date: form.plan_date, timezone: form.timezone } }), staleTime: 60_000 });
   const choose = (territory: PlanTerritory, lat: number, lng: number) => setFormMany(setForm, { territory, target_area: territory.label, target_lat: lat, target_lng: lng });
   const suggest = async () => {
     if (form.target_lat === null || form.target_lng === null) { setZoneState("Pick a saved area or an address suggestion first; no location is invented."); return; }
