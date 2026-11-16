@@ -750,6 +750,13 @@
       "when": 1794855709488,
       "tag": "0106_daily_plan_series_integrity_guard",
       "breakpoints": true
+    },
+    {
+      "idx": 107,
+      "version": "7",
+      "when": 1794856037355,
+      "tag": "0107_company_sales_meetings",
+      "breakpoints": true
     }
   ]
 }

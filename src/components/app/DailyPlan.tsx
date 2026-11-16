@@ -15,6 +15,7 @@ import { acknowledgeDailyPlan, getDailyPlanWorkspace, markDailyPlanRead, saveDai
 import { acknowledgementProgress, canEditDailyPlan, currentAcknowledgement, dailyPlanManageScope, dateForTimeZone, emptyPlanGoals, emptyPlanTerritory, mondayForDate, parsePlanList, unreadLeadershipPlans, validateDailyPlan, weekDates, type DailyPlan, type DailyPlanInput, type DailyPlanStatus, type DailyPlanWorkspace } from "@/lib/daily-plan";
 import { FollowupAssignments, GuidedReview, manualTerritoryIfNeeded, TerritoryAndGoals } from "@/components/app/PlanGuidedFields";
 import { TeamScorecardPanel } from "@/components/app/PlanScorecards";
+import { SalesMeetingPanel } from "@/components/app/SalesMeetings";
 import { useCompanyRecord } from "@/lib/company-records";
 import { normalizeTasks, type TaskList } from "@/lib/stormy-finance";
 
@@ -178,6 +179,7 @@ export function DailyPlanPage() {
     {workspace.isPending ? <p className="rounded-lg border border-border bg-card p-6 text-sm text-muted-foreground">Loading plans…</p> : workspace.isError ? <div role="alert" className="rounded-lg border border-destructive/30 bg-card p-6"><p className="text-sm text-destructive">Daily plans could not be loaded.</p><Button className="mt-3" variant="outline" onClick={() => void workspace.refetch()}>Try again</Button></div> : workspace.data && <>
       {workspace.data.canManage && editorOpen && <PlanEditor key={editing?.id ?? createMode} companyId={active.companyId} workspace={workspace.data} editing={editing} initialMode={createMode} onDone={() => { setEditorOpen(false); setEditing(null); void reload(); }} />}
       {workspace.data.canManage && <TeamScorecardPanel companyId={active.companyId} timezone={browserTimezone} />}
+      {workspace.data.canManage && <SalesMeetingPanel companyId={active.companyId} />}
       {workspace.data.plans.length === 0 ? <div className="rounded-lg border border-dashed border-border bg-card p-8 text-center"><ClipboardList className="mx-auto h-8 w-8 text-muted-foreground" /><h2 className="mt-3 font-display text-lg font-bold">{workspace.data.canManage ? "No daily plans yet" : "No assignments yet"}</h2><p className="mt-1 text-sm text-muted-foreground">{workspace.data.canManage ? "Create a draft, choose an authorized audience, then publish when ready." : "Your owner, administrator or team manager has not published a plan assigned to you."}</p></div> : <div className="space-y-3">{orderedPlans.map((plan) => <PlanCard key={plan.id} plan={plan} workspace={workspace.data!} {...(canEditDailyPlan(workspace.data!, plan) ? { onEdit: () => { setEditing(plan); setEditorOpen(true); } } : {})} onAcknowledge={() => void acknowledgePlan(plan.id)} ackBusy={ackBusy === plan.id} />)}</div>}
     </>}
   </div>;

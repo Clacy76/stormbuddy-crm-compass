@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { Check, ClipboardList, DoorOpen, EyeOff, ListTodo, Sun } from "lucide-react";
 import { PlanScorecards } from "@/components/app/PlanScorecards";
+import { SalesMeetingBriefing } from "@/components/app/SalesMeetings";
 import { useStored } from "@/components/app/P2";
 import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
@@ -68,6 +69,7 @@ export function DailyBriefing({ role, newLeads, activeJobs, stormHits, pendingTa
         })}</ul>}
         {!planQuery.isPending && !planQuery.isError && briefingPlans.length > 0 && <p className="mt-2 text-[11px] text-muted-foreground">Opening marks the current version read. Use Got it on the Plan page to acknowledge separately.</p>}
       </div>
+      <SalesMeetingBriefing companyId={active.companyId} />
       <details className="border-b border-border/50 px-4 py-3">
         <summary className="flex cursor-pointer items-center gap-2 text-xs font-bold uppercase tracking-wide text-muted-foreground"><DoorOpen className="h-4 w-4" />My daily activity scorecard</summary>
         <div className="mt-3"><PlanScorecards companyId={active.companyId} date={dateForTimeZone(new Date(), assignedToday[0]?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone ?? "UTC")} timezone={assignedToday[0]?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone ?? "UTC"} /></div>

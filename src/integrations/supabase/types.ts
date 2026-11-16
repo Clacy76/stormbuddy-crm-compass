@@ -805,6 +805,94 @@ export type Database = {
           },
         ]
       }
+      company_meeting_connections: {
+        Row: {
+          account_label: string | null
+          company_id: string
+          connection_key_ciphertext: string
+          created_at: string
+          gateway_subject: string
+          host_user_id: string
+          id: string
+          provider: string
+          reconnect_required: boolean
+          updated_at: string
+        }
+        Insert: {
+          account_label?: string | null
+          company_id: string
+          connection_key_ciphertext: string
+          created_at?: string
+          gateway_subject: string
+          host_user_id: string
+          id?: string
+          provider: string
+          reconnect_required?: boolean
+          updated_at?: string
+        }
+        Update: {
+          account_label?: string | null
+          company_id?: string
+          connection_key_ciphertext?: string
+          created_at?: string
+          gateway_subject?: string
+          host_user_id?: string
+          id?: string
+          provider?: string
+          reconnect_required?: boolean
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "company_meeting_connections_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      company_meeting_oauth_states: {
+        Row: {
+          company_id: string
+          created_at: string
+          expires_at: string
+          gateway_subject: string
+          host_user_id: string
+          provider: string
+          state: string
+          used_at: string | null
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          expires_at: string
+          gateway_subject: string
+          host_user_id: string
+          provider: string
+          state: string
+          used_at?: string | null
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          expires_at?: string
+          gateway_subject?: string
+          host_user_id?: string
+          provider?: string
+          state?: string
+          used_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "company_meeting_oauth_states_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       company_members: {
         Row: {
           company_id: string
@@ -5430,6 +5518,117 @@ export type Database = {
           },
         ]
       }
+      sales_meeting_recipients: {
+        Row: {
+          company_id: string
+          created_at: string
+          meeting_id: string
+          user_id: string
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          meeting_id: string
+          user_id: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          meeting_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sales_meeting_recipients_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sales_meeting_recipients_meeting_id_fkey"
+            columns: ["meeting_id"]
+            isOneToOne: false
+            referencedRelation: "sales_meetings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sales_meetings: {
+        Row: {
+          agenda: string
+          audience_type: string
+          company_id: string
+          created_at: string
+          ends_at: string
+          host_user_id: string
+          id: string
+          join_url: string
+          member_ids: string[]
+          provider: string
+          provider_meeting_id: string | null
+          starts_at: string
+          status: string
+          team_id: string | null
+          timezone: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          agenda?: string
+          audience_type: string
+          company_id: string
+          created_at?: string
+          ends_at: string
+          host_user_id: string
+          id?: string
+          join_url: string
+          member_ids?: string[]
+          provider: string
+          provider_meeting_id?: string | null
+          starts_at: string
+          status?: string
+          team_id?: string | null
+          timezone: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          agenda?: string
+          audience_type?: string
+          company_id?: string
+          created_at?: string
+          ends_at?: string
+          host_user_id?: string
+          id?: string
+          join_url?: string
+          member_ids?: string[]
+          provider?: string
+          provider_meeting_id?: string | null
+          starts_at?: string
+          status?: string
+          team_id?: string | null
+          timezone?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sales_meetings_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sales_meetings_team_id_fkey"
+            columns: ["team_id"]
+            isOneToOne: false
+            referencedRelation: "teams"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       sandbox_events: {
         Row: {
           company_id: string
@@ -6946,6 +7145,11 @@ export type Database = {
           message: string
         }[]
       }
+      can_host_sales_meeting: {
+        Args: { _audience: string; _company: string; _team: string }
+        Returns: boolean
+      }
+      can_manage_sales_meeting: { Args: { _meeting: string }; Returns: boolean }
       can_monitor_lead: {
         Args: { _action: string; _company: string; _lead: string }
         Returns: boolean
@@ -7056,9 +7260,65 @@ export type Database = {
         }
         Returns: string
       }
+      create_manual_sales_meeting: {
+        Args: { _company: string; _payload: Json }
+        Returns: {
+          agenda: string
+          audience_type: string
+          company_id: string
+          created_at: string
+          ends_at: string
+          host_user_id: string
+          id: string
+          join_url: string
+          member_ids: string[]
+          provider: string
+          provider_meeting_id: string | null
+          starts_at: string
+          status: string
+          team_id: string | null
+          timezone: string
+          title: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "sales_meetings"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       create_platform_invite: {
         Args: { _days?: number; _email: string; _role: string }
         Returns: string
+      }
+      create_provider_sales_meeting: {
+        Args: { _company: string; _host: string; _payload: Json }
+        Returns: {
+          agenda: string
+          audience_type: string
+          company_id: string
+          created_at: string
+          ends_at: string
+          host_user_id: string
+          id: string
+          join_url: string
+          member_ids: string[]
+          provider: string
+          provider_meeting_id: string | null
+          starts_at: string
+          status: string
+          team_id: string | null
+          timezone: string
+          title: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "sales_meetings"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       daily_activity_manager: {
         Args: { _company: string; _user: string }
@@ -7095,6 +7355,10 @@ export type Database = {
         Args: { _company: string; _roles: string[] }
         Returns: boolean
       }
+      has_company_role_for: {
+        Args: { _company: string; _roles: string[]; _user: string }
+        Returns: boolean
+      }
       has_perm: {
         Args: { _action: string; _area: string; _company: string }
         Returns: boolean
@@ -7110,6 +7374,10 @@ export type Database = {
         Returns: boolean
       }
       is_member: { Args: { _company: string }; Returns: boolean }
+      is_sales_meeting_recipient: {
+        Args: { _meeting: string }
+        Returns: boolean
+      }
       is_sandbox_company: { Args: { _company: string }; Returns: boolean }
       is_sandbox_user: { Args: never; Returns: boolean }
       is_super_admin: { Args: never; Returns: boolean }
@@ -7156,6 +7424,34 @@ export type Database = {
         Returns: string
       }
       prepare_storm_response: { Args: { _storm: string }; Returns: Json }
+      publish_sales_meeting: {
+        Args: { _meeting: string }
+        Returns: {
+          agenda: string
+          audience_type: string
+          company_id: string
+          created_at: string
+          ends_at: string
+          host_user_id: string
+          id: string
+          join_url: string
+          member_ids: string[]
+          provider: string
+          provider_meeting_id: string | null
+          starts_at: string
+          status: string
+          team_id: string | null
+          timezone: string
+          title: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "sales_meetings"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       qbo_create_oauth_state: { Args: { _company: string }; Returns: string }
       qbo_decrypt_token: {
         Args: { _enc: string; _key: string }
@@ -7216,6 +7512,10 @@ export type Database = {
           _tenant: string
         }
         Returns: Json
+      }
+      replace_sales_meeting_recipients: {
+        Args: { _meeting: string }
+        Returns: undefined
       }
       request_crm_access: {
         Args: { _company_name: string; _note?: string }
@@ -7304,6 +7604,11 @@ export type Database = {
           _owner: string
         }
         Returns: boolean
+      }
+      sales_meeting_host_scope: { Args: { _company: string }; Returns: string }
+      sales_meeting_host_scope_for: {
+        Args: { _company: string; _user: string }
+        Returns: string
       }
       save_daily_plan: {
         Args: { _company: string; _payload: Json; _plan_id: string }

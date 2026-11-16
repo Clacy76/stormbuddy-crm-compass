@@ -1,0 +1,14 @@
+import { createFileRoute } from "@tanstack/react-router";
+
+export const Route = createFileRoute("/api/oauth/meetings/return")({
+  server: { handlers: { GET: async ({ request }) => {
+    const url = new URL(request.url); const connectorId = url.searchParams.get("connector_id") ?? "";
+    const code = url.searchParams.get("code") ?? ""; const success = url.searchParams.get("success") === "true";
+    const offline = url.searchParams.get("offline_access_allowed"); const error = url.searchParams.get("error");
+    const result = success && offline === "false" ? { success: true, connectorId, code: null } : success && code ? { success: true, connectorId, code } : { success: false, connectorId, error: error ?? (success ? "Missing code" : "Connection failed") };
+    const esc = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    const safeJson = JSON.stringify(result).replace(/</g, "\\u003c");
+    const html = `<!DOCTYPE html><html><head><title>Finishing host connection…</title><meta name="robots" content="noindex"></head><body style="font-family:sans-serif;padding:2rem"><p>${result.success ? "Connection complete, closing…" : "Failed: " + esc(("error" in result ? result.error : "") ?? "Unknown error")}</p><script>const r=${safeJson};const m={type:r.success?"appUserConnectorOAuthComplete":"appUserConnectorOAuthFailed",connectorId:r.connectorId,code:r.code??null};if(window.opener&&window.opener!==window){window.opener.postMessage(m,window.location.origin);}window.close();</script></body></html>`;
+    return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" } });
+  } } },
+});
