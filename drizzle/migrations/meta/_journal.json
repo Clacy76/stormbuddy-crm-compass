@@ -736,6 +736,13 @@
       "when": 1794854802197,
       "tag": "0104_daily_plan_weekly_scorecards",
       "breakpoints": true
+    },
+    {
+      "idx": 105,
+      "version": "7",
+      "when": 1794855265671,
+      "tag": "0105_fix_daily_plan_week_start_argument",
+      "breakpoints": true
     }
   ]
 }
