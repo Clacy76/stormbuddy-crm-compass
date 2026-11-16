@@ -73,10 +73,9 @@ export function StormWatchProvider({ children }: { children: ReactNode }) {
   const live = useServerFn(getLiveHail);
   const points = useMemo(() => leads.filter((l) => l.lat != null && l.lng != null).map((l) => ({ id: l.id, lat: l.lat!, lng: l.lng! })), [leads]);
   const liveQ = useQuery({ queryKey: ["live-hail", home.lat, home.lng, points.map((p) => `${p.id}:${p.lat}:${p.lng}`).join("|")], queryFn: () => live({ data: { center: { lat: home.lat, lng: home.lng }, points } }), staleTime: 4 * 60_000, refetchInterval: 5 * 60_000 });
-  // Radar hail measured right at a lead's roof counts as a hit, placed at the home itself.
+  // Keep the actual matched radar cell; the property remains context, not a substituted storm coordinate.
   const radarHits = useMemo<StormReport[]>(() => (liveQ.data?.hits ?? []).flatMap((h) => {
-    const p = points.find((x) => x.id === h.id); if (!p) return [];
-    return [{ kind: "hail" as const, time: "Radar, last 24h", magnitude: String(Math.round(h.inches * 100)), location: "Radar estimate (NOAA MRMS)", county: "", state: "", lat: p.lat, lng: p.lng, observedAt: liveQ.data?.validAt ?? null, comments: `Radar-estimated hail within ${h.miles.toFixed(1)} mi of this address — not a confirmed roof hit` }];
+    return [{ kind: "hail" as const, time: "Radar, last 24h", magnitude: String(Math.round(h.inches * 100)), location: "Radar estimate (NOAA MRMS)", county: "", state: "", lat: h.lat, lng: h.lng, observedAt: liveQ.data?.validAt ?? null, source: "radar" as const, eventId: `mrms:${liveQ.data?.validAt ?? "unknown"}:${h.lat.toFixed(5)}:${h.lng.toFixed(5)}`, comments: `Radar-estimated hail within ${h.miles.toFixed(1)} mi of this address — not a confirmed roof hit` }];
   }), [liveQ.data, points]);
   const trainingReports = useMemo(() => active.isSandbox ? simulated : [], [active.isSandbox, simulated]);
   useEffect(() => { setSimulated([]); }, [active.companyId]);

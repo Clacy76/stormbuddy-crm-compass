@@ -2,6 +2,7 @@
 // No smoothing, buffering, hulls or report-based shapes — what the radar grid says, where it says it.
 import type { HailCell } from "@/lib/mrms";
 import { hailBand } from "@/lib/hail-colors";
+import { milesBetween, validLatLng } from "@/lib/noaa";
 
 export const MRMS_CELL_DEG = 0.01;
 const H = MRMS_CELL_DEG / 2;
@@ -12,6 +13,17 @@ export function cellBounds(c: { lat: number; lng: number }): [[number, number], 
 }
 
 export interface CellRun { band: number; inches: number; bounds: [[number, number], [number, number]] }
+
+/** Return the largest real cell near a property, retaining the cell—not property—coordinates. */
+export function largestHailNear(cells: HailCell[], lat: number, lng: number, radiusMiles: number) {
+  let best: { inches: number; miles: number; lat: number; lng: number } | null = null;
+  for (const cell of cells) {
+    if (!validLatLng(cell.lat, cell.lng) || !Number.isFinite(cell.inches)) continue;
+    const miles = milesBetween(lat, lng, cell.lat, cell.lng);
+    if (miles <= radiusMiles && (!best || cell.inches > best.inches)) best = { inches: cell.inches, miles, lat: cell.lat, lng: cell.lng };
+  }
+  return best;
+}
 
 /** Merges horizontally adjacent cells in the same row and colour band into one rectangle.
  *  Purely a drawing optimisation: the union covers exactly the same ground, never more. */

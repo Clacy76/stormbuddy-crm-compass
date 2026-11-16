@@ -1,3 +1,106 @@
-export function stormFocusSearch(report:{lat:number;lng:number;day?:string;time?:string}) {
- return {lat:report.lat,lng:report.lng,zoom:12,day:report.day==='yesterday'?'yesterday' as const:'today' as const};
+import { cellBounds } from "@/lib/hail-cells";
+import { formatLocalDateTime, formatMagnitude, validLatLng, type ReportKind, type StormReport, type WeatherAlert } from "@/lib/noaa";
+
+export type StormFocusSource = "radar" | "spotter" | "simulated";
+export type StormFocusBounds = [[number, number], [number, number]];
+
+export interface StormFocusQuery {
+  lat: number;
+  lng: number;
+  zoom: number;
+  day?: "today" | "yesterday" | string;
+  source?: StormFocusSource;
+  event?: string;
+  kind?: ReportKind;
+  at?: string;
+  title?: string;
+  bounds?: string;
+}
+
+const text = (value: unknown, max: number) => typeof value === "string" && value.length > 0 ? value.slice(0, max) : undefined;
+const validDay = (value: unknown) => value === "today" || value === "yesterday" || (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)) ? value as string : undefined;
+const validTime = (value: unknown) => typeof value === "string" && Number.isFinite(Date.parse(value)) ? value : undefined;
+
+export function stormReportEventId(report: StormReport) {
+  if (report.eventId) return report.eventId;
+  const source = report.source ?? (report.location === "Simulated storm" ? "simulated" : "spotter");
+  return [source, report.kind, report.time, report.lat.toFixed(5), report.lng.toFixed(5), report.observedAt ?? ""].join(":");
+}
+
+function encodeBounds(bounds: StormFocusBounds | undefined) {
+  return bounds ? bounds.flat().map((n) => n.toFixed(5)).join(",") : undefined;
+}
+
+export function decodeStormFocusBounds(value: unknown): StormFocusBounds | undefined {
+  if (typeof value !== "string") return undefined;
+  const parts = value.split(",").map(Number);
+  if (parts.length !== 4 || parts.some((n) => !Number.isFinite(n))) return undefined;
+  const [south, west, north, east] = parts as [number, number, number, number];
+  if (!validLatLng(south, west) || !validLatLng(north, east) || south > north || west > east) return undefined;
+  return [[south, west], [north, east]];
+}
+
+/** Preserve the selected observation—not a generic map or substituted property location. */
+export function stormFocusSearch(report: StormReport): StormFocusQuery {
+  const source = report.source ?? (report.location === "Simulated storm" ? "simulated" : "spotter");
+  const bounds = report.bounds ?? (source === "radar" ? cellBounds(report) : undefined);
+  const at = validTime(report.observedAt);
+  const encodedBounds = encodeBounds(bounds);
+  return {
+    lat: report.lat,
+    lng: report.lng,
+    zoom: 12,
+    day: validDay(report.day) ?? "today",
+    source,
+    event: stormReportEventId(report).slice(0, 300),
+    kind: report.kind,
+    ...(at ? { at } : {}),
+    title: `${formatMagnitude(report)} · ${report.location}${report.state ? `, ${report.state}` : ""}`.slice(0, 180),
+    ...(encodedBounds ? { bounds: encodedBounds } : {}),
+  };
+}
+
+/** Fit only official NWS geometry and make the selected warning's source/expiry explicit. */
+export function stormAlertMapFocus(alert: WeatherAlert, key: number) {
+  const bounds = alert.polygons.flat().filter((point) => validLatLng(point[0], point[1]));
+  if (!bounds.length) return null;
+  const south = Math.min(...bounds.map((point) => point[0])), west = Math.min(...bounds.map((point) => point[1]));
+  const north = Math.max(...bounds.map((point) => point[0])), east = Math.max(...bounds.map((point) => point[1]));
+  return {
+    lat: (south + north) / 2,
+    lng: (west + east) / 2,
+    zoom: 12,
+    key,
+    bounds,
+    eventId: alert.id,
+    source: "nws" as const,
+    title: `${alert.event} · ${alert.areaDesc}`,
+    detail: `NWS warning/watch · expires ${formatLocalDateTime(alert.expires)} · Fit uses the official geometry bounds; outlined areas are the supplied NWS polygons.`,
+  };
+}
+
+/** Validate and bound every untrusted deep-link field before it reaches map state. */
+export function parseStormFocusSearch(search: Record<string, unknown> | StormFocusQuery): Partial<StormFocusQuery> {
+  const lat = Number(search["lat"]), lng = Number(search["lng"]);
+  if (!validLatLng(lat, lng)) return {};
+  const rawZoom = Number(search["zoom"]);
+  const source = text(search["source"], 20);
+  const kind = text(search["kind"], 20);
+  const day = validDay(search["day"]);
+  const event = text(search["event"], 300);
+  const at = validTime(search["at"]);
+  const title = text(search["title"], 180);
+  const bounds = encodeBounds(decodeStormFocusBounds(search["bounds"]));
+  return {
+    lat,
+    lng,
+    zoom: Number.isFinite(rawZoom) ? Math.max(3, Math.min(18, rawZoom)) : 12,
+    ...(day ? { day } : {}),
+    ...(source === "radar" || source === "spotter" || source === "simulated" ? { source } : {}),
+    ...(event ? { event } : {}),
+    ...(kind === "hail" || kind === "wind" || kind === "tornado" ? { kind } : {}),
+    ...(at ? { at } : {}),
+    ...(title ? { title } : {}),
+    ...(bounds ? { bounds } : {}),
+  };
 }

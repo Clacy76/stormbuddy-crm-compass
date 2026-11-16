@@ -1,5 +1,10 @@
 # Storm Buddy optimization roadmap
 
+## Urgent storm-map tile and event-focus repair — Nov 16, 2026
+
+- [x] Reproduced RainViewer HTTP-200 unsupported-zoom images at z8+, capped native requests at z7 with truthful overzoom, preserved source times/stale/error states, paused focused autoplay and made resize pan-free. Live signed-in requests peaked at z7; no placeholder grid.
+- [x] Actual badge opened an 11-cell company-area aggregate with its real bounds/validity, selected card and target region—not Denver—and survived reload; actual radar cells replace substituted property coordinates. Forty-two tests, typecheck, build, manual pan/resize, Modern/Workbench and mobile checks passed with zero page errors. NWS geometry fixtures passed; no live warning button was available. Preview only. Report: docs/storm-map-event-focus-repair-2026-11-16.md.
+
 ## Sandbox email setup handoff — Nov 16, 2026
 
 - [x] Preserved the signed handoff in the email return query, added exact handoff/auth-token parsing, retained PKCE/implicit auth parameters, and supported new-tab return without weakening signed verification, email binding, expiry, tenant isolation, or single-use redemption. Twenty-one tests, typecheck, preview build, and initial/new-tab/implicit/signed-in browser fixtures passed; all fixture redemptions were blocked and no email was sent. Preview only. Report: docs/sandbox-email-handoff-repair-2026-11-16.md.

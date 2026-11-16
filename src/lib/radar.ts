@@ -6,6 +6,8 @@ export interface RadarCatalog { host: string; frames: RadarFrame[] }
 export const RAINVIEWER_CATALOG_URL = "https://api.rainviewer.com/public/weather-maps.json";
 export const RADAR_FRAME_LIMIT = 13;
 export const RADAR_STALE_MINUTES = 25;
+/** Current provider limit; higher requests return a HTTP-200 "Zoom Level Not Supported" image. */
+export const RADAR_MAX_NATIVE_ZOOM = 7;
 
 function validHost(value: unknown): value is string {
   if (typeof value !== "string") return false;

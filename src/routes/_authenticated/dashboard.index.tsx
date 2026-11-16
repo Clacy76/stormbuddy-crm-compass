@@ -33,7 +33,7 @@ import { Target, ChevronDown, ChevronUp } from "lucide-react";
 import { Zap, CheckSquare, ScanLine, ChevronRight, GripVertical, ArrowUp, ArrowDown, LayoutGrid, RotateCcw, Ruler } from "lucide-react";
 import { ToolFace, toolClass, PlateFace } from "@/components/app/Workbench";
 import { QuickMeasure } from "@/components/app/QuickMeasure";
-import { stormActivity } from "@/lib/storm-activity";
+import { stormActivity, stormActivityFocus } from "@/lib/storm-activity";
 import { stormFocusSearch } from '@/lib/storm-focus';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { TeamInvites } from "@/components/app/TeamInvites";
@@ -109,7 +109,7 @@ function useHailReturn(loaded: boolean, sig: string) {
 function Overview() {
   const perms = usePerms();
   const { clients, leads, jobs, events, setEvents } = useCrm();
-  const { hits: leadHits, home, liveHail, simulated } = useStormWatch();
+  const { hits: leadHits, home, liveHail, liveHailAt, simulated } = useStormWatch();
   const [alert, setAlert] = useState(true);
   const [editEvent, setEditEvent] = useState<CalendarEvent | null>(null);
   const [hailOpen, setHailOpen] = useState(false);
@@ -151,9 +151,10 @@ function Overview() {
     ...(todayQ.data?.reports ?? []).map((r) => ({ ...r, day: "today" })),
     ...(hailQ.data?.reports ?? []).map((r) => ({ ...r, day: "yesterday" })),
     ...simulated.map((r) => ({ ...r, day: "today" })),
-  ], liveHail), [todayQ.data, hailQ.data, simulated, liveHail]);
+  ], liveHail, liveHailAt), [todayQ.data, hailQ.data, simulated, liveHail, liveHailAt]);
   const hail = activity.items;
   const hailTop = hail[0];
+  const hailTarget = stormActivityFocus(activity);
   const hailSig = hailTop ? `${hail.length}|${hailTop.location}|${hailTop.state}|${hailTop.magnitude}` : "";
   const { flash: hailFlash, dismiss: clearHailFlash } = useHailReturn(!hailQ.isLoading && !todayQ.isLoading, hailSig);
   const repColors = useMemo(() => repColorMap(repRoster(leads)), [leads]);
@@ -197,8 +198,8 @@ function Overview() {
             <Link to="/dashboard/storm" className="font-semibold text-foreground hover:underline">Storm tracker →</Link>
           </div>
         ) : !hailOpen ? (
-          <Button size="sm" variant="outline" onClick={() => {if(hailTop)void navigate({to:'/dashboard/storm',search:stormFocusSearch(hailTop)});}} className="absolute left-14 top-14 z-[500] flex h-auto max-w-[calc(100%-8rem)] flex-wrap items-center gap-2 rounded-lg bg-card/90 px-3 py-1 text-[11px] font-bold text-ink-primary backdrop-blur-sm sb-hail-flash">
-            Hail detected{hail[0] && <span className="font-semibold text-foreground">· up to {formatMagnitude(hail[0]).replace(" hail", "")}{hail[0].source === "radar" ? " estimated" : " reported"}</span>}
+          <Button size="sm" variant="outline" aria-label={hailTarget?.source === "radar" && activity.radarCells > 1 ? `View company-area radar aggregate: ${activity.radarCells} detected cells, up to ${formatMagnitude(hailTarget)}` : "View selected hail detection"} onClick={() => {if(hailTarget)void navigate({to:'/dashboard/storm',search:stormFocusSearch(hailTarget)});}} className="absolute left-14 top-14 z-[500] flex h-auto max-w-[calc(100%-8rem)] flex-wrap items-center gap-2 rounded-lg bg-card/90 px-3 py-1 text-[11px] font-bold text-ink-primary backdrop-blur-sm sb-hail-flash">
+            Hail detected{hailTarget && <span className="font-semibold text-foreground">· {hailTarget.source === "radar" && activity.radarCells > 1 ? `${activity.radarCells} company-area cells · ` : ""}up to {formatMagnitude(hailTarget).replace(" hail", "")}{hailTarget.source === "radar" ? " estimated" : " reported"}</span>}
             {hailFlash && <span className="sb-hail-dot rounded-full bg-kpi-orange/25 px-1.5 py-0.5 text-[9px] font-extrabold uppercase text-kpi-orange">New</span>}
             <ChevronDown className="h-3.5 w-3.5" />
           </Button>
@@ -208,9 +209,9 @@ function Overview() {
           <p className="mt-1 text-muted-foreground">{activity.spotterReports} spotter reports · today/yesterday; {activity.radarCells} company-area radar cells · last 24h. Radar sizes are estimates.</p>
           {hail[0] && <p className="mt-1">Largest: <span className="font-semibold">{formatMagnitude(hail[0]).replace(" hail", "")}</span> in {hail[0].location}, {hail[0].state}</p>}
           <div className="mt-2 max-h-28 space-y-1 overflow-y-auto">
-            {hail.slice(0, 12).map((r, i) => <Link key={i} to="/dashboard/storm" search={{ lat: r.lat, lng: r.lng, zoom: 12, day: r.day }} onClick={clearHailFlash} className="flex justify-between gap-2 rounded bg-muted px-2 py-1 hover:bg-accent"><span className="truncate">{r.location}, {r.state}</span><span className="shrink-0 font-semibold text-ink-primary">{formatMagnitude(r).replace(" hail", "")}</span></Link>)}
+            {hail.slice(0, 12).map((r, i) => <Link key={r.eventId ?? i} to="/dashboard/storm" search={stormFocusSearch(r)} onClick={clearHailFlash} className="flex justify-between gap-2 rounded bg-muted px-2 py-1 hover:bg-accent"><span className="truncate">{r.location}, {r.state}</span><span className="shrink-0 font-semibold text-ink-primary">{formatMagnitude(r).replace(" hail", "")}</span></Link>)}
           </div>
-          {hail[0] && <Button asChild size="sm" variant="hero" className="mt-2 w-full" onClick={clearHailFlash}><Link to="/dashboard/storm" search={{ lat: hail[0].lat, lng: hail[0].lng, zoom: 12, day: hail[0].day }}>View affected neighborhood</Link></Button>}
+          {hailTarget && <Button asChild size="sm" variant="hero" className="mt-2 w-full" onClick={clearHailFlash}><Link to="/dashboard/storm" search={stormFocusSearch(hailTarget)}>{hailTarget.source === "radar" && activity.radarCells > 1 ? "View detected area" : "View selected report"}</Link></Button>}
         </div>
         )}
       </section>
