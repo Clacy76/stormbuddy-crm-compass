@@ -91,8 +91,10 @@ export const createTeamInvite = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input) => inviteInput.parse(input))
   .handler(async ({ data, context }) => {
-    const { data: company, error: companyError } = await context.supabase.from("companies").select("name, is_sandbox").eq("id", data.companyId).single();
-    if (companyError) throw new Error("Company not found");
+    const { data: membership, error: membershipError } = await context.supabase.from("company_members").select("role, companies(name, is_sandbox)").eq("company_id", data.companyId).eq("user_id", context.userId).maybeSingle();
+    if (membershipError || !membership || !canManageCompanyMembers(membership.role)) throw new Error("Only a company owner or administrator can manage invitations");
+    const company = membership.companies as { name: string; is_sandbox: boolean } | null;
+    if (!company) throw new Error("Company not found");
     const { data: row, error } = await context.supabase.rpc("create_company_invite", {
       _company: data.companyId, _email: normalizeTeamEmail(data.email), _role: data.role, _code: newTeamInviteCode(),
     });
@@ -106,6 +108,8 @@ export const resendTeamInvite = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { data: current, error: currentError } = await context.supabase.from("company_invites").select("company_id, companies(name, is_sandbox)").eq("code", data.code.toUpperCase()).single();
     if (currentError || !current) throw new Error("Invitation not found or you cannot manage it");
+    const { data: membership, error: membershipError } = await context.supabase.from("company_members").select("role").eq("company_id", current.company_id).eq("user_id", context.userId).maybeSingle();
+    if (membershipError || !membership || !canManageCompanyMembers(membership.role)) throw new Error("Only a company owner or administrator can manage invitations");
     const company = current.companies as { name: string; is_sandbox: boolean } | null;
     const { data: row, error } = await context.supabase.rpc("resend_company_invite", { _code: data.code.toUpperCase(), _new_code: newTeamInviteCode() });
     if (error || !row) throw new Error(error?.message ?? "Invitation could not be resent");
@@ -118,6 +122,8 @@ export const revokeTeamInvite = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { data: current, error: currentError } = await context.supabase.from("company_invites").select("company_id").eq("code", data.code.toUpperCase()).single();
     if (currentError || !current) throw new Error("Invitation not found or you cannot manage it");
+    const { data: membership, error: membershipError } = await context.supabase.from("company_members").select("role").eq("company_id", current.company_id).eq("user_id", context.userId).maybeSingle();
+    if (membershipError || !membership || !canManageCompanyMembers(membership.role)) throw new Error("Only a company owner or administrator can manage invitations");
     const { error } = await context.supabase.rpc("revoke_company_invite", { _code: data.code.toUpperCase() });
     if (error) throw new Error(error.message);
     return { revoked: true };
