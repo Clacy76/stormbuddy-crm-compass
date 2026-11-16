@@ -11,7 +11,10 @@ import type { Lead } from "@/lib/demo-data";
 
 /** Lead → appointment → health report → measurements → estimate → proposal → signature → production → commission. */
 export function SalesWorkflow({ lead, hasReport, hasMeasurements, hasProposal, docSigned }: { lead: Lead; hasReport: boolean; hasMeasurements: boolean; hasProposal: boolean; docSigned: boolean }) {
-  const { events, jobs, setJobs, setLeads } = useCrm();
+  const { events, jobs } = useCrm();
+  const { active } = useCompany();
+  const listHandoffs = useServerFn(getProductionHandoffs);
+  const [productionApproved, setProductionApproved] = useState(false);
   const perms = usePerms();
   const hasAppt = events.some((e) => e.client === lead.name);
   const job = jobs.find((j) => j.address === lead.address);

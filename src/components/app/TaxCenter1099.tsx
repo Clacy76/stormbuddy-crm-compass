@@ -124,6 +124,9 @@ export function TaxCenter1099({ ledger }: { ledger: Ledger }) {
         ))}
       </div>
 
+      {active.isSandbox && <p className="rounded-lg border border-dashed border-primary bg-primary/5 px-3 py-2 text-xs">Training workspace: ledger records are fictional. Live W-9 encryption, tax-profile storage and delivery tracking are disabled.</p>}
+      {taxQ.isError && !active.isSandbox && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">Saved W-9 and delivery records could not be loaded. Ledger totals remain visible; retry from this tab before recording tax documents.</p>}
+      <p className="rounded-lg bg-muted/60 px-3 py-2 text-xs text-muted-foreground">Paid totals include linked real ledger payments. Amounts without a recorded payment method remain unclassified and are excluded from both 1099-NEC and 1099-K rather than guessed.</p>
       <p className="rounded-lg bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
         For {year}, Form 1099-NEC is generally required at <strong>${threshold.toLocaleString("en-US")}</strong> or more in reportable payments to a non-employee. Card and third-party-network payments are reported by the processor on Form 1099-K and don't count toward that threshold. Corporations are generally exempt.
       </p>
@@ -160,7 +163,7 @@ export function TaxCenter1099({ ledger }: { ledger: Ledger }) {
                     {gaps.length > 0 && <p className="mt-1 flex items-center gap-1 text-[10px] text-destructive"><AlertTriangle className="h-3 w-3" />{gaps.join(", ")}</p>}
                   </TableCell>
                   <TableCell className="font-mono text-xs">{maskTin(profile?.tin_last4 ?? "", profile?.tin_type ?? "")}</TableCell>
-                  <TableCell className="text-right font-semibold">{money(t.necTotal)}</TableCell>
+                  <TableCell className="text-right font-semibold">{money(t.necTotal)}{t.unclassifiedTotal > 0 && <span className="block text-[10px] font-normal text-warning-ink">{money(t.unclassifiedTotal)} method needed</span>}</TableCell>
                   <TableCell className="text-right text-muted-foreground">{money(t.kTotal)}</TableCell>
                   <TableCell>
                     {decision.required
@@ -268,7 +271,7 @@ function W9Dialog({ companyId, person, existing, onClose, onSaved }: { companyId
           {existing && (
             <div className="flex items-center gap-2">
               <Label className="text-xs">W-9 status</Label>
-              <Select value={existing.w9_status} onValueChange={(v) => void setW9Status({ data: { contractorKey: person!.id, contractorName: person!.name, status: v as W9Status } }).then(onSaved)}>
+              <Select value={existing.w9_status} onValueChange={(v) => void setW9Status({ data: { companyId, contractorKey: person!.id, contractorName: person!.name, status: v as W9Status } }).then(onSaved)}>
                 <SelectTrigger className="h-8 w-36 text-xs"><SelectValue /></SelectTrigger>
                 <SelectContent>{W9_STATUSES.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
               </Select>
