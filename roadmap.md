@@ -1,5 +1,9 @@
 # Storm Buddy optimization roadmap
 
+## Urgent Gmail OAuth blocker — Nov 16, 2026
+
+- [ ] Diagnose the current per-user Gmail connector/client, scopes, callback, application error handling, and Google audience/testing state without reading mail, adding test users, or exposing credentials; repair application defects and document the exact Google Cloud owner action.
+
 ## Current launch repair — Nov 16, 2026
 
 - [x] Audit launch capabilities with route/file evidence and preserve working changes.
