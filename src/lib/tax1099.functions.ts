@@ -32,12 +32,12 @@ export const listContractorTax = createServerFn({ method: "POST" })
     const ctx = context as Ctx;
     const companyId = await taxCompany(ctx, "view", data.companyId);
     await (await import("@/lib/sandbox.server")).denySandbox(context.userId, "listContractorTax", companyId);
-    const { data, error } = await ctx.supabase
+    const { data: rows, error } = await ctx.supabase
       .from("contractor_tax")
       .select("contractor_key, contractor_name, legal_name, business_name, address, fed_classification, tin_type, tin_last4, w9_status, electronic_consent, deliveries, audit, updated_at")
       .eq("company_id", companyId);
     if (error) throw new Error(error.message);
-    return { companyId, rows: data ?? [] };
+    return { companyId, rows: rows ?? [] };
   });
 
 const W9Input = CompanyInput.extend({
