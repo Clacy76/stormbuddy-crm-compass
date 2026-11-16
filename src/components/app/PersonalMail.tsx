@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { completeMailConnect, disconnectMail, getMailStatus, saveMailSignature, sendMail, setMailSharing, startMailConnect, syncMail } from "@/lib/mail.functions";
-import { MAIL_LABEL, MAX_ATTACHMENT_BYTES, involvesAddress, type MailAttachment, type MailConnector } from "@/lib/mail-format";
+import { MAIL_LABEL, MAX_ATTACHMENT_BYTES, involvesAddress, mailConnectError, type MailAttachment, type MailConnector } from "@/lib/mail-format";
 
 const STATUS_KEY = ["mail-status"];
 export function useMailStatus() {
@@ -25,7 +25,11 @@ function waitForPopup(popup: Window, connector: string) {
       if (e.origin !== window.location.origin || e.source !== popup || e.data?.connectorId !== connector || (t !== "appUserConnectorOAuthComplete" && t !== "appUserConnectorOAuthFailed")) return;
       cleanup();
       if (t === "appUserConnectorOAuthComplete") resolve(typeof e.data.code === "string" ? e.data.code : null);
-      else { popup.close(); reject(new Error("The mailbox connection was not completed.")); }
+      else {
+        const code = typeof e.data.error === "string" ? e.data.error.slice(0, 120) : "oauth_failed";
+        popup.close();
+        reject(new Error(`MAIL_OAUTH:${code}`));
+      }
     };
     window.addEventListener("message", onMsg);
     const poll = window.setInterval(() => { if (popup.closed) { cleanup(); reject(new Error("The connection window closed before finishing.")); } }, 500);
@@ -37,6 +41,7 @@ export function MailConnections() {
   const qc = useQueryClient();
   const { data, isLoading } = useMailStatus();
   const [busy, setBusy] = useState<string | null>(null);
+  const [connectError, setConnectError] = useState<{ connector: MailConnector; message: string } | null>(null);
   const [sigs, setSigs] = useState<Record<string, string>>({});
   useEffect(() => { if (data) setSigs(Object.fromEntries(data.providers.map((p) => [p.connector, p.signature]))); }, [data]);
 
@@ -44,6 +49,7 @@ export function MailConnections() {
     const popup = window.open("", "mail-connect", "width=600,height=720");
     if (!popup) { toast.error("Your browser blocked the sign-in window. Allow pop-ups and try again."); return; }
     setBusy(c);
+    setConnectError(null);
     try {
       const { authorizationUrl } = await startMailConnect({ data: { connector: c } });
       const done = waitForPopup(popup, c);
