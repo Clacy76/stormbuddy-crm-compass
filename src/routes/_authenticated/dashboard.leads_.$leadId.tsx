@@ -74,7 +74,7 @@ function LeadWorkspace() {
   const { leadId } = Route.useParams();
   const { measurements, measurementQuery } = Route.useSearch();
   const roofRef = useRef<HTMLDivElement>(null);
-  const { leads, setLeads, jobs, setJobs, events, setEvents, clients, loaded } = useCrm();
+  const { leads, setLeads, jobs, setJobs, events, setEvents, clients, loaded, saveRecord } = useCrm();
   const { active, displayName, userId } = useCompany();
   const perms = usePerms();
   const canEdit = perms("leads", "edit") !== "none";

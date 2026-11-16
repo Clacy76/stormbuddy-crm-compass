@@ -76,7 +76,7 @@ export function TaxCenter1099({ ledger }: { ledger: Ledger }) {
 
   const openPreview = async (person: Person) => {
     try {
-      const form = await get1099FormData({ data: { contractorKey: person.id } });
+      const form = await get1099FormData({ data: { companyId, contractorKey: person.id } });
       const total = yearTotals(payments, person.id, year).necTotal;
       setPreview({ person, form, total });
     } catch (e) {

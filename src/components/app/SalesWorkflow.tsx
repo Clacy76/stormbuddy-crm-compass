@@ -16,7 +16,7 @@ export function SalesWorkflow({ lead, hasReport, hasMeasurements, hasProposal, d
     { label: "Lead", done: true, action: null },
     { label: "Appointment", done: hasAppt, action: <Link className="text-primary underline" to="/dashboard/calendar">Schedule</Link> },
     { label: "Health report", done: hasReport, action: <Link className="text-primary underline" to="/dashboard/health-reports" search={{ lead: lead.id }}>Create</Link> },
-    { label: "Measurements", done: hasReport, action: <Link className="text-primary underline" to="/dashboard/leads/$leadId" params={{ leadId: lead.id }} search={{ measurements: true }}>Roof measurement</Link> },
+    { label: "Measurements", done: hasMeasurements, action: <Link className="text-primary underline" to="/dashboard/leads/$leadId" params={{ leadId: lead.id }} search={{ measurements: true }}>Roof measurement</Link> },
     { label: "Estimate", done: hasProposal, action: <Link className="text-primary underline" to="/dashboard/buddyscope" search={{ address: lead.address }}>Estimate</Link> },
     { label: "Proposal", done: hasProposal, action: <Link className="text-primary underline" to="/dashboard/proposals">Proposals</Link> },
     { label: "Signature", done: signed, action: <Link className="text-primary underline" to="/dashboard/agreements">Agreement</Link> },

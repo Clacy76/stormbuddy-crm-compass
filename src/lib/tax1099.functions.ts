@@ -40,7 +40,7 @@ export const listContractorTax = createServerFn({ method: "POST" })
     return { companyId, rows: data ?? [] };
   });
 
-const W9Input = z.object({
+const W9Input = CompanyInput.extend({
   contractorKey: z.string().max(60),
   contractorName: z.string().max(200),
   legalName: z.string().max(200),
@@ -89,7 +89,7 @@ export const saveW9 = createServerFn({ method: "POST" })
     return { ok: true as const };
   });
 
-const StatusInput = z.object({
+const StatusInput = CompanyInput.extend({
   contractorKey: z.string().max(60),
   contractorName: z.string().max(200),
   status: z.enum(W9_STATUSES),
@@ -118,7 +118,7 @@ export const setW9Status = createServerFn({ method: "POST" })
     return { ok: true as const };
   });
 
-const DeliveryInput = z.object({
+const DeliveryInput = CompanyInput.extend({
   contractorKey: z.string().max(60),
   contractorName: z.string().max(200),
   year: z.number().int().min(2020).max(2100),
@@ -154,7 +154,7 @@ export const recordDelivery = createServerFn({ method: "POST" })
  *  ID, so this stays behind the accounting permission and is never listed. */
 export const get1099FormData = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ contractorKey: z.string().max(60) }).parse(input))
+  .inputValidator((input: unknown) => CompanyInput.extend({ contractorKey: z.string().max(60) }).parse(input))
   .handler(async ({ data, context }) => {
     const ctx = context as Ctx;
     const companyId = await taxCompany(ctx, "view", data.companyId);
