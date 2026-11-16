@@ -28,7 +28,7 @@ export async function authorizeAppUserOAuth(params: AppUserOAuthAuthorizeParams)
 }
 
 export interface CallAsAppUserParams {
-  gatewayBaseUrl: string; connectionAPIKey: string; connectorId: string; path: string; init?: RequestInit; requiredScopes?: string[];
+  gatewayBaseUrl: string; connectionAPIKey: string; connectorId: string; path: string; init?: RequestInit | undefined; requiredScopes?: string[] | undefined;
 }
 
 export async function callAsAppUser({ gatewayBaseUrl, connectionAPIKey, connectorId, path, init, requiredScopes }: CallAsAppUserParams): Promise<Response> {
