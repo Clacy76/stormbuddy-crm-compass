@@ -1,5 +1,6 @@
 // Server-only Stormy assistant: the model call, its tools, and chat persistence.
 import { hailInWindow, matchLeads, type LeadLike } from "./stormy-leads";
+import { isSampleRecord } from "./crm-seed-filter";
 import { createClient } from "@supabase/supabase-js";
 import { createOpenAI } from "@ai-sdk/openai";
 import { convertToModelMessages, stepCountIs, streamText, tool, type ToolSet, type UIMessage } from "ai";
@@ -21,6 +22,13 @@ const GATEWAY = "https://ai.gateway.lovable.dev/v1";
 const UA = "StormBuddy assistant (support@stormbuddy.co)";
 
 export interface ChatAuth { companyId: string; userId: string; token: string }
+
+/** Live companies never see built-in sample records (sandboxes keep them). Fails safe by filtering. */
+async function withoutSamples<T extends { kind?: string; data: unknown }>(client: ReturnType<typeof db>, companyId: string, kind: string | null, rows: T[] | null): Promise<T[]> {
+  const list = rows ?? [];
+  const { data: sandbox } = await client.rpc("is_sandbox_company", { _company: companyId });
+  return sandbox === true ? list : list.filter((r) => !isSampleRecord(kind ?? r.kind ?? "", r.data));
+}
 
 /** A client that acts as the signed-in user, so database rules apply to every read and write. */
 export function db(token: string) {
@@ -281,8 +289,9 @@ function makeGatherProposalFacts(auth: ChatAuth) {
     inputSchema: z.object({ address: z.string().describe("Street address with city and state") }),
     execute: async ({ address }) => {
       const client = db(auth.token);
-      const { data: leadRows } = await client.from("crm_records").select("rec_id, data").eq("company_id", auth.companyId).eq("kind", "leads");
-      const leads = (leadRows ?? []).map((r) => ({ id: r.rec_id, ...(r.data as Record<string, unknown>), address: (r.data as { address?: string })?.address }));
+      const { data: rawLeadRows } = await client.from("crm_records").select("rec_id, data").eq("company_id", auth.companyId).eq("kind", "leads");
+      const leadRows = await withoutSamples(client, auth.companyId, "leads", rawLeadRows);
+      const leads = leadRows.map((r) => ({ id: r.rec_id, ...(r.data as Record<string, unknown>), address: (r.data as { address?: string })?.address }));
       const lead = findLeadByAddress(leads, address) as ({ id: string; lat?: number; lng?: number; name?: unknown; phone?: unknown; email?: unknown; rep?: unknown; status?: unknown; value?: unknown; source?: unknown; address?: unknown }) | undefined;
       let savedPhotos: { name: string; folder: string }[] = [];
       let fieldUploads: unknown[] = [];
@@ -309,11 +318,12 @@ function makeGatherProposalFacts(auth: ChatAuth) {
 /** Leads, jobs, appointments and proposals this user may read — fetched as the user, so database rules decide. */
 export async function loadRecords(auth: ChatAuth) {
   const client = db(auth.token);
-  const [{ data: rows }, { data: props }] = await Promise.all([
+  const [{ data: rawRows }, { data: props }] = await Promise.all([
     client.from("crm_records").select("kind, rec_id, data").eq("company_id", auth.companyId).in("kind", ["leads", "jobs", "appointments"]),
     client.from("proposals").select("id, customer, address, created_at, lead_rec_id").eq("company_id", auth.companyId).limit(1000),
   ]);
-  const of = <T>(k: string) => (rows ?? []).filter((r) => r.kind === k).map((r) => ({ id: r.rec_id, ...(r.data as object) }) as T);
+  const rows = await withoutSamples(client, auth.companyId, null, rawRows);
+  const of = <T>(k: string) => rows.filter((r) => r.kind === k).map((r) => ({ id: r.rec_id, ...(r.data as object) }) as T);
   return { leads: of<LeadRec>("leads"), jobs: of<JobRec>("jobs"), events: of<EventRec>("appointments"), proposals: (props ?? []) as ProposalRec[] };
 }
 const todayIso = () => new Date().toISOString().slice(0, 10);
