@@ -35,7 +35,7 @@ import { stormActivity } from "@/lib/storm-activity";
 import { stormFocusSearch } from '@/lib/storm-focus';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { TeamInvites } from "@/components/app/TeamInvites";
-import { permsFor } from "@/lib/permissions";
+import { canShowTeamInviteAction } from "@/lib/team-invites";
 
 export const Route = createFileRoute("/_authenticated/dashboard/")({
   head: () => ({ meta: [
@@ -264,7 +264,7 @@ function Overview() {
     <div className="flex flex-wrap items-center justify-between gap-4">
       <div><p className="text-[11px] font-bold uppercase tracking-widest text-ink-primary">Command center · {ROLES.find((r) => r.id === role)?.label}</p><h2 className="mt-1 text-2xl font-extrabold">Good morning, {companyName}!</h2></div>
       <div className="flex flex-wrap items-center gap-2">
-        <AddTeammateAction />
+        <AddTeammateAction displayedRole={role} />
         {actualRole === "owner" && <label className="flex items-center gap-2 text-xs font-semibold text-muted-foreground" title="Preview only — access is set in Team & access">Preview as
           <select aria-label="Dashboard role" className="h-9 rounded-md border border-input bg-background px-2 text-sm text-foreground" value={role} onChange={(e) => pickRole(e.target.value as DashRole)}>{ROLES.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}</select>
         </label>}
@@ -321,11 +321,11 @@ function Overview() {
   </div>;
 }
 
-function AddTeammateAction() {
-  const { active, overrides } = useCompany();
+function AddTeammateAction({ displayedRole }: { displayedRole: DashRole }) {
+  const { active } = useCompany();
   const [open, setOpen] = useState(false);
-  // Uses the signed-in user's real company role, not the "Preview as" picker; the server re-checks on every invite.
-  if (permsFor(active.role, overrides)("admin", "manage") === "none") return null;
+  // The real role controls access; the displayed role also hides this in sales/crew previews.
+  if (!canShowTeamInviteAction(active.role, displayedRole)) return null;
   return <>
     <Button size="sm" className="sm-only min-h-9" onClick={() => setOpen(true)} title="Invite a teammate by email"><UserPlus className="mr-1 h-4 w-4" />Add teammate</Button>
     <button type="button" onClick={() => setOpen(true)} aria-label="Add teammate — invite by email" title="Invite a teammate by email" className="wb-only wb-hardhat group">
@@ -351,7 +351,7 @@ function AddTeammateAction() {
 
 function RoleStrip({ role }: { role: DashRole }) {
   if (role === "sales") return <SalesRoleStrip />;
-  if (role === "pm") return <Link to="/dashboard/team" className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 shadow-sm hover:border-primary"><div><p className="text-[11px] font-bold uppercase tracking-widest text-ink-primary">My team</p><p className="text-sm text-muted-foreground">Add teammates under you and watch their jobs move.</p></div><ChevronRight className="h-5 w-5 text-ink-primary" /></Link>;
+  if (role === "pm") return <Link to="/dashboard/team" className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 shadow-sm hover:border-primary"><div><p className="text-[11px] font-bold uppercase tracking-widest text-ink-primary">My team</p><p className="text-sm text-muted-foreground">Assign company members to your team and watch their jobs move.</p></div><ChevronRight className="h-5 w-5 text-ink-primary" /></Link>;
   if (role === "office") return <OfficeRoleStrip />;
   return null;
 }

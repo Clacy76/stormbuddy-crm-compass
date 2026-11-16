@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { deliveryLabel, newTeamInviteCode, normalizeTeamEmail, pendingSeatReservations, teamInviteFailureNote, teamInviteStatus, usableSeatLimit, validTeamEmail, workspaceSeatLimit, type TeamInvite } from "./team-invites";
+import { canManageCompanyMembers, canShowTeamInviteAction, deliveryLabel, newTeamInviteCode, normalizeTeamEmail, pendingSeatReservations, teamInviteFailureNote, teamInviteStatus, usableSeatLimit, validTeamEmail, workspaceSeatLimit, type TeamInvite } from "./team-invites";
+import { permsFor } from "./permissions";
 
 const invite = (patch: Partial<TeamInvite>): TeamInvite => ({
   code: "A".repeat(64), email: "rep@example.com", role: "sales", expires_at: "2026-11-20T00:00:00Z",
@@ -8,6 +9,26 @@ const invite = (patch: Partial<TeamInvite>): TeamInvite => ({
 });
 
 describe("team invitation rules", () => {
+  it("allows only actual company owners and administrators to manage members", () => {
+    expect(canManageCompanyMembers("owner")).toBe(true);
+    expect(canManageCompanyMembers("admin")).toBe(true);
+    for (const role of ["sales", "sales_manager", "pm", "office", "crew"]) expect(canManageCompanyMembers(role)).toBe(false);
+  });
+
+  it("does not let a saved admin override turn a salesperson into an inviter", () => {
+    const override = { role: "sales", area: "admin", action: "manage", scope: "company" };
+    expect(permsFor("sales", [override])("admin", "manage")).toBe("company");
+    expect(canManageCompanyMembers("sales")).toBe(false);
+  });
+
+  it("hides invitations in sales previews and never trusts a previewed management role", () => {
+    expect(canShowTeamInviteAction("owner", "owner")).toBe(true);
+    expect(canShowTeamInviteAction("admin", "admin")).toBe(true);
+    expect(canShowTeamInviteAction("owner", "sales")).toBe(false);
+    expect(canShowTeamInviteAction("owner", "crew")).toBe(false);
+    expect(canShowTeamInviteAction("sales", "owner")).toBe(false);
+  });
+
   it("normalizes and validates the invited email", () => {
     expect(normalizeTeamEmail("  Rep@Example.COM ")).toBe("rep@example.com");
     expect(validTeamEmail("rep@example.com")).toBe(true);

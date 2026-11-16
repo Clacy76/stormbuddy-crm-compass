@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { useCompany } from "@/lib/company";
 import { ROLES, type DashRole } from "@/lib/dashboard-layout";
 import { createTeamInvite, getTeamOverview, resendTeamInvite, revokeTeamInvite } from "@/lib/team.functions";
-import { deliveryLabel, pendingSeatReservations, teamInviteLink, teamInviteStatus, type TeamInvite, type TeamOverview } from "@/lib/team-invites";
+import { canManageCompanyMembers, deliveryLabel, pendingSeatReservations, teamInviteLink, teamInviteStatus, type TeamInvite, type TeamOverview } from "@/lib/team-invites";
 
 type InviteResult = { link: string; invite: { code: string }; delivery: { status: string; note: string } };
 
@@ -96,7 +96,7 @@ export function TeamInvites({ showMembers = true }: { showMembers?: boolean }) {
         ))}
       </div>}
 
-      {data.canManage ? <>
+      {data.canManage && canManageCompanyMembers(active.role) ? <>
         <form className="space-y-3 border-t border-border pt-4" onSubmit={(event) => { event.preventDefault(); void run("create"); }}>
           <h3 className="text-sm font-semibold">Invite teammate</h3>
           <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_180px]">

@@ -11,6 +11,7 @@ import { ROLES, type DashRole } from "@/lib/dashboard-layout";
 import { PageHead, Panel } from "@/components/app/P2";
 import { TeamInvites } from "@/components/app/TeamInvites";
 import { ACTIONS, AREAS, SCOPES, SCOPE_LABELS, ROLE_LABELS, permsFor, type Role, type Action, type Area } from "@/lib/permissions";
+import { canManageCompanyMembers } from "@/lib/team-invites";
 
 export const Route = createFileRoute("/_authenticated/dashboard/members")({
   head: () => demoPageMeta("Team & Access", "Invite your team, set each person's role, and manage company access."),
@@ -19,9 +20,9 @@ export const Route = createFileRoute("/_authenticated/dashboard/members")({
 
 type Member = { user_id: string; role: DashRole; name: string; email: string };
 function Members() {
-  const { active, userId, refresh, overrides } = useCompany();
+  const { active, userId, refresh } = useCompany();
   const isOwner = active.role === "owner";
-  const canManage = permsFor(active.role, overrides)("admin", "manage") !== "none";
+  const canManage = canManageCompanyMembers(active.role);
   const [members, setMembers] = useState<Member[]>([]);
   const [unclaimed, setUnclaimed] = useState<{ crm: number; proposals: number } | null>(null);
   const [name, setName] = useState(active.name);
@@ -93,7 +94,7 @@ function Teams({ members, canManage }: { members: Member[]; canManage: boolean }
           <p className="font-semibold">{t.name}</p>
           <label className="mt-1 block text-xs">Manager {canManage ? <select aria-label={`Manager of ${t.name}`} className="ml-1 rounded border border-input bg-background px-1 text-xs" value={t.manager_id ?? ""} onChange={async (e) => { const { error } = await supabase.from("teams").update({ manager_id: e.target.value || null }).eq("id", t.id); done(error, "Manager set"); }}><option value="">None</option>{members.map((m) => <option key={m.user_id} value={m.user_id}>{m.name}</option>)}</select> : nameOf(t.manager_id)}</label>
           <ul className="mt-2 space-y-1">{inTeam.map((u) => <li key={u} className="flex items-center justify-between">{nameOf(u)}{mine && <Button size="sm" variant="ghost" className="h-6" onClick={async () => { const { error } = await supabase.from("team_members").delete().eq("team_id", t.id).eq("user_id", u); done(error, "Removed from team"); }}>Remove</Button>}</li>)}</ul>
-          {mine && <select aria-label={`Add to ${t.name}`} className="mt-2 rounded border border-input bg-background px-1 py-1 text-xs" value="" onChange={async (e) => { const { error } = await supabase.from("team_members").insert({ team_id: t.id, company_id: active.companyId, user_id: e.target.value }); done(error, "Added to team"); }}><option value="">Add teammate…</option>{members.filter((m) => !inTeam.includes(m.user_id)).map((m) => <option key={m.user_id} value={m.user_id}>{m.name}</option>)}</select>}
+          {mine && <select aria-label={`Add to ${t.name}`} className="mt-2 rounded border border-input bg-background px-1 py-1 text-xs" value="" onChange={async (e) => { const { error } = await supabase.from("team_members").insert({ team_id: t.id, company_id: active.companyId, user_id: e.target.value }); done(error, "Added to team"); }}><option value="">Add existing member…</option>{members.filter((m) => !inTeam.includes(m.user_id)).map((m) => <option key={m.user_id} value={m.user_id}>{m.name}</option>)}</select>}
           {canManage && <Button size="sm" variant="ghost" className="mt-2 h-6 text-destructive" onClick={async () => { if (!confirm(`Delete team ${t.name}? People stay in the company.`)) return; const { error } = await supabase.from("teams").delete().eq("id", t.id); done(error, "Team deleted"); }}>Delete team</Button>}
         </div>;
       })}</div>}
@@ -120,7 +121,7 @@ function Permissions() {
     <Panel title="Role permissions" action={<div className="flex items-center gap-2">
       <select aria-label="Role to edit" className="h-8 rounded-md border border-input bg-background px-2 text-sm" value={role} onChange={(e) => setRole(e.target.value as Role)}>{EDITABLE.map((r) => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}</select>
       <Button size="sm" variant="outline" onClick={reset}>Reset to defaults</Button></div>}>
-      <p className="mb-2 text-xs text-muted-foreground">Safe defaults are pre-set. "Own" = records they created or own; "Assigned" = records assigned to them; "Team" = their team's records. Bold = changed from the default. Owners always have full access.</p>
+      <p className="mb-2 text-xs text-muted-foreground">Safe defaults are pre-set. "Own" = records they created or own; "Assigned" = records assigned to them; "Team" = their team's records. Bold = changed from the default. Owners always have full access. Only actual owners and company administrators can invite teammates or change member roles; these overrides cannot grant that access.</p>
       <div className="overflow-x-auto"><table className="w-full text-xs">
         <thead><tr><th className="p-1 text-left">Area</th>{ACTIONS.map((a) => <th key={a} className="p-1 text-left capitalize">{a}</th>)}</tr></thead>
         <tbody>{AREAS.map((ar) => <tr key={ar.id} className="border-t border-border">

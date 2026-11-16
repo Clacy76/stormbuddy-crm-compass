@@ -10,7 +10,8 @@ import { jobStages } from "@/lib/demo-data";
 import { demoPageMeta } from "@/lib/page-meta";
 import { useCompany } from "@/lib/company";
 import { useMembers } from "@/lib/members";
-import { permsFor, ROLE_LABELS } from "@/lib/permissions";
+import { ROLE_LABELS } from "@/lib/permissions";
+import { canManageCompanyMembers } from "@/lib/team-invites";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/_authenticated/dashboard/team")({
@@ -22,9 +23,9 @@ type Team = { id: string; name: string; manager_id: string | null };
 
 function TeamPage() {
   const { jobs, meta } = useCrm();
-  const { active, userId, overrides } = useCompany();
+  const { active, userId } = useCompany();
   const { members, reload: reloadMembers } = useMembers();
-  const canManage = permsFor(active.role, overrides)("admin", "manage") !== "none";
+  const canManage = canManageCompanyMembers(active.role);
   const [teams, setTeams] = useState<Team[]>([]);
   const [selected, setSelected] = useState("");
   const [teamMembers, setTeamMembers] = useState<string[]>([]);
@@ -94,7 +95,7 @@ function TeamPage() {
             {assignedJobs.length === 0 && <li className="text-xs text-muted-foreground">No jobs assigned right now.</li>}</ul>
         </section>;
       })}</div>
-      <p className="text-xs text-muted-foreground">Invite company members and set team managers on the <Link to="/dashboard/members" className="font-semibold text-ink-primary underline" onClick={() => void reloadMembers()}>Team & Access page</Link>. Move jobs between stages on the <Link to="/dashboard/jobs" className="font-semibold text-ink-primary underline">Jobs board</Link>.</p>
+      <p className="text-xs text-muted-foreground">Owners and company administrators invite company members and set team managers on the <Link to="/dashboard/members" className="font-semibold text-ink-primary underline" onClick={() => void reloadMembers()}>Team & Access page</Link>. Move jobs between stages on the <Link to="/dashboard/jobs" className="font-semibold text-ink-primary underline">Jobs board</Link>.</p>
     </div>
   );
 }
