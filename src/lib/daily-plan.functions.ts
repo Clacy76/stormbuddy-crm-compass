@@ -85,7 +85,7 @@ export const saveDailyPlanSeries = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { data: rows, error } = await context.supabase.rpc("save_daily_plan_series", {
       _company: data.companyId, _series: data.seriesId, _dates: data.dates,
-      _payload: { ...data.plan, series_id: data.seriesId, status: data.status },
+      _payload: { ...data.plan, series_id: data.seriesId, status: data.status } as unknown as Json,
     });
     if (error || !rows?.length) throw new Error(error?.message ?? "Weekly plan could not be saved");
     return { plans: rows as unknown as DailyPlan[], message: data.status === "draft" ? `Weekly draft saved with ${rows.length} daily assignments.` : `Weekly Plan published with ${rows.length} daily assignments. Assigned teammates receive their in-app notifications.` };
