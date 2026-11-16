@@ -921,7 +921,7 @@ html[data-style="workbench"] {
 
 
 .crm-workspace{ background: url("./assets/wb-paper.jpg") 0 0 / 768px, var(--background); background-blend-mode: multiply; }
-.crm-workspace [data-sidebar="sidebar"]{ background: url("./assets/wb-navy-cloth.jpg") 0 0 / 420px, var(--sidebar); background-blend-mode: multiply, normal; box-shadow: inset -6px 0 10px -6px oklch(0 0 0 / .6); }
+.crm-workspace [data-sidebar="sidebar"], & .crm-workspace[data-mobile="true"]{ background: url("./assets/wb-navy-cloth.jpg") 0 0 / 420px, var(--sidebar); background-blend-mode: multiply, normal; box-shadow: inset -6px 0 10px -6px oklch(0 0 0 / .6); }
 .crm-workspace [data-sidebar="sidebar"] [data-active="true"]{ background: url("./assets/wb-navy-cloth.jpg") center / 300px, var(--brand-orange); background-blend-mode: soft-light; border-radius: 6px; box-shadow: inset 0 0 0 1px oklch(1 0 0 / .18), 0 3px 8px -3px oklch(0 0 0 / .6); }
 .crm-topbar{ background: url("./assets/wb-paper.jpg") center / 768px, var(--card) !important; background-blend-mode: multiply; border-bottom: 2px solid var(--wb-edge); }/* Every Card becomes a sheet of used paper (light/dark via multiply over the card token). */
 
@@ -1008,8 +1008,8 @@ html[data-style="workbench"] {
 
 &[data-theme="dark"] :is(.wbk-folder-paper, .wbk-graph, .wbk-clip-paper, .wbk-binder-paper, .wbk-slip, .wbk-ledger){ filter: brightness(.9); }
 @media (prefers-reduced-motion: reduce) { .wbk-btn:hover{ transform: none; } }
-.crm-workspace [data-sidebar="sidebar"]{ background-color: var(--wb-navy) !important; color: oklch(0.95 0.02 85); --sidebar-foreground: oklch(0.95 0.02 85); --nav-muted: oklch(0.82 0.03 85); --sidebar-accent: oklch(1 0 0 / .1); --sidebar-accent-foreground: oklch(1 0 0); }
-.crm-workspace [data-sidebar="sidebar"] .sb-bg{ opacity: .12; mix-blend-mode: luminosity; }
+.crm-workspace [data-sidebar="sidebar"], & .crm-workspace[data-mobile="true"]{ background-color: var(--wb-navy) !important; color: oklch(0.95 0.02 85); --sidebar-foreground: oklch(0.95 0.02 85); --nav-muted: oklch(0.82 0.03 85); --sidebar-accent: oklch(1 0 0 / .1); --sidebar-accent-foreground: oklch(1 0 0); }
+.crm-workspace [data-sidebar="sidebar"] .sb-bg, & .crm-workspace[data-mobile="true"] .sb-bg{ opacity: .12; mix-blend-mode: luminosity; }
 .crm-topbar nav{ color: var(--wb-ink); --muted-foreground: var(--wb-ink-soft); --ink: var(--wb-ink); }
 .crm-topbar > [data-sidebar="trigger"]{ color: var(--wb-ink); }
 .crm-topbar nav :is(a, span){ color: inherit; }
