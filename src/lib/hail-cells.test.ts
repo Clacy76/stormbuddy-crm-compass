@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cellAt, cellBounds, cellLookup, cellRuns, radarPeriodLabel } from "./hail-cells";
+import { cellAt, cellBounds, cellLookup, cellRuns, largestHailNear, radarPeriodLabel } from "./hail-cells";
 import { tileCells } from "./mrms";
 
 describe("MRMS cell geometry", () => {
@@ -29,6 +29,12 @@ describe("MRMS cell geometry", () => {
     const lookup = cellLookup(cells);
     expect(lookup(27.606, -98.424)).toBe(1.75);
     expect(lookup(27.605, -98.415)).toBe(0);
+  });
+  it("returns the actual largest nearby radar cell instead of substituting the property point", () => {
+    const hit = largestHailNear([{ lat: 27.605, lng: -98.425, inches: 0.75 }, { lat: 27.615, lng: -98.415, inches: 1.5 }], 27.6, -98.4, 2);
+    expect(hit).toMatchObject({ lat: 27.615, lng: -98.415, inches: 1.5 });
+    expect(hit?.lat).not.toBe(27.6);
+    expect(largestHailNear([{ lat: 30, lng: -98.4, inches: 2 }], 27.6, -98.4, 2)).toBeNull();
   });
   it("labels the observation window and staleness", () => {
     expect(radarPeriodLabel("2026-11-10T17:25:00Z", false)).toBe("Radar hail footprint (NOAA MRMS MESH) · 24 h ending 2026-11-10 17:25 UTC");
