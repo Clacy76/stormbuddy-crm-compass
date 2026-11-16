@@ -33,6 +33,9 @@ import { ToolFace, toolClass, PlateFace } from "@/components/app/Workbench";
 import { QuickMeasure } from "@/components/app/QuickMeasure";
 import { stormActivity } from "@/lib/storm-activity";
 import { stormFocusSearch } from '@/lib/storm-focus';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { TeamInvites } from "@/components/app/TeamInvites";
+import { permsFor } from "@/lib/permissions";
 
 export const Route = createFileRoute("/_authenticated/dashboard/")({
   head: () => ({ meta: [
@@ -270,6 +273,7 @@ function Overview() {
       </div>
     </div>
 
+    <AddTeammatesStrip />
     <RoleStrip role={role} />
     <DailyBriefing role={role} newLeads={leads.filter((l) => l.status === "New").length} activeJobs={jobs.filter((j) => j.stage < 5).length} stormHits={leadHits.length} />
 
@@ -315,6 +319,25 @@ function Overview() {
     <QuickMeasure companyId={companyId} open={measureOpen} onOpenChange={setMeasureOpen} />
     {mode === "simple" && <p className="text-center text-xs text-muted-foreground">Want revenue charts, the full pipeline and more? Switch to <button className="font-semibold text-ink-primary underline" onClick={() => pickMode("advanced")}>Advanced</button>.</p>}
   </div>;
+}
+
+function AddTeammatesStrip() {
+  const { active, overrides } = useCompany();
+  const [open, setOpen] = useState(false);
+  // Uses the signed-in user's real company role, not the "Preview as" picker; the server re-checks on every invite.
+  if (permsFor(active.role, overrides)("admin", "manage") === "none") return null;
+  return <>
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 shadow-sm">
+      <div><p className="text-[11px] font-bold uppercase tracking-widest text-ink-primary">Your team</p><p className="text-sm text-muted-foreground">Invite teammates by email so they can sign up and use your CRM.</p></div>
+      <Button size="sm" onClick={() => setOpen(true)}><UserPlus className="mr-1 h-4 w-4" />Add teammates</Button>
+    </div>
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
+        <DialogHeader><DialogTitle>Add teammates</DialogTitle><DialogDescription>Each invite is tied to one email address, expires, and can be resent or cancelled.</DialogDescription></DialogHeader>
+        <TeamInvites showMembers={false} />
+      </DialogContent>
+    </Dialog>
+  </>;
 }
 
 function RoleStrip({ role }: { role: DashRole }) {
