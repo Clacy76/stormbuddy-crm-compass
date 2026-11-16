@@ -2,7 +2,7 @@
 
 ## Urgent Gmail OAuth blocker — Nov 16, 2026
 
-- [ ] Diagnose the current per-user Gmail connector/client, scopes, callback, application error handling, and Google audience/testing state without reading mail, adding test users, or exposing credentials; repair application defects and document the exact Google Cloud owner action.
+- [x] Diagnosed the linked per-user Gmail client, offline access, exact read/send/identity scopes and live gateway callback; Arturo's wording matches Google's Testing/approved-tester denial, while console audience/owner status is not connector-inspectable. Repaired safe error propagation, persistent owner guidance, honest profile verification and disconnect behavior. Twelve tests, build and no-mailbox browser fixtures passed; exact Google Cloud owner action is in docs/gmail-oauth-arturo-2026-11-16.md. No test user, consent, inbox access, email or publish.
 
 ## Current launch repair — Nov 16, 2026
 
