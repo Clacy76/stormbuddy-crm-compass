@@ -43,7 +43,7 @@ export function TeamInvites({ showMembers = true }: { showMembers?: boolean }) {
         : await resendFn({ data: { code: code ?? "" } });
       setLatest(result);
       if (result.delivery.status === "sent") toast.success(kind === "create" ? "Invitation saved; email accepted by sender" : "New invitation saved; email accepted by sender");
-      else toast.warning("Invitation saved, but email was not accepted");
+      else toast.warning("Invitation saved, but no email went out. Copy the invitation link below and send it yourself.");
       if (kind === "create") setEmail("");
       await load();
     } catch (error) { toast.error(error instanceof Error ? error.message : "Invitation could not be saved"); }
