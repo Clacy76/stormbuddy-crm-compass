@@ -67,6 +67,7 @@ describe("daily plan rules", () => {
     expect(mondayForDate("2026-11-15")).toBe("2026-11-09");
     expect(weekDates("2026-11-16", [4, 0, 2, 0])).toEqual(["2026-11-16", "2026-11-18", "2026-11-20"]);
     expect(weekDates("2026-11-16", [7, -1, Number.NaN])).toEqual([]);
+    expect(validateDailyPlan({ ...valid, series_id: "series", week_start: "2026-11-16", plan_date: "2026-11-23" })).toContain("Daily assignments must remain inside their Monday–Sunday week.");
   });
   it("requires explicit nonzero targets and real provenance for suggested territories", () => {
     expect(validateDailyPlan({ ...valid, goals: emptyPlanGoals() })).toContain("Set at least one weekly or daily activity target.");
