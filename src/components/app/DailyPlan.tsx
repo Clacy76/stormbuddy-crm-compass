@@ -42,7 +42,7 @@ function blankPlan(workspace: DailyPlanWorkspace): DailyPlanInput {
 }
 
 function fromPlan(plan: DailyPlan, memberIds: string[]): DailyPlanInput {
-  return { title: plan.title, plan_date: plan.plan_date, start_time: plan.start_time.slice(0, 5), end_time: plan.end_time.slice(0, 5), timezone: plan.timezone, meeting_location: plan.meeting_location, target_area: plan.target_area, target_lat: plan.target_lat, target_lng: plan.target_lng, instructions: plan.instructions, checklist: plan.checklist, materials: plan.materials, audience_type: plan.audience_type, team_id: plan.team_id, member_ids: memberIds };
+  return { title: plan.title, plan_date: plan.plan_date, start_time: plan.start_time.slice(0, 5), end_time: plan.end_time.slice(0, 5), timezone: plan.timezone, meeting_location: plan.meeting_location, target_area: plan.target_area, target_lat: plan.target_lat, target_lng: plan.target_lng, instructions: plan.instructions, checklist: plan.checklist, materials: plan.materials, audience_type: plan.audience_type, team_id: plan.team_id, member_ids: memberIds, series_id: plan.series_id, week_start: plan.week_start, territory: plan.territory ?? emptyPlanTerritory(), goals: { ...emptyPlanGoals(), ...plan.goals } };
 }
 
 function PlanEditor({ companyId, workspace, editing, onDone }: { companyId: string; workspace: DailyPlanWorkspace; editing: DailyPlan | null; onDone: () => void }) {
