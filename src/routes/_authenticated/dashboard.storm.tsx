@@ -28,7 +28,7 @@ import { PinSpotlight } from "@/components/app/PinSpotlight";
 import { LiveStormChasers } from "@/components/app/LiveStormChasers";
 import { OfficialStormFeed } from "@/components/app/OfficialStormFeed";
 import { convectiveDay, filterOfficialReports, filterOfficialAlerts, US_STATES } from "@/lib/storm-sources";
-import { decodeStormFocusBounds, parseStormFocusSearch } from "@/lib/storm-focus";
+import { decodeStormFocusBounds, parseStormFocusSearch, stormAlertMapFocus } from "@/lib/storm-focus";
 
 const StormMap = lazy(() => import("@/components/app/StormMap").then((m) => ({ default: m.StormMap })));
 
@@ -240,7 +240,7 @@ function Storm() {
       </div>}
 
       {(reportsQ.data?.error || alertsQ.data?.error) && <p className="rounded-md border border-border bg-muted p-3 text-sm">{reportsQ.data?.error} {alertsQ.data?.error}</p>}
-      <OfficialStormFeed reports={officialReports} alerts={alerts} reportError={reportsQ.data?.error ?? null} alertError={alertsQ.data?.error ?? null} loading={reportsQ.isLoading || alertsQ.isLoading} checkedAt={Math.min(reportsQ.dataUpdatedAt, alertsQ.dataUpdatedAt)} day={convectiveDay(day)} onGo={(lat, lng) => {go(lat, lng, 12);mapSection.current?.scrollIntoView({block:'start'});}} onLocateAlert={a=>{const bounds=a.polygons.flat();const first=bounds[0];if(!first)return;const south=Math.min(...bounds.map(p=>p[0])),west=Math.min(...bounds.map(p=>p[1])),north=Math.max(...bounds.map(p=>p[0])),east=Math.max(...bounds.map(p=>p[1]));setFocus({lat:(south+north)/2,lng:(west+east)/2,zoom:12,key:Date.now(),bounds,eventId:a.id,source:"nws",title:`${a.event} · ${a.areaDesc}`,detail:`NWS warning/watch · expires ${formatLocalDateTime(a.expires)} · Fit uses the official geometry bounds; outlined areas are the supplied NWS polygons.`});mapSection.current?.scrollIntoView({block:'start'});}} />
+      <OfficialStormFeed reports={officialReports} alerts={alerts} reportError={reportsQ.data?.error ?? null} alertError={alertsQ.data?.error ?? null} loading={reportsQ.isLoading || alertsQ.isLoading} checkedAt={Math.min(reportsQ.dataUpdatedAt, alertsQ.dataUpdatedAt)} day={convectiveDay(day)} onGo={(lat, lng) => {go(lat, lng, 12);mapSection.current?.scrollIntoView({block:'start'});}} onLocateAlert={a=>{const next=stormAlertMapFocus(a,Date.now());if(!next)return;setFocus(next);mapSection.current?.scrollIntoView({block:'start'});}} />
 
       <div ref={mapSection} className="scroll-mt-16 grid gap-4 lg:h-[calc(100vh-6rem)] lg:min-h-[560px] lg:grid-cols-[1fr_320px]">
         <div className="min-w-0 h-[520px] lg:sticky lg:top-2 lg:h-full lg:self-start"><ClientOnly fallback={<div className="h-[520px] rounded-lg border border-border bg-muted" />}>

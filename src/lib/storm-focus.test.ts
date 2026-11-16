@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decodeStormFocusBounds, parseStormFocusSearch, stormFocusSearch } from "./storm-focus";
+import { decodeStormFocusBounds, parseStormFocusSearch, stormAlertMapFocus, stormFocusSearch } from "./storm-focus";
 import type { StormReport } from "./noaa";
 
 const report: StormReport = {
@@ -31,5 +31,13 @@ describe("storm event deep links", () => {
 
   it("clamps zoom and drops unsupported source, kind and timestamp values", () => {
     expect(parseStormFocusSearch({ lat: 36, lng: -122, zoom: 99, source: "invented", kind: "other", at: "not-a-date" })).toEqual({ lat: 36, lng: -122, zoom: 18 });
+  });
+
+  it("fits the actual warning geometry rather than its first point or a default city", () => {
+    const polygon: [number, number][] = [[37.1, -122.2], [36.8, -122.2], [36.8, -121.7], [37.1, -121.7], [37.1, -122.2]];
+    const focus = stormAlertMapFocus({ id: "nws-fixture", event: "Tornado Warning", headline: "Fixture", areaDesc: "Santa Cruz, CA", expires: "2026-11-16T23:00:00Z", polygons: [polygon] }, 42);
+    expect(focus).toMatchObject({ lat: 36.95, lng: -121.95, key: 42, eventId: "nws-fixture", source: "nws", bounds: polygon });
+    expect(focus?.detail).toContain("official geometry bounds");
+    expect(stormAlertMapFocus({ id: "empty", event: "Warning", headline: "", areaDesc: "", expires: "", polygons: [] }, 1)).toBeNull();
   });
 });

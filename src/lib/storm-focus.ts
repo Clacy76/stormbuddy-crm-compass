@@ -1,5 +1,5 @@
 import { cellBounds } from "@/lib/hail-cells";
-import { formatMagnitude, validLatLng, type ReportKind, type StormReport } from "@/lib/noaa";
+import { formatLocalDateTime, formatMagnitude, validLatLng, type ReportKind, type StormReport, type WeatherAlert } from "@/lib/noaa";
 
 export type StormFocusSource = "radar" | "spotter" | "simulated";
 export type StormFocusBounds = [[number, number], [number, number]];
@@ -57,6 +57,25 @@ export function stormFocusSearch(report: StormReport): StormFocusQuery {
     ...(at ? { at } : {}),
     title: `${formatMagnitude(report)} · ${report.location}${report.state ? `, ${report.state}` : ""}`.slice(0, 180),
     ...(encodedBounds ? { bounds: encodedBounds } : {}),
+  };
+}
+
+/** Fit only official NWS geometry and make the selected warning's source/expiry explicit. */
+export function stormAlertMapFocus(alert: WeatherAlert, key: number) {
+  const bounds = alert.polygons.flat().filter((point) => validLatLng(point[0], point[1]));
+  if (!bounds.length) return null;
+  const south = Math.min(...bounds.map((point) => point[0])), west = Math.min(...bounds.map((point) => point[1]));
+  const north = Math.max(...bounds.map((point) => point[0])), east = Math.max(...bounds.map((point) => point[1]));
+  return {
+    lat: (south + north) / 2,
+    lng: (west + east) / 2,
+    zoom: 12,
+    key,
+    bounds,
+    eventId: alert.id,
+    source: "nws" as const,
+    title: `${alert.event} · ${alert.areaDesc}`,
+    detail: `NWS warning/watch · expires ${formatLocalDateTime(alert.expires)} · Fit uses the official geometry bounds; outlined areas are the supplied NWS polygons.`,
   };
 }
 
