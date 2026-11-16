@@ -35,7 +35,7 @@ function TeamInviteAcceptance() {
   // Signing out first is required: /auth sends an already-signed-in user straight back here.
   const switchAccount = async () => {
     setSwitching(true);
-    await supabase.auth.signOut();
+    await supabase.auth.signOut({ scope: "local" });
     window.location.assign(authPath);
   };
 
