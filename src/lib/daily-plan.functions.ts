@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { dailyPlanManageScope, type DailyPlan, type DailyPlanInput, type DailyPlanWorkspace } from "./daily-plan";
+import type { Json } from "@/integrations/supabase/types";
 
 const companyInput = z.object({ companyId: z.string().uuid() });
 const planSchema = z.object({
@@ -9,6 +10,9 @@ const planSchema = z.object({
   meeting_location: z.string().max(300), target_area: z.string().max(300), target_lat: z.number().nullable(), target_lng: z.number().nullable(),
   instructions: z.string().max(8000), checklist: z.array(z.string().max(300)).max(40), materials: z.array(z.string().max(300)).max(40),
   audience_type: z.enum(["company", "team", "members"]), team_id: z.string().uuid().nullable(), member_ids: z.array(z.string().uuid()).max(500),
+  series_id: z.string().uuid().nullable(), week_start: z.string().nullable(),
+  territory: z.object({ id: z.string().nullable(), label: z.string().max(500), source: z.string().max(300), source_date: z.string().nullable(), kind: z.string().max(80) }),
+  goals: z.object({ weekly_leads: z.number().int().min(0).max(100000), daily_doors: z.number().int().min(0).max(100000), daily_leads: z.number().int().min(0).max(100000), daily_followups: z.number().int().min(0).max(100000), daily_territories: z.number().int().min(0).max(100000), basis: z.enum(["stored_metrics", "editable_assumptions"]), basis_note: z.string().max(500) }),
 });
 
 export const getDailyPlanWorkspace = createServerFn({ method: "GET" })
@@ -69,10 +73,22 @@ export const saveDailyPlan = createServerFn({ method: "POST" })
     const plan = data.plan as DailyPlanInput;
     const { data: row, error } = await context.supabase.rpc("save_daily_plan", {
       _company: data.companyId, _plan_id: data.planId as string,
-      _payload: { ...plan, team_id: plan.team_id, member_ids: plan.member_ids, status: data.status },
+      _payload: { ...plan, team_id: plan.team_id, member_ids: plan.member_ids, status: data.status } as unknown as Json,
     });
     if (error || !row) throw new Error(error?.message ?? "Daily plan could not be saved");
     return { plan: row as unknown as DailyPlan, message: data.status === "draft" ? "Draft saved. Only authorized plan managers can see it." : "Plan published. Assigned teammates can see it in their dashboard and in-app notifications." };
+  });
+
+export const saveDailyPlanSeries = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => z.object({ companyId: z.string().uuid(), seriesId: z.string().uuid(), status: z.enum(["draft", "published"]), dates: z.array(z.string().regex(/^\d{4}-\d{2}-\d{2}$/)).min(1).max(7), plan: planSchema }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { data: rows, error } = await context.supabase.rpc("save_daily_plan_series", {
+      _company: data.companyId, _series: data.seriesId, _dates: data.dates,
+      _payload: { ...data.plan, series_id: data.seriesId, status: data.status } as unknown as Json,
+    });
+    if (error || !rows?.length) throw new Error(error?.message ?? "Weekly plan could not be saved");
+    return { plans: rows as unknown as DailyPlan[], message: data.status === "draft" ? `Weekly draft saved with ${rows.length} daily assignments.` : `Weekly Plan published with ${rows.length} daily assignments. Assigned teammates receive their in-app notifications.` };
   });
 
 export const markDailyPlanRead = createServerFn({ method: "POST" })

@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { acknowledgementProgress, briefingSignal, currentAcknowledgement, dailyPlanManageScope, dateForTimeZone, parsePlanList, plansForToday, unreadLeadershipPlans, validateDailyPlan, type DailyPlan, type DailyPlanInput } from "./daily-plan";
+import { acknowledgementProgress, briefingSignal, currentAcknowledgement, dailyPlanManageScope, dateForTimeZone, emptyPlanGoals, emptyPlanTerritory, mondayForDate, parsePlanList, plansForToday, unreadLeadershipPlans, validateDailyPlan, weekDates, type DailyPlan, type DailyPlanInput } from "./daily-plan";
 
 const valid: DailyPlanInput = {
   title: "Morning canvass", plan_date: "2026-11-16", start_time: "08:00", end_time: "12:00", timezone: "America/Chicago",
   meeting_location: "Office", target_area: "Main Street", target_lat: 33.1, target_lng: -96.7,
   instructions: "Check in before knocking.", checklist: ["Safety check"], materials: ["Clipboards"], audience_type: "members", team_id: null,
   member_ids: ["00000000-0000-0000-0000-000000000001"],
+  series_id: null, week_start: null, territory: emptyPlanTerritory(), goals: { ...emptyPlanGoals(), daily_doors: 20 },
 };
 const plan = (patch: Partial<DailyPlan>): DailyPlan => ({ ...valid, id: "p1", company_id: "c1", status: "published", created_by: "u1", updated_by: "u1", created_at: "", updated_at: "", ...patch });
 
@@ -61,6 +62,17 @@ describe("daily plan rules", () => {
   it("does not mark drafts or another recipient's plan unread for this user", () => {
     expect(unreadLeadershipPlans([plan({ status: "draft" })], [{ plan_id: "p1", user_id: "sales" }], [], "sales")).toHaveLength(0);
     expect(unreadLeadershipPlans([plan({})], [{ plan_id: "p1", user_id: "crew" }], [], "sales")).toHaveLength(0);
+  });
+  it("builds consistent Monday-Sunday daily assignments without duplicate dates", () => {
+    expect(mondayForDate("2026-11-15")).toBe("2026-11-09");
+    expect(weekDates("2026-11-16", [4, 0, 2, 0])).toEqual(["2026-11-16", "2026-11-18", "2026-11-20"]);
+    expect(weekDates("2026-11-16", [7, -1, Number.NaN])).toEqual([]);
+    expect(validateDailyPlan({ ...valid, series_id: "series", week_start: "2026-11-16", plan_date: "2026-11-23" })).toContain("Daily assignments must remain inside their Monday–Sunday week.");
+  });
+  it("requires explicit nonzero targets and real provenance for suggested territories", () => {
+    expect(validateDailyPlan({ ...valid, goals: emptyPlanGoals() })).toContain("Set at least one weekly or daily activity target.");
+    expect(validateDailyPlan({ ...valid, goals: { ...valid.goals, daily_doors: -1 } })).toContain("Targets must be whole numbers between 0 and 100,000.");
+    expect(validateDailyPlan({ ...valid, territory: { id: "zone-1", label: "A", source: "", source_date: null, kind: "storm_zone" } })).toContain("A suggested territory needs its real source and source date.");
   });
   it("gives green leadership precedence while retaining the blue pending-task badge", () => {
     expect(briefingSignal(1, 3)).toEqual({ tone: "leadership", showPendingBadge: true });

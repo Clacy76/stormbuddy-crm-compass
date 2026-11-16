@@ -1,5 +1,18 @@
 export type DailyPlanStatus = "draft" | "published";
 export type DailyPlanAudience = "company" | "team" | "members";
+export type PlanTargetBasis = "stored_metrics" | "editable_assumptions";
+export interface PlanTerritory { id: string | null; label: string; source: string; source_date: string | null; kind: string }
+export interface DailyPlanGoals {
+  weekly_leads: number;
+  daily_doors: number;
+  daily_leads: number;
+  daily_followups: number;
+  daily_territories: number;
+  basis: PlanTargetBasis;
+  basis_note: string;
+}
+export const emptyPlanTerritory = (): PlanTerritory => ({ id: null, label: "", source: "Manual area entry", source_date: null, kind: "manual" });
+export const emptyPlanGoals = (): DailyPlanGoals => ({ weekly_leads: 0, daily_doors: 0, daily_leads: 0, daily_followups: 0, daily_territories: 0, basis: "editable_assumptions", basis_note: "Editable assumptions — no stored activity basis applied; these are targets, not forecasts." });
 
 export interface DailyPlanInput {
   title: string;
@@ -17,6 +30,10 @@ export interface DailyPlanInput {
   audience_type: DailyPlanAudience;
   team_id: string | null;
   member_ids: string[];
+  series_id: string | null;
+  week_start: string | null;
+  territory: PlanTerritory;
+  goals: DailyPlanGoals;
 }
 
 export interface DailyPlan extends DailyPlanInput {
@@ -75,6 +92,8 @@ export function validateDailyPlan(input: DailyPlanInput) {
   if (!input.title.trim() || input.title.trim().length > 120) errors.push("Enter a plan title of 120 characters or fewer.");
   const parsedDate = new Date(`${input.plan_date}T00:00:00Z`);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(input.plan_date) || Number.isNaN(parsedDate.getTime()) || parsedDate.toISOString().slice(0, 10) !== input.plan_date) errors.push("Enter a valid plan date.");
+  if ((input.series_id && !input.week_start) || (!input.series_id && input.week_start)) errors.push("Weekly series and week start must stay together.");
+  if (input.week_start && (mondayForDate(input.week_start) !== input.week_start || input.plan_date < input.week_start || input.plan_date > weekDates(input.week_start, [6])[0]!)) errors.push("Daily assignments must remain inside their Monday–Sunday week.");
   if (!/^\d{2}:\d{2}$/.test(input.start_time) || !/^\d{2}:\d{2}$/.test(input.end_time) || input.end_time <= input.start_time) errors.push("End time must be after start time on the plan date.");
   if (!isValidTimeZone(input.timezone)) errors.push("Enter a valid IANA timezone, such as America/Chicago.");
   if (!input.meeting_location.trim()) errors.push("Enter a meeting location.");
@@ -86,7 +105,26 @@ export function validateDailyPlan(input: DailyPlanInput) {
   if (!pairValid) errors.push("Target coordinates must come from a valid address suggestion.");
   if (input.checklist.length > 40 || input.materials.length > 40 || [...input.checklist, ...input.materials].some((item) => item.length > 300)) errors.push("Keep each list to 40 items of 300 characters or fewer.");
   if (input.instructions.length > 8000) errors.push("Instructions must be 8,000 characters or fewer.");
+  const targets = [input.goals.weekly_leads, input.goals.daily_doors, input.goals.daily_leads, input.goals.daily_followups, input.goals.daily_territories];
+  if (targets.some((value) => !Number.isInteger(value) || value < 0 || value > 100000)) errors.push("Targets must be whole numbers between 0 and 100,000.");
+  if (targets.every((value) => value === 0)) errors.push("Set at least one weekly or daily activity target.");
+  if (input.goals.basis_note.length > 500) errors.push("Keep the target basis note to 500 characters or fewer.");
+  if (input.territory.id && (!input.territory.source.trim() || !input.territory.source_date)) errors.push("A suggested territory needs its real source and source date.");
+  if ((input.series_id === null) !== (input.week_start === null)) errors.push("Weekly series information is incomplete.");
   return errors;
+}
+
+export function mondayForDate(date: string) {
+  const value = new Date(`${date}T12:00:00Z`);
+  value.setUTCDate(value.getUTCDate() - ((value.getUTCDay() + 6) % 7));
+  return value.toISOString().slice(0, 10);
+}
+
+export function weekDates(date: string, weekdays: number[]) {
+  const monday = new Date(`${mondayForDate(date)}T12:00:00Z`);
+  return [...new Set(weekdays)].filter((day) => Number.isInteger(day) && day >= 0 && day <= 6).sort().map((day) => {
+    const value = new Date(monday); value.setUTCDate(value.getUTCDate() + day); return value.toISOString().slice(0, 10);
+  });
 }
 
 export function currentAcknowledgement(plan: DailyPlan, acknowledgements: DailyPlanAcknowledgement[], userId: string) {
