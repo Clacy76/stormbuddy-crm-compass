@@ -84,3 +84,13 @@ export function teamInviteFailureNote(error: unknown): string {
   }
   return "Invitation saved, but the configured sender did not accept the email. Share the invitation link directly or repair email setup before resending.";
 }
+
+/** True when the invite was rejected only because the wrong account is signed in. */
+export function teamInviteNeedsDifferentAccount(message: string): boolean {
+  return /email address that received this invitation|already belongs to a different sandbox/i.test(message);
+}
+
+/** One canonical acceptance link shape shared by email and the Copy link buttons. */
+export function teamInviteLink(origin: string, code: string): string {
+  return new URL(`/team-invite/${code.toUpperCase()}`, origin).toString();
+}

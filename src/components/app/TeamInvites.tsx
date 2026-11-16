@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { useCompany } from "@/lib/company";
 import { ROLES, type DashRole } from "@/lib/dashboard-layout";
 import { createTeamInvite, getTeamOverview, resendTeamInvite, revokeTeamInvite } from "@/lib/team.functions";
-import { deliveryLabel, pendingSeatReservations, teamInviteStatus, type TeamInvite, type TeamOverview } from "@/lib/team-invites";
+import { deliveryLabel, pendingSeatReservations, teamInviteLink, teamInviteStatus, type TeamInvite, type TeamOverview } from "@/lib/team-invites";
 
 type InviteResult = { link: string; delivery: { status: string; note: string } };
 
@@ -59,8 +59,14 @@ export function TeamInvites({ showMembers = true }: { showMembers?: boolean }) {
   };
 
   const copy = async (link: string) => {
-    try { await navigator.clipboard.writeText(link); toast.success("Invitation link copied"); }
-    catch { toast.error("Could not copy the link"); }
+    try { await navigator.clipboard.writeText(link); toast.success("Invitation link copied"); return; } catch { /* fall back below */ }
+    // Fallback for browsers/frames that block the Clipboard API.
+    const area = document.createElement("textarea");
+    area.value = link; area.setAttribute("readonly", ""); area.style.position = "fixed"; area.style.opacity = "0";
+    document.body.appendChild(area); area.select();
+    const ok = document.execCommand("copy"); area.remove();
+    if (ok) toast.success("Invitation link copied");
+    else toast.error("Your browser blocked copying. Select the link shown below and copy it manually.");
   };
 
   if (loadError) return <div className="space-y-3"><p className="text-sm text-destructive">{loadError}</p><Button variant="outline" onClick={() => void load()}>Try again</Button></div>;
@@ -119,6 +125,7 @@ export function TeamInvites({ showMembers = true }: { showMembers?: boolean }) {
               <p className="text-xs text-muted-foreground">{deliveryLabel(invite.delivery_status)}{invite.delivery_note ? ` · ${invite.delivery_note}` : ""}</p>
               {(status === "pending" || status === "expired") && <div className="flex flex-wrap gap-2">
                 {invite.email && <Button size="sm" variant="outline" disabled={Boolean(busy)} onClick={() => void run("resend", invite.code)}><RefreshCw />{busy === `resend${invite.code}` ? "Creating new link…" : canResend ? "Resend" : "Resend"}</Button>}
+                {status === "pending" && invite.email && <Button size="sm" variant="outline" onClick={() => void copy(teamInviteLink(window.location.origin, invite.code))}><Copy />Copy link</Button>}
                 <Button size="sm" variant="ghost" disabled={Boolean(busy)} onClick={() => void revoke(invite)}><X />Revoke</Button>
               </div>}
             </div>;

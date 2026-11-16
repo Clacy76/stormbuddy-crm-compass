@@ -72,3 +72,14 @@ describe("team invitation rules", () => {
     expect(teamInviteFailureNote(new Error("secret provider response"))).not.toContain("secret provider response");
   });
 });
+
+import { teamInviteLink, teamInviteNeedsDifferentAccount } from "./team-invites";
+describe("invite link and wrong-account handling", () => {
+  it("builds the same canonical live link as the email", () => {
+    expect(teamInviteLink("https://newlook.stormbuddy.co", "ab".repeat(32))).toBe(`https://newlook.stormbuddy.co/team-invite/${"AB".repeat(32)}`);
+  });
+  it("detects a wrong signed-in account so the user is told to sign out", () => {
+    expect(teamInviteNeedsDifferentAccount("Sign in with the email address that received this invitation")).toBe(true);
+    expect(teamInviteNeedsDifferentAccount("This invitation is invalid, revoked, expired or already used")).toBe(false);
+  });
+});
