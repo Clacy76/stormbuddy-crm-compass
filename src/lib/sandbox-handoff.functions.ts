@@ -4,6 +4,7 @@ import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { verifyHandoff } from "./sandbox-handoff";
+import { sandboxHandoffEmailRedirect } from "./sandbox-handoff-url";
 
 const MESSAGES: Record<string, string> = {
   not_configured: "Sandbox handoff is not activated yet.",
@@ -36,7 +37,7 @@ export const requestSandboxHandoffSignIn = createServerFn({ method: "POST" })
     const origin = new URL(getRequest().url).origin;
     const { error } = await auth.auth.signInWithOtp({
       email: v.claims.email,
-      options: { shouldCreateUser: true, emailRedirectTo: `${origin}/sandbox/handoff` },
+      options: { shouldCreateUser: true, emailRedirectTo: sandboxHandoffEmailRedirect(origin, data.token) },
     });
     if (error) {
       console.error("Sandbox handoff email was not accepted", error.message);
