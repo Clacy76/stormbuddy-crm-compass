@@ -91,6 +91,13 @@ export function teamInviteNeedsDifferentAccount(message: string): boolean {
 }
 
 /** One canonical acceptance link shape shared by email and the Copy link buttons. */
-export function teamInviteLink(origin: string, code: string): string {
-  return new URL(`/team-invite/${code.toUpperCase()}`, origin).toString();
+export const PUBLIC_APP_ORIGIN = "https://newlook.stormbuddy.co";
+
+/** Shared links must never carry the dev/preview host the request happened to arrive on. */
+export function publicInviteOrigin(_requestOrigin?: string): string {
+  return PUBLIC_APP_ORIGIN;
+}
+
+export function teamInviteLink(code: string): string {
+  return new URL(`/team-invite/${code.toUpperCase()}`, PUBLIC_APP_ORIGIN).toString();
 }

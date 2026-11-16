@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
-import { normalizeTeamEmail, teamInviteStatus } from "./team-invites";
+import { normalizeTeamEmail, PUBLIC_APP_ORIGIN, teamInviteStatus } from "./team-invites";
 
 const input = z.object({
   kind: z.enum(["team", "platform", "homeowner", "room"]),
@@ -64,7 +64,7 @@ export const requestAuthorizedInviteLink = createServerFn({ method: "POST" })
         return fetch(request, { ...init, headers });
       } },
     });
-    const origin = new URL(getRequest().url).origin;
+    const origin = PUBLIC_APP_ORIGIN;
     const path = data.kind === "team" ? "/team-invite/" : data.kind === "platform" ? "/admin-invite/" : "/join/";
     const suffix = data.kind === "room" ? "?room=1" : "";
     const { error } = await auth.auth.signInWithOtp({

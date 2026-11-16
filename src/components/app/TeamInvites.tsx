@@ -109,7 +109,7 @@ export function TeamInvites({ showMembers = true }: { showMembers?: boolean }) {
 
         {latest && <div className="rounded-lg border border-border bg-muted/30 p-3 text-sm">
           <p>{latest.delivery.note}</p>
-          <div className="mt-2 flex flex-wrap gap-2"><Button size="sm" variant="outline" onClick={() => void copy(latest.link)}><Copy />Copy invitation link</Button><span className="break-all text-xs text-muted-foreground">{latest.link}</span></div>
+          <div className="mt-2 flex flex-wrap gap-2"><Button size="sm" variant="outline" onClick={() => void copy(teamInviteLink(latest.invite.code))}><Copy />Copy invitation link</Button><span className="break-all text-xs text-muted-foreground">{teamInviteLink(latest.invite.code)}</span></div>
         </div>}
 
         <div className="space-y-2 border-t border-border pt-4">
@@ -125,7 +125,7 @@ export function TeamInvites({ showMembers = true }: { showMembers?: boolean }) {
               <p className="text-xs text-muted-foreground">{deliveryLabel(invite.delivery_status)}{invite.delivery_note ? ` · ${invite.delivery_note}` : ""}</p>
               {(status === "pending" || status === "expired") && <div className="flex flex-wrap gap-2">
                 {invite.email && <Button size="sm" variant="outline" disabled={Boolean(busy)} onClick={() => void run("resend", invite.code)}><RefreshCw />{busy === `resend${invite.code}` ? "Creating new link…" : canResend ? "Resend" : "Resend"}</Button>}
-                {status === "pending" && invite.email && <Button size="sm" variant="outline" onClick={() => void copy(teamInviteLink(window.location.origin, invite.code))}><Copy />Copy link</Button>}
+                {status === "pending" && invite.email && <Button size="sm" variant="outline" onClick={() => void copy(teamInviteLink(invite.code))}><Copy />Copy link</Button>}
                 <Button size="sm" variant="ghost" disabled={Boolean(busy)} onClick={() => void revoke(invite)}><X />Revoke</Button>
               </div>}
             </div>;

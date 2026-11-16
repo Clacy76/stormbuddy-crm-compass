@@ -23,8 +23,7 @@ function inviteDto(row: InviteRow): TeamInvite & { company_id: string } {
 
 async function deliverInvite(row: InviteRow, companyName: string, isSandbox: boolean) {
   const invite = inviteDto(row);
-  const origin = new URL(getRequest().url).origin;
-  const link = teamInviteLink(origin, invite.code);
+  const link = teamInviteLink(invite.code);
   let status: TeamDeliveryStatus = "failed";
   let note = "Invitation saved, but the configured sender did not accept the email. Share the invitation link directly or repair email setup before resending.";
   try {
