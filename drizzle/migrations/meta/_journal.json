@@ -666,6 +666,13 @@
       "when": 1794759816652,
       "tag": "0094_super_admin_crm_workspace",
       "breakpoints": true
+    },
+    {
+      "idx": 95,
+      "version": "7",
+      "when": 1794840702592,
+      "tag": "0095_personal_mailbox_connections",
+      "breakpoints": true
     }
   ]
 }
