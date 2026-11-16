@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useCompanyRecord } from "@/lib/company-records";
+import { useCompany } from "@/lib/company";
 import { getKnockZones } from "@/lib/hail.functions";
 import type { KnockList } from "@/components/app/KnockFinder";
 import type { KnockZone } from "@/lib/knock-zones";
