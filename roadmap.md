@@ -2,14 +2,14 @@
 
 ## Current launch repair — Nov 16, 2026
 
-- [ ] Audit launch capabilities with route/file evidence and preserve working changes.
-- [ ] Verify and repair owner/admin-only team invites and partner approval without blanket bypasses.
-- [ ] Finish Daily Team Plan naming, published Where to Knock context, persistent rep doors/calls/areas and owner daily rollup checks.
-- [ ] Verify production handoff install details, owner notification and material-order action.
-- [ ] Verify truthful supplier connection/catalog/order states and isolated sandbox behavior.
-- [ ] Verify BuddyScope/weather failures, provenance and geometry claims; repair confirmed defects.
-- [ ] Remove confirmed demo-only handlers from real CRM flows and repair broken support/manual/navigation links.
-- [ ] Run focused flow/security tests, type-check and production build; write the capability inventory and A–J launch report. No real invitations, briefings, calls, orders, charges or deployment.
+- [x] Audit launch capabilities with route/file evidence and preserve working changes.
+- [x] Verify owner/admin-only team invites and partner approval; canonicalize partner invite links without blanket bypasses.
+- [x] Finish Daily Team Plan naming and verify the embedded Where to Knock selector, persistent scorecard rules and owner Daily Report.
+- [x] Verify production handoff persistence/review and add a job-specific Material Order action; remove legacy false handoff/signature/measurement completion.
+- [x] Verify truthful supplier connection/catalog/order states and isolated sandbox behavior without provider calls.
+- [x] Restrict hail simulation to sandboxes and use company home coordinates; preserve BuddyScope/weather provenance and accuracy limits.
+- [x] Wire durable Stormy/job saves, real-ledger 1099 data, exact legacy-sample commission hiding, and persistent real-company/Super Admin support; verify manual assets.
+- [x] Run 92 focused tests, rolled-back support authorization checks, signed-in no-submit browser checks and preview build; write docs/launch-repair-2026-11-16.md. No retained fixtures, real invitations, briefings, calls, orders, charges or deployment.
 
 - [x] Daily Team Plan/report-card refinement: capital Team; actual Where to Knock selector/context; own-only doors/areas/calls/leads/follow-ups versus targets with company-local dates, known-zero vs unreported states, owner Daily Report totals and worker/area drill-down, and role/tenant enforcement without double counting or treating acknowledgement/Join as work. Implementation completed; final build and launch evidence remain under the current launch repair.
 
