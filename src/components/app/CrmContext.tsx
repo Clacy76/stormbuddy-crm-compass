@@ -89,7 +89,7 @@ export function CrmProvider({ children }: { children: ReactNode }) {
     setThreads(seed ? sampleThreads : th);
     loadedFor.current = companyId;
     setLoaded(true);
-  }, [companyId, userId]);
+  }, [companyId, userId, active.isSandbox]);
   useEffect(() => { void load(); }, [load]);
 
   useEffect(() => {
