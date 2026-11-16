@@ -3,6 +3,7 @@
  * the shape shared by the Accounting page and Stormy, plus the pure money and
  * task rules both use. Stormy records payouts in the ledger; it never moves money.
  */
+import { cashCollected, invoiceBalance, invoiceNet } from "./accounting-ledger";
 import type { Expense, ExpenseCategory, Invoice, JobFinance, Payable, Person } from "./finance-data";
 
 export type LedgerAudit = { at: string; who: string; action: string };
@@ -24,9 +25,10 @@ export interface CrmJobLike { stage?: number | string; value?: number | string }
 export function financeSummary(ledgerIn: unknown, crmJobs: CrmJobLike[], month: string) {
   const l = normalizeLedger(ledgerIn);
   const inM = (d?: string) => !!d && d.startsWith(month);
-  const billed = l.invoices.filter((i) => inM(i.date)).reduce((s, i) => s + (Number(i.billed) || 0), 0);
-  const collected = l.invoices.filter((i) => inM(i.date)).reduce((s, i) => s + (Number(i.paid) || 0), 0);
-  const receivable = l.invoices.reduce((s, i) => s + Math.max(0, (Number(i.billed) || 0) - (Number(i.paid) || 0)), 0);
+  const billed = l.invoices.filter((i) => inM(i.date)).reduce((s, i) => s + invoiceNet(i), 0);
+  // Cash counts in the month the money arrived, not the month the invoice was written.
+  const collected = cashCollected(l.invoices, `${month}-01`, `${month}-31`);
+  const receivable = l.invoices.reduce((s, i) => s + Math.max(0, invoiceBalance(i)), 0);
   const monthExp = l.expenses.filter((e) => inM(e.date));
   const spent = monthExp.filter((e) => e.status !== "Pending approval");
   const byCategory: Record<string, number> = {};
