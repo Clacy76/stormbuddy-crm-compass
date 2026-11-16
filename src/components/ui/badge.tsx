@@ -18,7 +18,7 @@ const badgeVariants = cva(
         warning: "border-transparent bg-warning/20 text-warning-ink",
         danger: "border-transparent bg-destructive/15 text-destructive",
         info: "border-transparent bg-primary/12 text-ink-primary",
-        demo: "border-dashed border-warning bg-warning/15 text-warning-ink uppercase tracking-wider text-[10px]",
+        demo: "border-dashed border-warning bg-warning/15 text-warning-ink text-[11px]",
       },
     },
     defaultVariants: {

@@ -79,10 +79,10 @@ function SupportSandbox() {
     if (!sel || !reply.trim()) return;
     update(sel.id, { messages: [...sel.messages, { from: internal ? "note" : "agent", author: "You", text: reply, time: "now" }], status: internal ? sel.status : "Pending" });
     setReply("");
-    toast.success(internal ? "Internal note added" : "Reply added to thread", { description: internal ? undefined : "Demo only — no email or message was sent." });
+    toast.success(internal ? "Internal note added" : "Reply added to thread", { description: internal ? undefined : "Saved here only — no email or message was sent." });
   };
   const escalate = (t: Ticket) => {
-    update(t.id, { priority: "Urgent", assignee: "Nina (Support Lead)", status: "Open", messages: [...t.messages, { from: "note", author: "System", text: "Escalated to a human support lead (demo).", time: "now" }] });
+    update(t.id, { priority: "Urgent", assignee: "Nina (Support Lead)", status: "Open", messages: [...t.messages, { from: "note", author: "System", text: "Escalated to a human support lead.", time: "now" }] });
     toast.warning(`${t.id} escalated to Nina (Support Lead)`, { description: "Simulated — no real person is notified." });
   };
 
@@ -171,9 +171,9 @@ function SupportSandbox() {
 
         <TabsContent value="ask" className="mt-4">
           <Card className="mx-auto max-w-2xl overflow-hidden">
-            <CardHeader className="bg-storm text-navy-foreground"><CardTitle>Ask StormBuddy</CardTitle><p className="text-xs text-navy-foreground/70">Simulated, rule-based demo assistant. Not connected to an AI model or your account data.</p></CardHeader>
+            <CardHeader className="bg-storm text-navy-foreground"><CardTitle>Ask StormBuddy</CardTitle><p className="text-xs text-navy-foreground/70">Rule-based help assistant. Not connected to an AI model or your account data.</p></CardHeader>
             <AskStormBuddy {...(sel ? { context: `${sel.id}, ${sel.category}` } : {})} onEscalate={(qq) => {
-              const t = addTicket({ subject: qq || "Escalated from Ask StormBuddy", customer: "You (demo user)", company: "Demo Roofing Co.", channel: "In-app", priority: "High", status: "Open", assignee: "Nina (Support Lead)", category: "General", messages: [{ from: "customer", author: "You", text: qq || "Need a human.", time: "now" }] });
+              const t = addTicket({ subject: qq || "Escalated from Ask StormBuddy", customer: "You", company: "Your company", channel: "In-app", priority: "High", status: "Open", assignee: "Nina (Support Lead)", category: "General", messages: [{ from: "customer", author: "You", text: qq || "Need a human.", time: "now" }] });
               setSelId(t.id); toast.warning(`Escalated as ${t.id}`, { description: "Added to the inbox. No real agent is notified." });
             }} />
           </Card>

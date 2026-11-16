@@ -44,13 +44,13 @@ function BuddyscopePage() {
     </div>
   );
 
-  const list = address && !demoOrders.some((order) => order.address === address) ? [{ address, detail: "Demo only · not requested", status: "Demo" }, ...demoOrders] : demoOrders;
+  const list = address && !demoOrders.some((order) => order.address === address) ? [{ address, detail: "Preview only · not requested", status: "Preview" }, ...demoOrders] : demoOrders;
   return (
     <div className="flex flex-col gap-3">
       <section className="rounded-lg border border-border bg-card p-4">
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
-            <h2 className="font-display text-lg font-bold text-ink">Demo measurement orders</h2>
+            <h2 className="font-display text-lg font-bold text-ink">Preview measurement orders</h2>
             <p className="mt-1 max-w-2xl text-sm text-muted-foreground">Sandbox examples only. No provider request, measurement order, charge, or customer record is created.</p>
           </div>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-3 py-1 text-xs font-medium text-muted-foreground"><Ruler className="h-3.5 w-3.5" />Sample orders · not live</span>
@@ -68,7 +68,7 @@ function BuddyscopePage() {
           ))}
         </ul>
       </section>
-      {address && <p className="rounded-md border border-primary bg-primary/5 px-3 py-2 text-sm">Demo address <b>{address}</b> is shown locally only. It was not sent to Buddy Scope and no measurement was requested.</p>}
+      {address && <p className="rounded-md border border-primary bg-primary/5 px-3 py-2 text-sm">Preview address <b>{address}</b> is shown locally only. It was not sent to Buddy Scope and no measurement was requested.</p>}
       <BuddyScopeSync />
       <EmbeddedApp title="Buddy Scope" src="https://buddyscope.co" />
     </div>

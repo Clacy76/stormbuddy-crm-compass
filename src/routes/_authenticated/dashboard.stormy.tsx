@@ -76,7 +76,7 @@ function StormyPage() {
 
       <section className="flex flex-wrap items-start gap-4 border-y border-border py-5">
         <PhoneCall className="h-7 w-7 text-ink-primary" />
-        <div className="min-w-0 flex-1"><h2 className="font-bold text-ink">{receptionistAgent.name} · {receptionistAgent.role}</h2><p className="mt-1 text-sm text-muted-foreground">Separate add-on for incoming calls through Twilio.</p><p className="mt-2 text-xs text-muted-foreground">Not connected · demo only; minute allowance and usage pricing to be confirmed.</p></div>
+        <div className="min-w-0 flex-1"><h2 className="font-bold text-ink">{receptionistAgent.name} · {receptionistAgent.role}</h2><p className="mt-1 text-sm text-muted-foreground">Separate add-on for incoming calls through Twilio.</p><p className="mt-2 text-xs text-muted-foreground">Not connected yet; minute allowance and usage pricing to be confirmed.</p></div>
         <Badge variant="outline">{usd(content.receptionistPrice)} / month</Badge>
       </section>
 
