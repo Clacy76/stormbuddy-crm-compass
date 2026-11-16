@@ -96,7 +96,7 @@ export function TeamInvites({ showMembers = true }: { showMembers?: boolean }) {
         ))}
       </div>}
 
-      {data.canManage ? <>
+      {data.canManage && canManageCompanyMembers(active.role) ? <>
         <form className="space-y-3 border-t border-border pt-4" onSubmit={(event) => { event.preventDefault(); void run("create"); }}>
           <h3 className="text-sm font-semibold">Invite teammate</h3>
           <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_180px]">

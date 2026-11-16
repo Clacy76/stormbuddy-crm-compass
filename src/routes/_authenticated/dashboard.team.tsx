@@ -23,9 +23,9 @@ type Team = { id: string; name: string; manager_id: string | null };
 
 function TeamPage() {
   const { jobs, meta } = useCrm();
-  const { active, userId, overrides } = useCompany();
+  const { active, userId } = useCompany();
   const { members, reload: reloadMembers } = useMembers();
-  const canManage = permsFor(active.role, overrides)("admin", "manage") !== "none";
+  const canManage = canManageCompanyMembers(active.role);
   const [teams, setTeams] = useState<Team[]>([]);
   const [selected, setSelected] = useState("");
   const [teamMembers, setTeamMembers] = useState<string[]>([]);

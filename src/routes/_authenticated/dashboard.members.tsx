@@ -20,9 +20,9 @@ export const Route = createFileRoute("/_authenticated/dashboard/members")({
 
 type Member = { user_id: string; role: DashRole; name: string; email: string };
 function Members() {
-  const { active, userId, refresh, overrides } = useCompany();
+  const { active, userId, refresh } = useCompany();
   const isOwner = active.role === "owner";
-  const canManage = permsFor(active.role, overrides)("admin", "manage") !== "none";
+  const canManage = canManageCompanyMembers(active.role);
   const [members, setMembers] = useState<Member[]>([]);
   const [unclaimed, setUnclaimed] = useState<{ crm: number; proposals: number } | null>(null);
   const [name, setName] = useState(active.name);

@@ -61,8 +61,7 @@ export const getTeamOverview = createServerFn({ method: "GET" })
     if (membershipError || !membership) throw new Error("You are not a member of this company");
     const company = membership.companies as { name: string; is_sandbox: boolean } | null;
     const isSandbox = company?.is_sandbox ?? false;
-    const { data: canManage, error: permissionError } = await supabase.rpc("has_perm", { _company: data.companyId, _area: "admin", _action: "manage" });
-    if (permissionError) throw new Error("Could not verify team permissions");
+    const canManage = canManageCompanyMembers(membership.role);
     const [membersResult, invitesResult, billingResult] = await Promise.all([
       supabase.from("company_members").select("user_id, role, created_at").eq("company_id", data.companyId).order("created_at"),
       canManage ? supabase.from("company_invites").select("code, email, role, expires_at, created_at, used_at, revoked_at, last_sent_at, delivery_status, delivery_note").eq("company_id", data.companyId).order("created_at", { ascending: false }).limit(50) : Promise.resolve({ data: [], error: null }),
