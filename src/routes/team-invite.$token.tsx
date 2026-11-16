@@ -5,6 +5,7 @@ import { CheckCircle2, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { acceptTeamInvite } from "@/lib/team.functions";
+import { teamInviteNeedsDifferentAccount } from "@/lib/team-invites";
 import { InvitedPasswordSetup } from "@/components/app/InvitedPasswordSetup";
 
 export const Route = createFileRoute("/team-invite/$token")({
@@ -27,7 +28,16 @@ function TeamInviteAcceptance() {
   const [state, setState] = useState<"checking" | "signin" | "accepting" | "accepted" | "error">("checking");
   const [message, setMessage] = useState("");
   const [sandbox, setSandbox] = useState(false);
+  const [signedInEmail, setSignedInEmail] = useState("");
+  const [switching, setSwitching] = useState(false);
   const authPath = `/auth?redirect=${encodeURIComponent(`/team-invite/${token}`)}`;
+
+  // Signing out first is required: /auth sends an already-signed-in user straight back here.
+  const switchAccount = async () => {
+    setSwitching(true);
+    await supabase.auth.signOut();
+    window.location.assign(authPath);
+  };
 
   useEffect(() => {
     if (started.current) return;
@@ -35,6 +45,7 @@ function TeamInviteAcceptance() {
     void (async () => {
       const { data } = await supabase.auth.getUser();
       if (!data.user) { setState("signin"); return; }
+      setSignedInEmail(data.user.email ?? "");
       setState("accepting");
       try {
         const result = await accept({ data: { token } });
@@ -61,7 +72,8 @@ function TeamInviteAcceptance() {
           <Mail className="mx-auto h-10 w-10 text-muted-foreground" />
           <h1 className="mt-4 font-display text-2xl font-bold">Invitation not accepted</h1>
           <p className="mt-2 text-sm text-muted-foreground">{message}</p>
-          <div className="mt-5 grid gap-2"><Button asChild variant="outline"><Link to="/dashboard">Back to StormBuddy</Link></Button><Button asChild variant="ghost"><a href={authPath}>Use a different account</a></Button></div>
+          {signedInEmail && <p className="mt-3 rounded-md bg-muted p-2 text-xs text-muted-foreground">You are signed in as <strong className="text-foreground">{signedInEmail}</strong>. {teamInviteNeedsDifferentAccount(message) ? "This invitation belongs to a different email address. Sign out, then sign in or set up the invited email." : ""}</p>}
+          <div className="mt-5 grid gap-2"><Button asChild variant="outline"><Link to="/dashboard">Back to StormBuddy</Link></Button><Button variant="ghost" disabled={switching} onClick={() => void switchAccount()}>{switching ? "Signing out…" : "Sign out and use the invited email"}</Button></div>
         </> : state === "signin" ? <>
           <Mail className="mx-auto h-10 w-10 text-primary" />
           <h1 className="mt-4 font-display text-2xl font-bold">Your team invitation</h1>

@@ -59,8 +59,14 @@ export function TeamInvites({ showMembers = true }: { showMembers?: boolean }) {
   };
 
   const copy = async (link: string) => {
-    try { await navigator.clipboard.writeText(link); toast.success("Invitation link copied"); }
-    catch { toast.error("Could not copy the link"); }
+    try { await navigator.clipboard.writeText(link); toast.success("Invitation link copied"); return; } catch { /* fall back below */ }
+    // Fallback for browsers/frames that block the Clipboard API.
+    const area = document.createElement("textarea");
+    area.value = link; area.setAttribute("readonly", ""); area.style.position = "fixed"; area.style.opacity = "0";
+    document.body.appendChild(area); area.select();
+    const ok = document.execCommand("copy"); area.remove();
+    if (ok) toast.success("Invitation link copied");
+    else toast.error("Your browser blocked copying. Select the link shown below and copy it manually.");
   };
 
   if (loadError) return <div className="space-y-3"><p className="text-sm text-destructive">{loadError}</p><Button variant="outline" onClick={() => void load()}>Try again</Button></div>;
