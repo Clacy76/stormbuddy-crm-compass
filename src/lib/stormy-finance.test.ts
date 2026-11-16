@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addTask, completeTask, EMPTY_LEDGER, financeSummary, openTasks, recordPayout } from "./stormy-finance";
+import { addTask, assignedOpenTasks, completeTask, EMPTY_LEDGER, financeSummary, openTasks, recordPayout } from "./stormy-finance";
 
 const base = { payee: "Johnny", amount: 6000, payeeType: "sales_rep" as const, date: "2026-11-07" };
 
@@ -41,5 +41,12 @@ describe("tasks", () => {
     expect(openTasks(b.list, "2026-11-07").map((t) => t.title)).toEqual(["Call adjuster", "Order dumpster"]);
     const c = completeTask(b.list, a.id, "t"); if (!c.ok) throw 0;
     expect(openTasks(c.list, "2026-11-07")).toHaveLength(1);
+  });
+  it("counts open tasks assigned by either display name or email, never everyone when identity is missing", () => {
+    const a = addTask({ tasks: [] }, { title: "Name task", assignee: "Curtis Lacy" }, "name", "Owner", "t"); if (!a.ok) throw 0;
+    const b = addTask(a.list, { title: "Email task", assignee: "clacy@tothpros.com" }, "email", "Owner", "t"); if (!b.ok) throw 0;
+    const c = addTask(b.list, { title: "Someone else", assignee: "Other Rep" }, "other", "Owner", "t"); if (!c.ok) throw 0;
+    expect(assignedOpenTasks(c.list, "2026-11-16", ["Curtis Lacy", "clacy@tothpros.com"]).map((task) => task.title)).toEqual(["Name task", "Email task"]);
+    expect(assignedOpenTasks(c.list, "2026-11-16", [undefined, ""])).toEqual([]);
   });
 });

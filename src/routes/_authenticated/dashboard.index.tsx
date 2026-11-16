@@ -27,7 +27,7 @@ import { payMood, daysLeftInMonth, goalKey } from "@/lib/pay-bar";
 import { useCommissions } from "@/components/app/EarningsCenter";
 import { earningsSummary } from "@/lib/phase2";
 import { useCompanyRecord } from "@/lib/company-records";
-import { EMPTY_LEDGER, normalizeLedger, normalizeTasks, openTasks as assignedOpenTasks, type Ledger, type TaskList } from "@/lib/stormy-finance";
+import { EMPTY_LEDGER, assignedOpenTasks, normalizeLedger, normalizeTasks, type Ledger, type TaskList } from "@/lib/stormy-finance";
 import { Target, ChevronDown, ChevronUp } from "lucide-react";
 import { Zap, CheckSquare, ScanLine, ChevronRight, GripVertical, ArrowUp, ArrowDown, LayoutGrid, RotateCcw, Ruler } from "lucide-react";
 import { ToolFace, toolClass, PlateFace } from "@/components/app/Workbench";

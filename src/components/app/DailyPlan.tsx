@@ -12,7 +12,7 @@ import { AddressAutocomplete } from "@/components/app/AddressAutocomplete";
 import { CollapseSection } from "@/components/app/CollapseSection";
 import { useCompany } from "@/lib/company";
 import { acknowledgeDailyPlan, getDailyPlanWorkspace, markDailyPlanRead, saveDailyPlan } from "@/lib/daily-plan.functions";
-import { acknowledgementProgress, canEditDailyPlan, dailyPlanManageScope, dateForTimeZone, parsePlanList, unreadLeadershipPlans, validateDailyPlan, type DailyPlan, type DailyPlanInput, type DailyPlanStatus, type DailyPlanWorkspace } from "@/lib/daily-plan";
+import { acknowledgementProgress, canEditDailyPlan, currentAcknowledgement, dailyPlanManageScope, dateForTimeZone, parsePlanList, unreadLeadershipPlans, validateDailyPlan, type DailyPlan, type DailyPlanInput, type DailyPlanStatus, type DailyPlanWorkspace } from "@/lib/daily-plan";
 
 export function useDailyPlanWorkspace(companyId: string) {
   const load = useServerFn(getDailyPlanWorkspace);
