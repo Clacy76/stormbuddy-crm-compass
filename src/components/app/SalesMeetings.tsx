@@ -76,7 +76,9 @@ export function SalesMeetingPanel({ companyId }: { companyId: string }) {
   const workspace = query.data;
   useEffect(() => { if (workspace?.manageScope === "managed_teams") setInput((current) => ({ ...current, audience_type: "team", team_id: current.team_id ?? workspace.teams[0]?.id ?? null })); }, [workspace]);
   const reload = async () => { await queryClient.invalidateQueries({ queryKey: ["sales-meetings", companyId] }); };
-  if (!workspace || workspace.manageScope === "none") return null;
+  if (query.isError) return <section className="rounded-lg border border-destructive/30 bg-card p-4"><p className="text-sm text-destructive">Sales meetings could not be loaded.</p><Button className="mt-2" size="sm" variant="outline" onClick={() => void query.refetch()}>Try again</Button></section>;
+  if (!workspace) return <section className="rounded-lg border border-border bg-card p-4 text-sm text-muted-foreground">Loading sales meetings…</section>;
+  if (workspace.manageScope === "none") return null;
   const teams = workspace.providers.find((provider) => provider.provider === "microsoft_teams");
   const submit = async () => {
     const errors = validateSalesMeeting(input); if (errors.length) { toast.error(errors[0]); return; }
