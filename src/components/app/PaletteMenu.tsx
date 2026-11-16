@@ -2,7 +2,7 @@ import { Check, Palette } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Link } from "@tanstack/react-router";
-import { STYLES, getStyle, setStyle, subscribeAppearance, type StyleId } from "@/lib/appearance";
+import { APPEARANCE_EVENT, STYLES, getStyle, setStyle, subscribeAppearance, type StyleId } from "@/lib/appearance";
 import { StyleSwatch } from "@/components/app/AppearanceSettings";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
