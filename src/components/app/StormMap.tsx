@@ -10,7 +10,7 @@ import "leaflet/dist/leaflet.css";
 import type { HailCell } from "@/lib/mrms";
 import { formatLocalDateTime, formatMagnitude, formatReportDateTime, validLatLng, type StormReport, type WeatherAlert } from "@/lib/noaa";
 import { alertIsExpired } from "@/lib/storm-sources";
-import { parseRadarCatalog, radarIsStale, radarLocalLabel, radarTileUrl, radarUtcLabel, RAINVIEWER_CATALOG_URL, type RadarCatalog } from "@/lib/radar";
+import { parseRadarCatalog, radarIsStale, radarLocalLabel, radarTileUrl, radarUtcLabel, RADAR_MAX_NATIVE_ZOOM, RAINVIEWER_CATALOG_URL, type RadarCatalog } from "@/lib/radar";
 
 export interface MapPin { id: string; name: string; address: string; lat: number; lng: number; marker: string; markerClass: string; hit?: { report: StormReport; miles: number } | undefined; /** Glyph for a pin that isn't a lead, e.g. a checked address. */ icon?: string | undefined; /** Replaces the "Monitored · no hail nearby" tooltip line. */ statusText?: string | undefined; /** Sales rep who picked this home, plus their color and initials chip. */ rep?: string | undefined; repColor?: string | undefined; repInitials?: string | undefined }
 export interface StormMapFocus { lat: number; lng: number; zoom: number; key: number; bounds?: [number,number][] }
@@ -78,6 +78,7 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
   useEffect(() => {
     let disposed = false;
     let resize: ResizeObserver | undefined;
+    let resizeFrame = 0;
     let hoverFrame = 0;
     let map: LeafletMap | undefined;
     const onWheel = (e: WheelEvent) => {
@@ -120,7 +121,14 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
           setHoverHail(hoverLookupRef.current(e.latlng.lat, e.latlng.lng));
         });
       });
-      resize = new ResizeObserver(() => map?.invalidateSize()); resize.observe(element.current);
+      resize = new ResizeObserver(() => {
+        if (resizeFrame) return;
+        resizeFrame = requestAnimationFrame(() => {
+          resizeFrame = 0;
+          map?.invalidateSize({ pan: false, animate: false });
+        });
+      });
+      resize.observe(element.current);
       setBundle({ L, map, bases, hail, warnings, reports: reportLayer, pins: pinLayer });
       updateHailCenter();
     }).catch(() => setRadarError("The map could not be initialized. Reload to try again."));
@@ -129,6 +137,7 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
       if (map) { const c = map.getCenter(); viewRef.current = { center: [c.lat, c.lng], zoom: map.getZoom() }; }
       if (element.current) element.current.removeEventListener("wheel", onWheel);
       if (hoverFrame) cancelAnimationFrame(hoverFrame);
+      if (resizeFrame) cancelAnimationFrame(resizeFrame);
       resize?.disconnect(); map?.remove(); mapRef.current = null; radarRef.current = null;
     };
   }, []);
@@ -169,9 +178,13 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
     setFrameIndex(frames.length - 1);
     if (!autoplayChecked.current) {
       autoplayChecked.current = true;
-      setPlaying(!window.matchMedia("(prefers-reduced-motion: reduce)").matches && frames.length > 1);
+      setPlaying(!focusRef.current && !window.matchMedia("(prefers-reduced-motion: reduce)").matches && frames.length > 1);
     }
   }, [catalog, frames.length]);
+
+  useEffect(() => {
+    if (focus) setPlaying(false);
+  }, [focus?.key]);
 
   useEffect(() => {
     if (!playing || frames.length < 2) return;
@@ -190,7 +203,7 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
     if (!bundle || !catalog || !frame) return;
     if (!radarRef.current) {
       radarRef.current = bundle.L.tileLayer(radarTileUrl(catalog.host, frame), {
-        opacity: RADAR_OPACITY, zIndex: 320, maxNativeZoom: 12, maxZoom: 19, className: "radar-vivid",
+        opacity: RADAR_OPACITY, zIndex: 320, maxNativeZoom: RADAR_MAX_NATIVE_ZOOM, maxZoom: 19, className: "radar-vivid",
         attribution: 'Radar © <a href="https://www.rainviewer.com/" target="_blank" rel="noopener noreferrer">RainViewer</a>',
       });
       radarRef.current.on("tileerror", () => setRadarTileError("Some precipitation radar tiles did not load; blank tiles are not a no-storm result."));

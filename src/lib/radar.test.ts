@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseRadarCatalog, radarIsStale, radarLocalLabel, radarTileUrl, radarUtcLabel } from "./radar";
+import { parseRadarCatalog, radarIsStale, radarLocalLabel, radarTileUrl, radarUtcLabel, RADAR_MAX_NATIVE_ZOOM } from "./radar";
 
 const now = Date.parse("2026-11-14T18:50:00Z");
 const catalog = {
@@ -15,6 +15,9 @@ const catalog = {
 };
 
 describe("precipitation radar catalog", () => {
+  it("caps native requests at the provider's supported zoom 7 and safely overzooms beyond it", () => {
+    expect(RADAR_MAX_NATIVE_ZOOM).toBe(7);
+  });
   it("uses de-duplicated past frames only, never nowcast forecasts", () => {
     const parsed = parseRadarCatalog(catalog, now);
     expect(parsed.frames.map((f) => f.path)).toEqual(["/v2/radar/older", "/v2/radar/newer"]);
