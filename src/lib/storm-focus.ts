@@ -44,6 +44,8 @@ export function decodeStormFocusBounds(value: unknown): StormFocusBounds | undef
 export function stormFocusSearch(report: StormReport): StormFocusQuery {
   const source = report.source ?? (report.location === "Simulated storm" ? "simulated" : "spotter");
   const bounds = report.bounds ?? (source === "radar" ? cellBounds(report) : undefined);
+  const at = validTime(report.observedAt);
+  const encodedBounds = encodeBounds(bounds);
   return {
     lat: report.lat,
     lng: report.lng,
@@ -52,29 +54,34 @@ export function stormFocusSearch(report: StormReport): StormFocusQuery {
     source,
     event: stormReportEventId(report).slice(0, 300),
     kind: report.kind,
-    at: validTime(report.observedAt),
+    ...(at ? { at } : {}),
     title: `${formatMagnitude(report)} · ${report.location}${report.state ? `, ${report.state}` : ""}`.slice(0, 180),
-    bounds: encodeBounds(bounds),
+    ...(encodedBounds ? { bounds: encodedBounds } : {}),
   };
 }
 
 /** Validate and bound every untrusted deep-link field before it reaches map state. */
-export function parseStormFocusSearch(search: Record<string, unknown>): Partial<StormFocusQuery> {
+export function parseStormFocusSearch(search: Record<string, unknown> | StormFocusQuery): Partial<StormFocusQuery> {
   const lat = Number(search["lat"]), lng = Number(search["lng"]);
   if (!validLatLng(lat, lng)) return {};
   const rawZoom = Number(search["zoom"]);
   const source = text(search["source"], 20);
   const kind = text(search["kind"], 20);
+  const day = validDay(search["day"]);
+  const event = text(search["event"], 300);
+  const at = validTime(search["at"]);
+  const title = text(search["title"], 180);
+  const bounds = encodeBounds(decodeStormFocusBounds(search["bounds"]));
   return {
     lat,
     lng,
     zoom: Number.isFinite(rawZoom) ? Math.max(3, Math.min(18, rawZoom)) : 12,
-    day: validDay(search["day"]),
-    source: source === "radar" || source === "spotter" || source === "simulated" ? source : undefined,
-    event: text(search["event"], 300),
-    kind: kind === "hail" || kind === "wind" || kind === "tornado" ? kind : undefined,
-    at: validTime(search["at"]),
-    title: text(search["title"], 180),
-    bounds: encodeBounds(decodeStormFocusBounds(search["bounds"])),
+    ...(day ? { day } : {}),
+    ...(source === "radar" || source === "spotter" || source === "simulated" ? { source } : {}),
+    ...(event ? { event } : {}),
+    ...(kind === "hail" || kind === "wind" || kind === "tornado" ? { kind } : {}),
+    ...(at ? { at } : {}),
+    ...(title ? { title } : {}),
+    ...(bounds ? { bounds } : {}),
   };
 }
