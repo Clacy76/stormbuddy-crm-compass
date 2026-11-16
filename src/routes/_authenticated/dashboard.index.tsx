@@ -1,6 +1,7 @@
 import { DailyBriefing } from "@/components/app/DailyBriefing";
 import { DailyPlanAction } from "@/components/app/DailyPlan";
 import { SalesMeetingAction } from "@/components/app/SalesMeetings";
+import { DailyReportAction } from "@/components/app/PlanScorecards";
 import { AppointmentEditor } from "@/components/app/AppointmentEditor";
 import type { CalendarEvent } from "@/lib/crm-demo";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
@@ -269,6 +270,7 @@ function Overview() {
       <div><p className="text-[11px] font-bold uppercase tracking-widest text-ink-primary">Command center · {ROLES.find((r) => r.id === role)?.label}</p><h2 className="mt-1 text-2xl font-extrabold">Good morning, {companyName}!</h2></div>
       <div className="flex flex-wrap items-center gap-2">
         <DailyPlanAction displayedRole={role} />
+        <DailyReportAction displayedRole={role} />
         <SalesMeetingAction displayedRole={role} />
         <AddTeammateAction displayedRole={role} />
         {actualRole === "owner" && <label className="flex items-center gap-2 text-xs font-semibold text-muted-foreground" title="Preview only — access is set in Team & access">Preview as

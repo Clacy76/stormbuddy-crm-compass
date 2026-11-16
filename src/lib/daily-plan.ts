@@ -5,6 +5,7 @@ export interface PlanTerritory { id: string | null; label: string; source: strin
 export interface DailyPlanGoals {
   weekly_leads: number;
   daily_doors: number;
+  daily_calls: number;
   daily_leads: number;
   daily_followups: number;
   daily_territories: number;
@@ -12,7 +13,7 @@ export interface DailyPlanGoals {
   basis_note: string;
 }
 export const emptyPlanTerritory = (): PlanTerritory => ({ id: null, label: "", source: "Manual area entry", source_date: null, kind: "manual" });
-export const emptyPlanGoals = (): DailyPlanGoals => ({ weekly_leads: 0, daily_doors: 0, daily_leads: 0, daily_followups: 0, daily_territories: 0, basis: "editable_assumptions", basis_note: "Editable assumptions — no stored activity basis applied; these are targets, not forecasts." });
+export const emptyPlanGoals = (): DailyPlanGoals => ({ weekly_leads: 0, daily_doors: 0, daily_calls: 0, daily_leads: 0, daily_followups: 0, daily_territories: 0, basis: "editable_assumptions", basis_note: "Editable assumptions — no stored activity basis applied; these are targets, not forecasts." });
 
 export interface DailyPlanInput {
   title: string;
@@ -105,7 +106,7 @@ export function validateDailyPlan(input: DailyPlanInput) {
   if (!pairValid) errors.push("Target coordinates must come from a valid address suggestion.");
   if (input.checklist.length > 40 || input.materials.length > 40 || [...input.checklist, ...input.materials].some((item) => item.length > 300)) errors.push("Keep each list to 40 items of 300 characters or fewer.");
   if (input.instructions.length > 8000) errors.push("Instructions must be 8,000 characters or fewer.");
-  const targets = [input.goals.weekly_leads, input.goals.daily_doors, input.goals.daily_leads, input.goals.daily_followups, input.goals.daily_territories];
+  const targets = [input.goals.weekly_leads, input.goals.daily_doors, input.goals.daily_calls, input.goals.daily_leads, input.goals.daily_followups, input.goals.daily_territories];
   if (targets.some((value) => !Number.isInteger(value) || value < 0 || value > 100000)) errors.push("Targets must be whole numbers between 0 and 100,000.");
   if (targets.every((value) => value === 0)) errors.push("Set at least one weekly or daily activity target.");
   if (input.goals.basis_note.length > 500) errors.push("Keep the target basis note to 500 characters or fewer.");

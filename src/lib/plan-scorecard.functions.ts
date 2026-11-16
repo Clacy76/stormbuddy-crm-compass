@@ -4,13 +4,14 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Database } from "@/integrations/supabase/types";
 import { currentAcknowledgement, dateForTimeZone, emptyPlanGoals, isValidTimeZone, mondayForDate, type DailyPlan, type DailyPlanGoals } from "./daily-plan";
-import { identityMatches, onLocalDate, type ActivityTargetBasis, type DailyActivityLog, type DailyScorecard } from "./plan-scorecard";
+import { identityMatches, onLocalDate, reportedCalls, type ActivityTargetBasis, type DailyActivityLog, type DailyScorecard } from "./plan-scorecard";
 import { normalizeTasks, type OwnerTask } from "./stormy-finance";
 
 const scorecardInput = z.object({ companyId: z.string().uuid(), date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), timezone: z.string().max(100) });
 type Client = SupabaseClient<Database>;
 type Member = { user_id: string; role: string; name: string; email: string };
 type LeadRow = { rec_id: string; created_at: string; owner_id: string | null; assignees: string[] | null };
+type CallRow = { user_id: string; call_key: string; created_at: string };
 
 function validLocalDate(date: string, timezone: string) {
   const parsed = new Date(`${date}T12:00:00Z`);
@@ -47,7 +48,18 @@ async function activityRows(client: Client, companyId: string, from: string, to:
   if (taskError) throw new Error("CRM follow-up activity could not be loaded");
   const { data: logs, error: logError } = await client.from("daily_activity_logs").select("*").eq("company_id", companyId).gte("activity_date", from).lte("activity_date", to);
   if (logError) throw new Error("Manual activity logs could not be loaded");
-  return { leads: (data ?? []) as LeadRow[], tasks: normalizeTasks(taskRecord?.data).tasks, logs: (logs ?? []).map((log) => ({ ...log, neighborhoods: Array.isArray(log.neighborhoods) ? log.neighborhoods.filter((x): x is string => typeof x === "string") : [] })) as DailyActivityLog[] };
+  const { data: calls, error: callError } = await client.rpc("daily_outbound_call_activity", { _company: companyId, _from: from, _to: to });
+  if (callError) throw new Error(callError.message || "CRM call activity could not be loaded");
+  return {
+    leads: (data ?? []) as LeadRow[],
+    tasks: normalizeTasks(taskRecord?.data).tasks,
+    logs: (logs ?? []).map((log) => ({ ...log, neighborhoods: Array.isArray(log.neighborhoods) ? log.neighborhoods.filter((x): x is string => typeof x === "string") : [] })) as DailyActivityLog[],
+    calls: (calls ?? []) as CallRow[],
+  };
+}
+
+function crmCallsFor(activity: { calls: CallRow[] }, userId: string, date: string, timezone: string) {
+  return new Set(activity.calls.filter((row) => row.user_id === userId && onLocalDate(row.created_at, date, timezone)).map((row) => row.call_key)).size;
 }
 
 export const getDailyScorecards = createServerFn({ method: "GET" })
@@ -74,32 +86,44 @@ export const getDailyScorecards = createServerFn({ method: "GET" })
       const timezone = plan?.timezone || data.timezone;
       const log = activity.logs.find((row) => row.user_id === member.user_id && row.activity_date === data.date);
       const attributed = (row: LeadRow) => row.owner_id === member.user_id || !!row.assignees?.includes(member.user_id);
-      const leads = activity.leads.filter((row) => attributed(row) && onLocalDate(row.created_at, data.date, timezone)).length;
+      const memberLeads = activity.leads.filter((row) => attributed(row) && onLocalDate(row.created_at, data.date, timezone));
       const planWeekStart = plan?.week_start;
       const week_leads = planWeekStart ? activity.leads.filter((row) => attributed(row) && Number.isFinite(Date.parse(row.created_at)) && dateForTimeZone(new Date(row.created_at), timezone) >= planWeekStart && dateForTimeZone(new Date(row.created_at), timezone) <= data.date).length : 0;
       const followupMatch = (task: OwnerTask, date: string) => task.status === "Done" && identityMatches(task.assignee, [member.name, member.email]) && onLocalDate(task.doneAt, date, timezone);
+      const memberFollowups = activity.tasks.filter((task) => followupMatch(task, data.date));
       const acknowledgement = plan ? currentAcknowledgement(plan, acknowledgements.data ?? [], member.user_id) : undefined;
       const read = plan ? (reads.data ?? []).some((row) => row.plan_id === plan.id && row.user_id === member.user_id && Date.parse(row.read_at) >= Date.parse(plan.updated_at)) : false;
+      const crmCalls = crmCallsFor(activity, member.user_id, data.date, timezone);
+      const calls = reportedCalls(crmCalls, log?.phone_calls_made ?? null);
       return {
         user_id: member.user_id, name: member.name, activity_date: data.date, timezone,
         plan_id: plan?.id ?? null, assigned: !!plan, read, acknowledged: !!acknowledgement,
         goals: plan ? { ...emptyPlanGoals(), ...(plan.goals as unknown as Partial<DailyPlanGoals>) } : null,
-        doors: log?.doors_knocked ?? 0, neighborhoods: log?.neighborhoods ?? [], leads, followups: activity.tasks.filter((task) => followupMatch(task, data.date)).length,
+        doors: log?.doors_knocked ?? null,
+        calls: calls.value, crm_calls: crmCalls, manual_calls: log?.phone_calls_made ?? null, manual_reported: !!log,
+        neighborhoods: log?.neighborhoods ?? [], leads: memberLeads.length, followups: memberFollowups.length,
+        lead_ids: memberLeads.map((row) => row.rec_id), followup_ids: memberFollowups.map((task) => task.id),
         week_start: plan?.week_start ?? null, week_leads,
-        sources: { doors: "Manual activity log · self-reported", neighborhoods: "Manual activity log · self-reported", leads: "CRM lead records · created local day", followups: "CRM tasks · completed local day" },
+        sources: {
+          doors: log ? "Manual Report Card · self-reported" : "Not reported",
+          calls: `${calls.source} · attempts, not completed conversations`,
+          neighborhoods: log ? "Manual Report Card · self-reported" : "Not reported",
+          leads: "CRM lead records · created local day; zero means none recorded, not proof none occurred",
+          followups: "CRM tasks · completed local day; zero means none recorded, not proof none occurred",
+        },
       };
     });
   });
 
 export const logDailyActivity = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) => scorecardInput.extend({ doors: z.number().int().min(0).max(100000), neighborhoods: z.array(z.string().trim().min(1).max(200)).max(40) }).parse(input))
+  .inputValidator((input) => scorecardInput.extend({ doors: z.number().int().min(0).max(100000), calls: z.number().int().min(0).max(100000), neighborhoods: z.array(z.string().trim().min(1).max(200)).max(40) }).parse(input))
   .handler(async ({ data, context }) => {
     if (!validLocalDate(data.date, data.timezone)) throw new Error("Enter a valid local date and timezone");
     const neighborhoods = [...new Set(data.neighborhoods.map((name) => name.trim()).filter(Boolean))];
-    const { data: row, error } = await context.supabase.from("daily_activity_logs").upsert({ company_id: data.companyId, user_id: context.userId, activity_date: data.date, timezone: data.timezone, doors_knocked: data.doors, neighborhoods, source: "manual" }, { onConflict: "company_id,user_id,activity_date" }).select("doors_knocked,neighborhoods,updated_at").single();
+    const { data: row, error } = await context.supabase.from("daily_activity_logs").upsert({ company_id: data.companyId, user_id: context.userId, activity_date: data.date, timezone: data.timezone, doors_knocked: data.doors, phone_calls_made: data.calls, neighborhoods, source: "manual" }, { onConflict: "company_id,user_id,activity_date" }).select("doors_knocked,phone_calls_made,neighborhoods,updated_at").single();
     if (error) throw new Error(error.message || "Manual activity could not be saved");
-    return { doors: row.doors_knocked, neighborhoods: row.neighborhoods, updated_at: row.updated_at, source: "manual" as const };
+    return { doors: row.doors_knocked, calls: row.phone_calls_made, neighborhoods: row.neighborhoods, updated_at: row.updated_at, source: "manual" as const };
   });
 
 export const getActivityTargetBasis = createServerFn({ method: "GET" })
@@ -125,8 +149,17 @@ export const getActivityTargetBasis = createServerFn({ method: "GET" })
     for (const member of members) for (const row of leads) if (row.owner_id === member.user_id || row.assignees?.includes(member.user_id)) activeDays.add(`${member.user_id}:${dateForTimeZone(new Date(row.created_at), data.timezone)}`);
     const followups = activity.tasks.filter((task) => task.status === "Done" && inWindow(task.doneAt) && members.some((member) => identityMatches(task.assignee, [member.name, member.email])));
     for (const member of members) for (const task of followups) if (identityMatches(task.assignee, [member.name, member.email]) && task.doneAt) activeDays.add(`${member.user_id}:${dateForTimeZone(new Date(task.doneAt), data.timezone)}`);
+    let calls = 0;
+    const dates = Array.from({ length: 30 }, (_, index) => { const day = new Date(`${from}T12:00:00Z`); day.setUTCDate(day.getUTCDate() + index); return day.toISOString().slice(0, 10); });
+    for (const member of members) for (const date of dates) {
+      const log = activity.logs.find((row) => row.user_id === member.user_id && row.activity_date === date);
+      const reported = reportedCalls(crmCallsFor(activity, member.user_id, date, data.timezone), log?.phone_calls_made ?? null).value;
+      if (reported !== null) calls += reported;
+      if (reported) activeDays.add(`${member.user_id}:${date}`);
+    }
     return {
-      doors: activity.logs.filter((row) => memberIds.has(row.user_id)).reduce((sum, row) => sum + row.doors_knocked, 0), leads: leads.length, followups: followups.length, neighborhoods,
+      doors: activity.logs.filter((row) => memberIds.has(row.user_id)).reduce((sum, row) => sum + row.doors_knocked, 0), calls,
+      leads: leads.length, followups: followups.length, neighborhoods,
       activeDays: activeDays.size, from, to: data.date,
       visibility: members.length === 1 && members[0]?.user_id === context.userId ? "Your own authorized records" : "Your authorized company/team records; limited permissions may exclude other activity",
     };

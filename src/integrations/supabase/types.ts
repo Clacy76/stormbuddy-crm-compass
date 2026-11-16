@@ -1541,6 +1541,7 @@ export type Database = {
           created_at: string
           doors_knocked: number
           neighborhoods: Json
+          phone_calls_made: number | null
           source: string
           timezone: string
           updated_at: string
@@ -1552,6 +1553,7 @@ export type Database = {
           created_at?: string
           doors_knocked?: number
           neighborhoods?: Json
+          phone_calls_made?: number | null
           source?: string
           timezone: string
           updated_at?: string
@@ -1563,6 +1565,7 @@ export type Database = {
           created_at?: string
           doors_knocked?: number
           neighborhoods?: Json
+          phone_calls_made?: number | null
           source?: string
           timezone?: string
           updated_at?: string
@@ -7323,6 +7326,14 @@ export type Database = {
       daily_activity_manager: {
         Args: { _company: string; _user: string }
         Returns: boolean
+      }
+      daily_outbound_call_activity: {
+        Args: { _company: string; _from: string; _to: string }
+        Returns: {
+          call_key: string
+          created_at: string
+          user_id: string
+        }[]
       }
       daily_plan_manager: { Args: { _plan: string }; Returns: boolean }
       daily_plan_published: { Args: { _plan: string }; Returns: boolean }

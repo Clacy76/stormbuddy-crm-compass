@@ -757,6 +757,13 @@
       "when": 1794856037355,
       "tag": "0107_company_sales_meetings",
       "breakpoints": true
+    },
+    {
+      "idx": 108,
+      "version": "7",
+      "when": 1794856652727,
+      "tag": "0108_0108_daily_team_plan_report_calls",
+      "breakpoints": true
     }
   ]
 }

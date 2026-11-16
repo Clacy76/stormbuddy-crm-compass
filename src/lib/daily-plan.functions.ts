@@ -12,7 +12,7 @@ const planSchema = z.object({
   audience_type: z.enum(["company", "team", "members"]), team_id: z.string().uuid().nullable(), member_ids: z.array(z.string().uuid()).max(500),
   series_id: z.string().uuid().nullable(), week_start: z.string().nullable(),
   territory: z.object({ id: z.string().nullable(), label: z.string().max(500), source: z.string().max(300), source_date: z.string().nullable(), kind: z.string().max(80) }),
-  goals: z.object({ weekly_leads: z.number().int().min(0).max(100000), daily_doors: z.number().int().min(0).max(100000), daily_leads: z.number().int().min(0).max(100000), daily_followups: z.number().int().min(0).max(100000), daily_territories: z.number().int().min(0).max(100000), basis: z.enum(["stored_metrics", "editable_assumptions"]), basis_note: z.string().max(500) }),
+  goals: z.object({ weekly_leads: z.number().int().min(0).max(100000), daily_doors: z.number().int().min(0).max(100000), daily_calls: z.number().int().min(0).max(100000), daily_leads: z.number().int().min(0).max(100000), daily_followups: z.number().int().min(0).max(100000), daily_territories: z.number().int().min(0).max(100000), basis: z.enum(["stored_metrics", "editable_assumptions"]), basis_note: z.string().max(500) }),
 });
 
 export const getDailyPlanWorkspace = createServerFn({ method: "GET" })
