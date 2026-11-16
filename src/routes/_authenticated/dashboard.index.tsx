@@ -38,6 +38,8 @@ import { stormFocusSearch } from '@/lib/storm-focus';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { TeamInvites } from "@/components/app/TeamInvites";
 import { canShowTeamInviteAction } from "@/lib/team-invites";
+import { useLang } from "@/components/app/Language";
+import { useLocalGreeting } from "@/lib/use-local-greeting";
 
 export const Route = createFileRoute("/_authenticated/dashboard/")({
   head: () => ({ meta: [
@@ -117,6 +119,8 @@ function Overview() {
   const { active, displayName, email } = useCompany();
   const companyName = active.name;
   const companyId = active.companyId;
+  const { lang } = useLang();
+  const greeting = useLocalGreeting(lang);
   const [measureOpen, setMeasureOpen] = useState(false);
   const [role, setRole] = useState<DashRole>(effectiveRole);
   const [mode, setMode] = useState<DashMode>("simple");
@@ -266,7 +270,7 @@ function Overview() {
 
   return <div className="space-y-4 pb-24">
     <div className="flex flex-wrap items-center justify-between gap-4">
-      <div><p className="text-[11px] font-bold uppercase tracking-widest text-ink-primary">Command center · {ROLES.find((r) => r.id === role)?.label}</p><h2 className="mt-1 text-2xl font-extrabold">Good morning, {companyName}!</h2></div>
+      <div><p className="text-[11px] font-bold uppercase tracking-widest text-ink-primary">Command center · {ROLES.find((r) => r.id === role)?.label}</p><h2 className="mt-1 text-2xl font-extrabold"><span translate="no">{greeting}, </span>{companyName}!</h2></div>
       <div className="flex flex-wrap items-center gap-2">
         <DailyPlanAction displayedRole={role} />
         <DailyReportAction displayedRole={role} />

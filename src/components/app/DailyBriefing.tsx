@@ -9,6 +9,8 @@ import type { BriefItem } from "@/lib/phase2";
 import { useCompany } from "@/lib/company";
 import { briefingSignal, dateForTimeZone, plansForToday, unreadLeadershipPlans } from "@/lib/daily-plan";
 import { useDailyPlanWorkspace } from "@/components/app/DailyPlan";
+import { useLang } from "@/components/app/Language";
+import { useLocalGreeting } from "@/lib/use-local-greeting";
 
 const TODAY = new Date().toISOString().slice(0, 10);
 type Saved = { date: string; items: { id: string; done: boolean }[] };
@@ -17,6 +19,8 @@ const roleLabels: Record<string, string> = { owner: "Owner", admin: "Admin", pm:
 /** The single daily briefing: CRM review items, assigned leadership plans and the user's own open tasks. */
 export function DailyBriefing({ role, newLeads, activeJobs, stormHits, pendingTasks }: { role: string; newLeads: number; activeJobs: number; stormHits: number; pendingTasks: number }) {
   const { active } = useCompany();
+  const { lang } = useLang();
+  const greeting = useLocalGreeting(lang);
   const planQuery = useDailyPlanWorkspace(active.companyId);
   const workspace = planQuery.data;
   const unreadPlans = useMemo(() => workspace ? unreadLeadershipPlans(workspace.plans, workspace.recipients, workspace.reads, workspace.currentUserId) : [], [workspace]);
@@ -50,7 +54,7 @@ export function DailyBriefing({ role, newLeads, activeJobs, stormHits, pendingTa
     <section aria-label="Daily briefing" className={`overflow-hidden rounded-lg border bg-gradient-to-br from-storm to-card shadow-sm ${signalClass}`}>
       <div className="flex items-center justify-between gap-3 border-b border-border/60 px-4 py-3">
         <div className="min-w-0"><p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">{roleLabels[role] ?? "Team"} · Today</p>
-          <h2 className="mt-0.5 font-display text-lg font-bold text-ink">Good morning. You have {activeJobs} active {activeJobs === 1 ? "job" : "jobs"} and {newLeads} new {newLeads === 1 ? "lead" : "leads"}.</h2>
+          <h2 className="mt-0.5 font-display text-lg font-bold text-ink"><span translate="no">{greeting}. </span>You have {activeJobs} active {activeJobs === 1 ? "job" : "jobs"} and {newLeads} new {newLeads === 1 ? "lead" : "leads"}.</h2>
           <div className="mt-2 flex flex-wrap gap-2">
             {unreadPlans.length > 0 && <Link to="/dashboard/plan" className="sb-briefing-badge sb-briefing-green-badge"><ClipboardList className="h-3.5 w-3.5" />New leadership instructions · {unreadPlans.length} unread</Link>}
             {signal.showPendingBadge && <Link to="/dashboard/calendar" className="sb-briefing-badge sb-briefing-blue-badge"><ListTodo className="h-3.5 w-3.5" />{pendingTasks} pending assigned task{pendingTasks === 1 ? "" : "s"}</Link>}
