@@ -22,7 +22,7 @@ function gatewaySubject(userId: string, companyId: string) {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20, 32)}`;
 }
 
-async function hostScope(context: { supabase: { rpc: (name: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: unknown }> } }, companyId: string) {
+async function hostScope(context: RpcContext, companyId: string) {
   const { data, error } = await context.supabase.rpc("sales_meeting_host_scope", { _company: companyId });
   if (error) throw new Error("Meeting host access could not be verified"); return String(data ?? "none");
 }
