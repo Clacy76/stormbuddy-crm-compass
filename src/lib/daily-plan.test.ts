@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { acknowledgementProgress, briefingSignal, currentAcknowledgement, dailyPlanManageScope, dateForTimeZone, parsePlanList, plansForToday, unreadLeadershipPlans, validateDailyPlan, type DailyPlan, type DailyPlanInput } from "./daily-plan";
+import { acknowledgementProgress, briefingSignal, currentAcknowledgement, dailyPlanManageScope, dateForTimeZone, emptyPlanGoals, emptyPlanTerritory, mondayForDate, parsePlanList, plansForToday, unreadLeadershipPlans, validateDailyPlan, weekDates, type DailyPlan, type DailyPlanInput } from "./daily-plan";
 
 const valid: DailyPlanInput = {
   title: "Morning canvass", plan_date: "2026-11-16", start_time: "08:00", end_time: "12:00", timezone: "America/Chicago",

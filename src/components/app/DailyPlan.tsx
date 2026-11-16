@@ -11,8 +11,12 @@ import { Badge } from "@/components/ui/badge";
 import { AddressAutocomplete } from "@/components/app/AddressAutocomplete";
 import { CollapseSection } from "@/components/app/CollapseSection";
 import { useCompany } from "@/lib/company";
-import { acknowledgeDailyPlan, getDailyPlanWorkspace, markDailyPlanRead, saveDailyPlan } from "@/lib/daily-plan.functions";
-import { acknowledgementProgress, canEditDailyPlan, currentAcknowledgement, dailyPlanManageScope, dateForTimeZone, parsePlanList, unreadLeadershipPlans, validateDailyPlan, type DailyPlan, type DailyPlanInput, type DailyPlanStatus, type DailyPlanWorkspace } from "@/lib/daily-plan";
+import { acknowledgeDailyPlan, getDailyPlanWorkspace, markDailyPlanRead, saveDailyPlan, saveDailyPlanSeries } from "@/lib/daily-plan.functions";
+import { acknowledgementProgress, canEditDailyPlan, currentAcknowledgement, dailyPlanManageScope, dateForTimeZone, emptyPlanGoals, emptyPlanTerritory, mondayForDate, parsePlanList, unreadLeadershipPlans, validateDailyPlan, weekDates, type DailyPlan, type DailyPlanInput, type DailyPlanStatus, type DailyPlanWorkspace } from "@/lib/daily-plan";
+import { FollowupAssignments, GuidedReview, manualTerritoryIfNeeded, TerritoryAndGoals } from "@/components/app/PlanGuidedFields";
+import { TeamScorecardPanel } from "@/components/app/PlanScorecards";
+import { useCompanyRecord } from "@/lib/company-records";
+import { normalizeTasks, type TaskList } from "@/lib/stormy-finance";
 
 export function useDailyPlanWorkspace(companyId: string) {
   const load = useServerFn(getDailyPlanWorkspace);
