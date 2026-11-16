@@ -11,6 +11,7 @@ export function SupportWidget() {
   const [open, setOpen] = useState(false);
   const { addTicket } = useSupport();
   const { active } = useCompany();
+  const createTicket = useServerFn(createSupportTicket);
   return (
     <div className="fixed bottom-5 right-5 z-50">
       {open && (
@@ -20,7 +21,12 @@ export function SupportWidget() {
             <button onClick={() => setOpen(false)} aria-label="Close"><X className="h-5 w-5" /></button>
           </div>
           <AskStormBuddy compact onEscalate={(q) => {
-            if (!active.isSandbox) { toast.warning("Live support escalation is not connected. No ticket was created and no agent was notified."); return; }
+            if (!active.isSandbox) {
+              void createTicket({ data: { companyId: active.companyId, subject: q.trim().slice(0, 160) || "Help requested from Ask StormBuddy", details: q.trim() || "I'd like to talk to a person.", category: "General", priority: "High" } })
+                .then(async () => { toast.success("Support request saved for Super Admin review. No email was sent."); setOpen(false); })
+                .catch((error) => toast.error(error instanceof Error ? error.message : "Support request could not be saved"));
+              return;
+            }
             const t = addTicket({ subject: q || "Help requested from chat widget", customer: "You (demo user)", company: "Demo Roofing Co.", channel: "Chat", priority: "High", status: "Open", assignee: "Unassigned", category: "General", messages: [{ from: "customer", author: "You", text: q || "I'd like to talk to a person.", time: "now" }] });
             toast.success(`Escalated as ${t.id}`, { description: "Added to the demo support inbox. No real agent is notified." });
             setOpen(false);
