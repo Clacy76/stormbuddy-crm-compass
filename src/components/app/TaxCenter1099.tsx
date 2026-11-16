@@ -29,33 +29,6 @@ interface TaxRow {
   audit: { at: string; who: string; action: string }[];
 }
 
-/** Payments to contractors, pulled from the existing books (expenses,
- *  commissions and accounts payable) — only money actually marked Paid. */
-function contractorPayments(): ContractorPayment[] {
-  const out: ContractorPayment[] = [];
-  for (const e of expenses) {
-    if (e.status !== "Paid" || e.category !== "Labor") continue;
-    const m = e.description.match(/^Payroll:\s*(.+?)\s*-/);
-    if (!m) continue;
-    const person = people.find((p) => p.name === m[1]);
-    if (!person || person.kind === "Employee") continue;
-    out.push({ id: `exp-${e.id}`, payeeKey: person.id, payee: person.name, date: e.date, amount: e.amount, method: "check", job: e.projectId, category: "Labor", source: `Expense ${e.id}` });
-  }
-  for (const d of repDeals) {
-    if (d.status !== "Paid" || !d.paidOn) continue;
-    const person = people.find((p) => p.name === d.rep);
-    if (!person || person.kind === "Employee") continue;
-    out.push({ id: `com-${d.jobId}`, payeeKey: person.id, payee: d.rep, date: d.paidOn, amount: commissionFor(d.contract, person.rate), method: d.jobId === "J-2204" ? "card" : "check", job: d.jobId, category: "Commission", source: `Commission ${d.jobId}` });
-  }
-  for (const ap of payables) {
-    if (ap.status !== "Paid") continue;
-    const person = people.find((p) => p.name === ap.vendor);
-    if (!person || person.kind === "Employee") continue;
-    out.push({ id: `ap-${ap.id}`, payeeKey: person.id, payee: ap.vendor, date: ap.date, amount: ap.amount, method: "ach", job: null, category: "Subcontract", source: `Payable ${ap.id}` });
-  }
-  return out;
-}
-
 const w9Tone: Record<W9Status, string> = {
   Missing: "bg-destructive/10 text-destructive",
   Requested: "bg-warning/20 text-warning-ink",

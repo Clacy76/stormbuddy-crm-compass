@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { canOpenPlatformCrm, canReadPlatform, canManagePlatform, platformInviteLink, platformInviteStatus, signedInDestination, summarizeStatuses } from './platform-admin';
 describe('platform access', () => {
+  it('uses the canonical live origin for copied administrator invitations', () => {
+    expect(platformInviteLink('AB'.repeat(32))).toBe(`https://newlook.stormbuddy.co/admin-invite/${'AB'.repeat(32)}`);
+    expect(platformInviteLink('AB'.repeat(32))).not.toMatch(/localhost|id-preview/);
+  });
   it('owner and company admin are not platform administrators', () => { expect(canReadPlatform('owner')).toBe(false); expect(canManagePlatform('admin')).toBe(false); });
   it('partners read analytics but cannot manage access', () => { expect(canReadPlatform('partner')).toBe(true); expect(canManagePlatform('partner')).toBe(false); });
   it('super admins can manage access', () => expect(canManagePlatform('super_admin')).toBe(true));

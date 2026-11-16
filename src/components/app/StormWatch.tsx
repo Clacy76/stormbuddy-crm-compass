@@ -94,6 +94,7 @@ export function StormWatchProvider({ children }: { children: ReactNode }) {
   }, [hits]);
 
   const simulate = () => {
+    if (!active.isSandbox) return;
     const target = leads.find((l) => l.lat != null && !hits.some((h) => h.lead.id === l.id));
     if (!target || target.lat == null || target.lng == null) { toast.info("Every mapped lead already shows a hit."); return; }
     setSimulated((s) => [...s, simulatedHail(target.lat!, target.lng!, [1, 1.25, 1.75, 2.5][s.length % 4])]);

@@ -345,10 +345,10 @@ function Storm() {
                 </Button>
               ))}
               <Button size="sm" variant="outline" className="w-full" onClick={() => go(33.08, -96.72, 10)}>Zoom to my leads</Button>
-              <div className="flex gap-2">
+              {active.isSandbox && <div className="flex gap-2">
                 <Button size="sm" variant="secondary" className="flex-1" onClick={simulate}><Zap />Simulate a hail hit</Button>
                 {simulated.length > 0 && <Button size="sm" variant="ghost" onClick={clearSimulated}>Clear</Button>}
-              </div>
+              </div>}
             </CardContent></Card>
           <Card><CardHeader><CardTitle className="flex items-center gap-2 text-base"><CloudHail className="h-5 w-5 text-ink-primary" />Largest hail</CardTitle></CardHeader>
             <CardContent className="space-y-1 text-sm">
