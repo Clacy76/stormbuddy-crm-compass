@@ -35,7 +35,7 @@ RainViewer remains the precipitation source with its existing host/path validati
 - Coverage includes non-Denver report identity/time/date, exact radar-cell bounds, aggregate bounds, invalid inputs, native zoom 7, actual-cell-versus-property selection, and NWS geometry-center/bounds fixtures.
 - `oj typecheck -b --noEmit`: **passed**.
 - `git diff --check`: **passed**.
-- Preview build at 2026-11-16 21:46:23 UTC: **build OK**.
+- Preview build at 2026-11-16 21:47:26 UTC: **build OK**.
 - Direct provider probes: zoom 8–14 returned the unsupported-zoom image; the final repaired signed-in run made **103 radar requests, maximum native zoom 7**, with no unsupported-placeholder grid.
 - **Actual Command Center badge clicked:** opened `/dashboard/storm` for a real company-area aggregate of **11 MRMS cells**, maximum **0.90″**, validity **2026-11-16 21:30 UTC**, bounds **41.20,-78.13 to 42.75,-73.72**. The map fitted that region (Binghamton-area center, not Denver), requested the target basemap tile, displayed the selected source/time card, and paused playback.
 - Same-URL reload preserved the event card, filters, coordinates, source/time, and bounds. Manual pan plus sidebar resize was visually checked; the selected event was not automatically refitted.
