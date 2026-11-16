@@ -27,7 +27,7 @@ async function hostScope(context: RpcContext, companyId: string) {
   if (error) throw new Error("Meeting host access could not be verified"); return String(data ?? "none");
 }
 async function authorizeHost(context: Parameters<typeof hostScope>[0], companyId: string, input: { audience_type: string; team_id: string | null }) {
-  const { data, error } = await context.supabase.rpc("can_host_sales_meeting", { _company: companyId, _audience: input.audience_type, _team: input.team_id });
+  const { data, error } = await context.supabase.rpc("can_host_sales_meeting", { _company: companyId, _audience: input.audience_type, _team: input.team_id as string });
   if (error || data !== true) throw new Error("Only an owner, administrator or recorded team manager can host for this audience.");
 }
 
