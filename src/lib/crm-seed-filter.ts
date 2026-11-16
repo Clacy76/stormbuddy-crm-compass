@@ -7,7 +7,7 @@ import { leads, jobs } from "./demo-data";
 import { calendarSeed, clientProperties, vendorSeed } from "./crm-demo";
 
 const norm = (v: unknown) => String(v ?? "").trim().toLowerCase();
-const keyOf = (kind: string, r: Record<string, unknown>) => {
+const keyOf = (kind: string, r: { id?: unknown; name?: unknown; address?: unknown; customer?: unknown; title?: unknown; client?: unknown; email?: unknown }) => {
   switch (kind) {
     case "leads": case "customers": return `${norm(r.id)}|${norm(r.name)}|${norm(r.address)}`;
     case "jobs": return `${norm(r.id)}|${norm(r.customer)}|${norm(r.address)}`;
@@ -31,6 +31,6 @@ export function isSampleRecord(kind: string, data: unknown): boolean {
     const list = (data as { list?: { text?: string }[] }).list ?? [];
     return list.length > 0 && list.length <= 2 && SAMPLE_THREAD_TEXT.has(norm(list[0]?.text));
   }
-  const k = keyOf(kind, data as Record<string, unknown>);
+  const k = keyOf(kind, data as never);
   return !!k && !!SAMPLE[kind]?.has(k);
 }
