@@ -115,6 +115,39 @@ export type Database = {
           },
         ]
       }
+      app_user_connections: {
+        Row: {
+          connection_key_ciphertext: string
+          connector_id: string
+          created_at: string
+          id: string
+          mailbox_email: string | null
+          reconnect_required: boolean
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          connection_key_ciphertext: string
+          connector_id: string
+          created_at?: string
+          id?: string
+          mailbox_email?: string | null
+          reconnect_required?: boolean
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          connection_key_ciphertext?: string
+          connector_id?: string
+          created_at?: string
+          id?: string
+          mailbox_email?: string | null
+          reconnect_required?: boolean
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       billing_entitlements: {
         Row: {
           agents: string[]
@@ -2411,6 +2444,81 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      mail_messages: {
+        Row: {
+          company_id: string
+          connector_id: string
+          created_at: string
+          direction: string
+          from_addr: string | null
+          id: string
+          lead_id: string | null
+          provider_message_id: string
+          provider_thread_id: string | null
+          sent_at: string | null
+          shared: boolean
+          snippet: string | null
+          subject: string | null
+          to_addrs: string | null
+          user_id: string
+        }
+        Insert: {
+          company_id: string
+          connector_id: string
+          created_at?: string
+          direction: string
+          from_addr?: string | null
+          id?: string
+          lead_id?: string | null
+          provider_message_id: string
+          provider_thread_id?: string | null
+          sent_at?: string | null
+          shared?: boolean
+          snippet?: string | null
+          subject?: string | null
+          to_addrs?: string | null
+          user_id: string
+        }
+        Update: {
+          company_id?: string
+          connector_id?: string
+          created_at?: string
+          direction?: string
+          from_addr?: string | null
+          id?: string
+          lead_id?: string | null
+          provider_message_id?: string
+          provider_thread_id?: string | null
+          sent_at?: string | null
+          shared?: boolean
+          snippet?: string | null
+          subject?: string | null
+          to_addrs?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      mail_settings: {
+        Row: {
+          connector_id: string
+          signature: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          connector_id: string
+          signature?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          connector_id?: string
+          signature?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
       }
       marketing_addon_entitlements: {
         Row: {

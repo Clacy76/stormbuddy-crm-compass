@@ -4,20 +4,20 @@ import { Button } from "@/components/ui/button";
 import { DemoSection } from "@/components/app/DemoSection";
 import { demoPageMeta } from "@/lib/page-meta";
 import { useCompany } from "@/lib/company";
+import { MailConnections } from "@/components/app/PersonalMail";
 
 export const Route = createFileRoute("/_authenticated/dashboard/email")({
-  head: () => demoPageMeta("Email", "Company mailbox connection status and saved customer conversations."),
+  head: () => demoPageMeta("Email", "Connect your own Gmail or Outlook to email customers from lead records."),
   component: EmailPage,
 });
 
 function EmailPage() {
   const { active } = useCompany();
-  if (!active.isSandbox) return <section className="max-w-2xl rounded-lg border border-border bg-card p-6">
-    <Mail className="h-8 w-8 text-ink-primary" />
-    <h2 className="mt-4 font-display text-2xl font-bold">Company mailbox not connected</h2>
-    <p className="mt-2 text-sm text-muted-foreground">A shared customer inbox needs a company-authorized Gmail or Microsoft mailbox connection, incoming-message sync, and delivery tracking. None is configured here, so no unread counts, open rates, or sample customer emails are shown.</p>
-    <p className="mt-2 text-sm text-muted-foreground">Signing invitations and team invitations use their own configured app-email workflows; they do not create a shared mailbox.</p>
-    <Button asChild variant="outline" className="mt-4"><Link to="/dashboard/chat">Open saved company messages</Link></Button>
+  if (!active.isSandbox) return <section className="max-w-3xl space-y-4 rounded-lg border border-border bg-card p-6">
+    <div className="flex items-center gap-2"><Mail className="h-6 w-6 text-ink-primary" /><h2 className="font-display text-2xl font-bold">My email</h2></div>
+    <MailConnections />
+    <p className="text-sm text-muted-foreground">To email a customer, open their lead and use the Email section. Signing and team invitations still use the app's own notification email.</p>
+    <Button asChild variant="outline"><Link to="/dashboard/leads">Open leads</Link></Button>
   </section>;
   return <DemoSection title="Email · sandbox demonstration" intro="Illustrative mailbox only; no email is sent or received." action="Compose email" metrics={[
     { label: "Unread", value: "5", icon: Mail },

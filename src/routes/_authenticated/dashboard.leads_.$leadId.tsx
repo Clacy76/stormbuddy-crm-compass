@@ -21,6 +21,7 @@ import { CollapseSection } from "@/components/app/CollapseSection";
 import { LeadMaterials } from "@/components/app/LeadMaterials";
 import { ProductionHandoffDialog } from "@/components/app/ProductionHandoffDialog";
 import { JobWarrantyCenter } from "@/components/app/JobWarrantyCenter";
+import { LeadEmail } from "@/components/app/PersonalMail";
 import { WbBinder, WbChalk, WbClipboard, WbFileTabs, WbFolder, WbGraph, WbLedger, WbSlip, WbStages } from "@/components/app/WorkbenchKit";
 import { totals } from "@/lib/proposal-builder";
 import { ProposalBuilder, ProposalDocument, printProposal } from "@/components/app/ProposalBuilder";
@@ -74,7 +75,7 @@ function LeadWorkspace() {
   const { measurements, measurementQuery } = Route.useSearch();
   const roofRef = useRef<HTMLDivElement>(null);
   const { leads, setLeads, jobs, setJobs, events, setEvents, clients, loaded } = useCrm();
-  const { active, displayName } = useCompany();
+  const { active, displayName, userId } = useCompany();
   const perms = usePerms();
   const canEdit = perms("leads", "edit") !== "none";
   const lead = leads.find((l) => l.id === leadId) as (Lead & Note) | undefined;
@@ -293,7 +294,7 @@ function LeadWorkspace() {
   const roomsCard = <ProjectRooms companyId={active.companyId} leadId={lead.id} myName={displayName || "Contractor"} canEdit={canEdit} />;
   const portalCard = <CustomerPortal companyId={active.companyId} leadId={lead.id} label={lead.name} address={lead.address} {...(lead.email ? { email: lead.email } : {})} canEdit={canEdit} />;
 
-  const widgetBlocks: Record<LeadWidget, ReactNode> = { roof: roofCard, roadmap: roadmapCard, map: <CollapseSection title="Property location & notes">{mapCard}</CollapseSection>, who: <CollapseSection title="Where it stands">{whoCard}</CollapseSection>, activity: <CollapseSection title="Recent activity">{activityCard}</CollapseSection>, rooms: <CollapseSection title="Project rooms">{roomsCard}</CollapseSection>, portal: <CollapseSection title="HarborShield 360">{portalCard}</CollapseSection> };
+  const widgetBlocks: Record<LeadWidget, ReactNode> = { roof: roofCard, roadmap: roadmapCard, map: <CollapseSection title="Property location & notes">{mapCard}</CollapseSection>, who: <CollapseSection title="Where it stands">{whoCard}</CollapseSection>, activity: <CollapseSection title="Recent activity">{activityCard}</CollapseSection>, rooms: <><CollapseSection title="Email"><LeadEmail companyId={active.companyId} leadId={lead.id} leadEmail={lead.email} userId={userId} /></CollapseSection><CollapseSection title="Project rooms">{roomsCard}</CollapseSection></>, portal: <CollapseSection title="HarborShield 360">{portalCard}</CollapseSection> };
 
   // Panels render in the saved order; the three short ones share a row when they sit next to each other.
   const rendered: ReactNode[] = [];
