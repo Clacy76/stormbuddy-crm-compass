@@ -39,6 +39,7 @@ const Ctx = createContext<StormWatchState | null>(null);
 export function StormWatchProvider({ children }: { children: ReactNode }) {
   const navigate=useNavigate();
   const { leads, setLeads } = useCrm();
+  const { active } = useCompany();
   const geocode = useServerFn(geocodeAddress);
   const todayQ = useQuery({ queryKey: ["spc", "today"], queryFn: () => getStormReports({ data: { day: "today" } }), staleTime: 5 * 60_000, refetchInterval: 10 * 60_000 });
   const yesterdayQ = useQuery({ queryKey: ["spc", "yesterday"], queryFn: () => getStormReports({ data: { day: "yesterday" } }), staleTime: 30 * 60_000 });

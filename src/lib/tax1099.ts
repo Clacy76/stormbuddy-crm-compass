@@ -1,5 +1,6 @@
 // 1099-NEC rules for the Contractor Tax Center — pure functions so the money
 // math stays testable. Amounts are dollars. Nothing here touches the database.
+import type { Ledger } from "./stormy-finance";
 
 export const W9_STATUSES = ["Missing", "Requested", "Received", "Verified"] as const;
 export type W9Status = (typeof W9_STATUSES)[number];

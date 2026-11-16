@@ -37,7 +37,7 @@ function Admins(){
    <div className="flex flex-wrap gap-2"><Input className="max-w-xs" type="email" placeholder="email@company.com" value={email} onChange={e=>setEmail(e.target.value)}/>
     <select className="rounded-md border border-border bg-background px-2 text-sm" value={role} onChange={e=>setRole(e.target.value as 'super_admin'|'partner')}><option value="partner">Partner (read-only)</option><option value="super_admin">Super admin</option></select>
     <Button disabled={!email} onClick={()=>run(()=>manage({data:{email,role}}),'Granted to verified login')}>Grant existing login</Button>
-    <Button variant="outline" disabled={!email} onClick={()=>run(async()=>{const r=await invite({data:{email,role}});setLink(`${window.location.origin}/admin-invite/${r.token}`);},'Invite link created')}>Create invite link</Button></div>
+    <Button variant="outline" disabled={!email} onClick={()=>run(async()=>{const r=await invite({data:{email,role}});setLink(platformInviteLink(r.token));},'Invite link created')}>Create invite link</Button></div>
    {link&&<div className="space-y-1 rounded-md border border-border p-3 text-sm"><p>Shown once. Works only for {email} after they sign in with a verified email; expires in 7 days. No email is sent.</p><code className="block break-all">{link}</code><Button size="sm" onClick={()=>navigator.clipboard.writeText(link)}>Copy link</Button></div>}
   </section>
   <section className="space-y-2"><h2 className="text-lg font-bold">Invites</h2>{data.invites.length===0&&<p className="text-sm text-muted-foreground">None</p>}

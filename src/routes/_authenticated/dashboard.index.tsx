@@ -138,7 +138,7 @@ function Overview() {
   const pendingAssignedTasks = assignedOpenTasks(taskRecord, today, [displayName, email]).length;
   const canEditTasks = ["owner", "office", "pm", "sales_manager", "admin"].includes(actualRole);
   const toggleTask = (id: string, done: boolean) => setTaskRecord((current) => ({ tasks: normalizeTasks(current).tasks.map((task) => task.id === id ? { ...task, status: done ? "Done" : "Open", ...(done ? { doneAt: new Date().toISOString() } : {}) } : task) }));
-  const forecastQ = useQuery({ queryKey: ["nws-forecast", OFFICE.lat, OFFICE.lng], queryFn: () => getForecast({ data: { lat: OFFICE.lat, lng: OFFICE.lng } }), staleTime: 15 * 60_000 });
+  const forecastQ = useQuery({ queryKey: ["nws-forecast", home.lat, home.lng], queryFn: () => getForecast({ data: { lat: home.lat, lng: home.lng } }), staleTime: 15 * 60_000 });
   const hailQ = useQuery({ queryKey: ["spc", "yesterday"], queryFn: () => getStormReports({ data: { day: "yesterday" } }), staleTime: 5 * 60_000 });
   const todayQ = useQuery({ queryKey: ["spc", "today"], queryFn: () => getStormReports({ data: { day: "today" } }), staleTime: 5 * 60_000 });
   const reports = useMemo(() => [...(todayQ.data?.reports ?? []), ...(hailQ.data?.reports ?? []), ...simulated], [todayQ.data, hailQ.data, simulated]);
