@@ -1,5 +1,7 @@
 import { useMemo } from "react";
-import { Check, ClipboardList, EyeOff, ListTodo, Sun } from "lucide-react";
+import { Check, ClipboardList, DoorOpen, EyeOff, ListTodo, Sun } from "lucide-react";
+import { PlanScorecards } from "@/components/app/PlanScorecards";
+import { dateForTimeZone } from "@/lib/daily-plan";
 import { useStored } from "@/components/app/P2";
 import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";

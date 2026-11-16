@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { useCompany } from "@/lib/company";
 import { getDailyScorecards, logDailyActivity } from "@/lib/plan-scorecard.functions";
 import type { DailyScorecard } from "@/lib/plan-scorecard";
+import { dateForTimeZone } from "@/lib/daily-plan";
 
 function target(actual: number, goal: number | undefined, label: string) {
   return <div className="rounded-md border border-border/60 bg-card/60 p-2"><p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{label}</p><p className="mt-0.5 text-sm font-bold text-ink-primary">{actual}{goal ? ` / ${goal}` : ""}</p><p className="text-[10px] text-muted-foreground">{goal ? goal <= actual ? "Target met" : "Target remaining" : "No target"}</p></div>;
