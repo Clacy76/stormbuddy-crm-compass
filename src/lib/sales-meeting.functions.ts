@@ -52,7 +52,7 @@ export const getSalesMeetingWorkspace = createServerFn({ method: "GET" }).middle
     const memberIds = members.map((member) => member.user_id);
     const { data: profiles } = memberIds.length ? await context.supabase.from("profiles").select("id,display_name,email").in("id", memberIds) : { data: [] };
     return {
-      currentUserId: context.userId, manageScope, encryptionReady: !!process.env.APP_USER_CONNECTION_KEY_SECRET,
+      currentUserId: context.userId, manageScope, encryptionReady: !!process.env['APP_USER_CONNECTION_KEY_SECRET'],
       members: members.map((member) => ({ user_id: member.user_id, role: member.role, name: profiles?.find((profile) => profile.id === member.user_id)?.display_name || profiles?.find((profile) => profile.id === member.user_id)?.email || "Team member" })),
       teams: teamResult.data ?? [], meetings, recipients: recipientRows ?? [],
       providers: [
