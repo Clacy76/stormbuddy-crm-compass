@@ -1,5 +1,5 @@
 import { DailyBriefing } from "@/components/app/DailyBriefing";
-import { DailyPlanAction, DailyPlanSummary } from "@/components/app/DailyPlan";
+import { DailyPlanAction } from "@/components/app/DailyPlan";
 import { AppointmentEditor } from "@/components/app/AppointmentEditor";
 import type { CalendarEvent } from "@/lib/crm-demo";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
@@ -27,7 +27,7 @@ import { payMood, daysLeftInMonth, goalKey } from "@/lib/pay-bar";
 import { useCommissions } from "@/components/app/EarningsCenter";
 import { earningsSummary } from "@/lib/phase2";
 import { useCompanyRecord } from "@/lib/company-records";
-import { EMPTY_LEDGER, normalizeLedger, normalizeTasks, type Ledger, type TaskList } from "@/lib/stormy-finance";
+import { EMPTY_LEDGER, assignedOpenTasks, normalizeLedger, normalizeTasks, type Ledger, type TaskList } from "@/lib/stormy-finance";
 import { Target, ChevronDown, ChevronUp } from "lucide-react";
 import { Zap, CheckSquare, ScanLine, ChevronRight, GripVertical, ArrowUp, ArrowDown, LayoutGrid, RotateCcw, Ruler } from "lucide-react";
 import { ToolFace, toolClass, PlateFace } from "@/components/app/Workbench";
@@ -113,8 +113,9 @@ function Overview() {
   const navigate = useNavigate();
   const effectiveRole = useDashRole();
   const actualRole = useActualRole();
-  const companyName = useCompany().active.name;
-  const companyId = useCompany().active.companyId;
+  const { active, displayName, email } = useCompany();
+  const companyName = active.name;
+  const companyId = active.companyId;
   const [measureOpen, setMeasureOpen] = useState(false);
   const [role, setRole] = useState<DashRole>(effectiveRole);
   const [mode, setMode] = useState<DashMode>("simple");
@@ -133,6 +134,7 @@ function Overview() {
   const today = new Date().toISOString().slice(0, 10);
   const taskRows = normalizeTasks(taskRecord).tasks.filter((task) => !task.due || task.due <= today || task.status === "Open");
   const openTasks = taskRows.filter((task) => task.status === "Open").length;
+  const pendingAssignedTasks = assignedOpenTasks(taskRecord, today, [displayName, email]).length;
   const canEditTasks = ["owner", "office", "pm", "sales_manager", "admin"].includes(actualRole);
   const toggleTask = (id: string, done: boolean) => setTaskRecord((current) => ({ tasks: normalizeTasks(current).tasks.map((task) => task.id === id ? { ...task, status: done ? "Done" : "Open", ...(done ? { doneAt: new Date().toISOString() } : {}) } : task) }));
   const forecastQ = useQuery({ queryKey: ["nws-forecast", OFFICE.lat, OFFICE.lng], queryFn: () => getForecast({ data: { lat: OFFICE.lat, lng: OFFICE.lng } }), staleTime: 15 * 60_000 });
@@ -277,8 +279,7 @@ function Overview() {
     </div>
 
     <RoleStrip role={role} />
-    <DailyBriefing role={role} newLeads={leads.filter((l) => l.status === "New").length} activeJobs={jobs.filter((j) => j.stage < 5).length} stormHits={leadHits.length} />
-    <DailyPlanSummary />
+    <DailyBriefing role={role} newLeads={leads.filter((l) => l.status === "New").length} activeJobs={jobs.filter((j) => j.stage < 5).length} stormHits={leadHits.length} pendingTasks={pendingAssignedTasks} />
 
     <section className="sm-only grid gap-3 lg:grid-cols-[1.4fr_1fr] lg:items-center">
       <div className="rounded-xl border-2 border-primary bg-card p-4 shadow-sm">

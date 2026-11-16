@@ -33,14 +33,18 @@ export interface DailyPlanMember { user_id: string; role: string; name: string }
 export interface DailyPlanTeam { id: string; name: string }
 export interface DailyPlanRecipient { plan_id: string; user_id: string }
 export interface DailyPlanAcknowledgement { plan_id: string; user_id: string; acknowledged_at: string }
+export interface DailyPlanRead { plan_id: string; user_id: string; read_at: string }
+export type DailyPlanManageScope = "company" | "managed_teams" | "none";
 export interface DailyPlanWorkspace {
   canManage: boolean;
+  manageScope: DailyPlanManageScope;
   currentUserId: string;
   plans: DailyPlan[];
   members: DailyPlanMember[];
   teams: DailyPlanTeam[];
   recipients: DailyPlanRecipient[];
   acknowledgements: DailyPlanAcknowledgement[];
+  reads: DailyPlanRead[];
 }
 
 export function isValidTimeZone(value: string) {
@@ -85,8 +89,40 @@ export function validateDailyPlan(input: DailyPlanInput) {
   return errors;
 }
 
-export function acknowledgementProgress(planId: string, recipients: DailyPlanRecipient[], acknowledgements: DailyPlanAcknowledgement[]) {
-  const assigned = recipients.filter((row) => row.plan_id === planId);
-  const acknowledged = acknowledgements.filter((row) => row.plan_id === planId && assigned.some((recipient) => recipient.user_id === row.user_id));
+export function currentAcknowledgement(plan: DailyPlan, acknowledgements: DailyPlanAcknowledgement[], userId: string) {
+  const acknowledgement = acknowledgements.find((row) => row.plan_id === plan.id && row.user_id === userId);
+  if (!acknowledgement) return undefined;
+  return Date.parse(acknowledgement.acknowledged_at) >= Date.parse(plan.updated_at) ? acknowledgement : undefined;
+}
+
+export function acknowledgementProgress(plan: DailyPlan, recipients: DailyPlanRecipient[], acknowledgements: DailyPlanAcknowledgement[]) {
+  const assigned = recipients.filter((row) => row.plan_id === plan.id);
+  const acknowledged = assigned.filter((row) => currentAcknowledgement(plan, acknowledgements, row.user_id));
   return { assigned: assigned.length, acknowledged: acknowledged.length };
+}
+
+/** Company-wide owner/admin, or existing sales/production managers limited to their recorded teams. */
+export function dailyPlanManageScope(role: string): DailyPlanManageScope {
+  if (role === "owner" || role === "admin") return "company";
+  if (role === "sales_manager" || role === "pm") return "managed_teams";
+  return "none";
+}
+
+export function canEditDailyPlan(workspace: DailyPlanWorkspace, plan: DailyPlan) {
+  if (workspace.manageScope === "company") return true;
+  return workspace.manageScope === "managed_teams" && plan.created_by === workspace.currentUserId && plan.audience_type === "team" && workspace.teams.some((team) => team.id === plan.team_id);
+}
+
+/** A later publish/update makes the plan unread again; read state never acknowledges it. */
+export function unreadLeadershipPlans(plans: DailyPlan[], recipients: DailyPlanRecipient[], reads: DailyPlanRead[], userId: string) {
+  return plans.filter((plan) => {
+    if (plan.status !== "published" || !recipients.some((row) => row.plan_id === plan.id && row.user_id === userId)) return false;
+    const read = reads.find((row) => row.plan_id === plan.id && row.user_id === userId);
+    return !read || Date.parse(plan.updated_at) > Date.parse(read.read_at);
+  });
+}
+
+/** Green leadership wins the panel treatment; the blue task badge remains independently visible. */
+export function briefingSignal(unreadLeadership: number, pendingTasks: number) {
+  return { tone: unreadLeadership > 0 ? "leadership" as const : pendingTasks > 0 ? "tasks" as const : "none" as const, showPendingBadge: pendingTasks > 0 };
 }

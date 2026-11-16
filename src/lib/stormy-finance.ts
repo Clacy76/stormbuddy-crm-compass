@@ -105,3 +105,10 @@ export function openTasks(listIn: unknown, today: string, assignee?: string) {
     .map((t) => ({ ...t, overdue: !!t.due && t.due < today }))
     .sort((x, y) => Number(y.overdue) - Number(x.overdue) || (x.due ?? "9999").localeCompare(y.due ?? "9999"));
 }
+
+/** Match either the signed-in display name or email without falling back to everyone's tasks. */
+export function assignedOpenTasks(listIn: unknown, today: string, identities: Array<string | undefined>) {
+  const wanted = identities.map((identity) => identity?.trim().toLowerCase()).filter((identity): identity is string => !!identity);
+  if (!wanted.length) return [];
+  return openTasks(listIn, today).filter((task) => wanted.some((identity) => task.assignee.toLowerCase().includes(identity)));
+}

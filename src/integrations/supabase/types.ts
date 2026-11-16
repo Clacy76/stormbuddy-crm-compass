@@ -1482,6 +1482,42 @@ export type Database = {
           },
         ]
       }
+      daily_plan_reads: {
+        Row: {
+          company_id: string
+          plan_id: string
+          read_at: string
+          user_id: string
+        }
+        Insert: {
+          company_id: string
+          plan_id: string
+          read_at?: string
+          user_id: string
+        }
+        Update: {
+          company_id?: string
+          plan_id?: string
+          read_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "daily_plan_reads_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "daily_plan_reads_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "daily_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       daily_plan_recipients: {
         Row: {
           company_id: string
@@ -6968,7 +7004,12 @@ export type Database = {
         Args: { _days?: number; _email: string; _role: string }
         Returns: string
       }
+      daily_plan_manager: { Args: { _plan: string }; Returns: boolean }
       daily_plan_published: { Args: { _plan: string }; Returns: boolean }
+      daily_team_manager: {
+        Args: { _company: string; _team: string }
+        Returns: boolean
+      }
       decide_crm_access: {
         Args: { _approve: boolean; _id: string; _note?: string }
         Returns: string
