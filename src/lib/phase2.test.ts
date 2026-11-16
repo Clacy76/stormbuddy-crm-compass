@@ -5,6 +5,11 @@ import {
 } from "./phase2";
 
 describe("phase 2 rules", () => {
+  it("hides only exact fictional commission fingerprints in live companies", () => {
+    expect(isCommissionSeedRecord({ ...commissionSeed[0]!, id: "database-uuid" })).toBe(true);
+    expect(isCommissionSeedRecord({ ...commissionSeed[0]!, id: "real", customer: "Actual Customer" })).toBe(false);
+    expect(isCommissionSeedRecord({ ...commissionSeed[0]!, id: "real", contract: 18201 })).toBe(false);
+  });
   it("calculates each commission method", () => {
     const base = { contract: 20000, grossProfit: 6000, collected: 5000 };
     expect(calcCommission({ ...base, rule: { method: "pct_contract", rate: 8 } })).toBe(1600);

@@ -45,11 +45,14 @@ export function useCommissions() {
       if (ins.error) toast.error("Couldn't prepare the sandbox commission examples");
       rows = ins.data ?? [];
     }
-    setList(rows.map((r) => ({ ...(r.data as unknown as Commission), id: r.id, rep: r.rep_name, repUserId: r.rep_user_id })));
+    const mapped = rows.map((r) => ({ ...(r.data as unknown as Commission), id: r.id, rep: r.rep_name, repUserId: r.rep_user_id }));
+    const visible = active.isSandbox ? mapped : mapped.filter((row) => !isCommissionSeedRecord(row));
+    setHiddenSamples(mapped.length - visible.length);
+    setList(visible);
     setLoaded(true);
   }, [active.companyId, active.isSandbox, active.role]);
   useEffect(() => { void reload(); }, [reload]);
-  return { list, loaded, reload };
+  return { list, loaded, reload, hiddenSamples };
 }
 
 const ruleText = (c: Commission) =>
@@ -252,7 +255,7 @@ export function EarningsCenter() {
 
 /** Manager side: approve commissions, answer disputes, record adjustments. */
 export function CommissionReviews({ role }: { role: string }) {
-  const { list, reload } = useCommissions();
+  const { list, reload, hiddenSamples } = useCommissions();
   const { active } = useCompany();
   const [members, setMembers] = useState<{ id: string; name: string }[]>([]);
   useEffect(() => {
@@ -279,6 +282,8 @@ export function CommissionReviews({ role }: { role: string }) {
   };
   return (
     <PayPanel title="Commission approvals & reviews" sub="Approve pay, answer flags, link reps to their accounts" tone="blue" icon={BadgeCheck}>
+      {hiddenSamples > 0 && <p className="mb-3 rounded-md border border-warning/30 bg-warning/10 p-3 text-xs text-warning-ink">{hiddenSamples} exact legacy sample commission record{hiddenSamples === 1 ? " is" : "s are"} hidden from this live company. They are preserved unchanged in the database for owner review and cannot be approved or assigned here.</p>}
+      {!list.length && <p className="mb-3 text-sm text-muted-foreground">No real commission records are available for this company.</p>}
       <Table>
         <TableHeader><TableRow><TableHead>Rep</TableHead><TableHead>Job</TableHead><TableHead>Commission</TableHead><TableHead>Status</TableHead><TableHead>Dispute</TableHead><TableHead>Action</TableHead></TableRow></TableHeader>
         <TableBody>
