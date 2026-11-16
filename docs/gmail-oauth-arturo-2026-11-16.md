@@ -65,7 +65,8 @@ The app now links the Audience page directly under **Google says “Access unava
 
 ## G. Privacy and identity boundaries
 
-- Arturo's exact Google address was not guessed and no test user was added.
+- Curtis subsequently confirmed Arturo's Gmail address is `turomags@gmail.com`; it is used only for this Gmail OAuth diagnosis and is not a replacement CRM identity or role grant.
+- The workspace has Google Cloud API/IAM connector capability, but **no Google Cloud connection or authorized Console-owner session is available**. Testing status could not be confirmed and **no test-user change was made or verified**.
 - No Google audience, publishing, verification, scope, or OAuth-client configuration was changed by StormBuddy tools.
 - No token, authorization code, connection key, client secret, or provider credential was exposed.
 - No email was sent and no mailbox was accessed.
