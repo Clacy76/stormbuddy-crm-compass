@@ -1,13 +1,12 @@
 import { useMemo } from "react";
 import { Check, ClipboardList, DoorOpen, EyeOff, ListTodo, Sun } from "lucide-react";
 import { PlanScorecards } from "@/components/app/PlanScorecards";
-import { dateForTimeZone } from "@/lib/daily-plan";
 import { useStored } from "@/components/app/P2";
 import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import type { BriefItem } from "@/lib/phase2";
 import { useCompany } from "@/lib/company";
-import { briefingSignal, plansForToday, unreadLeadershipPlans } from "@/lib/daily-plan";
+import { briefingSignal, dateForTimeZone, plansForToday, unreadLeadershipPlans } from "@/lib/daily-plan";
 import { useDailyPlanWorkspace } from "@/components/app/DailyPlan";
 
 const TODAY = new Date().toISOString().slice(0, 10);
