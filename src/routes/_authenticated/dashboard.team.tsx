@@ -95,7 +95,7 @@ function TeamPage() {
             {assignedJobs.length === 0 && <li className="text-xs text-muted-foreground">No jobs assigned right now.</li>}</ul>
         </section>;
       })}</div>
-      <p className="text-xs text-muted-foreground">Invite company members and set team managers on the <Link to="/dashboard/members" className="font-semibold text-ink-primary underline" onClick={() => void reloadMembers()}>Team & Access page</Link>. Move jobs between stages on the <Link to="/dashboard/jobs" className="font-semibold text-ink-primary underline">Jobs board</Link>.</p>
+      <p className="text-xs text-muted-foreground">Owners and company administrators invite company members and set team managers on the <Link to="/dashboard/members" className="font-semibold text-ink-primary underline" onClick={() => void reloadMembers()}>Team & Access page</Link>. Move jobs between stages on the <Link to="/dashboard/jobs" className="font-semibold text-ink-primary underline">Jobs board</Link>.</p>
     </div>
   );
 }
