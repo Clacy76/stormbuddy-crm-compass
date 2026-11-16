@@ -72,7 +72,7 @@ export function TaxCenter1099({ ledger }: { ledger: Ledger }) {
     return { missingW9, reportable, ready, delivered, totalPaid };
   }, [contractors, payments, byKey, year]);
 
-  const refresh = () => qc.invalidateQueries({ queryKey: ["contractor-tax"] });
+  const refresh = () => qc.invalidateQueries({ queryKey: ["contractor-tax", companyId] });
 
   const openPreview = async (person: Person) => {
     try {
@@ -86,7 +86,7 @@ export function TaxCenter1099({ ledger }: { ledger: Ledger }) {
 
   const markDelivered = async (person: Person, method: "print" | "portal" | "email_notice") => {
     try {
-      await recordDelivery({ data: { contractorKey: person.id, contractorName: person.name, year, method } });
+      await recordDelivery({ data: { companyId, contractorKey: person.id, contractorName: person.name, year, method } });
       toast.success(`Recorded: ${person.name}'s ${year} form marked delivered (${method === "email_notice" ? "email notice" : method}).`);
       refresh();
     } catch (e) {
@@ -99,7 +99,7 @@ export function TaxCenter1099({ ledger }: { ledger: Ledger }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 className="text-sm font-bold">1099 Contractor Tax Center</h3>
-          <p className="text-xs text-muted-foreground">W-9s, year-end totals from the company books, and recipient copies. Contractor payments below come from the sample accounting records.</p>
+          <p className="text-xs text-muted-foreground">W-9s, year-end totals from this company's real books, and recipient copies. No sample payments are included.</p>
         </div>
         <Select value={String(year)} onValueChange={(v) => setYear(Number(v))}>
           <SelectTrigger className="w-32" aria-label="Tax year"><SelectValue /></SelectTrigger>

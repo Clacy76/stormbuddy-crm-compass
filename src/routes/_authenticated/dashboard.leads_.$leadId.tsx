@@ -187,12 +187,16 @@ function LeadWorkspace() {
     ].slice(0, 30),
     checklist: ms.map((item) => ({ label: item.label, status: item.status })),
   };
-  const handOff = () => {
+  const handOff = async () => {
     if (job || !canCreateJob) return;
     if (!window.confirm(`Create a production job for ${lead.name} at ${lead.address} (value ${usd(lead.value)}) and mark the lead Won? Material orders are saved on that job.`)) return;
-    setJobs((p) => [{ id: `J-${Date.now().toString().slice(-5)}`, customer: lead.name, address: lead.address, type: "Roof replacement", stage: 0, crew: "Unassigned", value: lead.value, start: "TBD" }, ...p]);
-    setLeads((p) => p.map((x) => (x.id === lead.id ? { ...x, status: "Won" } : x)));
-    toast.success("Handed off to production");
+    const created = { id: `J-${Date.now().toString().slice(-5)}`, customer: lead.name, address: lead.address, type: "Roof replacement", stage: 0, crew: "Unassigned", value: lead.value, start: "TBD" };
+    if (!await saveRecord("jobs", created.id, created)) return;
+    setJobs((current) => [created, ...current]);
+    const won = { ...lead, status: "Won" as const };
+    if (await saveRecord("leads", lead.id, won)) setLeads((current) => current.map((item) => item.id === lead.id ? won : item));
+    else toast.warning("The job was created, but the lead status was not updated. Refresh and update it separately.");
+    toast.success("Job created. Use Ready for Production to save the customer-agreed install date for owner review.");
   };
   const orderSquares = roofM?.squares_waste ?? roofM?.squares ?? null;
   const goMaterials = () => { setSection("overview"); window.setTimeout(() => document.getElementById("lead-materials")?.scrollIntoView({ behavior: "smooth", block: "center" }), 120); };
