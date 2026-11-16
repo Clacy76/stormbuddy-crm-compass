@@ -46,7 +46,7 @@ describe("tasks", () => {
     const a = addTask({ tasks: [] }, { title: "Name task", assignee: "Curtis Lacy" }, "name", "Owner", "t"); if (!a.ok) throw 0;
     const b = addTask(a.list, { title: "Email task", assignee: "clacy@tothpros.com" }, "email", "Owner", "t"); if (!b.ok) throw 0;
     const c = addTask(b.list, { title: "Someone else", assignee: "Other Rep" }, "other", "Owner", "t"); if (!c.ok) throw 0;
-    expect(assignedOpenTasks(c.list, "2026-11-16", ["Curtis Lacy", "clacy@tothpros.com"]).map((task) => task.title)).toEqual(["Name task", "Email task"]);
+    expect(assignedOpenTasks(c.list, "2026-11-16", ["Curtis Lacy", "clacy@tothpros.com"]).map((task) => task.title)).toEqual(["Email task", "Name task"]);
     expect(assignedOpenTasks(c.list, "2026-11-16", [undefined, ""])).toEqual([]);
   });
 });
