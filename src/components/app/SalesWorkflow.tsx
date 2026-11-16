@@ -5,6 +5,8 @@ import { useServerFn } from "@tanstack/react-start";
 import { Button } from "@/components/ui/button";
 import { useCrm } from "@/components/app/CrmContext";
 import { usePerms } from "@/lib/dash-role";
+import { useCompany } from "@/lib/company";
+import { getProductionHandoffs } from "@/lib/production.functions";
 import type { Lead } from "@/lib/demo-data";
 
 /** Lead → appointment → health report → measurements → estimate → proposal → signature → production → commission. */

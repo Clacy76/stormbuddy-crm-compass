@@ -196,13 +196,13 @@ export function TaxCenter1099({ ledger }: { ledger: Ledger }) {
         </p>
       </section>
 
-      <W9Dialog person={w9For} existing={w9For ? byKey.get(w9For.id) : undefined} onClose={() => setW9For(null)} onSaved={() => { setW9For(null); refresh(); }} />
+      <W9Dialog companyId={companyId} person={w9For} existing={w9For ? byKey.get(w9For.id) : undefined} onClose={() => setW9For(null)} onSaved={() => { setW9For(null); refresh(); }} />
       <PreviewDialog preview={preview} year={year} onClose={() => setPreview(null)} />
     </div>
   );
 }
 
-function W9Dialog({ person, existing, onClose, onSaved }: { person: Person | null; existing: TaxRow | undefined; onClose: () => void; onSaved: () => void }) {
+function W9Dialog({ companyId, person, existing, onClose, onSaved }: { companyId: string; person: Person | null; existing: TaxRow | undefined; onClose: () => void; onSaved: () => void }) {
   const [legalName, setLegalName] = useState("");
   const [businessName, setBusinessName] = useState("");
   const [address, setAddress] = useState("");
@@ -229,7 +229,7 @@ function W9Dialog({ person, existing, onClose, onSaved }: { person: Person | nul
     if (!person) return;
     setBusy(true);
     try {
-      await saveW9({ data: { contractorKey: person.id, contractorName: person.name, legalName, businessName, address, fedClassification: classification, tinType, tin, electronicConsent: consent } });
+      await saveW9({ data: { companyId, contractorKey: person.id, contractorName: person.name, legalName, businessName, address, fedClassification: classification, tinType, tin, electronicConsent: consent } });
       toast.success(`W-9 saved for ${person.name}. The tax ID is stored encrypted — only the last four digits show on screens.`);
       onSaved();
     } catch (e) {
@@ -274,7 +274,7 @@ function W9Dialog({ person, existing, onClose, onSaved }: { person: Person | nul
               </Select>
             </div>
           )}
-          <p className="rounded-md bg-muted/60 px-2 py-1.5 text-[11px] text-muted-foreground">Use test data only — never enter a real person's Social Security number while we're testing.</p>
+          <p className="rounded-md bg-muted/60 px-2 py-1.5 text-[11px] text-muted-foreground">Enter the contractor's W-9 exactly as supplied. The tax ID is encrypted server-side; ordinary screens show only the last four digits.</p>
           <div className="flex justify-end gap-2">
             <Button variant="outline" onClick={onClose}>Cancel</Button>
             <Button disabled={busy || !legalName || !classification || !tin} onClick={() => void save()}>{busy ? "Saving…" : "Save W-9"}</Button>
