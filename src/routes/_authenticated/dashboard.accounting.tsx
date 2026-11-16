@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { pageMeta } from "@/lib/page-meta";
+import { demoPageMeta } from "@/lib/page-meta";
 import {
   EXPENSE_CATEGORIES, csv, canApprove, canSeeAccounting, canSeePayroll, financialAlerts, findDuplicateExpense,
   jobNumbers, isOverBudget, money, 
@@ -28,7 +28,7 @@ import { EMPTY_LEDGER, normalizeLedger, type Ledger } from '@/lib/stormy-finance
 import { apAging, applyCredit, applyPayment, arAging, bookId, cashByMonth, cashCollected, invoiceBalance, invoiceCredits, invoiceNet, invoicePaid, invoiceStatus, newInvoice, r2, type Aging } from '@/lib/accounting-ledger';
 
 export const Route = createFileRoute("/_authenticated/dashboard/accounting")({
-  head: () => pageMeta("Accounting", "Company finances, workforce obligations and job profitability in one place."),
+  head: () => demoPageMeta("Accounting", "Company finances, workforce obligations and job profitability in one place."),
   component: AccountingPage,
 });
 
@@ -369,6 +369,7 @@ function Books({ role, payroll }: { role: Role; payroll: boolean }) {
               </TableRow>
             </TableHeader>
             <TableBody>
+              {!people.length && <TableRow><TableCell colSpan={6} className="text-sm text-muted-foreground">No team pay records saved yet. Payouts recorded through Stormy appear under Accounts payable.</TableCell></TableRow>}
               {people.map((p) => (
                 <TableRow key={p.id}>
                   <TableCell className="font-medium">{p.name}</TableCell>
@@ -395,6 +396,7 @@ function Books({ role, payroll }: { role: Role; payroll: boolean }) {
       </TabsContent>
 
       <TabsContent value="jobs" className="flex flex-col gap-3">
+        {!jobs.length && <p className="rounded-lg border border-border bg-card p-4 text-sm text-muted-foreground">No job budgets saved in the books yet. Job-level profit lives on the Job Profit page.</p>}
         {jobs.map((j) => {
           const { projectedProfit, grossMargin } = jobNumbers(j);
           const over = isOverBudget(j);
@@ -622,6 +624,7 @@ function Books({ role, payroll }: { role: Role; payroll: boolean }) {
                 <p className="font-display text-sm font-bold text-ink">Audit trail</p>
                 <p className="text-xs text-muted-foreground">Who created, approved and paid what</p>
                 <ul className="mt-3 max-h-56 overflow-y-auto text-xs">
+                  {!audit.length && <li className="py-1.5 text-muted-foreground">No changes recorded yet.</li>}
                   {audit.map((a, i) => (
                     <li key={i} className="flex justify-between gap-3 border-b border-border py-1.5 last:border-0">
                       <span>{a.action}</span>
