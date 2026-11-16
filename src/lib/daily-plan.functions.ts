@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import type { DailyPlan, DailyPlanInput, DailyPlanWorkspace } from "./daily-plan";
+import { dailyPlanManageScope, type DailyPlan, type DailyPlanInput, type DailyPlanWorkspace } from "./daily-plan";
 
 const companyInput = z.object({ companyId: z.string().uuid() });
 const planSchema = z.object({
@@ -16,7 +16,8 @@ export const getDailyPlanWorkspace = createServerFn({ method: "GET" })
   .handler(async ({ data, context }): Promise<DailyPlanWorkspace> => {
     const { data: membership } = await context.supabase.from("company_members").select("role").eq("company_id", data.companyId).eq("user_id", context.userId).maybeSingle();
     if (!membership) throw new Error("You are not a member of this company");
-    const canManage = ["owner", "admin"].includes(membership.role);
+    const manageScope = dailyPlanManageScope(membership.role);
+    const canManage = manageScope !== "none";
     const { data: planRows, error: planError } = await context.supabase.from("daily_plans").select("*").eq("company_id", data.companyId).order("plan_date", { ascending: false }).limit(100);
     if (planError) throw new Error("Daily plans could not be loaded");
     const plans = (planRows ?? []) as unknown as DailyPlan[];
@@ -25,10 +26,13 @@ export const getDailyPlanWorkspace = createServerFn({ method: "GET" })
     let teams: DailyPlanWorkspace["teams"] = [];
     let recipients: DailyPlanWorkspace["recipients"] = [];
     let acknowledgements: DailyPlanWorkspace["acknowledgements"] = [];
+    let reads: DailyPlanWorkspace["reads"] = [];
     if (canManage) {
+      const teamQuery = manageScope === "managed_teams"
+        ? context.supabase.from("teams").select("id,name").eq("company_id", data.companyId).eq("manager_id", context.userId).order("name")
+        : context.supabase.from("teams").select("id,name").eq("company_id", data.companyId).order("name");
       const [memberResult, teamResult, recipientResult, acknowledgementResult] = await Promise.all([
-        context.supabase.from("company_members").select("user_id,role").eq("company_id", data.companyId).order("created_at"),
-        context.supabase.from("teams").select("id,name").eq("company_id", data.companyId).order("name"),
+        context.supabase.from("company_members").select("user_id,role").eq("company_id", data.companyId).order("created_at"), teamQuery,
         ids.length ? context.supabase.from("daily_plan_recipients").select("plan_id,user_id").eq("company_id", data.companyId).in("plan_id", ids) : Promise.resolve({ data: [], error: null }),
         ids.length ? context.supabase.from("daily_plan_acknowledgements").select("plan_id,user_id,acknowledged_at").eq("company_id", data.companyId).in("plan_id", ids) : Promise.resolve({ data: [], error: null }),
       ]);
@@ -42,11 +46,20 @@ export const getDailyPlanWorkspace = createServerFn({ method: "GET" })
       recipients = recipientResult.data ?? [];
       acknowledgements = acknowledgementResult.data ?? [];
     } else if (ids.length) {
-      const { data: rows, error } = await context.supabase.from("daily_plan_acknowledgements").select("plan_id,user_id,acknowledged_at").eq("company_id", data.companyId).eq("user_id", context.userId).in("plan_id", ids);
-      if (error) throw new Error("Plan acknowledgements could not be loaded");
-      acknowledgements = rows ?? [];
+      const [acknowledgementResult, recipientResult] = await Promise.all([
+        context.supabase.from("daily_plan_acknowledgements").select("plan_id,user_id,acknowledged_at").eq("company_id", data.companyId).eq("user_id", context.userId).in("plan_id", ids),
+        context.supabase.from("daily_plan_recipients").select("plan_id,user_id").eq("company_id", data.companyId).eq("user_id", context.userId).in("plan_id", ids),
+      ]);
+      if (acknowledgementResult.error || recipientResult.error) throw new Error("Plan assignments could not be loaded");
+      acknowledgements = acknowledgementResult.data ?? [];
+      recipients = recipientResult.data ?? [];
     }
-    return { canManage, currentUserId: context.userId, plans, members, teams, recipients, acknowledgements };
+    if (ids.length) {
+      const { data: rows, error } = await context.supabase.from("daily_plan_reads").select("plan_id,user_id,read_at").eq("company_id", data.companyId).eq("user_id", context.userId).in("plan_id", ids);
+      if (error) throw new Error("Plan read state could not be loaded");
+      reads = rows ?? [];
+    }
+    return { canManage, manageScope, currentUserId: context.userId, plans, members, teams, recipients, acknowledgements, reads };
   });
 
 export const saveDailyPlan = createServerFn({ method: "POST" })
@@ -55,11 +68,22 @@ export const saveDailyPlan = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const plan = data.plan as DailyPlanInput;
     const { data: row, error } = await context.supabase.rpc("save_daily_plan", {
-      _company: data.companyId, _plan_id: data.planId as string, // SQL accepts NULL for a new plan; generated RPC types mark this argument required.
+      _company: data.companyId, _plan_id: data.planId as string,
       _payload: { ...plan, team_id: plan.team_id, member_ids: plan.member_ids, status: data.status },
     });
     if (error || !row) throw new Error(error?.message ?? "Daily plan could not be saved");
-    return { plan: row as unknown as DailyPlan, message: data.status === "draft" ? "Draft saved. Only owners and administrators can see it." : "Plan published. Assigned teammates can see it in their dashboard and in-app notifications." };
+    return { plan: row as unknown as DailyPlan, message: data.status === "draft" ? "Draft saved. Only authorized plan managers can see it." : "Plan published. Assigned teammates can see it in their dashboard and in-app notifications." };
+  });
+
+export const markDailyPlanRead = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => z.object({ companyId: z.string().uuid(), planId: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { data: plan, error: planError } = await context.supabase.from("daily_plans").select("id").eq("id", data.planId).eq("company_id", data.companyId).eq("status", "published").maybeSingle();
+    if (planError || !plan) throw new Error("This published plan is not assigned to you");
+    const { data: row, error } = await context.supabase.from("daily_plan_reads").upsert({ plan_id: data.planId, company_id: data.companyId, user_id: context.userId, read_at: new Date().toISOString() }, { onConflict: "plan_id,user_id" }).select("read_at").single();
+    if (error) throw new Error("Plan read state could not be saved");
+    return { read_at: row.read_at };
   });
 
 export const acknowledgeDailyPlan = createServerFn({ method: "POST" })
