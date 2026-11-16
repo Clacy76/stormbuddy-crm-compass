@@ -1,5 +1,10 @@
 # Storm Buddy optimization roadmap
 
+## Urgent storm-map tile and event-focus repair — Nov 16, 2026
+
+- [ ] Reproduce and repair unsupported weather tiles; preserve native-zoom/overzoom truthfulness, real source times, manual focus, and selected dates.
+- [ ] Carry the actual dashboard hail detection or aggregate bounds through navigation, then focus/select it after map/data readiness without autoplay, geolocation, resize, or refresh overriding it; verify warning geometry, deep-link reload, mobile and both styles.
+
 ## Sandbox email setup handoff — Nov 16, 2026
 
 - [x] Preserved the signed handoff in the email return query, added exact handoff/auth-token parsing, retained PKCE/implicit auth parameters, and supported new-tab return without weakening signed verification, email binding, expiry, tenant isolation, or single-use redemption. Twenty-one tests, typecheck, preview build, and initial/new-tab/implicit/signed-in browser fixtures passed; all fixture redemptions were blocked and no email was sent. Preview only. Report: docs/sandbox-email-handoff-repair-2026-11-16.md.
