@@ -103,7 +103,26 @@ export function validateDailyPlan(input: DailyPlanInput) {
   if (!pairValid) errors.push("Target coordinates must come from a valid address suggestion.");
   if (input.checklist.length > 40 || input.materials.length > 40 || [...input.checklist, ...input.materials].some((item) => item.length > 300)) errors.push("Keep each list to 40 items of 300 characters or fewer.");
   if (input.instructions.length > 8000) errors.push("Instructions must be 8,000 characters or fewer.");
+  const targets = [input.goals.weekly_leads, input.goals.daily_doors, input.goals.daily_leads, input.goals.daily_followups, input.goals.daily_territories];
+  if (targets.some((value) => !Number.isInteger(value) || value < 0 || value > 100000)) errors.push("Targets must be whole numbers between 0 and 100,000.");
+  if (targets.every((value) => value === 0)) errors.push("Set at least one weekly or daily activity target.");
+  if (input.goals.basis_note.length > 500) errors.push("Keep the target basis note to 500 characters or fewer.");
+  if (input.territory.id && (!input.territory.source.trim() || !input.territory.source_date)) errors.push("A suggested territory needs its real source and source date.");
+  if ((input.series_id === null) !== (input.week_start === null)) errors.push("Weekly series information is incomplete.");
   return errors;
+}
+
+export function mondayForDate(date: string) {
+  const value = new Date(`${date}T12:00:00Z`);
+  value.setUTCDate(value.getUTCDate() - ((value.getUTCDay() + 6) % 7));
+  return value.toISOString().slice(0, 10);
+}
+
+export function weekDates(date: string, weekdays: number[]) {
+  const monday = new Date(`${mondayForDate(date)}T12:00:00Z`);
+  return [...new Set(weekdays)].filter((day) => Number.isInteger(day) && day >= 0 && day <= 6).sort().map((day) => {
+    const value = new Date(monday); value.setUTCDate(value.getUTCDate() + day); return value.toISOString().slice(0, 10);
+  });
 }
 
 export function currentAcknowledgement(plan: DailyPlan, acknowledgements: DailyPlanAcknowledgement[], userId: string) {
