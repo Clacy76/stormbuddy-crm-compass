@@ -104,7 +104,7 @@ export const disconnectSalesMeetingHost = createServerFn({ method: "POST" }).mid
     await deleteCompanyMeetingConnection(data.companyId, context.userId, "microsoft_teams"); return { ok: true };
   });
 
-async function createTeamsMeeting(context: { userId: string }, companyId: string, payload: Record<string, unknown>, publish: boolean) {
+async function createTeamsMeeting(context: { userId: string }, companyId: string, payload: ProviderMeetingPayload) {
   const { getCompanyMeetingConnection, markCompanyMeetingReconnect } = await import("./companyMeetingConnections.server");
   const connection = await getCompanyMeetingConnection(companyId, context.userId, "microsoft_teams");
   if (!connection) throw new Error("Connect your own Microsoft Teams host account for this company first.");
