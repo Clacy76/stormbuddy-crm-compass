@@ -139,7 +139,7 @@ export const createInstantSalesMeeting = createServerFn({ method: "POST" }).midd
     await authorizeHost(context, data.companyId, data);
     const start = new Date(); const end = new Date(start.getTime() + 60 * 60 * 1000);
     const payload = { title: data.title, starts_at: start.toISOString(), ends_at: end.toISOString(), timezone: data.timezone, agenda: data.agenda, audience_type: data.audience_type, team_id: data.audience_type === "team" ? data.team_id : null, member_ids: data.audience_type === "members" ? data.member_ids : [] };
-    const meeting = await createTeamsMeeting(context, data.companyId, payload, true);
+    const meeting = await createTeamsMeeting(context, data.companyId, payload);
     const { data: published, error } = await context.supabase.rpc("publish_sales_meeting", { _meeting: meeting.id });
     if (error) throw new Error(`The real Teams meeting was created and saved as a draft, but publishing failed: ${error.message}`);
     return { meeting: published, published: true };
