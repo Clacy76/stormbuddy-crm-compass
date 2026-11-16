@@ -69,6 +69,10 @@ export function DailyBriefing({ role, newLeads, activeJobs, stormHits, pendingTa
         })}</ul>}
         {!planQuery.isPending && !planQuery.isError && briefingPlans.length > 0 && <p className="mt-2 text-[11px] text-muted-foreground">Opening marks the current version read. Use Got it on the Plan page to acknowledge separately.</p>}
       </div>
+      <details className="border-b border-border/50 px-4 py-3">
+        <summary className="flex cursor-pointer items-center gap-2 text-xs font-bold uppercase tracking-wide text-muted-foreground"><DoorOpen className="h-4 w-4" />My daily activity scorecard</summary>
+        <div className="mt-3"><PlanScorecards companyId={active.companyId} date={dateForTimeZone(new Date(), assignedToday[0]?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone ?? "UTC")} timezone={assignedToday[0]?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone ?? "UTC"} /></div>
+      </details>
       {items.length === 0 ? <p className="px-4 py-4 text-sm text-muted-foreground">No saved leads, active jobs or recent storm matches need review yet.</p> : <ul>{items.map((i) => (
         <li key={i.id} className="flex items-center gap-3 border-b border-border/40 px-4 py-2.5 text-sm last:border-0">
           <button aria-label={`Mark reviewed: ${i.text}`} aria-pressed={checked.has(i.id)} onClick={() => toggle(i.id)} className={`grid h-5 w-5 shrink-0 place-items-center rounded border ${checked.has(i.id) ? "border-kpi-green bg-kpi-green text-primary-foreground" : "border-input bg-card"}`}>{checked.has(i.id) && <Check className="h-3.5 w-3.5" />}</button>

@@ -81,7 +81,7 @@ export function PlanScorecards({ companyId, date, timezone, team = false }: { co
 }
 
 export function TeamScorecardPanel({ companyId, timezone }: { companyId: string; timezone: string }) {
-  const today = new Intl.DateTimeFormat("en-CA", { timeZone: timezone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  const today = dateForTimeZone(new Date(), timezone);
   const [date, setDate] = useState(today);
   return <section className="rounded-lg border border-border bg-card p-4" aria-label="Team activity scorecards">
     <div className="mb-3 flex flex-wrap items-end justify-between gap-3"><div><h2 className="flex items-center gap-2 font-display text-lg font-bold"><Users className="h-5 w-5" />Team activity & progress</h2><p className="text-xs text-muted-foreground">Actual authorized CRM/manual records against assigned targets.</p></div><div><Label htmlFor="scorecard-date">Local scorecard date</Label><Input id="scorecard-date" type="date" value={date} onChange={(event) => setDate(event.target.value)} /></div></div>
