@@ -139,6 +139,7 @@ export const createInstantSalesMeeting = createServerFn({ method: "POST" }).midd
   .inputValidator((input) => z.object({ companyId: companySchema, title: z.string().trim().min(1).max(160), timezone: z.string().max(100), agenda: z.string().max(4000), ...audienceSchema.shape }).parse(input))
   .handler(async ({ data, context }) => {
     await authorizeHost(context, data.companyId, data);
+    if (!isValidMeetingTimeZone(data.timezone)) throw new Error("Enter a valid IANA timezone.");
     const start = new Date(); const end = new Date(start.getTime() + 60 * 60 * 1000);
     const payload = { title: data.title, starts_at: start.toISOString(), ends_at: end.toISOString(), timezone: data.timezone, agenda: data.agenda, audience_type: data.audience_type, team_id: data.audience_type === "team" ? data.team_id : null, member_ids: data.audience_type === "members" ? data.member_ids : [] };
     const meeting = await createTeamsMeeting(context, data.companyId, payload);
