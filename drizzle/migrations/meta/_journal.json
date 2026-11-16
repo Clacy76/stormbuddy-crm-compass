@@ -729,6 +729,13 @@
       "when": 1794853843054,
       "tag": "0103_daily_plan_team_manager_publishing",
       "breakpoints": true
+    },
+    {
+      "idx": 104,
+      "version": "7",
+      "when": 1794854802197,
+      "tag": "0104_daily_plan_weekly_scorecards",
+      "breakpoints": true
     }
   ]
 }

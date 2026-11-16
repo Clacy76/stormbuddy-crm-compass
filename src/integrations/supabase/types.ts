@@ -1446,6 +1446,50 @@ export type Database = {
           },
         ]
       }
+      daily_activity_logs: {
+        Row: {
+          activity_date: string
+          company_id: string
+          created_at: string
+          doors_knocked: number
+          neighborhoods: Json
+          source: string
+          timezone: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          activity_date: string
+          company_id: string
+          created_at?: string
+          doors_knocked?: number
+          neighborhoods?: Json
+          source?: string
+          timezone: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          activity_date?: string
+          company_id?: string
+          created_at?: string
+          doors_knocked?: number
+          neighborhoods?: Json
+          source?: string
+          timezone?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "daily_activity_logs_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       daily_plan_acknowledgements: {
         Row: {
           acknowledged_at: string
@@ -1562,21 +1606,25 @@ export type Database = {
           created_at: string
           created_by: string
           end_time: string
+          goals: Json
           id: string
           instructions: string
           materials: Json
           meeting_location: string
           plan_date: string
+          series_id: string | null
           start_time: string
           status: string
           target_area: string
           target_lat: number | null
           target_lng: number | null
           team_id: string | null
+          territory: Json
           timezone: string
           title: string
           updated_at: string
           updated_by: string
+          week_start: string | null
         }
         Insert: {
           audience_type: string
@@ -1585,21 +1633,25 @@ export type Database = {
           created_at?: string
           created_by: string
           end_time: string
+          goals?: Json
           id?: string
           instructions: string
           materials?: Json
           meeting_location: string
           plan_date: string
+          series_id?: string | null
           start_time: string
           status?: string
           target_area: string
           target_lat?: number | null
           target_lng?: number | null
           team_id?: string | null
+          territory?: Json
           timezone: string
           title: string
           updated_at?: string
           updated_by: string
+          week_start?: string | null
         }
         Update: {
           audience_type?: string
@@ -1608,21 +1660,25 @@ export type Database = {
           created_at?: string
           created_by?: string
           end_time?: string
+          goals?: Json
           id?: string
           instructions?: string
           materials?: Json
           meeting_location?: string
           plan_date?: string
+          series_id?: string | null
           start_time?: string
           status?: string
           target_area?: string
           target_lat?: number | null
           target_lng?: number | null
           team_id?: string | null
+          territory?: Json
           timezone?: string
           title?: string
           updated_at?: string
           updated_by?: string
+          week_start?: string | null
         }
         Relationships: [
           {
@@ -7004,6 +7060,10 @@ export type Database = {
         Args: { _days?: number; _email: string; _role: string }
         Returns: string
       }
+      daily_activity_manager: {
+        Args: { _company: string; _user: string }
+        Returns: boolean
+      }
       daily_plan_manager: { Args: { _plan: string }; Returns: boolean }
       daily_plan_published: { Args: { _plan: string }; Returns: boolean }
       daily_team_manager: {
@@ -7254,27 +7314,72 @@ export type Database = {
           created_at: string
           created_by: string
           end_time: string
+          goals: Json
           id: string
           instructions: string
           materials: Json
           meeting_location: string
           plan_date: string
+          series_id: string | null
           start_time: string
           status: string
           target_area: string
           target_lat: number | null
           target_lng: number | null
           team_id: string | null
+          territory: Json
           timezone: string
           title: string
           updated_at: string
           updated_by: string
+          week_start: string | null
         }
         SetofOptions: {
           from: "*"
           to: "daily_plans"
           isOneToOne: true
           isSetofReturn: false
+        }
+      }
+      save_daily_plan_series: {
+        Args: {
+          _company: string
+          _dates: string[]
+          _payload: Json
+          _series: string
+        }
+        Returns: {
+          audience_type: string
+          checklist: Json
+          company_id: string
+          created_at: string
+          created_by: string
+          end_time: string
+          goals: Json
+          id: string
+          instructions: string
+          materials: Json
+          meeting_location: string
+          plan_date: string
+          series_id: string | null
+          start_time: string
+          status: string
+          target_area: string
+          target_lat: number | null
+          target_lng: number | null
+          team_id: string | null
+          territory: Json
+          timezone: string
+          title: string
+          updated_at: string
+          updated_by: string
+          week_start: string | null
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "daily_plans"
+          isOneToOne: false
+          isSetofReturn: true
         }
       }
       save_storm_response_workflow: {
