@@ -66,6 +66,7 @@ export const startSalesMeetingConnect = createServerFn({ method: "POST" }).middl
   .inputValidator((input) => ({ companyId: companySchema.parse((input as { companyId: string }).companyId) }))
   .handler(async ({ data, context }) => {
     if (await hostScope(context, data.companyId) === "none") throw new Error("Only an authorized meeting host can connect an account.");
+    if (!process.env['APP_USER_CONNECTION_KEY_SECRET']) throw new Error("Secure host-credential storage is unavailable. OAuth cannot start until it is configured.");
     const key = teamsClientKey(); if (!key) throw new Error("Microsoft Teams setup is incomplete. A workspace Teams connector client must be registered before OAuth can start.");
     const request = getRequest(); if (!request) throw new Error("Connection must start from the app.");
     const url = new URL(request.url); const sandboxHost = url.hostname === "localhost" ? request.headers.get("x-forwarded-host") : null;
