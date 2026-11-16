@@ -1,6 +1,6 @@
 // Browser-safe NOAA helpers: SPC storm report parsing and client proximity checks.
 export type ReportKind = "hail" | "wind" | "tornado";
-export interface StormReport { kind: ReportKind; time: string; magnitude: string; location: string; county: string; state: string; lat: number; lng: number; comments: string; observedAt?: string | null; day?: string; }
+export interface StormReport { kind: ReportKind; time: string; magnitude: string; location: string; county: string; state: string; lat: number; lng: number; comments: string; observedAt?: string | null; day?: string; source?: "radar" | "spotter" | "simulated"; eventId?: string; bounds?: [[number, number], [number, number]]; }
 export interface WeatherAlert { id: string; event: string; headline: string; areaDesc: string; expires: string; polygons: [number, number][][]; /** Interior rings aligned with polygons; GeoJSON input is [lng,lat], map output is [lat,lng]. */ polygonHoles?: [number,number][][][]; sent?: string; onset?: string; states?: string[]; sourceUrl?: string; }
 
 export function validLatLng(lat: number, lng: number) {

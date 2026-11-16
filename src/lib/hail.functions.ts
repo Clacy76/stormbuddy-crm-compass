@@ -54,12 +54,12 @@ export const getLiveHail = createServerFn({ method: "POST" })
       byTile.set(k, tileCells(r.tile_lat, r.tile_lon, fromHex(r.cells as unknown as string)));
     }
     const stale = (rows ?? []).length > 0 && fresh.length === 0;
-    const hits: { id: string; inches: number; miles: number }[] = [];
+    const hits: { id: string; inches: number; miles: number; lat: number; lng: number }[] = [];
     for (const p of data.points) {
-      let best: { inches: number; miles: number } | null = null;
+      let best: { inches: number; miles: number; lat: number; lng: number } | null = null;
       for (const t of tilesAround(p.lat, p.lng, AT_HOME_MILES)) for (const c of byTile.get(`${t.lat},${t.lon}`) ?? []) {
         const m = milesBetween(p.lat, p.lng, c.lat, c.lng);
-        if (m <= AT_HOME_MILES && (!best || c.inches > best.inches)) best = { inches: c.inches, miles: m };
+        if (m <= AT_HOME_MILES && (!best || c.inches > best.inches)) best = { inches: c.inches, miles: m, lat: c.lat, lng: c.lng };
       }
       if (best) hits.push({ id: p.id, ...best });
     }

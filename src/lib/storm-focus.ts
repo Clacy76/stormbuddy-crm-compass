@@ -1,3 +1,80 @@
-export function stormFocusSearch(report:{lat:number;lng:number;day?:string;time?:string}) {
- return {lat:report.lat,lng:report.lng,zoom:12,day:report.day==='yesterday'?'yesterday' as const:'today' as const};
+import { cellBounds } from "@/lib/hail-cells";
+import { formatMagnitude, validLatLng, type ReportKind, type StormReport } from "@/lib/noaa";
+
+export type StormFocusSource = "radar" | "spotter" | "simulated";
+export type StormFocusBounds = [[number, number], [number, number]];
+
+export interface StormFocusQuery {
+  lat: number;
+  lng: number;
+  zoom: number;
+  day?: "today" | "yesterday" | string;
+  source?: StormFocusSource;
+  event?: string;
+  kind?: ReportKind;
+  at?: string;
+  title?: string;
+  bounds?: string;
+}
+
+const text = (value: unknown, max: number) => typeof value === "string" && value.length > 0 ? value.slice(0, max) : undefined;
+const validDay = (value: unknown) => value === "today" || value === "yesterday" || (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)) ? value as string : undefined;
+const validTime = (value: unknown) => typeof value === "string" && Number.isFinite(Date.parse(value)) ? value : undefined;
+
+export function stormReportEventId(report: StormReport) {
+  if (report.eventId) return report.eventId;
+  const source = report.source ?? (report.location === "Simulated storm" ? "simulated" : "spotter");
+  return [source, report.kind, report.time, report.lat.toFixed(5), report.lng.toFixed(5), report.observedAt ?? ""].join(":");
+}
+
+function encodeBounds(bounds: StormFocusBounds | undefined) {
+  return bounds ? bounds.flat().map((n) => n.toFixed(5)).join(",") : undefined;
+}
+
+export function decodeStormFocusBounds(value: unknown): StormFocusBounds | undefined {
+  if (typeof value !== "string") return undefined;
+  const parts = value.split(",").map(Number);
+  if (parts.length !== 4 || parts.some((n) => !Number.isFinite(n))) return undefined;
+  const [south, west, north, east] = parts as [number, number, number, number];
+  if (!validLatLng(south, west) || !validLatLng(north, east) || south > north || west > east) return undefined;
+  return [[south, west], [north, east]];
+}
+
+/** Preserve the selected observation—not a generic map or substituted property location. */
+export function stormFocusSearch(report: StormReport): StormFocusQuery {
+  const source = report.source ?? (report.location === "Simulated storm" ? "simulated" : "spotter");
+  const bounds = report.bounds ?? (source === "radar" ? cellBounds(report) : undefined);
+  return {
+    lat: report.lat,
+    lng: report.lng,
+    zoom: 12,
+    day: validDay(report.day) ?? "today",
+    source,
+    event: stormReportEventId(report).slice(0, 300),
+    kind: report.kind,
+    at: validTime(report.observedAt),
+    title: `${formatMagnitude(report)} · ${report.location}${report.state ? `, ${report.state}` : ""}`.slice(0, 180),
+    bounds: encodeBounds(bounds),
+  };
+}
+
+/** Validate and bound every untrusted deep-link field before it reaches map state. */
+export function parseStormFocusSearch(search: Record<string, unknown>): Partial<Omit<StormFocusQuery, "bounds"> & { bounds: StormFocusBounds }> {
+  const lat = Number(search["lat"]), lng = Number(search["lng"]);
+  if (!validLatLng(lat, lng)) return {};
+  const rawZoom = Number(search["zoom"]);
+  const source = text(search["source"], 20);
+  const kind = text(search["kind"], 20);
+  return {
+    lat,
+    lng,
+    zoom: Number.isFinite(rawZoom) ? Math.max(3, Math.min(18, rawZoom)) : 12,
+    day: validDay(search["day"]),
+    source: source === "radar" || source === "spotter" || source === "simulated" ? source : undefined,
+    event: text(search["event"], 300),
+    kind: kind === "hail" || kind === "wind" || kind === "tornado" ? kind : undefined,
+    at: validTime(search["at"]),
+    title: text(search["title"], 180),
+    bounds: decodeStormFocusBounds(search["bounds"]),
+  };
 }
