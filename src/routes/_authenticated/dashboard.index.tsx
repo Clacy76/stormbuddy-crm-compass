@@ -109,7 +109,7 @@ function useHailReturn(loaded: boolean, sig: string) {
 function Overview() {
   const perms = usePerms();
   const { clients, leads, jobs, events, setEvents } = useCrm();
-  const { hits: leadHits, home, liveHail, simulated } = useStormWatch();
+  const { hits: leadHits, home, liveHail, liveHailAt, simulated } = useStormWatch();
   const [alert, setAlert] = useState(true);
   const [editEvent, setEditEvent] = useState<CalendarEvent | null>(null);
   const [hailOpen, setHailOpen] = useState(false);
