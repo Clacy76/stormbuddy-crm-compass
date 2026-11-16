@@ -11,7 +11,10 @@ describe("mail format", () => {
     expect(message).toContain("No mailbox was connected");
   });
   it("distinguishes an unverified-app response from a callback mismatch", () => {
-    expect(mailConnectError("google_mail", new Error("unverified_app"))).toContain("Testing");
+    const unverified = mailConnectError("google_mail", new Error("unverified_app"));
+    expect(unverified).toContain("verification is incomplete");
+    expect(unverified).toContain("do not bypass the warning");
+    expect(unverified).not.toContain("approved tester");
     const callback = mailConnectError("google_mail", new Error("MAIL_OAUTH:redirect_uri_mismatch"));
     expect(callback).toContain(GOOGLE_APP_USER_CALLBACK);
     expect(callback).toContain("do not substitute a StormBuddy domain");
