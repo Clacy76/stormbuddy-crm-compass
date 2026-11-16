@@ -73,11 +73,14 @@ function WorkspaceShell() {
   const settings = navigation.settings;
   const displayNav = navigation.all.map((item) => ({ ...item, label: t(item.label) }));
   const activeGroup = [...shown, settings].find((group) => group.items.some((item) => isNavigationPathActive(path, item.to)))?.label;
-  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(() => {
-    try { return JSON.parse(localStorage.getItem("sb-nav-open-groups-v2") ?? "{}") as Record<string, boolean>; } catch { return {}; }
-  });
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
+  const [groupsLoaded, setGroupsLoaded] = useState(false);
+  useEffect(() => {
+    try { setOpenGroups(JSON.parse(localStorage.getItem("sb-nav-open-groups-v2") ?? "{}") as Record<string, boolean>); } catch { /* Start collapsed when storage is unavailable. */ }
+    setGroupsLoaded(true);
+  }, []);
   useEffect(() => { if (activeGroup) setOpenGroups((current) => current[activeGroup] ? current : { ...current, [activeGroup]: true }); }, [activeGroup]);
-  useEffect(() => { try { localStorage.setItem("sb-nav-open-groups-v2", JSON.stringify(openGroups)); } catch { /* Navigation remains usable when storage is unavailable. */ } }, [openGroups]);
+  useEffect(() => { if (groupsLoaded) try { localStorage.setItem("sb-nav-open-groups-v2", JSON.stringify(openGroups)); } catch { /* Navigation remains usable when storage is unavailable. */ } }, [openGroups, groupsLoaded]);
   const renderGroup = (group: DashboardNavGroup, bottom = false) => <Collapsible key={group.label} open={openGroups[group.label] ?? false} onOpenChange={(open) => setOpenGroups((current) => ({ ...current, [group.label]: open }))} className="group/collapsible">
     <SidebarGroup className={bottom ? "mt-auto py-0.5" : "py-0.5"}>
       <SidebarGroupLabel asChild><CollapsibleTrigger translate="no" title={t(group.label)} className="flex w-full min-w-0 items-center gap-2 text-sm font-semibold text-sidebar-foreground"><group.icon className="h-4 w-4 shrink-0" /><span className="min-w-0 flex-1 truncate text-left">{t(group.label)}</span><ChevronDown className="h-4 w-4 shrink-0 transition-transform group-data-[state=open]/collapsible:rotate-180" /></CollapsibleTrigger></SidebarGroupLabel>
@@ -109,14 +112,9 @@ function WorkspaceShell() {
             </SidebarHeader>
             <SidebarContent>
               <PlatformAdminLink />
-              <PinnedSection items={displayNav} pins={pins} path={path} />
-              {shown.map(group => <Collapsible key={group.label} open={openGroups[group.label] ?? group.label === "Dashboard"} onOpenChange={(open) => setOpenGroups((current) => ({ ...current, [group.label]: open }))} className="group/collapsible">
-                <SidebarGroup className="py-1">
-                  <SidebarGroupLabel asChild><CollapsibleTrigger translate="no" title={t(group.label)} className="flex w-full min-w-0 items-center gap-2 text-sm font-semibold text-sidebar-foreground"><group.icon className="h-4 w-4 shrink-0" /><span className="min-w-0 flex-1 truncate text-left">{t(group.label)}</span><ChevronDown className="h-4 w-4 shrink-0 transition-transform group-data-[state=open]/collapsible:rotate-180" /></CollapsibleTrigger></SidebarGroupLabel>
-                  <CollapsibleContent><SidebarGroupContent><SidebarMenu>{group.items.map(n => <SidebarMenuItem key={n.to}><DashboardNavButton item={n} label={t(n.label)} path={path} /><SidebarMenuAction translate="no" aria-label={`${pins.includes(n.to) ? t("Unpin") : t("Pin")} ${t(n.label)}`} title={t(n.label)} onClick={() => toggle(n.to)}><Star className={pins.includes(n.to) ? "fill-sidebar-primary text-sidebar-primary" : ""} /></SidebarMenuAction></SidebarMenuItem>)}</SidebarMenu></SidebarGroupContent></CollapsibleContent>
-                </SidebarGroup>
-              </Collapsible>)}
-              <RecentSection items={displayNav} recent={recent} path={path} />
+              <SidebarGroup className="crm-nav-direct py-0.5"><SidebarGroupContent><SidebarMenu>{navigation.direct.map((item) => <SidebarMenuItem key={item.to}><DashboardNavButton item={item} label={t(item.label)} path={path} /></SidebarMenuItem>)}</SidebarMenu></SidebarGroupContent></SidebarGroup>
+              {shown.map((group) => renderGroup(group))}
+              {settings.items.length > 0 && renderGroup(settings, true)}
             </SidebarContent>
             <SidebarFooter className="sb-art gap-0 p-0 group-data-[collapsible=icon]:hidden" aria-hidden="true">
               <svg viewBox="0 0 256 52" preserveAspectRatio="none" className="sb-cut sb-cut-art" aria-hidden="true">
@@ -137,7 +135,7 @@ function WorkspaceShell() {
                 {path !== "/dashboard" && <><ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground" /><span className="truncate font-semibold text-ink" title={current ? t(current.label) : undefined}>{current ? t(current.label) : ""}</span></>}
               </nav>
               <div className="ml-auto flex items-center gap-2 [&>*]:shrink-0">
-                <GlobalSearch items={displayNav} />
+                <GlobalSearch items={displayNav} recent={recent} />
                 <CreateMenu perms={perms} />
                 <AccountMenu />
                 <NotificationBell />
