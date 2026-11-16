@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { buildGmailRaw, buildGraphMessage, canChangeSharing, isMailConnector, validateOutgoing, type MailConnector, type OutgoingMail } from "@/lib/mail-format";
+import { buildGmailRaw, buildGraphMessage, canChangeSharing, GOOGLE_MAIL_SCOPES, isMailConnector, validateOutgoing, type MailConnector, type OutgoingMail } from "@/lib/mail-format";
 
 const GATEWAY = "https://connector-gateway.lovable.dev";
 const SCOPES: Record<MailConnector, string[]> = {
