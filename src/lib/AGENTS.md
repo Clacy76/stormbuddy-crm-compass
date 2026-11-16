@@ -2,7 +2,7 @@
 
 - Native apps are Capacitor hosted shells for the fixed production CRM origin; device adapters live in `mobile.ts`, rule checks in `mobile-policy.ts`, and native purchases stay disabled. Why: server functions and secrets must remain hosted while existing customers get device features safely.
 
-- Dark-map support is browser-only OpenFreeMap/MapLibre with an explicit Vite worker; storm navigation preserves report coordinates/day and NWS polygon bounds. Why: keep Leaflet overlays without CARTO key requirements or stale home focus.
+- Dark-map support uses Esri Dark Gray raster tiles through Leaflet; storm navigation preserves report coordinates/day and NWS polygon bounds. Why: Dark remains usable in browsers without WebGL2, with no API-key prompt or stale home focus.
 - Operational controls use global/company deny-wins flags, audited admin RPCs and server AI/account guards plus restrictive tenant RLS. Why: shutoff is enforced beyond presentation without deleting records or altering billing.
 
 - Platform overview uses platform_roles, independent of company roles; authorize every server read before privileged aggregates, and access changes use an audited DB function protecting the last admin. Why: platform oversight must not grant tenant impersonation or leak tokens.
