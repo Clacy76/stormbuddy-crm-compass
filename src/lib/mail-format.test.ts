@@ -4,6 +4,27 @@ import { buildGmailRaw, buildGraphMessage, canChangeSharing, encodeHeader, GOOGL
 const dec = (raw: string) => new TextDecoder().decode(Uint8Array.from(atob(raw.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0)));
 
 describe("mail format", () => {
+  it("explains Google's approved-tester block without claiming verification is complete", () => {
+    const message = mailConnectError("google_mail", new Error("MAIL_OAUTH:access_denied"));
+    expect(message).toContain("Testing");
+    expect(message).toContain("only the intended account");
+    expect(message).toContain("No mailbox was connected");
+  });
+  it("distinguishes an unverified-app response from a callback mismatch", () => {
+    expect(mailConnectError("google_mail", new Error("unverified_app"))).toContain("Testing");
+    const callback = mailConnectError("google_mail", new Error("MAIL_OAUTH:redirect_uri_mismatch"));
+    expect(callback).toContain(GOOGLE_APP_USER_CALLBACK);
+    expect(callback).toContain("do not substitute a StormBuddy domain");
+  });
+  it("does not echo raw OAuth gateway responses into the UI", () => {
+    const message = mailConnectError("google_mail", new Error("App User OAuth start failed (500): private-provider-response"));
+    expect(message).not.toContain("private-provider-response");
+    expect(message).toContain("nothing was saved");
+  });
+  it("keeps profile verification and offline-access failures honest", () => {
+    expect(mailConnectError("google_mail", new Error("MAIL_PROFILE: failed"))).toContain("Nothing was saved");
+    expect(mailConnectError("google_mail", new Error("The mailbox owner's settings don't allow lasting access"))).toContain("lasting access");
+  });
   it("rejects missing or invalid recipients", () => {
     expect(() => validateOutgoing({ to: [], subject: "Hi", text: "" })).toThrow(/recipient/);
     expect(() => validateOutgoing({ to: ["nope"], subject: "Hi", text: "" })).toThrow(/valid email/);

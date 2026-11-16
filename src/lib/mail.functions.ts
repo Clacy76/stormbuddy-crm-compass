@@ -64,8 +64,14 @@ export const completeMailConnect = createServerFn({ method: "POST" }).middleware
     if (connectorId !== data.connector) throw new Error("Connection returned the wrong mailbox type.");
     let email: string | null = null;
     const path = data.connector === "google_mail" ? "/gmail/v1/users/me/profile" : "/me?$select=mail,userPrincipalName";
-    const res = await callAsAppUser({ gatewayBaseUrl: GATEWAY, connectionAPIKey, connectorId, path });
-    if (res.ok) { const j = await res.json(); email = j.emailAddress ?? j.mail ?? j.userPrincipalName ?? null; }
+    const res = await callAsAppUser({ gatewayBaseUrl: GATEWAY, connectionAPIKey, connectorId, path, requiredScopes: SCOPES[data.connector] });
+    if (await appUserReconnectRequired(res)) throw new Error("MAIL_PROFILE: The mailbox grant needs to be renewed.");
+    if (!res.ok) {
+      console.error(`Mailbox profile verification failed for ${connectorId} [${res.status}]`);
+      throw new Error(`MAIL_PROFILE: Mailbox profile verification failed [${res.status}].`);
+    }
+    const j = await res.json();
+    email = j.emailAddress ?? j.mail ?? j.userPrincipalName ?? null;
     await saveConnectionKeyForUser(context.userId, connectorId, connectionAPIKey, email);
     return { ok: true, email };
   });
@@ -74,7 +80,10 @@ export const disconnectMail = createServerFn({ method: "POST" }).middleware([req
   const { getConnectionKeyForUser, deleteConnection } = await import("@/lib/appUserConnections.server");
   const { disconnectAppUser } = await import("@/integrations/lovable/appUserConnector");
   const key = await getConnectionKeyForUser(context.userId, data.connector);
-  if (key) { try { await disconnectAppUser({ gatewayBaseUrl: GATEWAY, connectionAPIKey: key, connectorId: data.connector }); } catch (e) { console.error(e); } }
+  if (key) {
+    try { await disconnectAppUser({ gatewayBaseUrl: GATEWAY, connectionAPIKey: key, connectorId: data.connector }); }
+    catch { throw new Error("The provider connection could not be disconnected. Your saved connection was left unchanged; please try again."); }
+  }
   await deleteConnection(context.userId, data.connector);
   return { ok: true };
 });
