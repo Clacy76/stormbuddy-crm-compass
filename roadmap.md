@@ -1,5 +1,9 @@
 # Storm Buddy optimization roadmap
 
+## Gmail OAuth verification readiness — Nov 16, 2026
+
+- [x] Confirmed client/callback and fresh runtime scopes; minimized to Gmail read/send without reducing features; added public integration/privacy pages, consent logo, saved-mail deletion and clearer disconnect; repaired per-company message copies/sharing in live migration 0110; audited encryption, RLS and no-Stormy mailbox use. 14 tests, typecheck, rollback isolation checks, signed-in/public browser checks and build passed; zero fixtures. Report: docs/gmail-oauth-verification-readiness-2026-11-16.md. No consent, inbox access, sends, submissions, fees or publish. External blockers: owner Console/domain verification, public deployment, policy review, demo, Google submission and restricted-scope CASA assessment.
+
 ## Urgent Gmail OAuth blocker — Nov 16, 2026
 
 - [x] Used Curtis-confirmed turomags@gmail.com for the remaining diagnosis and checked authorized administration paths. Google Cloud API/IAM connector capability exists, but no Google Cloud connection or Console-owner access is available; Testing cannot be confirmed and NO test-user change was made. Exact owning client/project number and owner-facing Audience/Credentials path are documented without mailbox reads or email sends.

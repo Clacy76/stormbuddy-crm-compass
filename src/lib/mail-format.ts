@@ -4,6 +4,12 @@ export type MailConnector = (typeof MAIL_CONNECTORS)[number];
 export const MAIL_LABEL: Record<MailConnector, string> = { google_mail: "Gmail / Google Workspace", microsoft_outlook: "Outlook / Microsoft 365" };
 export const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024; // total, before encoding
 export const GOOGLE_APP_USER_CALLBACK = "https://connector-gateway.lovable.dev/api/v1/app-users/oauth2/callback";
+// Gmail's profile already verifies the mailbox address. Do not request unused
+// Google identity scopes or broader mailbox modify/full-access permissions.
+export const GOOGLE_MAIL_SCOPES = [
+  "https://www.googleapis.com/auth/gmail.readonly",
+  "https://www.googleapis.com/auth/gmail.send",
+] as const;
 
 /** Turns OAuth/provider failures into safe, actionable guidance without echoing gateway responses. */
 export function mailConnectError(connector: MailConnector, failure: unknown) {

@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AccountPrivacyRouteImport } from './routes/account-privacy'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as QxoDemoRouteImport } from './routes/qxo-demo'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as DotwellKnownAppleAppSiteAssociationRouteImport } from './routes/[.]well-known/apple-app-site-association'
@@ -24,6 +25,7 @@ import { Route as ApiTranscribeRouteImport } from './routes/api/transcribe'
 import { Route as ApiTranslateRouteImport } from './routes/api/translate'
 import { Route as CrewTokenRouteImport } from './routes/crew.$token'
 import { Route as JoinTokenRouteImport } from './routes/join.$token'
+import { Route as OauthGmailRouteImport } from './routes/oauth/gmail'
 import { Route as SandboxHandoffRouteImport } from './routes/sandbox/handoff'
 import { Route as SandboxRedeemRouteImport } from './routes/sandbox/redeem'
 import { Route as SignTokenRouteImport } from './routes/sign.$token'
@@ -133,6 +135,11 @@ const AuthRoute = AuthRouteImport.update({
   path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const QxoDemoRoute = QxoDemoRouteImport.update({
   id: '/qxo-demo',
   path: '/qxo-demo',
@@ -187,6 +194,11 @@ const CrewTokenRoute = CrewTokenRouteImport.update({
 const JoinTokenRoute = JoinTokenRouteImport.update({
   id: '/join/$token',
   path: '/join/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OauthGmailRoute = OauthGmailRouteImport.update({
+  id: '/oauth/gmail',
+  path: '/oauth/gmail',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SandboxHandoffRoute = SandboxHandoffRouteImport.update({
@@ -714,6 +726,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/account-privacy': typeof AccountPrivacyRoute
   '/auth': typeof AuthRoute
+  '/privacy': typeof PrivacyRoute
   '/qxo-demo': typeof QxoDemoRoute
   '/reset-password': typeof ResetPasswordRoute
   '/.well-known/apple-app-site-association': typeof DotwellKnownAppleAppSiteAssociationRoute
@@ -725,6 +738,7 @@ export interface FileRoutesByFullPath {
   '/api/translate': typeof ApiTranslateRoute
   '/crew/$token': typeof CrewTokenRoute
   '/join/$token': typeof JoinTokenRoute
+  '/oauth/gmail': typeof OauthGmailRoute
   '/sandbox/handoff': typeof SandboxHandoffRoute
   '/sandbox/redeem': typeof SandboxRedeemRoute
   '/sign/$token': typeof SignTokenRoute
@@ -819,6 +833,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/account-privacy': typeof AccountPrivacyRoute
   '/auth': typeof AuthRoute
+  '/privacy': typeof PrivacyRoute
   '/qxo-demo': typeof QxoDemoRoute
   '/reset-password': typeof ResetPasswordRoute
   '/.well-known/apple-app-site-association': typeof DotwellKnownAppleAppSiteAssociationRoute
@@ -829,6 +844,7 @@ export interface FileRoutesByTo {
   '/api/translate': typeof ApiTranslateRoute
   '/crew/$token': typeof CrewTokenRoute
   '/join/$token': typeof JoinTokenRoute
+  '/oauth/gmail': typeof OauthGmailRoute
   '/sandbox/handoff': typeof SandboxHandoffRoute
   '/sandbox/redeem': typeof SandboxRedeemRoute
   '/sign/$token': typeof SignTokenRoute
@@ -925,6 +941,7 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/account-privacy': typeof AccountPrivacyRoute
   '/auth': typeof AuthRoute
+  '/privacy': typeof PrivacyRoute
   '/qxo-demo': typeof QxoDemoRoute
   '/reset-password': typeof ResetPasswordRoute
   '/.well-known/apple-app-site-association': typeof DotwellKnownAppleAppSiteAssociationRoute
@@ -936,6 +953,7 @@ export interface FileRoutesById {
   '/api/translate': typeof ApiTranslateRoute
   '/crew/$token': typeof CrewTokenRoute
   '/join/$token': typeof JoinTokenRoute
+  '/oauth/gmail': typeof OauthGmailRoute
   '/sandbox/handoff': typeof SandboxHandoffRoute
   '/sandbox/redeem': typeof SandboxRedeemRoute
   '/sign/$token': typeof SignTokenRoute
@@ -1032,6 +1050,7 @@ export interface FileRouteTypes {
     | '/'
     | '/account-privacy'
     | '/auth'
+    | '/privacy'
     | '/qxo-demo'
     | '/reset-password'
     | '/.well-known/apple-app-site-association'
@@ -1043,6 +1062,7 @@ export interface FileRouteTypes {
     | '/api/translate'
     | '/crew/$token'
     | '/join/$token'
+    | '/oauth/gmail'
     | '/sandbox/handoff'
     | '/sandbox/redeem'
     | '/sign/$token'
@@ -1137,6 +1157,7 @@ export interface FileRouteTypes {
     | '/'
     | '/account-privacy'
     | '/auth'
+    | '/privacy'
     | '/qxo-demo'
     | '/reset-password'
     | '/.well-known/apple-app-site-association'
@@ -1147,6 +1168,7 @@ export interface FileRouteTypes {
     | '/api/translate'
     | '/crew/$token'
     | '/join/$token'
+    | '/oauth/gmail'
     | '/sandbox/handoff'
     | '/sandbox/redeem'
     | '/sign/$token'
@@ -1242,6 +1264,7 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/account-privacy'
     | '/auth'
+    | '/privacy'
     | '/qxo-demo'
     | '/reset-password'
     | '/.well-known/apple-app-site-association'
@@ -1253,6 +1276,7 @@ export interface FileRouteTypes {
     | '/api/translate'
     | '/crew/$token'
     | '/join/$token'
+    | '/oauth/gmail'
     | '/sandbox/handoff'
     | '/sandbox/redeem'
     | '/sign/$token'
@@ -1349,6 +1373,7 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AccountPrivacyRoute: typeof AccountPrivacyRoute
   AuthRoute: typeof AuthRoute
+  PrivacyRoute: typeof PrivacyRoute
   QxoDemoRoute: typeof QxoDemoRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   DotwellKnownAppleAppSiteAssociationRoute: typeof DotwellKnownAppleAppSiteAssociationRoute
@@ -1357,6 +1382,7 @@ export interface RootRouteChildren {
   ApiTranslateRoute: typeof ApiTranslateRoute
   CrewTokenRoute: typeof CrewTokenRoute
   JoinTokenRoute: typeof JoinTokenRoute
+  OauthGmailRoute: typeof OauthGmailRoute
   SandboxHandoffRoute: typeof SandboxHandoffRoute
   SandboxRedeemRoute: typeof SandboxRedeemRoute
   SignTokenRoute: typeof SignTokenRoute
@@ -1411,6 +1437,13 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/qxo-demo': {
@@ -1488,6 +1521,13 @@ declare module '@tanstack/react-router' {
       path: '/join/$token'
       fullPath: '/join/$token'
       preLoaderRoute: typeof JoinTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/oauth/gmail': {
+      id: '/oauth/gmail'
+      path: '/oauth/gmail'
+      fullPath: '/oauth/gmail'
+      preLoaderRoute: typeof OauthGmailRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sandbox/handoff': {
@@ -2306,6 +2346,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AccountPrivacyRoute: AccountPrivacyRoute,
   AuthRoute: AuthRoute,
+  PrivacyRoute: PrivacyRoute,
   QxoDemoRoute: QxoDemoRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   DotwellKnownAppleAppSiteAssociationRoute:
@@ -2315,6 +2356,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiTranslateRoute: ApiTranslateRoute,
   CrewTokenRoute: CrewTokenRoute,
   JoinTokenRoute: JoinTokenRoute,
+  OauthGmailRoute: OauthGmailRoute,
   SandboxHandoffRoute: SandboxHandoffRoute,
   SandboxRedeemRoute: SandboxRedeemRoute,
   SignTokenRoute: SignTokenRoute,

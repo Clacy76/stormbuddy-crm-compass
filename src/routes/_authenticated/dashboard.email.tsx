@@ -15,7 +15,7 @@ function EmailPage() {
   const { active } = useCompany();
   if (!active.isSandbox) return <section className="max-w-3xl space-y-4 rounded-lg border border-border bg-card p-6">
     <div className="flex items-center gap-2"><Mail className="h-6 w-6 text-ink-primary" /><h2 className="font-display text-2xl font-bold">My email</h2></div>
-    <MailConnections />
+    <MailConnections companyId={active.companyId} />
     <p className="text-sm text-muted-foreground">To email a customer, open their lead and use the Email section. Signing and team invitations still use the app's own notification email.</p>
     <Button asChild variant="outline"><Link to="/dashboard/leads">Open leads</Link></Button>
   </section>;

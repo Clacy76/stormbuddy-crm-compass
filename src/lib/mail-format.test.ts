@@ -1,9 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { buildGmailRaw, buildGraphMessage, canChangeSharing, encodeHeader, GOOGLE_APP_USER_CALLBACK, involvesAddress, mailConnectError, validateOutgoing, MAX_ATTACHMENT_BYTES } from "./mail-format";
+import { buildGmailRaw, buildGraphMessage, canChangeSharing, encodeHeader, GOOGLE_APP_USER_CALLBACK, GOOGLE_MAIL_SCOPES, involvesAddress, mailConnectError, validateOutgoing, MAX_ATTACHMENT_BYTES } from "./mail-format";
 
 const dec = (raw: string) => new TextDecoder().decode(Uint8Array.from(atob(raw.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0)));
 
 describe("mail format", () => {
+  it("requests exactly Gmail read/sync and explicit-send scopes", () => {
+    expect(GOOGLE_MAIL_SCOPES).toEqual([
+      "https://www.googleapis.com/auth/gmail.readonly",
+      "https://www.googleapis.com/auth/gmail.send",
+    ]);
+  });
+  it("does not request unused identity or broader mailbox permissions", () => {
+    expect(GOOGLE_MAIL_SCOPES).not.toContain("https://www.googleapis.com/auth/userinfo.email");
+    expect(GOOGLE_MAIL_SCOPES).not.toContain("https://www.googleapis.com/auth/userinfo.profile");
+    expect(GOOGLE_MAIL_SCOPES).not.toContain("https://www.googleapis.com/auth/gmail.modify");
+    expect(GOOGLE_MAIL_SCOPES).not.toContain("https://mail.google.com/");
+  });
   it("explains Google's approved-tester block without claiming verification is complete", () => {
     const message = mailConnectError("google_mail", new Error("MAIL_OAUTH:access_denied"));
     expect(message).toContain("Testing");

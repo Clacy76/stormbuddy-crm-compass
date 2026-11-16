@@ -5,11 +5,12 @@ import { Mail, Paperclip, RefreshCw, Send, Share2, Lock } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Badge } from "@/components/ui/badge";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { completeMailConnect, disconnectMail, getMailStatus, saveMailSignature, sendMail, setMailSharing, startMailConnect, syncMail } from "@/lib/mail.functions";
+import { completeMailConnect, deleteSavedMailboxData, disconnectMail, getMailStatus, saveMailSignature, sendMail, setMailSharing, startMailConnect, syncMail } from "@/lib/mail.functions";
 import { MAIL_LABEL, MAX_ATTACHMENT_BYTES, involvesAddress, mailConnectError, type MailAttachment, type MailConnector } from "@/lib/mail-format";
 
 const STATUS_KEY = ["mail-status"];
@@ -37,7 +38,7 @@ function waitForPopup(popup: Window, connector: string) {
 }
 
 /** Settings card: Connect Gmail / Connect Outlook, status, reconnect, signature. */
-export function MailConnections() {
+export function MailConnections({ companyId }: { companyId: string }) {
   const qc = useQueryClient();
   const { data, isLoading } = useMailStatus();
   const [busy, setBusy] = useState<string | null>(null);
@@ -71,7 +72,7 @@ export function MailConnections() {
   if (isLoading || !data) return <p className="text-sm text-muted-foreground">Checking your mailbox connections…</p>;
   return (
     <div className="space-y-3">
-      <p className="text-sm text-muted-foreground">Send and reply from your own work address. Your mailbox stays private to you; a conversation is visible to teammates only after you choose <b>Share to CRM</b> on a lead.</p>
+      <p className="text-sm text-muted-foreground">Send and reply from your own work address. Your mailbox stays private to you; a conversation is visible to teammates only after you choose <b>Share to CRM</b> on a lead. <Link to="/privacy" className="text-primary underline">Privacy & Google data use</Link></p>
       {data.providers.map((p) => (
         <div key={p.connector} className="rounded-md border border-border bg-card p-4">
           <div className="flex flex-wrap items-center gap-2">
@@ -80,10 +81,20 @@ export function MailConnections() {
             <span className="ml-auto flex gap-2">
               {!p.configured ? <span className="text-xs text-muted-foreground">Not set up yet by the account owner</span>
                 : <Button size="sm" disabled={busy === p.connector} onClick={() => connect(p.connector, p.connected)}>{p.connected ? "Reconnect" : p.connector === "google_mail" ? "Connect Gmail" : "Connect Outlook"}</Button>}
-              {p.connected && <Button size="sm" variant="outline" onClick={async () => { await disconnectMail({ data: { connector: p.connector } }); await qc.invalidateQueries({ queryKey: STATUS_KEY }); toast.success("Disconnected"); }}>Disconnect</Button>}
+              {p.connected && <Button size="sm" variant="outline" disabled={busy === p.connector} onClick={async () => { setBusy(p.connector); try { await disconnectMail({ data: { connector: p.connector } }); await qc.invalidateQueries({ queryKey: STATUS_KEY }); toast.success("Disconnected. Saved mailbox copies remain until you delete them."); } catch (e) { toast.error(e instanceof Error ? e.message : "The mailbox could not be disconnected. Your saved connection was left unchanged."); } finally { setBusy(null); } }}>Disconnect</Button>}
             </span>
           </div>
           <p className="mt-2 text-xs text-muted-foreground">{p.connector === "google_mail" ? "Works with Gmail and Google Workspace addresses." : "Works only with mailboxes hosted by Microsoft (Microsoft 365 or Outlook.com). An address hosted elsewhere — GoDaddy, one.com, cPanel, etc. — can't connect here even if you read it in the Outlook program."}</p>
+          <div className="mt-3 border-t pt-3">
+            <AlertDialog>
+              <AlertDialogTrigger asChild><Button size="sm" variant="ghost" className="h-8 px-0 text-destructive" disabled={busy === p.connector}>Delete saved mailbox data</Button></AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader><AlertDialogTitle>Delete StormBuddy’s saved mailbox copies?</AlertDialogTitle><AlertDialogDescription>This deletes saved headers and snippets for {MAIL_LABEL[p.connector]} in this company, including copies shared to leads. It does not delete email from your provider or disconnect the mailbox.</AlertDialogDescription></AlertDialogHeader>
+                <AlertDialogFooter><AlertDialogCancel>Keep saved copies</AlertDialogCancel><AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={async () => { setBusy(p.connector); try { const result = await deleteSavedMailboxData({ data: { connector: p.connector, companyId } }); await qc.invalidateQueries({ queryKey: STATUS_KEY }); toast.success(`${result.deleted} saved mailbox ${result.deleted === 1 ? "copy" : "copies"} deleted from this company. Provider email was not changed.`); } catch (e) { toast.error(e instanceof Error ? e.message : "Saved mailbox data could not be deleted."); } finally { setBusy(null); } }}>Delete saved copies</AlertDialogAction></AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+            <p className="mt-1 text-xs text-muted-foreground">Separate from Disconnect. Requires confirmation and affects only your saved copies in this company.</p>
+          </div>
           {connectError?.connector === p.connector && <div role="alert" className="mt-3 rounded-md border border-warning/30 bg-warning/10 p-3 text-sm text-warning-ink"><p className="font-medium">Mailbox not connected</p><p className="mt-1">{connectError.message}</p><p className="mt-2 text-xs">Do not send anyone your Google password. Reconnect only after the OAuth project owner finishes the required Google setup.</p></div>}
           {p.connector === "google_mail" && <details className="mt-3 rounded-md border border-border bg-muted/30 p-3 text-xs">
             <summary className="cursor-pointer font-medium">Google says “Access unavailable” or mentions verification?</summary>
