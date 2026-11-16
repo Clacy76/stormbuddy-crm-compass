@@ -2,8 +2,8 @@
 
 ## Urgent CRM navigation/theme regression + greeting — Nov 16, 2026
 
-- [ ] Repair the existing upgraded shared sidebar/toolbar across Modern/Workbench, light/dark, all locales, reloads, collapsed/mobile and route transitions; remove locale/stale-provider fallback to legacy navigation, preserve permissions/design/Workbench texture, verify representative transitions, and document root cause/files/checks/preview-live status.
-- [ ] Restore browser-local dashboard greeting (morning <12, afternoon 12–17:59, evening >=18), preserve company name and update at time boundaries/tab return without changing other dashboard behavior.
+- [x] Repaired the existing upgraded shared sidebar/toolbar across Modern/Workbench, light/dark, English/Spanish, reloads, collapsed/mobile and route transitions. Declarative shell labels, stale-locale guards, shared appearance subscriptions, semantic contrast, route-active groups, collapse persistence, mobile fixed positioning/scrolling/close behavior and Workbench texture are in place; no alternate toolbar or DB/role change. 27 tests, typecheck, build and signed-in visual/transition checks passed with zero page or same-origin HTTP errors. Preview only. Report: docs/sidebar-theme-greeting-repair-2026-11-16.md.
+- [x] Restored browser-local dashboard/briefing greetings (morning <12, afternoon 12–17:59, evening >=18), preserving company name. Browser clock verified noon/18:00 boundaries and tab-return refresh; delayed locale response and cross-tab/system theme checks passed.
 
 
 ## Gmail OAuth verification readiness — Nov 16, 2026
