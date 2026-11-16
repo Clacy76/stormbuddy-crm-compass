@@ -28,6 +28,7 @@ import { PinSpotlight } from "@/components/app/PinSpotlight";
 import { LiveStormChasers } from "@/components/app/LiveStormChasers";
 import { OfficialStormFeed } from "@/components/app/OfficialStormFeed";
 import { convectiveDay, filterOfficialReports, filterOfficialAlerts, US_STATES } from "@/lib/storm-sources";
+import { parseStormFocusSearch } from "@/lib/storm-focus";
 
 const StormMap = lazy(() => import("@/components/app/StormMap").then((m) => ({ default: m.StormMap })));
 
@@ -40,12 +41,9 @@ export const Route = createFileRoute("/_authenticated/dashboard/storm")({
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
   ] }),
-  validateSearch: (s: Record<string, unknown>): { address?: string; lat?: number; lng?: number; zoom?: number; day?: string } => {
-    const out: { address?: string; lat?: number; lng?: number; zoom?: number; day?: string } = {};
+  validateSearch: (s: Record<string, unknown>) => {
+    const out: ReturnType<typeof parseStormFocusSearch> & { address?: string } = parseStormFocusSearch(s);
     if (typeof s["address"] === "string" && s["address"]) out.address = s["address"];
-    if (s["day"] === "today" || s["day"] === "yesterday") out.day = s["day"];
-    const lat = Number(s["lat"]); const lng = Number(s["lng"]); const zoom = Number(s["zoom"]);
-    if (Number.isFinite(lat) && Number.isFinite(lng)) { out.lat = lat; out.lng = lng; if (Number.isFinite(zoom)) out.zoom = zoom; }
     return out;
   },
   component: Storm,
@@ -68,6 +66,7 @@ function Storm() {
   const [showAlerts, setShowAlerts] = useState(true);
   const [minHail, setMinHail] = useState(0);
   const [focus, setFocus] = useState<StormMapFocus | null>(null);
+  const [mapReady, setMapReady] = useState(false);
   const [selected, setSelected] = useState<MapPin | null>(null);
   const [stateFilter, setStateFilter] = useState("");
 
@@ -132,7 +131,7 @@ function Storm() {
   const go = (lat: number, lng: number, zoom = 9) => setFocus({ lat, lng, zoom, key: Date.now() });
   const windowLabel = day === "today" ? "today and yesterday" : day === "yesterday" ? "yesterday and today" : `${day}, plus today and yesterday`;
 
-  const { address: linkedAddress, lat: linkedLat, lng: linkedLng, zoom: linkedZoom, day: linkedDay } = Route.useSearch();
+  const { address: linkedAddress, lat: linkedLat, lng: linkedLng, zoom: linkedZoom, day: linkedDay, source: linkedSource, event: linkedEvent, kind: linkedKind, at: linkedAt, title: linkedTitle, bounds: linkedBounds } = Route.useSearch();
   const linkedRan = useRef<string | null>(null);
   useEffect(() => {
     if (!linkedAddress || linkedRan.current === linkedAddress) return;
@@ -142,19 +141,29 @@ function Storm() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [linkedAddress]);
 
-  // A hail alert can deep-link straight to its exact cell with lat/lng/zoom/day.
+  // Preserve the selected source event through validation, filters, lazy map readiness and reload.
   const focusRan = useRef<string | null>(null);
+  const scrolledFocus = useRef<number | null>(null);
   const mapSection=useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (linkedLat == null || linkedLng == null) return;
-    const k = `${linkedLat},${linkedLng},${linkedZoom ?? 12},${linkedDay ?? ""}`;
+    const k = JSON.stringify([linkedLat, linkedLng, linkedZoom, linkedDay, linkedSource, linkedEvent, linkedAt, linkedBounds]);
     if (focusRan.current === k) return;
     focusRan.current = k;
     if (linkedDay) setDay(linkedDay);
-    go(linkedLat, linkedLng, linkedZoom ?? 12);
-    window.setTimeout(()=>mapSection.current?.scrollIntoView({block:'start',behavior:'auto'}),200);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [linkedLat, linkedLng, linkedZoom, linkedDay]);
+    setStateFilter("");
+    setMinHail(0);
+    if (linkedKind) setShow({ hail: linkedKind === "hail", wind: linkedKind === "wind", tornado: linkedKind === "tornado" });
+    const sourceLabel = linkedSource === "radar" ? "NOAA MRMS rolling 24-hour maximum estimate · not a spotter report or verified damage" : linkedSource === "simulated" ? "SIMULATED TEST · not a real storm" : "NOAA SPC preliminary ground report";
+    const detail = [sourceLabel, linkedAt ? `Source time ${formatLocalDateTime(linkedAt)}` : "Source time unavailable", linkedBounds && linkedSource === "radar" ? "Fitted to the supplied radar detection bounds; no storm track or damage footprint inferred." : null].filter(Boolean).join(" · ");
+    setFocus({ lat: linkedLat, lng: linkedLng, zoom: linkedZoom ?? 12, key: Date.now(), bounds: linkedBounds, title: linkedTitle, detail, eventId: linkedEvent ?? `point:${linkedLat}:${linkedLng}:${linkedAt ?? ""}`, source: linkedSource });
+  }, [linkedLat, linkedLng, linkedZoom, linkedDay, linkedSource, linkedEvent, linkedKind, linkedAt, linkedTitle, linkedBounds]);
+
+  useEffect(() => {
+    if (!mapReady || !focus?.eventId || scrolledFocus.current === focus.key) return;
+    scrolledFocus.current = focus.key;
+    mapSection.current?.scrollIntoView({ block: "start", behavior: "auto" });
+  }, [mapReady, focus?.key, focus?.eventId]);
 
   const runCheck = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -230,12 +239,12 @@ function Storm() {
       </div>}
 
       {(reportsQ.data?.error || alertsQ.data?.error) && <p className="rounded-md border border-border bg-muted p-3 text-sm">{reportsQ.data?.error} {alertsQ.data?.error}</p>}
-      <OfficialStormFeed reports={officialReports} alerts={alerts} reportError={reportsQ.data?.error ?? null} alertError={alertsQ.data?.error ?? null} loading={reportsQ.isLoading || alertsQ.isLoading} checkedAt={Math.min(reportsQ.dataUpdatedAt, alertsQ.dataUpdatedAt)} day={convectiveDay(day)} onGo={(lat, lng) => {go(lat, lng, 12);mapSection.current?.scrollIntoView({block:'start'});}} onLocateAlert={a=>{const bounds=a.polygons.flat();const first=bounds[0];if(!first)return;setFocus({lat:first[0],lng:first[1],zoom:12,key:Date.now(),bounds});mapSection.current?.scrollIntoView({block:'start'});}} />
+      <OfficialStormFeed reports={officialReports} alerts={alerts} reportError={reportsQ.data?.error ?? null} alertError={alertsQ.data?.error ?? null} loading={reportsQ.isLoading || alertsQ.isLoading} checkedAt={Math.min(reportsQ.dataUpdatedAt, alertsQ.dataUpdatedAt)} day={convectiveDay(day)} onGo={(lat, lng) => {go(lat, lng, 12);mapSection.current?.scrollIntoView({block:'start'});}} onLocateAlert={a=>{const bounds=a.polygons.flat();const first=bounds[0];if(!first)return;const south=Math.min(...bounds.map(p=>p[0])),west=Math.min(...bounds.map(p=>p[1])),north=Math.max(...bounds.map(p=>p[0])),east=Math.max(...bounds.map(p=>p[1]));setFocus({lat:(south+north)/2,lng:(west+east)/2,zoom:12,key:Date.now(),bounds,eventId:a.id,source:"nws",title:`${a.event} · ${a.areaDesc}`,detail:`NWS warning/watch · expires ${formatLocalDateTime(a.expires)} · Fit uses the official geometry bounds; outlined areas are the supplied NWS polygons.`});mapSection.current?.scrollIntoView({block:'start'});}} />
 
       <div ref={mapSection} className="scroll-mt-16 grid gap-4 lg:h-[calc(100vh-6rem)] lg:min-h-[560px] lg:grid-cols-[1fr_320px]">
         <div className="min-w-0 h-[520px] lg:sticky lg:top-2 lg:h-full lg:self-start"><ClientOnly fallback={<div className="h-[520px] rounded-lg border border-border bg-muted" />}>
           <Suspense fallback={<div className="h-[520px] rounded-lg border border-border bg-muted" />}>
-            <StormMap reports={reports} alerts={alerts} pins={pins} focus={focus} home={home} liveHail={liveHail} height="100%" onPick={(lat, lng) => void pickPoint(lat, lng)} onSelectPin={(p) => { setSelected(p); go(p.lat, p.lng, 16); }} />
+            <StormMap reports={reports} alerts={alerts} pins={pins} focus={focus} home={home} liveHail={liveHail} height="100%" onReady={() => setMapReady(true)} onClearFocus={() => setFocus(null)} onPick={(lat, lng) => void pickPoint(lat, lng)} onSelectPin={(p) => { setSelected(p); go(p.lat, p.lng, 16); }} />
           </Suspense>
         </ClientOnly></div>
         <div className="min-w-0 space-y-4 lg:h-full lg:overflow-y-auto lg:overscroll-contain lg:pr-1">
