@@ -285,17 +285,27 @@ html[data-native="true"] body {padding-top:env(safe-area-inset-top);padding-bott
 .crm-workspace [data-sidebar="sidebar"] [data-sidebar="menu-button"] { font-weight: 600; }
 /* Section names stay crisp above the decorative watermark instead of inheriting 70% text. */
 .crm-workspace [data-sidebar="sidebar"] [data-sidebar="group-label"] {
-  color: var(--nav-fg);
+  color: var(--sidebar-foreground);
   background: color-mix(in oklab, var(--brand-navy) 7%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--nav-fg) 12%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--sidebar-foreground) 16%, transparent);
   font-weight: 700;
   opacity: 1;
 }
-.crm-workspace [data-sidebar="sidebar"] [data-sidebar="group-label"] svg { color: var(--nav-fg); opacity: 1; }
+.crm-workspace [data-sidebar="sidebar"] [data-sidebar="group-label"] svg { color: currentColor; opacity: 1; }
 [data-theme="dark"] .crm-workspace [data-sidebar="sidebar"] [data-sidebar="group-label"] {
-  background: color-mix(in oklab, var(--nav-surface) 8%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--nav-surface) 14%, transparent);
+  background: color-mix(in oklab, var(--sidebar-foreground) 8%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--sidebar-foreground) 18%, transparent);
 }
+.crm-workspace [data-sidebar="sidebar"] [data-sidebar="menu-button"]:hover,
+.crm-workspace [data-sidebar="sidebar"] [data-sidebar="menu-action"]:hover {
+  background: var(--sidebar-accent);
+  color: var(--sidebar-accent-foreground);
+}
+.crm-workspace [data-sidebar="sidebar"] :is(a, button):focus-visible {
+  outline: 2px solid var(--sidebar-ring);
+  outline-offset: -2px;
+}
+.crm-workspace [data-sidebar="sidebar"] [data-sidebar="group"] { border-bottom: 1px solid color-mix(in oklab, var(--sidebar-border) 65%, transparent); }
 .crm-workspace [data-sidebar="sidebar"] [data-active="true"] svg,
 .crm-workspace [data-sidebar="sidebar"] .text-sidebar-primary,
 .crm-workspace [data-sidebar="sidebar"] .text-sidebar-primary svg { color: inherit; }
@@ -303,7 +313,7 @@ html[data-native="true"] body {padding-top:env(safe-area-inset-top);padding-bott
 .crm-workspace [data-active="true"]:not([data-sidebar] *) { background: var(--primary); color: var(--primary-foreground); }
 /* Sidebar chrome: navy branded header cut on a diagonal, with the roofer photo faded in
    behind the menu as a watermark. Both are presentation only — never clickable. */
-.sb-brand-bar { background: var(--brand-navy); color: var(--nav-surface); }
+.sb-brand-bar { background: var(--brand-navy); color: var(--navy-foreground); }
 .sb-brand-bar .sb-brand-accent { color: var(--brand-orange); }
 [data-sidebar="sidebar"] { position: relative; }
 [data-sidebar="sidebar"] > .sb-bg { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
@@ -332,16 +342,16 @@ html[data-native="true"] body {padding-top:env(safe-area-inset-top);padding-bott
     inset 0 1px 0 color-mix(in oklab, white 26%, transparent),
     inset 0 -1px 0 color-mix(in oklab, black 22%, transparent),
     0 1px 2px 0 color-mix(in oklab, black 18%, transparent);
-  --foreground: oklch(0.97 0.01 240);
-  --muted-foreground: oklch(0.82 0.03 245);
-  --ink: oklch(0.99 0 0);
-  --border: oklch(0.42 0.05 255);
-  --input: oklch(0.45 0.05 255);
-  --accent: oklch(0.4 0.06 255);
-  --accent-foreground: oklch(0.99 0 0);
-  --background: oklch(0.34 0.06 255);
+  --foreground: var(--navy-foreground);
+  --muted-foreground: color-mix(in oklab, var(--navy-foreground) 82%, var(--brand-navy));
+  --ink: var(--navy-foreground);
+  --border: color-mix(in oklab, var(--navy-foreground) 28%, var(--brand-navy));
+  --input: color-mix(in oklab, var(--navy-foreground) 30%, var(--brand-navy));
+  --accent: color-mix(in oklab, var(--navy-foreground) 16%, var(--brand-navy));
+  --accent-foreground: var(--navy-foreground);
+  --background: color-mix(in oklab, var(--navy-foreground) 10%, var(--brand-navy));
   color: var(--foreground);
-  border-color: oklch(0.24 0.05 255);
+  border-color: color-mix(in oklab, var(--navy-foreground) 15%, var(--brand-navy));
 }
 /* One continuous orange stripe: the sidebar's swoosh flows straight into a 4px band
    along the bottom of the top bar, so the line runs the full width of the app. */
@@ -393,7 +403,10 @@ html[data-native="true"] body {padding-top:env(safe-area-inset-top);padding-bott
 [data-palette="raiders"] .crm-workspace { --primary: oklch(0.28 0.012 265); --ring: var(--primary); --ink-primary: oklch(0.42 0.018 265); --canvas: oklch(0.965 0.005 265); }
 /* Dark mode: menu hover/border follow the chosen palette's own dark colour. */
 [data-theme="dark"] .crm-workspace { --sidebar-accent: color-mix(in oklab, var(--brand-navy) 88%, oklch(0.75 0.02 250)); --sidebar-border: color-mix(in oklab, var(--brand-navy) 80%, oklch(0.75 0.02 250)); }
-[data-theme="dark"][data-palette] .crm-workspace { --canvas: oklch(0.18 0.02 250); }
+[data-theme="dark"][data-palette] .crm-workspace {
+  --canvas: oklch(0.18 0.02 250);
+  --ink-primary: color-mix(in oklab, var(--primary) 38%, oklch(0.94 0.02 250));
+}
 .crm-workspace .leaflet-container { background: var(--map-land); font-family: var(--font-sans); z-index: 0; }
 .map-town { color: var(--foreground); opacity: 0.85; font-size: 12px; font-weight: 600; white-space: nowrap; }
 .map-pin { display: grid; place-items: center; height: 32px; width: 28px; background: var(--primary); color: var(--primary-foreground); border: 2px solid var(--card); border-radius: 6px 6px 12px 12px; box-shadow: 0 2px 6px color-mix(in oklab,var(--navy) 20%,transparent); font-size: 19px; }
@@ -998,10 +1011,14 @@ html[data-style="workbench"] {
 
 
 &[data-theme="dark"] :is(.wbk-folder-paper, .wbk-graph, .wbk-clip-paper, .wbk-binder-paper, .wbk-slip, .wbk-ledger){ color-scheme: light; --background: oklch(0.98 0.01 85); --foreground: var(--wb-ink); --card: oklch(0.98 0.01 85); --input: oklch(0.78 0.03 80); --muted: oklch(0.92 0.02 85); --muted-foreground: var(--wb-ink-soft); --border: oklch(0.78 0.03 80); --ink: var(--wb-ink); }
-.crm-topbar > div > :is(button, a):not([class*="bg-"]):not(:has([class*="bg-"])){ color: var(--wb-ink); border-color: color-mix(in oklab, var(--wb-ink) 35%, transparent); }
-.crm-topbar > div > :is(button, a, div):not([class*="bg-"]) > svg, .crm-topbar > div > div:not([class*="bg-"]) > button:not([class*="bg-"]) svg{ color: var(--wb-ink) !important; }
 .crm-topbar{ --foreground: var(--wb-ink); --muted-foreground: var(--wb-ink-soft); --ink: var(--wb-ink); --border: color-mix(in oklab, var(--wb-ink) 30%, transparent); --accent: oklch(0.88 0.03 85); --accent-foreground: var(--wb-ink); color: var(--wb-ink); }
-.crm-topbar :is([class^="bg-"], [class*=" bg-"]):not([class*="bg-transparent"]){ --foreground: oklch(0.97 0.01 240); --muted-foreground: oklch(0.85 0.03 245); color: oklch(0.97 0.01 240); }
+/* Toolbar controls use semantic roles, never utility-class-name heuristics. */
+.crm-topbar :is(button, a){ color: var(--foreground); border-color: var(--border); }
+.crm-topbar :is(button, a):hover{ color: var(--accent-foreground); }
+.crm-topbar :is(button, a):focus-visible{ outline: 2px solid var(--ring); outline-offset: 2px; }
+.crm-topbar :is(button, a).bg-primary{ color: var(--primary-foreground); }
+.crm-topbar :is(button, a).bg-primary:hover{ color: var(--primary-foreground); }
+.crm-topbar :is(button, a) svg{ color: currentColor; }
 
 }
 
