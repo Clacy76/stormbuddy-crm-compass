@@ -89,3 +89,8 @@ export function teamInviteFailureNote(error: unknown): string {
 export function teamInviteNeedsDifferentAccount(message: string): boolean {
   return /email address that received this invitation|already belongs to a different sandbox/i.test(message);
 }
+
+/** One canonical acceptance link shape shared by email and the Copy link buttons. */
+export function teamInviteLink(origin: string, code: string): string {
+  return new URL(`/team-invite/${code.toUpperCase()}`, origin).toString();
+}

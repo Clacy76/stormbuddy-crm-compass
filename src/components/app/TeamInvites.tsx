@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { useCompany } from "@/lib/company";
 import { ROLES, type DashRole } from "@/lib/dashboard-layout";
 import { createTeamInvite, getTeamOverview, resendTeamInvite, revokeTeamInvite } from "@/lib/team.functions";
-import { deliveryLabel, pendingSeatReservations, teamInviteStatus, type TeamInvite, type TeamOverview } from "@/lib/team-invites";
+import { deliveryLabel, pendingSeatReservations, teamInviteLink, teamInviteStatus, type TeamInvite, type TeamOverview } from "@/lib/team-invites";
 
 type InviteResult = { link: string; delivery: { status: string; note: string } };
 
@@ -125,6 +125,7 @@ export function TeamInvites({ showMembers = true }: { showMembers?: boolean }) {
               <p className="text-xs text-muted-foreground">{deliveryLabel(invite.delivery_status)}{invite.delivery_note ? ` · ${invite.delivery_note}` : ""}</p>
               {(status === "pending" || status === "expired") && <div className="flex flex-wrap gap-2">
                 {invite.email && <Button size="sm" variant="outline" disabled={Boolean(busy)} onClick={() => void run("resend", invite.code)}><RefreshCw />{busy === `resend${invite.code}` ? "Creating new link…" : canResend ? "Resend" : "Resend"}</Button>}
+                {status === "pending" && invite.email && <Button size="sm" variant="outline" onClick={() => void copy(teamInviteLink(window.location.origin, invite.code))}><Copy />Copy link</Button>}
                 <Button size="sm" variant="ghost" disabled={Boolean(busy)} onClick={() => void revoke(invite)}><X />Revoke</Button>
               </div>}
             </div>;
