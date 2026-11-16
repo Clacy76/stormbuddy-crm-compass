@@ -6,6 +6,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { validateTin, W9_STATUSES } from "@/lib/tax1099";
 
 type Ctx = { supabase: any; userId: string };
+const CompanyInput = z.object({ companyId: z.string().uuid() });
 
 /** The caller's company, only when they may see or edit the company books. */
 async function taxCompany(ctx: Ctx, action: "view" | "edit", companyId: string) {

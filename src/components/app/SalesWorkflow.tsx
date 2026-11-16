@@ -7,7 +7,7 @@ import { usePerms } from "@/lib/dash-role";
 import type { Lead } from "@/lib/demo-data";
 
 /** Lead → appointment → health report → measurements → estimate → proposal → signature → production → commission. */
-export function SalesWorkflow({ lead, hasReport, hasProposal }: { lead: Lead; hasReport: boolean; hasProposal: boolean }) {
+export function SalesWorkflow({ lead, hasReport, hasMeasurements, hasProposal, docSigned }: { lead: Lead; hasReport: boolean; hasMeasurements: boolean; hasProposal: boolean; docSigned: boolean }) {
   const { events, jobs, setJobs, setLeads } = useCrm();
   const perms = usePerms();
   const hasAppt = events.some((e) => e.client === lead.name);

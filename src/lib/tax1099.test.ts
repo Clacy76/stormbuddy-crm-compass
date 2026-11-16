@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { isNecReportable, maskTin, necThreshold, needs1099, validateTin, w9Gaps, yearTotals, type ContractorPayment } from "./tax1099";
+import { contractorPayments, isNecReportable, maskTin, necThreshold, needs1099, validateTin, w9Gaps, yearTotals, type ContractorPayment } from "./tax1099";
+import { EMPTY_LEDGER } from "./stormy-finance";
 
 const pay = (over: Partial<ContractorPayment>): ContractorPayment => ({
   id: "X-1", payeeKey: "P-5", payee: "Apex Commercial", date: "2026-06-01",

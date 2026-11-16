@@ -50,8 +50,8 @@ export function TaxCenter1099({ ledger }: { ledger: Ledger }) {
   const rows = useMemo(() => (taxQ.data?.rows ?? []) as TaxRow[], [taxQ.data]);
   const byKey = useMemo(() => new Map(rows.map((r) => [r.contractor_key, r])), [rows]);
 
-  const contractors = useMemo(() => people.filter((p) => p.kind !== "Employee"), []);
-  const payments = useMemo(() => contractorPayments(), []);
+  const contractors = useMemo(() => ledger.people.filter((person) => person.kind !== "Employee"), [ledger.people]);
+  const payments = useMemo(() => contractorPayments(ledger), [ledger]);
   const threshold = necThreshold(year);
 
   const stats = useMemo(() => {

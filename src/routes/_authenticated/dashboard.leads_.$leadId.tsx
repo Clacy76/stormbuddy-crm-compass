@@ -476,7 +476,7 @@ function LeadWorkspace() {
 
       {tab === "sales" && (
         <div className="space-y-4">
-          <SalesWorkflow lead={lead} hasReport={reports.length > 0} hasProposal={proposals.length > 0} />
+          <SalesWorkflow lead={lead} hasReport={reports.length > 0} hasMeasurements={facts.hasMeasurements} hasProposal={proposals.length > 0} docSigned={facts.docSigned} />
           <div id="proposal-builder">{canEdit && <ProposalBuilder leadId={lead.id} who={{ customer: lead.name, address: lead.address, ...(lead.phone ? { phone: lead.phone } : {}), ...(lead.email ? { email: lead.email } : {}) }} onSaved={() => setTick((t) => t + 1)} />}</div>
           <div className="grid gap-4 md:grid-cols-2">
             <Panel icon={FileText} title="Proposals & estimates" empty="None yet" items={proposals.map((p) => <button key={p.id} type="button" onClick={() => setOpenProp(p.id)} className="text-left text-primary hover:underline">{`${new Date(p.created_at).toLocaleDateString()} · ${p.summary || "Proposal"}`}</button>)} action={<Link className="text-xs text-primary underline" to="/dashboard/proposals" search={{ lead: lead.id }}>All proposals</Link>} />
