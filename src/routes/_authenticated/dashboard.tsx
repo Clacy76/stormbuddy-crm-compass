@@ -1,15 +1,16 @@
 import { StormyAvatarProvider } from "@/components/app/StormyAvatarContext";
 import { createFileRoute, Link, Outlet, useRouterState } from "@tanstack/react-router";
 import { Phone, Library, CloudLightning, Globe, Headset, LayoutDashboard, Package, Settings, Store, Users, Hammer, CalendarDays, MapPinned, MessageSquare, ShieldCheck, Contact, Bot, LineChart, UserCog, Puzzle, Mail, FileSignature, FileText, Megaphone, Landmark, GraduationCap, ScanLine, Handshake, ChevronDown, ChevronRight, Wallet, Star, UsersRound, ClipboardCheck, HardHat, Home, BookOpen, Building2, Lightbulb } from "lucide-react";
+import { useEffect, useState } from "react";
 import { useDashRole, usePerms } from "@/lib/dash-role";
 import { canSeePage, type Perms } from "@/lib/permissions";
 import { Restricted } from "@/components/app/P2";
 import { CompanyProvider, useCompany } from "@/lib/company";
-import { LanguageProvider, LanguageToggle } from "@/components/app/Language";
+import { LanguageProvider, LanguageToggle, useLang } from "@/components/app/Language";
 import { AccountMenu } from "@/components/app/AccountMenu";
 import type { DashRole } from "@/lib/dashboard-layout";
 import { PaletteMenu } from "@/components/app/PaletteMenu";
-import { Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarHeader, SidebarMenu, SidebarMenuAction, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarTrigger, SidebarFooter } from "@/components/ui/sidebar";
+import { Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarHeader, SidebarMenu, SidebarMenuAction, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarTrigger, SidebarFooter, useSidebar } from "@/components/ui/sidebar";
 import { Badge } from "@/components/ui/badge";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { SupportProvider } from "@/components/app/SupportContext";
@@ -26,6 +27,8 @@ import { PlatformAdminLink } from "@/components/app/PlatformAdminLink";
 import { AccountOperationalGate } from '@/components/app/AccountOperationalGate';
 import { SandboxBanner } from '@/components/app/SandboxBanner';
 import { NotificationBell } from "@/components/app/NotificationBell";
+import { currentNavigationEntry, isNavigationPathActive } from "@/lib/navigation";
+import { shellText } from "@/lib/shell-i18n";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({
@@ -69,16 +72,31 @@ function DashboardLayout() {
 
 function Workspace() {
   const company = useCompany();
+  return <CrmProvider key={company.active.companyId}><LanguageProvider><StormWatchProvider><SupportProvider><WorkspaceShell /></SupportProvider></StormWatchProvider></LanguageProvider></CrmProvider>;
+}
+
+function DashboardNavButton({ item, label, path }: { item: NavGroup["items"][number]; label: string; path: string }) {
+  const { isMobile, setOpenMobile } = useSidebar();
+  return <SidebarMenuButton asChild isActive={isNavigationPathActive(path, item.to)} tooltip={label}><Link to={item.to} translate="no" title={label} onClick={() => { if (isMobile) setOpenMobile(false); }}><item.icon /><span className="min-w-0 truncate">{label}</span></Link></SidebarMenuButton>;
+}
+
+function WorkspaceShell() {
   const path = useRouterState({ select: (s) => s.location.pathname });
-  const current = nav.find((n) => n.to === path) ?? nav.find((n) => n.to !== "/dashboard" && path.startsWith(n.to + "/")) ?? nav[0];
+  const current = currentNavigationEntry(nav, path) ?? nav[0];
+  const { lang } = useLang();
+  const t = (label: string) => shellText(lang, label);
   const { pins, toggle } = usePins();
   const recent = useRecentPages(path);
   const role = useDashRole();
   const perms = usePerms();
   const shown = groupsFor(role, perms);
+  const allowedNav = shown.flatMap((group) => group.items);
+  const displayNav = allowedNav.map((item) => ({ ...item, label: t(item.label) }));
+  const activeGroup = shown.find((group) => group.items.some((item) => isNavigationPathActive(path, item.to)))?.label;
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({ Dashboard: true });
+  useEffect(() => { if (activeGroup) setOpenGroups((current) => ({ ...current, [activeGroup]: true })); }, [activeGroup]);
   const allowed = canSeePage(path, perms);
   return (
-    <CrmProvider key={company.active.companyId}><LanguageProvider><StormWatchProvider><SupportProvider>
       <SidebarProvider>
         <div className="crm-workspace flex min-h-screen w-full">
           <Sidebar collapsible="icon">
@@ -102,14 +120,14 @@ function Workspace() {
             </SidebarHeader>
             <SidebarContent>
               <PlatformAdminLink />
-              <PinnedSection items={nav} pins={pins} path={path} />
-              {shown.map(group => { const active = group.items.some((n) => n.to === path); return <Collapsible key={group.label} defaultOpen={active || group.label === "Dashboard"} className="group/collapsible">
+              <PinnedSection items={displayNav} pins={pins} path={path} />
+              {shown.map(group => <Collapsible key={group.label} open={openGroups[group.label] ?? group.label === "Dashboard"} onOpenChange={(open) => setOpenGroups((current) => ({ ...current, [group.label]: open }))} className="group/collapsible">
                 <SidebarGroup className="py-1">
-                  <SidebarGroupLabel asChild><CollapsibleTrigger className="flex w-full items-center gap-2 text-sm font-semibold text-sidebar-foreground"><group.icon className="h-4 w-4" /><span className="flex-1 text-left">{group.label}</span><ChevronDown className="h-4 w-4 transition-transform group-data-[state=open]/collapsible:rotate-180" /></CollapsibleTrigger></SidebarGroupLabel>
-                  <CollapsibleContent><SidebarGroupContent><SidebarMenu>{group.items.map(n => <SidebarMenuItem key={n.to}><SidebarMenuButton asChild isActive={path === n.to} tooltip={n.label}><Link to={n.to}><n.icon /><span>{n.label}</span></Link></SidebarMenuButton><SidebarMenuAction aria-label={pins.includes(n.to) ? `Unpin ${n.label}` : `Pin ${n.label}`} onClick={() => toggle(n.to)}><Star className={pins.includes(n.to) ? "fill-sidebar-primary text-sidebar-primary" : ""} /></SidebarMenuAction></SidebarMenuItem>)}</SidebarMenu></SidebarGroupContent></CollapsibleContent>
+                  <SidebarGroupLabel asChild><CollapsibleTrigger translate="no" title={t(group.label)} className="flex w-full min-w-0 items-center gap-2 text-sm font-semibold text-sidebar-foreground"><group.icon className="h-4 w-4 shrink-0" /><span className="min-w-0 flex-1 truncate text-left">{t(group.label)}</span><ChevronDown className="h-4 w-4 shrink-0 transition-transform group-data-[state=open]/collapsible:rotate-180" /></CollapsibleTrigger></SidebarGroupLabel>
+                  <CollapsibleContent><SidebarGroupContent><SidebarMenu>{group.items.map(n => <SidebarMenuItem key={n.to}><DashboardNavButton item={n} label={t(n.label)} path={path} /><SidebarMenuAction translate="no" aria-label={`${pins.includes(n.to) ? t("Unpin") : t("Pin")} ${t(n.label)}`} title={t(n.label)} onClick={() => toggle(n.to)}><Star className={pins.includes(n.to) ? "fill-sidebar-primary text-sidebar-primary" : ""} /></SidebarMenuAction></SidebarMenuItem>)}</SidebarMenu></SidebarGroupContent></CollapsibleContent>
                 </SidebarGroup>
-              </Collapsible>; })}
-              <RecentSection items={nav} recent={recent} path={path} />
+              </Collapsible>)}
+              <RecentSection items={displayNav} recent={recent} path={path} />
             </SidebarContent>
             <SidebarFooter className="sb-art gap-0 p-0 group-data-[collapsible=icon]:hidden" aria-hidden="true">
               <svg viewBox="0 0 256 52" preserveAspectRatio="none" className="sb-cut sb-cut-art" aria-hidden="true">
@@ -125,13 +143,13 @@ function Workspace() {
           <div className="flex min-w-0 flex-1 flex-col">
             <header className="crm-topbar sticky top-0 z-30 flex h-14 items-center gap-3 overflow-x-auto px-4 shadow-sm md:overflow-visible">
               <SidebarTrigger className="text-foreground hover:bg-accent" />
-              <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-sm">
-                <Link to="/dashboard" className="text-muted-foreground hover:text-foreground">Dashboard</Link>
-                {path !== "/dashboard" && <><ChevronRight className="h-3.5 w-3.5 text-muted-foreground" /><span className="truncate font-semibold text-ink">{current?.label}</span></>}
+              <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-sm" translate="no">
+                <Link to="/dashboard" className="text-muted-foreground hover:text-foreground">{t("Dashboard")}</Link>
+                {path !== "/dashboard" && <><ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground" /><span className="truncate font-semibold text-ink" title={current ? t(current.label) : undefined}>{current ? t(current.label) : ""}</span></>}
               </nav>
-              <div className="ml-auto flex items-center gap-2">
-                <GlobalSearch items={nav} />
-                <CreateMenu />
+              <div className="ml-auto flex items-center gap-2 [&>*]:shrink-0">
+                <GlobalSearch items={displayNav} />
+                <CreateMenu perms={perms} />
                 <AccountMenu />
                 <NotificationBell />
                 <StormBell />
@@ -140,12 +158,11 @@ function Workspace() {
                 <ThemeToggle />
               </div>
             </header>
-            <main className="min-w-0 flex-1 p-4 md:p-5"><SandboxBanner />{allowed ? <CrmScreenshot key={path} path={path}><Outlet /></CrmScreenshot> : <Restricted what={current?.label ?? "this page"} />}</main>
+            <main className="min-w-0 flex-1 p-4 md:p-5"><SandboxBanner />{allowed ? <CrmScreenshot key={path} path={path}><Outlet /></CrmScreenshot> : <Restricted what={current ? t(current.label) : "this page"} />}</main>
           </div>
         </div>
         <SupportWidget />
         <Stormy />
       </SidebarProvider>
-    </SupportProvider></StormWatchProvider></LanguageProvider></CrmProvider>
   );
 }
