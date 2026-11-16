@@ -24,7 +24,7 @@ export function DailyBriefing({ role, newLeads, activeJobs, stormHits, pendingTa
     const assigned = workspace.plans.filter((plan) => workspace.recipients.some((row) => row.plan_id === plan.id && row.user_id === workspace.currentUserId));
     return plansForToday(assigned, new Date());
   }, [workspace]);
-  const briefingPlans = [...unreadPlans, ...assignedToday.filter((plan) => !unreadPlans.some((unread) => unread.id === plan.id))].slice(0, 2);
+  const briefingPlans = [...unreadPlans, ...assignedToday.filter((plan) => !unreadPlans.some((unread) => unread.id === plan.id))].sort((a, b) => a.plan_date.localeCompare(b.plan_date) || a.start_time.localeCompare(b.start_time)).slice(0, 2);
   const signal = briefingSignal(unreadPlans.length, pendingTasks);
   const items = useMemo<BriefItem[]>(() => {
     const next: BriefItem[] = [];
