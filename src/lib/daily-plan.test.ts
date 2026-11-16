@@ -13,6 +13,7 @@ describe("daily plan rules", () => {
   it("accepts a complete selected-member plan", () => expect(validateDailyPlan(valid)).toEqual([]));
   it("requires end after start on the same local plan date", () => expect(validateDailyPlan({ ...valid, end_time: "07:59" })).toContain("End time must be after start time on the plan date."));
   it("rejects invalid timezones instead of assuming UTC", () => expect(validateDailyPlan({ ...valid, timezone: "Mars/Olympus" })).toContain("Enter a valid IANA timezone, such as America/Chicago."));
+  it("rejects impossible calendar dates", () => expect(validateDailyPlan({ ...valid, plan_date: "2026-02-31" })).toContain("Enter a valid plan date."));
   it("requires selected recipients", () => expect(validateDailyPlan({ ...valid, member_ids: [] })).toContain("Select at least one teammate."));
   it("requires a team for team assignment", () => expect(validateDailyPlan({ ...valid, audience_type: "team" })).toContain("Choose a team."));
   it("rejects partial or nonfinite map coordinates", () => {

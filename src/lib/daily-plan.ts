@@ -69,7 +69,8 @@ export function parsePlanList(value: string) {
 export function validateDailyPlan(input: DailyPlanInput) {
   const errors: string[] = [];
   if (!input.title.trim() || input.title.trim().length > 120) errors.push("Enter a plan title of 120 characters or fewer.");
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(input.plan_date) || Number.isNaN(Date.parse(`${input.plan_date}T00:00:00Z`))) errors.push("Enter a valid plan date.");
+  const parsedDate = new Date(`${input.plan_date}T00:00:00Z`);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(input.plan_date) || Number.isNaN(parsedDate.getTime()) || parsedDate.toISOString().slice(0, 10) !== input.plan_date) errors.push("Enter a valid plan date.");
   if (!/^\d{2}:\d{2}$/.test(input.start_time) || !/^\d{2}:\d{2}$/.test(input.end_time) || input.end_time <= input.start_time) errors.push("End time must be after start time on the plan date.");
   if (!isValidTimeZone(input.timezone)) errors.push("Enter a valid IANA timezone, such as America/Chicago.");
   if (!input.meeting_location.trim()) errors.push("Enter a meeting location.");
