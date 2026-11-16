@@ -283,3 +283,9 @@ Approved plan: .lovable/plan/storm-buddy-platform-optimization-plan-2026-11-01.m
 - [ ] Let user drag Stormy anywhere on screen; position persists; panel stays on-screen
 
 - [x] Let user drag Stormy anywhere on screen; position persists; panel stays on-screen
+
+## Accounting repair (Nov 16)
+- [x] Remove sample/seed fallbacks from accounting, job profit and other live CRM pages (sandbox keeps samples)
+- [x] Fix accounting totals: invoiced vs collected, paid vs owed, rounding, errors not zeros
+- [x] Tests, typecheck, browser check, report
+- [ ] Owner decision: permanently delete ~274 hidden sample rows in real companies (blocked on Curtis's approval)

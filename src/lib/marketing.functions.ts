@@ -2,6 +2,7 @@
 // company 'campaigns' permission, checked server-side via has_perm — the
 // browser role picker is display-only and never grants access.
 import { createServerFn } from "@tanstack/react-start";
+import { isSampleRecord } from "./crm-seed-filter";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import {
   buildAudience, canTransition, creditCovers, quoteCampaign, recipientKey,
@@ -131,7 +132,7 @@ export const audiencePreview = createServerFn({ method: "POST" })
       .eq("company_id", data.companyId)
       .in("kind", kinds)
       .limit(5000);
-    const crmContacts = (records ?? []).map((r: any) => ({
+    const crmContacts = (records ?? []).filter((r: any) => !isSampleRecord(r.kind, r.data)).map((r: any) => ({
       id: r.rec_id ?? null,
       email: r.data?.email ?? null,
       name: r.data?.name ?? null,
@@ -298,7 +299,9 @@ export const confirmAndSendCampaign = createServerFn({ method: "POST" })
     if (!canTransition(c.status as CampaignStatus, "sending")) throw new Error(`A ${c.status} campaign cannot be sent`);
 
     const kinds = c.segment === "leads" ? ["leads"] : c.segment === "customers" ? ["customers"] : ["leads", "customers"];
-    const { data: records } = await ctx.supabase.from("crm_records").select("rec_id, data").eq("company_id", data.companyId).in("kind", kinds).limit(5000);
+    const { data: rawRecords } = await ctx.supabase.from("crm_records").select("rec_id, kind, data").eq("company_id", data.companyId).in("kind", kinds).limit(5000);
+    // Built-in sample people (example.com addresses) are never part of a real audience.
+    const records = (rawRecords ?? []).filter((r: any) => !isSampleRecord(r.kind, r.data));
     const { data: imported } = await ctx.supabase.from("marketing_contacts").select("email, name").eq("company_id", data.companyId);
     const { data: sup } = await ctx.supabase.from("marketing_suppressions").select("email").eq("company_id", data.companyId);
     const audience = buildAudience(

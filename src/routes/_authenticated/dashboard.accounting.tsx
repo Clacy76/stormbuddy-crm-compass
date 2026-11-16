@@ -13,7 +13,7 @@ import { demoPageMeta } from "@/lib/page-meta";
 import {
   EXPENSE_CATEGORIES, csv, canApprove, canSeeAccounting, canSeePayroll, financialAlerts, findDuplicateExpense,
   jobNumbers, isOverBudget, money, 
-  totals, CURRENT_REP, repDeals, repPay, commissionFor, projectRevenue,
+  totals, projectRevenue,
   type Expense, type ExpenseCategory, type Invoice, type JobFinance, type Payable, type Person, type Role,
 } from "@/lib/finance-data";
 import { suggestCategory } from "@/lib/finance-ai.functions";
@@ -25,6 +25,7 @@ import { Restricted } from "@/components/app/P2";
 import { useCompany } from '@/lib/company';
 import { useCompanyRecord } from '@/lib/company-records';
 import { EMPTY_LEDGER, normalizeLedger, type Ledger } from '@/lib/stormy-finance';
+import { apAging, applyCredit, applyPayment, arAging, bookId, cashByMonth, cashCollected, invoiceBalance, invoiceCredits, invoiceNet, invoicePaid, invoiceStatus, newInvoice, r2, type Aging } from '@/lib/accounting-ledger';
 
 export const Route = createFileRoute("/_authenticated/dashboard/accounting")({
   head: () => demoPageMeta("Accounting", "Company finances, workforce obligations and job profitability in one place."),
@@ -32,7 +33,12 @@ export const Route = createFileRoute("/_authenticated/dashboard/accounting")({
 });
 
 const TODAY = new Date().toISOString().slice(0, 10);
-const PERIOD = new Date().toLocaleString("en-US", { month: "long", year: "numeric" });
+type Period = "month" | "year" | "all";
+function periodRange(p: Period): [string, string] {
+  if (p === "all") return ["0000-01-01", "9999-12-31"];
+  return p === "month" ? [`${TODAY.slice(0, 7)}-01`, `${TODAY.slice(0, 7)}-31`] : [`${TODAY.slice(0, 4)}-01-01`, `${TODAY.slice(0, 4)}-12-31`];
+}
+const PERIOD_LABEL: Record<Period, string> = { month: "This month", year: "This year", all: "All time" };
 
 type Audit = { at: string; who: string; action: string };
 
@@ -64,7 +70,12 @@ function AccountingPage() {
 function Books({ role, payroll }: { role: Role; payroll: boolean }) {
   const { active } = useCompany();
   const companyId = active.companyId;
-  const [rawLedger, setLedger] = useCompanyRecord<Ledger>("books", EMPTY_LEDGER);
+  const [rawLedger, setLedgerRaw, booksLoaded] = useCompanyRecord<Ledger>("books", EMPTY_LEDGER);
+  // Nothing is changed until the saved books have loaded, so an edit can never overwrite them with a blank copy.
+  const setLedger: typeof setLedgerRaw = (v) => { if (!booksLoaded) { toast.error("The books are still loading or could not be loaded. Nothing was changed."); return; } setLedgerRaw(v); };
+  const [tab, setTab] = useState("overview");
+  const [period, setPeriod] = useState<Period>("month");
+  const [invForm, setInvForm] = useState({ client: "", date: TODAY, due: TODAY, amount: "", jobId: "none" });
   const ledger = useMemo(() => normalizeLedger(rawLedger), [rawLedger]);
   const lens = <K extends keyof Ledger>(k: K) => (v: Ledger[K] | ((prev: Ledger[K]) => Ledger[K])) =>
     setLedger((prev) => { const l = normalizeLedger(prev); return { ...l, [k]: typeof v === "function" ? (v as (p: Ledger[K]) => Ledger[K])(l[k]) : v }; });
@@ -75,11 +86,18 @@ function Books({ role, payroll }: { role: Role; payroll: boolean }) {
   const [form, setForm] = useState({ date: TODAY, category: "Materials" as ExpenseCategory, projectId: "none", description: "", amount: "" });
 
 
-  const t = useMemo(() => totals(expenses, invoices), [expenses, invoices]);
+  const [from, to] = periodRange(period);
+  const inPeriod = <T extends { date: string }>(rows: T[]) => rows.filter((r) => r.date >= from && r.date <= to);
+  const t = useMemo(() => totals(inPeriod(expenses), inPeriod(invoices)), [expenses, invoices, period]);
+  const collectedInPeriod = useMemo(() => cashCollected(invoices, from, to), [invoices, period]);
+  const receivableNow = useMemo(() => r2(invoices.reduce((s, i) => s + Math.max(0, invoiceBalance(i)), 0)), [invoices]);
+  const ar = useMemo(() => arAging(invoices, TODAY), [invoices]);
+  const ap = useMemo(() => apAging(expenses, payables, TODAY), [expenses, payables]);
+  const cashMonths = useMemo(() => cashByMonth(invoices).slice(-6), [invoices]);
   const alerts = useMemo(() => financialAlerts(expenses, invoices, jobs, TODAY), [expenses, invoices, jobs]);
   const revenueByMonth = useMemo(() => {
     const byMonth = new Map<string, number>();
-    invoices.forEach((invoice) => { if (invoice.date) byMonth.set(invoice.date.slice(0, 7), (byMonth.get(invoice.date.slice(0, 7)) ?? 0) + invoice.billed); });
+    invoices.forEach((invoice) => { if (invoice.date) byMonth.set(invoice.date.slice(0, 7), (byMonth.get(invoice.date.slice(0, 7)) ?? 0) + invoiceNet(invoice)); });
     return [...byMonth.entries()].sort(([a], [b]) => a.localeCompare(b)).slice(-6).map(([month, value]) => ({ month, label: new Date(`${month}-02T00:00:00Z`).toLocaleString("en-US", { month: "short", timeZone: "UTC" }), value }));
   }, [invoices]);
   const pendingPayments = expenses.filter((e) => e.status === "Pending approval");
@@ -98,7 +116,7 @@ function Books({ role, payroll }: { role: Role; payroll: boolean }) {
       toast.error(`That cost is already in the ledger as ${dupe.id}. Not added twice.`);
       return;
     }
-    const id = `E-${Date.now().toString().slice(-4)}`;
+    const id = bookId("E");
     setExpenses((prev) => [{ id, date: form.date, category: form.category, projectId, description: form.description.trim(), amount, status: "Pending approval", createdBy: role === "owner" ? "Owner" : `${role} user` }, ...prev]);
     log(`Recorded ${form.category} expense ${money(amount)}${projectId ? ` on ${projectId}` : ""}`);
     setForm({ ...form, description: "", amount: "" });
@@ -140,11 +158,36 @@ function Books({ role, payroll }: { role: Role; payroll: boolean }) {
     toast.success(`${p.vendor} marked paid`);
   };
 
-  const recordPayment = (inv: Invoice) => {
+  const who = role === "owner" ? "Owner" : `${role} user`;
+  const addInvoice = () => {
+    const res = newInvoice({ id: bookId("INV"), client: invForm.client, date: invForm.date, due: invForm.due, amount: Number(invForm.amount), jobId: invForm.jobId === "none" ? null : invForm.jobId }, invoices);
+    if (!res.ok) { toast.error(res.reason); return; }
+    setInvoices((prev) => [res.value, ...prev]);
+    log(`Created invoice ${res.value.id} for ${res.value.client} ${money(res.value.billed)}`);
+    setInvForm({ client: "", date: TODAY, due: TODAY, amount: "", jobId: "none" });
+    toast.success(`Invoice ${res.value.id} saved`);
+  };
+  /** kind: payment (money in), refund (money back out) or credit (lowers what is owed, no cash). */
+  const invoiceMove = (inv: Invoice, kind: "payment" | "refund" | "credit") => {
     if (!canApprove(role)) return;
-    setInvoices((prev) => prev.map((x) => (x.id === inv.id ? { ...x, paid: x.billed } : x)));
-    log(`Recorded payment ${money(inv.billed - inv.paid)} on ${inv.id}`);
-    toast.success(`${inv.id} marked paid`);
+    const suggested = kind === "payment" ? invoiceBalance(inv).toFixed(2) : "";
+    const raw = window.prompt(kind === "payment" ? `Amount received on ${inv.id} (balance ${money(invoiceBalance(inv))})` : kind === "refund" ? `Amount refunded on ${inv.id} (collected ${money(invoicePaid(inv))})` : `Credit amount for ${inv.id}`, suggested);
+    if (raw === null) return;
+    const date = window.prompt("Date (YYYY-MM-DD)", TODAY);
+    if (date === null) return;
+    const amount = Number(raw.replace(/[$,\s]/g, ""));
+    let res;
+    if (kind === "credit") {
+      const reason = window.prompt("Reason for the credit") ?? "";
+      res = applyCredit(inv, { id: bookId("CR"), date, amount, reason, by: who });
+    } else {
+      res = applyPayment(inv, { id: bookId(kind === "payment" ? "PMT" : "RFD"), date, amount: kind === "refund" ? -amount : amount, by: who });
+    }
+    if (!res.ok) { toast.error(res.reason); return; }
+    const next = res.value;
+    setInvoices((prev) => prev.map((x) => (x.id === inv.id ? next : x)));
+    log(`${kind === "payment" ? "Recorded payment" : kind === "refund" ? "Recorded refund" : "Issued credit"} ${money(Math.abs(amount))} on ${inv.id} dated ${date}`);
+    toast.success(`${inv.id}: ${kind} saved`);
   };
 
   /** Removes a pending pay change without leaving an undefined key behind. */
@@ -156,8 +199,13 @@ function Books({ role, payroll }: { role: Role; payroll: boolean }) {
 
   const approveComp = (p: Person) => {
     if (!canApprove(role) || !p.pendingChange) return;
-    setPeople((prev) => prev.map((x) => (x.id === p.id ? { ...clearChange(x), rate: x.comp === "commission" ? x.rate + 1 : x.rate + 50 } : x)));
-    log(`Approved compensation change for ${p.name}`);
+    // The new rate is entered by the approver; nothing is guessed from the request text.
+    const raw = window.prompt(`Approved new ${p.comp === "commission" ? "commission %" : "rate in dollars"} for ${p.name} (request: ${p.pendingChange})`, String(p.rate));
+    if (raw === null) return;
+    const rate = r2(Number(raw));
+    if (!Number.isFinite(rate) || rate < 0) { toast.error("Enter a valid rate. Nothing was changed."); return; }
+    setPeople((prev) => prev.map((x) => (x.id === p.id ? { ...clearChange(x), rate } : x)));
+    log(`Approved compensation change for ${p.name}: ${p.rate} → ${rate}`);
     toast.success(`${p.name}'s pay change approved`);
   };
 
@@ -169,23 +217,28 @@ function Books({ role, payroll }: { role: Role; payroll: boolean }) {
   };
 
   return (
-    <Tabs defaultValue="overview" className="flex flex-col gap-4">
+    <Tabs value={tab} onValueChange={setTab} className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="font-display text-xl font-bold text-ink">Accounting Management</h2>
           <p className="mt-1 text-sm text-muted-foreground">Consolidated ledger, payroll, budgets and collections for your organization.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Badge variant="secondary">Collection rate {t.collectionRate.toFixed(1)}%</Badge>
-          <Badge variant="outline">Current period · {PERIOD}</Badge>
+          <Select value={period} onValueChange={(v) => setPeriod(v as Period)}>
+            <SelectTrigger className="h-8 w-36" aria-label="Report period"><SelectValue /></SelectTrigger>
+            <SelectContent>{(Object.keys(PERIOD_LABEL) as Period[]).map((k) => <SelectItem key={k} value={k}>{PERIOD_LABEL[k]}</SelectItem>)}</SelectContent>
+          </Select>
         </div>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Kpi label="Revenue" value={money(t.revenue)} note="Billed this period" />
-        <Kpi label="Expenses" value={money(t.expenses)} note={`${expenses.length} ledger entries`} />
-        <Kpi label="Profit" value={money(t.profit)} note="Revenue minus expenses" />
-        <Kpi label="Outstanding" value={money(t.outstanding)} note="Not yet collected" />
+      {!booksLoaded && <p role="alert" className="rounded-lg border border-warning/40 bg-warning/10 px-4 py-3 text-sm">Loading the saved books… If this doesn't clear, the books could not be loaded — the figures below are not current and changes are blocked.</p>}
+      <p className="text-xs text-muted-foreground">Operational bookkeeping from records saved in StormBuddy — not a double-entry general ledger. Use your accounting system (e.g. QuickBooks) for tax and financial statements.</p>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        <Kpi label="Invoiced" value={money(t.revenue)} note={`${PERIOD_LABEL[period]} · by invoice date, after ${money(t.credits)} credits`} />
+        <Kpi label="Cash collected" value={money(collectedInPeriod)} note={`${PERIOD_LABEL[period]} · by payment date, refunds subtracted`} />
+        <Kpi label="Costs booked" value={money(t.expenses)} note={`${money(t.expensesPaid)} paid · ${money(t.approvedUnpaid)} approved, not paid`} />
+        <Kpi label="Margin (invoiced − costs)" value={money(t.profit)} note="Excludes costs still waiting for approval" />
+        <Kpi label="Receivable now" value={money(receivableNow)} note="All open invoice balances today" />
       </div>
 
       <div className="grid gap-3 lg:grid-cols-3">
@@ -205,8 +258,8 @@ function Books({ role, payroll }: { role: Role; payroll: boolean }) {
         <div className="rounded-lg border border-border bg-card p-4">
           <p className="font-display text-sm font-bold text-ink">Quick actions</p>
           <div className="mt-3 flex flex-col gap-2">
-            <Button size="sm" onClick={() => toast("Use the Record expense button in the Accounting tab")}><Plus className="h-3.5 w-3.5" /> Record expense</Button>
-            <Button size="sm" variant="outline" onClick={() => toast(`${pendingPayments.length} payment${pendingPayments.length === 1 ? "" : "s"} waiting for approval`)}>Review {pendingPayments.length} payments</Button>
+            <Button size="sm" onClick={() => setTab("accounting")}><Plus className="h-3.5 w-3.5" /> Record expense</Button>
+            <Button size="sm" variant="outline" disabled={!pendingPayments.length} onClick={() => setTab("accounting")}>Review {pendingPayments.length} cost{pendingPayments.length === 1 ? "" : "s"} waiting for approval</Button>
             <Button size="sm" variant="outline" onClick={() => download("expenses.csv", csv(expenses.map((e) => ({ date: e.date, category: e.category, project: e.projectId ?? "", description: e.description, amount: e.amount, status: e.status }))))}>
               <Download className="h-3.5 w-3.5" /> Export expenses
             </Button>
@@ -239,9 +292,9 @@ function Books({ role, payroll }: { role: Role; payroll: boolean }) {
       {canSeeAccounting(role) && (
         <TabsContent value="projections" className="flex flex-col gap-3">
           <div className="grid gap-3 sm:grid-cols-3">
-            <Kpi label="Expected collections" value={money(t.outstanding)} note="Open invoices still to come in" />
+            <Kpi label="Expected collections" value={money(receivableNow)} note="Open invoice balances" />
             <Kpi label="Projected job profit" value={money(jobs.reduce((s, j) => s + jobNumbers(j).projectedProfit, 0))} note="Active jobs once finished" />
-            <Kpi label="Net cash next 30 days" value={money(t.outstanding - payables.filter((p) => p.status !== "Paid").reduce((s, p) => s + p.amount, 0))} note="Collections minus bills due" />
+            <Kpi label="Receivable minus owed" value={money(r2(receivableNow - ap.total))} note="Open invoices minus open bills and approved unpaid costs (all due dates)" />
           </div>
           <section className="rounded-lg border border-border bg-card p-4">
             <p className="font-display text-sm font-bold text-ink">Revenue forecast</p>
@@ -262,7 +315,7 @@ function Books({ role, payroll }: { role: Role; payroll: boolean }) {
       <TabsContent value="overview" className="grid gap-3 lg:grid-cols-2">
         <section className="rounded-lg border border-border bg-card p-4">
           <p className="font-display text-sm font-bold text-ink">Revenue performance</p>
-          <p className="text-xs text-muted-foreground">Billed revenue by month</p>
+          <p className="text-xs text-muted-foreground">Invoiced by month, net of credits</p>
           <div className="mt-4 flex h-40 items-end gap-2">
             {revenueByMonth.length === 0 ? <p className="self-center text-sm text-muted-foreground">No billed invoices recorded yet.</p> : revenueByMonth.map((row) => (
               <div key={row.month} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
@@ -276,8 +329,24 @@ function Books({ role, payroll }: { role: Role; payroll: boolean }) {
         <section className="rounded-lg border border-border bg-card p-4">
           <p className="font-display text-sm font-bold text-ink">Cash collections</p>
           <p className="text-xs text-muted-foreground">Monthly payments received on invoices</p>
-          <p className="mt-6 text-sm text-muted-foreground">No collection data available for this period.</p>
-          <p className="mt-2 text-xs text-muted-foreground">Record a payment in the Accounting tab and it shows up here.</p>
+          <div className="mt-4 flex h-40 items-end gap-2">
+            {cashMonths.length === 0 ? <p className="self-center text-sm text-muted-foreground">No payments recorded yet. Record a payment on an invoice and it shows here.</p> : cashMonths.map(([month, value]) => (
+              <div key={month} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
+                <span className="text-[10px] text-muted-foreground">{money(value)}</span>
+                <div className="w-full rounded-t bg-success/70" style={{ height: `${Math.max(2, (Math.max(0, value) / Math.max(...cashMonths.map(([, v]) => v), 1)) * 100)}%` }} />
+                <span className="text-[10px] text-muted-foreground">{month}</span>
+              </div>
+            ))}
+          </div>
+        </section>
+        <section className="rounded-lg border border-border bg-card p-4">
+          <p className="font-display text-sm font-bold text-ink">Receivables aging</p>
+          <AgingRow a={ar} />
+        </section>
+        <section className="rounded-lg border border-border bg-card p-4">
+          <p className="font-display text-sm font-bold text-ink">Payables aging</p>
+          <p className="text-xs text-muted-foreground">Open bills plus approved costs not yet paid, counted once</p>
+          <AgingRow a={ap} />
         </section>
       </TabsContent>
 
@@ -300,6 +369,7 @@ function Books({ role, payroll }: { role: Role; payroll: boolean }) {
               </TableRow>
             </TableHeader>
             <TableBody>
+              {!people.length && <TableRow><TableCell colSpan={6} className="text-sm text-muted-foreground">No team pay records saved yet. Payouts recorded through Stormy appear under Accounts payable.</TableCell></TableRow>}
               {people.map((p) => (
                 <TableRow key={p.id}>
                   <TableCell className="font-medium">{p.name}</TableCell>
@@ -326,6 +396,7 @@ function Books({ role, payroll }: { role: Role; payroll: boolean }) {
       </TabsContent>
 
       <TabsContent value="jobs" className="flex flex-col gap-3">
+        {!jobs.length && <p className="rounded-lg border border-border bg-card p-4 text-sm text-muted-foreground">No job budgets saved in the books yet. Job-level profit lives on the Job Profit page.</p>}
         {jobs.map((j) => {
           const { projectedProfit, grossMargin } = jobNumbers(j);
           const over = isOverBudget(j);
@@ -463,7 +534,14 @@ function Books({ role, payroll }: { role: Role; payroll: boolean }) {
             <div className="grid gap-3 lg:grid-cols-2">
               <section className="rounded-lg border border-border bg-card p-4">
                 <p className="font-display text-sm font-bold text-ink">Accounts receivable & collections</p>
-                <p className="text-xs text-muted-foreground">Invoices, what is overdue and what has been collected</p>
+                <p className="text-xs text-muted-foreground">Invoices, partial payments, refunds and credits</p>
+                {canApprove(role) && <div className="mt-3 grid gap-2 sm:grid-cols-5">
+                  <Input aria-label="Customer" placeholder="Customer" value={invForm.client} onChange={(e) => setInvForm({ ...invForm, client: e.target.value })} className="sm:col-span-2" />
+                  <Input aria-label="Amount" inputMode="decimal" placeholder="Amount" value={invForm.amount} onChange={(e) => setInvForm({ ...invForm, amount: e.target.value })} />
+                  <Input aria-label="Invoice date" type="date" value={invForm.date} onChange={(e) => setInvForm({ ...invForm, date: e.target.value })} />
+                  <Input aria-label="Due date" type="date" value={invForm.due} onChange={(e) => setInvForm({ ...invForm, due: e.target.value })} />
+                  <Button size="sm" className="sm:col-span-5 sm:w-fit" onClick={addInvoice}><Plus className="h-3.5 w-3.5" /> Create invoice</Button>
+                </div>}
                 <Table className="mt-3">
                   <TableHeader>
                     <TableRow>
@@ -471,7 +549,9 @@ function Books({ role, payroll }: { role: Role; payroll: boolean }) {
                       <TableHead>Client</TableHead>
                       <TableHead>Due</TableHead>
                       <TableHead>Billed</TableHead>
+                      <TableHead>Credits</TableHead>
                       <TableHead>Paid</TableHead>
+                      <TableHead>Balance</TableHead>
                       <TableHead>Status</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -482,15 +562,20 @@ function Books({ role, payroll }: { role: Role; payroll: boolean }) {
                         <TableCell>{i.client}</TableCell>
                         <TableCell>{i.due}</TableCell>
                         <TableCell>{money(i.billed)}</TableCell>
-                        <TableCell>{money(i.paid)}</TableCell>
+                        <TableCell>{money(invoiceCredits(i))}</TableCell>
+                        <TableCell>{money(invoicePaid(i))}</TableCell>
+                        <TableCell>{money(invoiceBalance(i))}</TableCell>
                         <TableCell>
                           <span className="flex flex-wrap items-center gap-2">
-                            {i.paid >= i.billed ? <Badge variant="outline">Paid</Badge> : i.due < TODAY ? <Badge variant="destructive">Overdue</Badge> : <Badge variant="demo">Open</Badge>}
-                            {i.paid < i.billed && <Button size="sm" variant="outline" disabled={!canApprove(role)} onClick={() => recordPayment(i)}>Record payment</Button>}
+                            {(() => { const st = invoiceStatus(i, TODAY); return <Badge variant={st === "Overdue" ? "destructive" : st === "Paid" ? "outline" : "secondary"}>{st}</Badge>; })()}
+                            {canApprove(role) && invoiceBalance(i) > 0 && <Button size="sm" variant="outline" onClick={() => invoiceMove(i, "payment")}>Payment</Button>}
+                            {canApprove(role) && invoiceBalance(i) > 0 && <Button size="sm" variant="ghost" onClick={() => invoiceMove(i, "credit")}>Credit</Button>}
+                            {canApprove(role) && invoicePaid(i) > 0 && <Button size="sm" variant="ghost" onClick={() => invoiceMove(i, "refund")}>Refund</Button>}
                           </span>
                         </TableCell>
                       </TableRow>
                     ))}
+                    {!invoices.length && <TableRow><TableCell colSpan={8} className="text-sm text-muted-foreground">No invoices recorded yet.</TableCell></TableRow>}
                   </TableBody>
                 </Table>
               </section>
@@ -529,7 +614,7 @@ function Books({ role, payroll }: { role: Role; payroll: boolean }) {
                 <p className="text-xs text-muted-foreground">Download what your accountant needs</p>
                 <div className="mt-3 flex flex-wrap gap-2">
                   <Button size="sm" variant="outline" onClick={() => download("expenses.csv", csv(expenses.map((e) => ({ date: e.date, category: e.category, project: e.projectId ?? "", description: e.description, amount: e.amount, status: e.status, created_by: e.createdBy, approved_by: e.approvedBy ?? "" }))))}>Expenses</Button>
-                  <Button size="sm" variant="outline" onClick={() => download("invoices.csv", csv(invoices.map((i) => ({ invoice: i.id, client: i.client, billed: i.billed, paid: i.paid, due: i.due }))))}>Invoices</Button>
+                  <Button size="sm" variant="outline" onClick={() => download("invoices.csv", csv(invoices.map((i) => ({ invoice: i.id, client: i.client, date: i.date, due: i.due, billed: i.billed, credits: invoiceCredits(i), paid: invoicePaid(i), balance: invoiceBalance(i) }))))}>Invoices</Button>
                   <Button size="sm" variant="outline" onClick={() => download("payroll.csv", csv(people.map((p) => ({ name: p.name, type: p.kind, pay_structure: p.comp, rate: p.rate, owed: p.owed }))))}>Payroll</Button>
                   <Button size="sm" variant="outline" onClick={() => download("job-finances.csv", csv(jobs.map((j) => ({ job: j.id, address: j.address, contract: j.contract, budget: j.budget, actual: j.actual, committed: j.committed, projected_profit: jobNumbers(j).projectedProfit }))))}>Job finances</Button>
                 </div>
@@ -539,6 +624,7 @@ function Books({ role, payroll }: { role: Role; payroll: boolean }) {
                 <p className="font-display text-sm font-bold text-ink">Audit trail</p>
                 <p className="text-xs text-muted-foreground">Who created, approved and paid what</p>
                 <ul className="mt-3 max-h-56 overflow-y-auto text-xs">
+                  {!audit.length && <li className="py-1.5 text-muted-foreground">No changes recorded yet.</li>}
                   {audit.map((a, i) => (
                     <li key={i} className="flex justify-between gap-3 border-b border-border py-1.5 last:border-0">
                       <span>{a.action}</span>
@@ -555,6 +641,12 @@ function Books({ role, payroll }: { role: Role; payroll: boolean }) {
   );
 }
 
+
+function AgingRow({ a }: { a: Aging }) {
+  const cells: [string, number][] = [["Current", a.current], ["1–30 days", a.d1_30], ["31–60", a.d31_60], ["61–90", a.d61_90], ["90+", a.d90]];
+  if (!a.total) return <p className="mt-3 text-sm text-muted-foreground">Nothing open.</p>;
+  return <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-6">{cells.map(([l, v]) => <Cell key={l} label={l} value={money(v)} />)}<Cell label="Total" value={money(a.total)} /></div>;
+}
 
 function Kpi({ label, value, note }: { label: string; value: string; note: string }) {
   return (

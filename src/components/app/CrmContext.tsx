@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
 import { useCompany } from "@/lib/company";
 import { leads as leadSeed, jobs as jobSeed, type Lead, type Job } from "@/lib/demo-data";
+import { isSampleRecord } from "@/lib/crm-seed-filter";
 import { clientProperties, calendarSeed, vendorSeed, type ClientProperty, type CalendarEvent, type PrivateVendor, type ClientMessage } from "@/lib/crm-demo";
 
 export type CrmKind = "leads" | "jobs" | "customers" | "appointments" | "vendors" | "messages";
@@ -57,8 +58,12 @@ export function CrmProvider({ children }: { children: ReactNode }) {
     const snap = emptyRows(); const m: Record<string, RecordMeta> = {};
     const by: Record<string, unknown[]> = {};
     const th: Record<string, ClientMessage[]> = {};
+    let hiddenSamples = 0;
     for (const r of rows) {
       const k = r.kind as CrmKind;
+      // Real companies never see fictional sample records. They are skipped entirely (not put in the
+      // save snapshot), so the saver will never delete them; cleanup needs an owner decision.
+      if (!active.isSandbox && isSampleRecord(k, r.data)) { hiddenSamples++; continue; }
       snap[k][r.rec_id] = JSON.stringify(r.data);
       m[`${k}:${r.rec_id}`] = { owner_id: r.owner_id, assignees: r.assignees ?? [] };
       if (k === "messages") th[r.rec_id] = ((r.data as { list?: ClientMessage[] }).list) ?? [];
@@ -73,6 +78,7 @@ export function CrmProvider({ children }: { children: ReactNode }) {
         seed = !count;
       }
     }
+    if (hiddenSamples) console.info(`Hid ${hiddenSamples} built-in sample records from this live company.`);
     saved.current = snap;
     setMeta(m);
     setLeads(seed ? leadSeed : (by["leads"] as Lead[] | undefined) ?? []);
@@ -83,7 +89,7 @@ export function CrmProvider({ children }: { children: ReactNode }) {
     setThreads(seed ? sampleThreads : th);
     loadedFor.current = companyId;
     setLoaded(true);
-  }, [companyId, userId]);
+  }, [companyId, userId, active.isSandbox]);
   useEffect(() => { void load(); }, [load]);
 
   useEffect(() => {
