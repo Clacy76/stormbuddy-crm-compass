@@ -2,8 +2,8 @@
 
 ## Urgent storm-map tile and event-focus repair — Nov 16, 2026
 
-- [ ] Reproduce and repair unsupported weather tiles; preserve native-zoom/overzoom truthfulness, real source times, manual focus, and selected dates.
-- [ ] Carry the actual dashboard hail detection or aggregate bounds through navigation, then focus/select it after map/data readiness without autoplay, geolocation, resize, or refresh overriding it; verify warning geometry, deep-link reload, mobile and both styles.
+- [x] Reproduced RainViewer HTTP-200 unsupported-zoom images at z8+, capped native requests at z7 with truthful overzoom, preserved source times/stale/error states, paused focused autoplay and made resize pan-free. Live signed-in requests peaked at z7; no placeholder grid.
+- [x] Actual badge opened an 11-cell company-area aggregate with its real bounds/validity, selected card and target region—not Denver—and survived reload; actual radar cells replace substituted property coordinates. Forty-two tests, typecheck, build, manual pan/resize, Modern/Workbench and mobile checks passed with zero page errors. NWS geometry fixtures passed; no live warning button was available. Preview only. Report: docs/storm-map-event-focus-repair-2026-11-16.md.
 
 ## Sandbox email setup handoff — Nov 16, 2026
 
