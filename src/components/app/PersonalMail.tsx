@@ -81,7 +81,7 @@ export function MailConnections({ companyId }: { companyId: string }) {
             <span className="ml-auto flex gap-2">
               {!p.configured ? <span className="text-xs text-muted-foreground">Not set up yet by the account owner</span>
                 : <Button size="sm" disabled={busy === p.connector} onClick={() => connect(p.connector, p.connected)}>{p.connected ? "Reconnect" : p.connector === "google_mail" ? "Connect Gmail" : "Connect Outlook"}</Button>}
-              {p.connected && <Button size="sm" variant="outline" onClick={async () => { await disconnectMail({ data: { connector: p.connector } }); await qc.invalidateQueries({ queryKey: STATUS_KEY }); toast.success("Disconnected"); }}>Disconnect</Button>}
+              {p.connected && <Button size="sm" variant="outline" disabled={busy === p.connector} onClick={async () => { setBusy(p.connector); try { await disconnectMail({ data: { connector: p.connector } }); await qc.invalidateQueries({ queryKey: STATUS_KEY }); toast.success("Disconnected. Saved mailbox copies remain until you delete them."); } catch (e) { toast.error(e instanceof Error ? e.message : "The mailbox could not be disconnected. Your saved connection was left unchanged."); } finally { setBusy(null); } }}>Disconnect</Button>}
             </span>
           </div>
           <p className="mt-2 text-xs text-muted-foreground">{p.connector === "google_mail" ? "Works with Gmail and Google Workspace addresses." : "Works only with mailboxes hosted by Microsoft (Microsoft 365 or Outlook.com). An address hosted elsewhere — GoDaddy, one.com, cPanel, etc. — can't connect here even if you read it in the Outlook program."}</p>
