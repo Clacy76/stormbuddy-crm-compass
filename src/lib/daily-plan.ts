@@ -89,9 +89,15 @@ export function validateDailyPlan(input: DailyPlanInput) {
   return errors;
 }
 
-export function acknowledgementProgress(planId: string, recipients: DailyPlanRecipient[], acknowledgements: DailyPlanAcknowledgement[]) {
-  const assigned = recipients.filter((row) => row.plan_id === planId);
-  const acknowledged = acknowledgements.filter((row) => row.plan_id === planId && assigned.some((recipient) => recipient.user_id === row.user_id));
+export function currentAcknowledgement(plan: DailyPlan, acknowledgements: DailyPlanAcknowledgement[], userId: string) {
+  const acknowledgement = acknowledgements.find((row) => row.plan_id === plan.id && row.user_id === userId);
+  if (!acknowledgement) return undefined;
+  return Date.parse(acknowledgement.acknowledged_at) >= Date.parse(plan.updated_at) ? acknowledgement : undefined;
+}
+
+export function acknowledgementProgress(plan: DailyPlan, recipients: DailyPlanRecipient[], acknowledgements: DailyPlanAcknowledgement[]) {
+  const assigned = recipients.filter((row) => row.plan_id === plan.id);
+  const acknowledged = assigned.filter((row) => currentAcknowledgement(plan, acknowledgements, row.user_id));
   return { assigned: assigned.length, acknowledged: acknowledged.length };
 }
 

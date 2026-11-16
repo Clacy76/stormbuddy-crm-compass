@@ -97,9 +97,10 @@ function PlanEditor({ companyId, workspace, editing, onDone }: { companyId: stri
 }
 
 function PlanCard({ plan, workspace, onEdit, onAcknowledge, ackBusy }: { plan: DailyPlan; workspace: DailyPlanWorkspace; onEdit?: () => void; onAcknowledge: () => void; ackBusy: boolean }) {
-  const acknowledgement = workspace.acknowledgements.find((row) => row.plan_id === plan.id && row.user_id === workspace.currentUserId);
+  const acknowledgement = currentAcknowledgement(plan, workspace.acknowledgements, workspace.currentUserId);
+  const previousAcknowledgement = workspace.acknowledgements.find((row) => row.plan_id === plan.id && row.user_id === workspace.currentUserId);
   const recipients = workspace.recipients.filter((row) => row.plan_id === plan.id);
-  const progress = acknowledgementProgress(plan.id, workspace.recipients, workspace.acknowledgements);
+  const progress = acknowledgementProgress(plan, workspace.recipients, workspace.acknowledgements);
   const editable = canEditDailyPlan(workspace, plan);
   const memberName = (id: string) => workspace.members.find((member) => member.user_id === id)?.name ?? "Former or unavailable member";
   return <article className="rounded-lg border border-border bg-card p-4">

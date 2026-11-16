@@ -33,7 +33,14 @@ describe("daily plan rules", () => {
   });
   it("never shows drafts in today's staff assignments", () => expect(plansForToday([plan({ status: "draft" })], new Date("2026-11-16T15:00:00Z"))).toHaveLength(0));
   it("trims one-per-line checklist and material entries", () => expect(parsePlanList(" Safety \n\n Clipboards \n")).toEqual(["Safety", "Clipboards"]));
-  it("counts acknowledgements only from current recipients", () => expect(acknowledgementProgress("p1", [{ plan_id: "p1", user_id: "u1" }, { plan_id: "p1", user_id: "u2" }], [{ plan_id: "p1", user_id: "u1", acknowledged_at: "now" }, { plan_id: "p1", user_id: "removed", acknowledged_at: "now" }])).toEqual({ assigned: 2, acknowledged: 1 }));
+  it("counts current-version acknowledgements only from current recipients", () => expect(acknowledgementProgress(plan({ updated_at: "2026-11-16T18:00:00Z" }), [{ plan_id: "p1", user_id: "u1" }, { plan_id: "p1", user_id: "u2" }], [{ plan_id: "p1", user_id: "u1", acknowledged_at: "2026-11-16T18:01:00Z" }, { plan_id: "p1", user_id: "removed", acknowledged_at: "2026-11-16T18:01:00Z" }])).toEqual({ assigned: 2, acknowledged: 1 }));
+  it("requires a fresh Got it after an update while retaining the earlier response", () => {
+    const updated = plan({ updated_at: "2026-11-16T18:05:00Z" });
+    const earlier = [{ plan_id: "p1", user_id: "sales", acknowledged_at: "2026-11-16T18:00:00Z" }];
+    expect(currentAcknowledgement(updated, earlier, "sales")).toBeUndefined();
+    expect(acknowledgementProgress(updated, [{ plan_id: "p1", user_id: "sales" }], earlier)).toEqual({ assigned: 1, acknowledged: 0 });
+    expect(currentAcknowledgement(updated, [{ plan_id: "p1", user_id: "sales", acknowledged_at: "2026-11-16T18:06:00Z" }], "sales")?.acknowledged_at).toBe("2026-11-16T18:06:00Z");
+  });
   it("maps only owner/admin to company publishing and sales/production managers to managed teams", () => {
     expect(dailyPlanManageScope("owner")).toBe("company");
     expect(dailyPlanManageScope("admin")).toBe("company");

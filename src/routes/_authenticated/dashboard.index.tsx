@@ -134,7 +134,7 @@ function Overview() {
   const today = new Date().toISOString().slice(0, 10);
   const taskRows = normalizeTasks(taskRecord).tasks.filter((task) => !task.due || task.due <= today || task.status === "Open");
   const openTasks = taskRows.filter((task) => task.status === "Open").length;
-  const pendingAssignedTasks = assignedOpenTasks(taskRecord, today, displayName || email).length;
+  const pendingAssignedTasks = assignedOpenTasks(taskRecord, today, [displayName, email]).length;
   const canEditTasks = ["owner", "office", "pm", "sales_manager", "admin"].includes(actualRole);
   const toggleTask = (id: string, done: boolean) => setTaskRecord((current) => ({ tasks: normalizeTasks(current).tasks.map((task) => task.id === id ? { ...task, status: done ? "Done" : "Open", ...(done ? { doneAt: new Date().toISOString() } : {}) } : task) }));
   const forecastQ = useQuery({ queryKey: ["nws-forecast", OFFICE.lat, OFFICE.lng], queryFn: () => getForecast({ data: { lat: OFFICE.lat, lng: OFFICE.lng } }), staleTime: 15 * 60_000 });
