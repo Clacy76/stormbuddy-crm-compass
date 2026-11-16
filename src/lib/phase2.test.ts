@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   budgetAlerts, buildBriefing, calcCommission, campaignStats, commissionSeed, customerView, customerJobSeed, DEFAULT_THRESHOLDS,
-  detectConflicts, earningsSummary, jobProfit, jobCostSeed, scheduleSeed, CREWS, tieredAmount, canAdjustPay,
+  detectConflicts, earningsSummary, isCommissionSeedRecord, jobProfit, jobCostSeed, scheduleSeed, CREWS, tieredAmount, canAdjustPay,
 } from "./phase2";
 
 describe("phase 2 rules", () => {

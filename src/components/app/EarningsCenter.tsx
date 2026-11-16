@@ -14,7 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { money } from "@/lib/finance-data";
 import {
-  calcCommission, canAdjustPay, commissionSeed, commissionTotal, earningsSummary, METHOD_LABEL,
+  calcCommission, canAdjustPay, commissionSeed, commissionTotal, earningsSummary, isCommissionSeedRecord, METHOD_LABEL,
   type Commission,
 } from "@/lib/phase2";
 import { useCrm } from "@/components/app/CrmContext";
@@ -33,6 +33,7 @@ export function useCommissions() {
   const { active } = useCompany();
   const [list, setList] = useState<Row[]>([]);
   const [loaded, setLoaded] = useState(false);
+  const [hiddenSamples, setHiddenSamples] = useState(0);
   const reload = useCallback(async () => {
     const { data, error } = await supabase.from("commissions").select("id, rep_user_id, rep_name, data").eq("company_id", active.companyId).order("updated_at");
     if (error) { toast.error("Couldn't load commissions"); return; }
