@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { currentNavigationEntry, isNavigationPathActive } from "./navigation";
+import { currentNavigationEntry, isNavigationPathActive, pinnedNavigationFirst, recentNavigationFirst } from "./navigation";
+import { allNavigationItems, dashboardNavigationFor } from "./dashboard-navigation";
+import { permsFor } from "./permissions";
 import { shellText } from "./shell-i18n";
 
 describe("shared CRM navigation", () => {
