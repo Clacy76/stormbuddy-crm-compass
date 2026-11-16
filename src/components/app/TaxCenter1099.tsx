@@ -46,7 +46,7 @@ export function TaxCenter1099({ ledger }: { ledger: Ledger }) {
   const [w9For, setW9For] = useState<Person | null>(null);
   const [preview, setPreview] = useState<{ person: Person; form: { payer: string; legalName: string; businessName: string; address: string; fedClassification: string; tin: string }; total: number } | null>(null);
 
-  const taxQ = useQuery({ queryKey: ["contractor-tax"], queryFn: () => listContractorTax() });
+  const taxQ = useQuery({ queryKey: ["contractor-tax", companyId], queryFn: () => listContractorTax({ data: { companyId } }), enabled: !active.isSandbox });
   const rows = useMemo(() => (taxQ.data?.rows ?? []) as TaxRow[], [taxQ.data]);
   const byKey = useMemo(() => new Map(rows.map((r) => [r.contractor_key, r])), [rows]);
 

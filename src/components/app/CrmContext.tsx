@@ -144,7 +144,7 @@ export function CrmProvider({ children }: { children: ReactNode }) {
     return true;
   }, [companyId]);
 
-  return <Context.Provider value={{ leads, setLeads, jobs, setJobs, clients, setClients, events, setEvents, vendors, setVendors, threads, setThreads, meta, assign, loaded }}>{children}</Context.Provider>;
+  return <Context.Provider value={{ leads, setLeads, jobs, setJobs, clients, setClients, events, setEvents, vendors, setVendors, threads, setThreads, meta, assign, saveRecord, loaded }}>{children}</Context.Provider>;
 }
 export function useCrm() {
   const state = useContext(Context);

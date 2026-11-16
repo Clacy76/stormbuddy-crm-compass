@@ -97,8 +97,10 @@ export function yearTotals(payments: ContractorPayment[], payeeKey: string, year
     return true;
   });
   const necTotal = mine.filter((p) => isNecReportable(p.method)).reduce((s, p) => s + p.amount, 0);
-  const kTotal = mine.filter((p) => !isNecReportable(p.method)).reduce((s, p) => s + p.amount, 0);
-  return { year, necTotal, kTotal, payments: mine };
+  const kTotal = mine.filter((p) => p.method === "card" || p.method === "third_party").reduce((s, p) => s + p.amount, 0);
+  const unclassifiedTotal = mine.filter((p) => p.method === "unrecorded").reduce((s, p) => s + p.amount, 0);
+  const paidTotal = mine.reduce((sum, payment) => sum + payment.amount, 0);
+  return { year, necTotal, kTotal, unclassifiedTotal, paidTotal, payments: mine };
 }
 
 export interface NecDecision {

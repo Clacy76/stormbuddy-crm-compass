@@ -355,7 +355,10 @@ function EnabledStormy() {
         }
         const clash = conflicts(crmRef.current.events, date, time);
         const id = `E-${Date.now().toString().slice(-6)}`;
-        crmRef.current.setEvents((prev) => [...prev, { id, title, date, time, category: text(inp.category) || "Appointment", client: text(inp.client) || "—" }]);
+        const appointment = { id, title, date, time, category: text(inp.category) || "Appointment", client: text(inp.client) || "—" };
+        const saved = await crmRef.current.saveRecord("appointments", id, appointment);
+        if (!saved) { done({ ok: false, reason: "The appointment was not saved. Reconnect and try again." }); return; }
+        crmRef.current.setEvents((prev) => [...prev, appointment]);
         toast.success(`${title} added to the calendar for ${date} at ${time}`);
         done({ ok: true, id, title, date, time, overlapsWith: clash.map((c) => c.title) });
         return;
