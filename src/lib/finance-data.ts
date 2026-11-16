@@ -130,6 +130,13 @@ export function canSeePayroll(role: Role) {
 
 // ---------------------------------------------------------------- sales rep pay
 
+export interface RepDeal {
+  jobId: string; rep: string; customer: string; address: string; contract: number;
+  /** Paid = commission sent; Owed = job sold, commission not paid yet; Pending = not sold/closed yet. */
+  status: "Paid" | "Owed" | "Pending";
+  paidOn?: string;
+}
+
 /** Commission in dollars, rounded to cents. `rate` is a percent. */
 export function commissionFor(contract: number, rate: number) {
   return Math.round(contract * rate) / 100;
