@@ -87,7 +87,7 @@ export const replySupportTicket = createServerFn({ method: "POST" })
       _ticket: data.ticketId,
       _body: data.body,
       _internal: data.internal,
-      _status: data.status,
+      _status: data.status ?? undefined,
     });
     if (error || !id) throw new Error(error?.message ?? "The support reply could not be saved");
     return { id, message: data.internal ? "Internal note saved" : "Reply saved in the support thread" };
