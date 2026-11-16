@@ -73,7 +73,7 @@ export const saveDailyPlan = createServerFn({ method: "POST" })
     const plan = data.plan as DailyPlanInput;
     const { data: row, error } = await context.supabase.rpc("save_daily_plan", {
       _company: data.companyId, _plan_id: data.planId as string,
-      _payload: { ...plan, team_id: plan.team_id, member_ids: plan.member_ids, status: data.status },
+      _payload: { ...plan, team_id: plan.team_id, member_ids: plan.member_ids, status: data.status } as unknown as Json,
     });
     if (error || !row) throw new Error(error?.message ?? "Daily plan could not be saved");
     return { plan: row as unknown as DailyPlan, message: data.status === "draft" ? "Draft saved. Only authorized plan managers can see it." : "Plan published. Assigned teammates can see it in their dashboard and in-app notifications." };
