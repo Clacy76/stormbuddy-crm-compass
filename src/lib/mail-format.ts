@@ -3,6 +3,25 @@ export const MAIL_CONNECTORS = ["google_mail", "microsoft_outlook"] as const;
 export type MailConnector = (typeof MAIL_CONNECTORS)[number];
 export const MAIL_LABEL: Record<MailConnector, string> = { google_mail: "Gmail / Google Workspace", microsoft_outlook: "Outlook / Microsoft 365" };
 export const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024; // total, before encoding
+export const GOOGLE_APP_USER_CALLBACK = "https://connector-gateway.lovable.dev/api/v1/app-users/oauth2/callback";
+
+/** Turns OAuth/provider failures into safe, actionable guidance without echoing gateway responses. */
+export function mailConnectError(connector: MailConnector, failure: unknown) {
+  const raw = failure instanceof Error ? failure.message : String(failure ?? "Connection failed");
+  const code = raw.replace(/^MAIL_OAUTH:/, "").toLowerCase();
+  if (raw.includes("lasting access") || raw.includes("offline access")) return raw;
+  if (raw.startsWith("MAIL_PROFILE:")) return "Google authorized the account, but StormBuddy could not verify the Gmail profile. Nothing was saved. Reconnect after the Google Cloud owner confirms the app's audience and Gmail verification.";
+  if (connector === "google_mail") {
+    if (code.includes("redirect_uri_mismatch")) return `Google's OAuth client does not recognize its callback. The Google Cloud project owner must register exactly ${GOOGLE_APP_USER_CALLBACK}; do not substitute a StormBuddy domain.`;
+    if (code.includes("invalid_scope")) return "Google rejected the requested Gmail read/send permissions. The Google Cloud project owner must review the OAuth consent screen and Gmail API scopes; StormBuddy has not connected or read the mailbox.";
+    if (code.includes("access_denied")) return "Google blocked this account before connection. This usually means the app is in Testing and the Google account is not an approved tester. The Google Cloud project owner must add only the intended account as a test user, or publish the app and complete Google's Gmail verification. No mailbox was connected.";
+    if (code.includes("unverified_app")) return "Google reports that this app's verification is incomplete. The Google Cloud project owner must complete Google's Gmail API verification; do not bypass the warning. No mailbox was connected.";
+    if (code.includes("verification") || code.includes("testing")) return "Google blocked this connection because its audience or Gmail verification is incomplete. The Google Cloud project owner must review Testing/Test users or publish and verify the app. No mailbox was connected.";
+    if (code.includes("closed before finishing")) return `${raw} If Google showed “Access unavailable” or mentioned verification, use the Google setup help below before reconnecting.`;
+    return "Google could not connect this mailbox, and nothing was saved. Use the Google setup help below; the Google Cloud project owner may need to correct the app's audience or Gmail verification.";
+  }
+  return "Microsoft could not connect this mailbox, and nothing was saved. Ask the account owner to check the Microsoft OAuth app and try again.";
+}
 
 export interface MailAttachment { name: string; type: string; base64: string }
 export interface OutgoingMail { from?: string; to: string[]; cc?: string[]; subject: string; text: string; signature?: string; attachments?: MailAttachment[]; inReplyTo?: string }

@@ -1,5 +1,9 @@
 # Storm Buddy optimization roadmap
 
+## Urgent Gmail OAuth blocker — Nov 16, 2026
+
+- [x] Diagnosed the linked per-user Gmail client, offline access, exact read/send/identity scopes and live gateway callback; Arturo's wording matches Google's Testing/approved-tester denial, while console audience/owner status is not connector-inspectable. Repaired safe error propagation, persistent owner guidance, honest profile verification and disconnect behavior. Twelve tests, build and no-mailbox browser fixtures passed; exact Google Cloud owner action is in docs/gmail-oauth-arturo-2026-11-16.md. No test user, consent, inbox access, email or publish.
+
 ## Current launch repair — Nov 16, 2026
 
 - [x] Audit launch capabilities with route/file evidence and preserve working changes.
