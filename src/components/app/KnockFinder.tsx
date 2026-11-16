@@ -131,6 +131,7 @@ export function KnockFinder({ home, onZones, onGo, onSelect }: { home: { lat: nu
               {lists.some((l) => l.id === z.id)
                 ? <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground"><Check className="h-3 w-3" />Saved</p>
                 : <Button size="sm" variant="outline" className="mt-1 h-7 w-full" onClick={() => save(z)}><BookmarkPlus />Save as canvassing list</Button>}
+              {onSelect && <Button size="sm" className="mt-1 h-7 w-full" onClick={() => onSelect(z)}>Use in Daily Team Plan</Button>}
             </div>))}</div>}
         {q.data && q.data.total > q.data.zones.length && <p className="text-[11px] text-muted-foreground">Showing the 12 most urgent of {q.data.total} areas.</p>}
         <p className="text-[11px] text-muted-foreground">Source: NOAA radar hail maps (MRMS). Radar estimates hail size; verify damage on site.</p>
