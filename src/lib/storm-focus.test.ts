@@ -30,6 +30,6 @@ describe("storm event deep links", () => {
   });
 
   it("clamps zoom and drops unsupported source, kind and timestamp values", () => {
-    expect(parseStormFocusSearch({ lat: 36, lng: -122, zoom: 99, source: "invented", kind: "other", at: "not-a-date" })).toMatchObject({ zoom: 18, source: undefined, kind: undefined, at: undefined });
+    expect(parseStormFocusSearch({ lat: 36, lng: -122, zoom: 99, source: "invented", kind: "other", at: "not-a-date" })).toEqual({ lat: 36, lng: -122, zoom: 18 });
   });
 });
