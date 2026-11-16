@@ -743,6 +743,13 @@
       "when": 1794855265671,
       "tag": "0105_fix_daily_plan_week_start_argument",
       "breakpoints": true
+    },
+    {
+      "idx": 106,
+      "version": "7",
+      "when": 1794855709488,
+      "tag": "0106_daily_plan_series_integrity_guard",
+      "breakpoints": true
     }
   ]
 }

@@ -22,11 +22,12 @@ function Status({ card }: { card: DailyScorecard }) {
 
 function ActivityEditor({ card, onSaved }: { card: DailyScorecard; onSaved: () => Promise<void> }) {
   const { active } = useCompany();
+  const areaKey = card.neighborhoods.join("\n");
   const [doors, setDoors] = useState(String(card.doors));
-  const [neighborhoods, setNeighborhoods] = useState(card.neighborhoods.join("\n"));
+  const [neighborhoods, setNeighborhoods] = useState(areaKey);
   const [busy, setBusy] = useState(false);
   const save = useServerFn(logDailyActivity);
-  useEffect(() => { setDoors(String(card.doors)); setNeighborhoods(card.neighborhoods.join("\n")); }, [card.doors, card.neighborhoods]);
+  useEffect(() => { setDoors(String(card.doors)); setNeighborhoods(areaKey); }, [card.doors, areaKey]);
   const submit = async () => {
     const count = Number(doors);
     if (!Number.isInteger(count) || count < 0 || count > 100000) { toast.error("Enter a whole number of doors from 0 to 100,000"); return; }
