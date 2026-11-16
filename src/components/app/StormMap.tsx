@@ -13,7 +13,7 @@ import { alertIsExpired } from "@/lib/storm-sources";
 import { parseRadarCatalog, radarIsStale, radarLocalLabel, radarTileUrl, radarUtcLabel, RADAR_MAX_NATIVE_ZOOM, RAINVIEWER_CATALOG_URL, type RadarCatalog } from "@/lib/radar";
 
 export interface MapPin { id: string; name: string; address: string; lat: number; lng: number; marker: string; markerClass: string; hit?: { report: StormReport; miles: number } | undefined; /** Glyph for a pin that isn't a lead, e.g. a checked address. */ icon?: string | undefined; /** Replaces the "Monitored · no hail nearby" tooltip line. */ statusText?: string | undefined; /** Sales rep who picked this home, plus their color and initials chip. */ rep?: string | undefined; repColor?: string | undefined; repInitials?: string | undefined }
-export interface StormMapFocus { lat: number; lng: number; zoom: number; key: number; bounds?: [number,number][] }
+export interface StormMapFocus { lat: number; lng: number; zoom: number; key: number; bounds?: [number,number][]; eventId?: string; source?: "radar" | "spotter" | "simulated" | "nws"; title?: string; detail?: string }
 
 type Leaflet = typeof import("leaflet");
 type BaseName = "Terrain" | "Light" | "Street" | "Satellite + labels" | "Dark";
@@ -25,13 +25,14 @@ interface MapBundle {
   warnings: LayerGroup;
   reports: LayerGroup;
   pins: LayerGroup;
+  focus: LayerGroup;
 }
 
 const BASE_NAMES: BaseName[] = ["Terrain", "Light", "Street", "Satellite + labels", "Dark"];
 const RADAR_OPACITY = 0.82;
 
 /** Shared Storm Center / Command Center weather map. Leaflet and provider catalogs load only after hydration. */
-export function StormMap({ reports, alerts, pins, focus, home, height = 520, onPick, onSelectPin, liveHail = [] }: { onPick?: (lat: number, lng: number) => void; onSelectPin?: (pin: MapPin) => void; liveHail?: HailCell[]; reports: StormReport[]; alerts: WeatherAlert[]; pins: MapPin[]; focus: StormMapFocus | null; home?: { lat: number; lng: number; address: string }; height?: number | string }) {
+export function StormMap({ reports, alerts, pins, focus, home, height = 520, onPick, onSelectPin, onReady, onClearFocus, liveHail = [] }: { onPick?: (lat: number, lng: number) => void; onSelectPin?: (pin: MapPin) => void; onReady?: () => void; onClearFocus?: () => void; liveHail?: HailCell[]; reports: StormReport[]; alerts: WeatherAlert[]; pins: MapPin[]; focus: StormMapFocus | null; home?: { lat: number; lng: number; address: string }; height?: number | string }) {
   const element = useRef<HTMLDivElement>(null);
   const [bundle, setBundle] = useState<MapBundle | null>(null);
   const radarRef = useRef<TileLayer | null>(null);
@@ -53,6 +54,7 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
   const fittedFocusRef = useRef<unknown>(null);
   const pickRef = useRef(onPick); pickRef.current = onPick;
   const selectRef = useRef(onSelectPin); selectRef.current = onSelectPin;
+  const readyRef = useRef(onReady); readyRef.current = onReady;
   const viewRef = useRef<{ center: [number, number]; zoom: number }>(home ? { center: [home.lat, home.lng], zoom: 9 } : { center: [38.5, -96], zoom: 4 });
   const [hailCenter, setHailCenter] = useState({ lat: viewRef.current.center[0], lng: viewRef.current.center[1] });
   const fetchHail = useServerFn(getLiveHail);
@@ -104,7 +106,7 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
         ]),
         Dark: darkMapLayer(),
       };
-      const hail = L.layerGroup(), warnings = L.layerGroup(), reportLayer = L.layerGroup(), pinLayer = L.layerGroup();
+      const hail = L.layerGroup(), warnings = L.layerGroup(), reportLayer = L.layerGroup(), pinLayer = L.layerGroup(), focusLayer = L.layerGroup();
       const hp = map.createPane("hail"); hp.style.opacity = "0.72"; hp.style.zIndex = "390"; hp.style.pointerEvents = "none";
       const updateHailCenter = () => {
         const center = map!.getCenter();
@@ -129,8 +131,9 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
         });
       });
       resize.observe(element.current);
-      setBundle({ L, map, bases, hail, warnings, reports: reportLayer, pins: pinLayer });
+      setBundle({ L, map, bases, hail, warnings, reports: reportLayer, pins: pinLayer, focus: focusLayer });
       updateHailCenter();
+      readyRef.current?.();
     }).catch(() => setRadarError("The map could not be initialized. Reload to try again."));
     return () => {
       disposed = true;
@@ -316,6 +319,7 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
   useEffect(() => {
     if (!home || fittedRef.current || !bundle) return;
     viewRef.current = { center: [home.lat, home.lng], zoom: 9 };
+    fittedRef.current = true;
     bundle.map.setView([home.lat, home.lng], 9, { animate: false });
   }, [bundle, home?.lat, home?.lng]);
 
@@ -327,6 +331,16 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
     if (bounds?.length) { fittedFocusRef.current = focus; bundle.map.fitBounds(bounds, { padding: [40,40], maxZoom: 12, animate: false }); }
     else bundle.map.setView([focus.lat, focus.lng], focus.zoom, { animate: false });
   }, [bundle, focus]);
+
+  useEffect(() => {
+    if (!bundle) return;
+    const { L, map, focus: layer } = bundle;
+    layer.clearLayers();
+    if (!focus || !validLatLng(focus.lat, focus.lng)) { layer.remove(); return; }
+    const css = getComputedStyle(map.getContainer());
+    L.circleMarker([focus.lat, focus.lng], { radius: 13, color: css.getPropertyValue("--card").trim(), weight: 3, fillColor: css.getPropertyValue("--primary").trim(), fillOpacity: 0.22, interactive: false }).addTo(layer);
+    layer.addTo(map);
+  }, [bundle, focus, themeVersion]);
 
   const statusMessages = [radarError, radarTileError, hailError].filter(Boolean) as string[];
   const latestFrame = frames[frames.length - 1];
@@ -347,7 +361,7 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
     {keyOpen && <section className="sb-map-panel absolute left-14 top-14 z-[610] w-[min(25rem,calc(100%-4.5rem))] p-3 text-xs" aria-label="Weather source key">
       <div className="flex items-center justify-between gap-2"><strong>What this map shows</strong><button type="button" aria-label="Close weather key" onClick={() => setKeyOpen(false)}><X className="h-4 w-4" /></button></div>
       <div className="mt-3 space-y-3">
-        <div><div className="flex items-center justify-between gap-2 font-semibold"><span>Precipitation radar</span><span>RainViewer</span></div><div className="sb-radar-ramp mt-1 h-2.5 rounded-sm" /><p className="mt-1 text-muted-foreground">Past intensity frames only. Provider colours show precipitation, not hail size, a storm track or roof damage.</p></div>
+        <div><div className="flex items-center justify-between gap-2 font-semibold"><span>Precipitation radar</span><span>RainViewer</span></div><div className="sb-radar-ramp mt-1 h-2.5 rounded-sm" /><p className="mt-1 text-muted-foreground">Past intensity frames only. Provider colours show precipitation, not hail size, a storm track or roof damage. Native radar tiles use zoom 7 and are safely enlarged at closer views.</p></div>
         <div><div className="flex items-center justify-between gap-2 font-semibold"><span>24-hour maximum hail estimate</span><span>NOAA MRMS</span></div><div className="mt-1 grid grid-cols-7 gap-1">{HAIL_SCALE.map((s, i) => <div key={s.label} className="text-center"><div className="h-2.5 rounded-sm" style={{ background: `var(--hail-${i + 1})` }} /><div className="mt-0.5 text-[9px]">{s.label}</div></div>)}</div><p className="mt-1 text-muted-foreground">Raw 0.01° (~1 km) MESH cells, to 0.05″. No gap filling, inferred tracks or report-based polygons. Estimates are not observed hail paths or verified damage.</p></div>
         <p><strong>Points:</strong> preliminary NOAA SPC ground reports with source time. Fixed-size dots are not affected areas.</p>
         <p><strong>Outlined areas:</strong> current NWS warnings/watches; expired alerts are removed.</p>
@@ -372,6 +386,11 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
     </div>
 
     {statusMessages.length > 0 && <div role="status" className="sb-map-control absolute left-1/2 top-14 z-[590] w-max max-w-[calc(100%-1rem)] -translate-x-1/2 px-3 py-2 text-center text-[11px] text-warning-ink">{statusMessages.join(" ")}</div>}
+
+    {focus?.title && <section aria-live="polite" className="sb-map-panel absolute bottom-32 left-3 z-[600] w-[min(28rem,calc(100%-1.5rem))] p-3 text-xs">
+      <div className="flex items-start justify-between gap-2"><div className="min-w-0"><div className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">Selected storm</div><strong className="mt-0.5 block text-sm">{focus.title}</strong></div>{onClearFocus && <button type="button" aria-label="Clear selected storm" className="shrink-0 rounded p-1 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" onClick={onClearFocus}><X className="h-4 w-4" /></button>}</div>
+      {focus.detail && <p className="mt-1.5 text-muted-foreground">{focus.detail}</p>}
+    </section>}
 
     <div className="sb-radar-timeline absolute bottom-3 left-1/2 z-[600] w-[min(40rem,calc(100%-1rem))] -translate-x-1/2 rounded-xl border border-border bg-card/95 px-2.5 py-2 text-card-foreground shadow-lift backdrop-blur-sm">
       <div className="flex items-center gap-1.5">
