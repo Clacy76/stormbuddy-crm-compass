@@ -14,6 +14,33 @@ describe("shared CRM navigation", () => {
   it("finds the current parent entry", () => {
     expect(currentNavigationEntry([{ to: "/dashboard" }, { to: "/dashboard/leads" }], "/dashboard/leads/lead-123")?.to).toBe("/dashboard/leads");
   });
+  it("keeps all 44 existing navigation capabilities exactly once", () => {
+    const paths = allNavigationItems.map((item) => item.to);
+    expect(paths).toHaveLength(44);
+    expect(new Set(paths).size).toBe(44);
+    expect(paths).toEqual(expect.arrayContaining(["/dashboard", "/dashboard/calendar", "/dashboard/storm", "/dashboard/measurements", "/dashboard/team", "/dashboard/email", "/dashboard/marketing", "/dashboard/academy", "/dashboard/integrations", "/dashboard/admin"]));
+  });
+  it("uses five canonical groups and preserves owner routes and role gates", () => {
+    const owner = dashboardNavigationFor("owner", permsFor("owner", []));
+    expect(owner.groups.map((group) => group.label)).toEqual(["Sales", "Field", "Operations", "Communications", "Business"]);
+    expect(owner.direct.map((item) => item.label)).toEqual(["Command Center", "Calendar"]);
+    expect(owner.all).toHaveLength(44);
+    expect(owner.settings.items.map((item) => item.to)).toEqual(["/dashboard/integrations", "/dashboard/audit", "/dashboard/admin"]);
+    const sales = dashboardNavigationFor("sales", permsFor("sales", []));
+    expect(sales.all.some((item) => item.to === "/dashboard/admin")).toBe(false);
+    expect(sales.all.some((item) => item.to === "/dashboard/team")).toBe(false);
+    expect(sales.all.some((item) => item.label === "My Pay")).toBe(true);
+  });
+  it("moves pins within their group without duplicating entries", () => {
+    const items = [{ to: "/dashboard/leads" }, { to: "/dashboard/proposals" }, { to: "/dashboard/campaigns" }];
+    const ordered = pinnedNavigationFirst(items, ["/dashboard/campaigns"]);
+    expect(ordered.map((item) => item.to)).toEqual(["/dashboard/campaigns", "/dashboard/leads", "/dashboard/proposals"]);
+    expect(new Set(ordered.map((item) => item.to)).size).toBe(3);
+  });
+  it("offers recent pages only once in empty search", () => {
+    const items = [{ to: "/dashboard" }, { to: "/dashboard/leads" }, { to: "/dashboard/jobs" }];
+    expect(recentNavigationFirst(items, ["/dashboard/jobs", "/dashboard/jobs", "/missing"]).map((item) => item.to)).toEqual(["/dashboard/jobs", "/dashboard", "/dashboard/leads"]);
+  });
   it("localizes long shell labels and preserves brand names", () => {
     expect(shellText("es", "Storm Intelligence & Canvassing")).toBe("Inteligencia de tormentas y prospección");
     expect(shellText("es", "Jobs & Operations")).toBe("Trabajos y operaciones");
