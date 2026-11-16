@@ -22,7 +22,7 @@ export function SupportWidget() {
           </div>
           <AskStormBuddy compact onEscalate={(q) => {
             if (!active.isSandbox) {
-              void createTicket({ data: { companyId: active.companyId, subject: q.trim().slice(0, 160) || "Help requested from Ask StormBuddy", details: q.trim() || "I'd like to talk to a person.", category: "General", priority: "High" } })
+              void createTicket({ data: { companyId: active.companyId, subject: q.trim().length >= 3 ? q.trim().slice(0, 160) : "Help requested from Ask StormBuddy", details: q.trim() || "I'd like to talk to a person.", category: "General", priority: "High" } })
                 .then(async () => { toast.success("Support request saved for Super Admin review. No email was sent."); setOpen(false); })
                 .catch((error) => toast.error(error instanceof Error ? error.message : "Support request could not be saved"));
               return;
