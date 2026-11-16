@@ -1,0 +1,91 @@
+export type DailyPlanStatus = "draft" | "published";
+export type DailyPlanAudience = "company" | "team" | "members";
+
+export interface DailyPlanInput {
+  title: string;
+  plan_date: string;
+  start_time: string;
+  end_time: string;
+  timezone: string;
+  meeting_location: string;
+  target_area: string;
+  target_lat: number | null;
+  target_lng: number | null;
+  instructions: string;
+  checklist: string[];
+  materials: string[];
+  audience_type: DailyPlanAudience;
+  team_id: string | null;
+  member_ids: string[];
+}
+
+export interface DailyPlan extends DailyPlanInput {
+  id: string;
+  company_id: string;
+  status: DailyPlanStatus;
+  created_by: string;
+  updated_by: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface DailyPlanMember { user_id: string; role: string; name: string }
+export interface DailyPlanTeam { id: string; name: string }
+export interface DailyPlanRecipient { plan_id: string; user_id: string }
+export interface DailyPlanAcknowledgement { plan_id: string; user_id: string; acknowledged_at: string }
+export interface DailyPlanWorkspace {
+  canManage: boolean;
+  currentUserId: string;
+  plans: DailyPlan[];
+  members: DailyPlanMember[];
+  teams: DailyPlanTeam[];
+  recipients: DailyPlanRecipient[];
+  acknowledgements: DailyPlanAcknowledgement[];
+}
+
+export function isValidTimeZone(value: string) {
+  try { new Intl.DateTimeFormat("en-US", { timeZone: value }).format(); return true; }
+  catch { return false; }
+}
+
+/** A plan's local calendar date, never the browser's or UTC's assumed date. */
+export function dateForTimeZone(value: Date, timezone: string) {
+  const parts = new Intl.DateTimeFormat("en-US", { timeZone: timezone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(value);
+  const get = (type: string) => parts.find((part) => part.type === type)?.value ?? "";
+  return `${get("year")}-${get("month")}-${get("day")}`;
+}
+
+export function plansForToday(plans: DailyPlan[], now: Date) {
+  return plans.filter((plan) => {
+    if (plan.status !== "published" || !isValidTimeZone(plan.timezone)) return false;
+    return plan.plan_date === dateForTimeZone(now, plan.timezone);
+  });
+}
+
+export function parsePlanList(value: string) {
+  return value.split("\n").map((item) => item.trim()).filter(Boolean);
+}
+
+export function validateDailyPlan(input: DailyPlanInput) {
+  const errors: string[] = [];
+  if (!input.title.trim() || input.title.trim().length > 120) errors.push("Enter a plan title of 120 characters or fewer.");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(input.plan_date) || Number.isNaN(Date.parse(`${input.plan_date}T00:00:00Z`))) errors.push("Enter a valid plan date.");
+  if (!/^\d{2}:\d{2}$/.test(input.start_time) || !/^\d{2}:\d{2}$/.test(input.end_time) || input.end_time <= input.start_time) errors.push("End time must be after start time on the plan date.");
+  if (!isValidTimeZone(input.timezone)) errors.push("Enter a valid IANA timezone, such as America/Chicago.");
+  if (!input.meeting_location.trim()) errors.push("Enter a meeting location.");
+  if (!input.target_area.trim()) errors.push("Enter a target knocking area or address.");
+  if (!input.instructions.trim()) errors.push("Enter work instructions.");
+  if (input.audience_type === "team" && !input.team_id) errors.push("Choose a team.");
+  if (input.audience_type === "members" && input.member_ids.length === 0) errors.push("Select at least one teammate.");
+  const pairValid = (input.target_lat === null && input.target_lng === null) || (input.target_lat !== null && input.target_lng !== null && Number.isFinite(input.target_lat) && Number.isFinite(input.target_lng) && Math.abs(input.target_lat) <= 90 && Math.abs(input.target_lng) <= 180);
+  if (!pairValid) errors.push("Target coordinates must come from a valid address suggestion.");
+  if (input.checklist.length > 40 || input.materials.length > 40 || [...input.checklist, ...input.materials].some((item) => item.length > 300)) errors.push("Keep each list to 40 items of 300 characters or fewer.");
+  if (input.instructions.length > 8000) errors.push("Instructions must be 8,000 characters or fewer.");
+  return errors;
+}
+
+export function acknowledgementProgress(planId: string, recipients: DailyPlanRecipient[], acknowledgements: DailyPlanAcknowledgement[]) {
+  const assigned = recipients.filter((row) => row.plan_id === planId);
+  const acknowledged = acknowledgements.filter((row) => row.plan_id === planId && assigned.some((recipient) => recipient.user_id === row.user_id));
+  return { assigned: assigned.length, acknowledged: acknowledged.length };
+}
