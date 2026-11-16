@@ -54,6 +54,8 @@ describe("1099-NEC rules", () => {
     ], "P-5", 2026);
     expect(t.necTotal).toBe(1500);
     expect(t.kTotal).toBe(800);
+    expect(t.unclassifiedTotal).toBe(0);
+    expect(t.paidTotal).toBe(2300);
     expect(t.payments).toHaveLength(2);
   });
 

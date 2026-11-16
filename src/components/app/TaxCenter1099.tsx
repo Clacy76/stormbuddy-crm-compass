@@ -109,7 +109,7 @@ export function TaxCenter1099({ ledger }: { ledger: Ledger }) {
 
       <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
         {[
-          { label: "Contractors", value: contractors.length, tone: "bg-kpi-blue/12 text-kpi-blue" },
+          { label: active.isSandbox ? "Training contractors" : "Contractors", value: contractors.length, tone: "bg-kpi-blue/12 text-kpi-blue" },
           { label: "W-9s missing", value: stats.missingW9, tone: "bg-destructive/10 text-destructive" },
           { label: `Paid in ${year}`, value: money(stats.totalPaid), tone: "bg-kpi-blue/12 text-kpi-blue" },
           { label: "Need a 1099", value: stats.reportable, tone: "bg-kpi-orange/15 text-kpi-orange" },
