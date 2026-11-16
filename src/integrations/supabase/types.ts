@@ -6968,6 +6968,7 @@ export type Database = {
         Args: { _days?: number; _email: string; _role: string }
         Returns: string
       }
+      daily_plan_published: { Args: { _plan: string }; Returns: boolean }
       decide_crm_access: {
         Args: { _approve: boolean; _id: string; _note?: string }
         Returns: string
