@@ -1,5 +1,18 @@
 export type DailyPlanStatus = "draft" | "published";
 export type DailyPlanAudience = "company" | "team" | "members";
+export type PlanTargetBasis = "stored_metrics" | "editable_assumptions";
+export interface PlanTerritory { id: string | null; label: string; source: string; source_date: string | null; kind: string }
+export interface DailyPlanGoals {
+  weekly_leads: number;
+  daily_doors: number;
+  daily_leads: number;
+  daily_followups: number;
+  daily_territories: number;
+  basis: PlanTargetBasis;
+  basis_note: string;
+}
+export const emptyPlanTerritory = (): PlanTerritory => ({ id: null, label: "", source: "Manual area entry", source_date: null, kind: "manual" });
+export const emptyPlanGoals = (): DailyPlanGoals => ({ weekly_leads: 0, daily_doors: 0, daily_leads: 0, daily_followups: 0, daily_territories: 0, basis: "editable_assumptions", basis_note: "Editable assumptions — no stored activity basis applied; these are targets, not forecasts." });
 
 export interface DailyPlanInput {
   title: string;
