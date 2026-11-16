@@ -280,22 +280,40 @@ html[data-native="true"] body {padding-top:env(safe-area-inset-top);padding-bott
 .crm-workspace {
   background: var(--canvas);
 }
+.crm-workspace[data-mobile="true"] {
+  background: var(--sidebar);
+  color: var(--sidebar-foreground);
+}
 [data-sidebar="sidebar"] svg { color: var(--nav-muted); }
 .crm-workspace [data-sidebar="sidebar"] [data-active="true"] { background: var(--brand-orange); color: var(--brand-accent-fg); font-weight: 600; box-shadow: 0 6px 16px -6px color-mix(in oklab, var(--brand-orange) 75%, transparent); }
 .crm-workspace [data-sidebar="sidebar"] [data-sidebar="menu-button"] { font-weight: 600; }
 /* Section names stay crisp above the decorative watermark instead of inheriting 70% text. */
 .crm-workspace [data-sidebar="sidebar"] [data-sidebar="group-label"] {
-  color: var(--nav-fg);
+  color: var(--sidebar-foreground);
   background: color-mix(in oklab, var(--brand-navy) 7%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--nav-fg) 12%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--sidebar-foreground) 16%, transparent);
   font-weight: 700;
   opacity: 1;
 }
-.crm-workspace [data-sidebar="sidebar"] [data-sidebar="group-label"] svg { color: var(--nav-fg); opacity: 1; }
+.crm-workspace [data-sidebar="sidebar"] [data-sidebar="group-label"] svg { color: currentColor; opacity: 1; }
 [data-theme="dark"] .crm-workspace [data-sidebar="sidebar"] [data-sidebar="group-label"] {
-  background: color-mix(in oklab, var(--nav-surface) 8%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--nav-surface) 14%, transparent);
+  background: color-mix(in oklab, var(--sidebar-foreground) 8%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--sidebar-foreground) 18%, transparent);
 }
+.crm-workspace [data-sidebar="sidebar"] [data-sidebar="menu-button"]:hover,
+.crm-workspace [data-sidebar="sidebar"] [data-sidebar="menu-action"]:hover {
+  background: var(--sidebar-accent);
+  color: var(--sidebar-accent-foreground);
+}
+.crm-workspace [data-sidebar="sidebar"] [data-active="true"]:hover {
+  background: var(--brand-orange);
+  color: var(--brand-accent-fg);
+}
+.crm-workspace [data-sidebar="sidebar"] :is(a, button):focus-visible {
+  outline: 2px solid var(--sidebar-ring);
+  outline-offset: -2px;
+}
+.crm-workspace [data-sidebar="sidebar"] [data-sidebar="group"] { border-bottom: 1px solid color-mix(in oklab, var(--sidebar-border) 65%, transparent); }
 .crm-workspace [data-sidebar="sidebar"] [data-active="true"] svg,
 .crm-workspace [data-sidebar="sidebar"] .text-sidebar-primary,
 .crm-workspace [data-sidebar="sidebar"] .text-sidebar-primary svg { color: inherit; }
@@ -303,13 +321,18 @@ html[data-native="true"] body {padding-top:env(safe-area-inset-top);padding-bott
 .crm-workspace [data-active="true"]:not([data-sidebar] *) { background: var(--primary); color: var(--primary-foreground); }
 /* Sidebar chrome: navy branded header cut on a diagonal, with the roofer photo faded in
    behind the menu as a watermark. Both are presentation only — never clickable. */
-.sb-brand-bar { background: var(--brand-navy); color: var(--nav-surface); }
+.sb-brand-bar { background: var(--brand-navy); color: var(--navy-foreground); }
 .sb-brand-bar .sb-brand-accent { color: var(--brand-orange); }
-[data-sidebar="sidebar"] { position: relative; }
-[data-sidebar="sidebar"] > .sb-bg { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
-[data-sidebar="sidebar"] > :not(.sb-bg) { position: relative; z-index: 1; }
+[data-sidebar="sidebar"]:not([data-mobile="true"]) { position: relative; }
+[data-sidebar="sidebar"] .sb-bg { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
+[data-sidebar="sidebar"]:not([data-mobile="true"]) > :not(.sb-bg),
+[data-sidebar="sidebar"][data-mobile="true"] > div:not(.sr-only),
+[data-sidebar="sidebar"][data-mobile="true"] > div:not(.sr-only) > :not(.sb-bg) { position: relative; z-index: 1; }
 .sb-bg-img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 46% 50%; opacity: 0.9; }
 .sb-bg::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to bottom, color-mix(in oklab, var(--nav-wash) 98%, transparent) 0%, color-mix(in oklab, var(--nav-wash) 94%, transparent) 34%, color-mix(in oklab, var(--nav-wash) 62%, transparent) 66%, color-mix(in oklab, var(--nav-wash) 12%, transparent) 100%); }
+[data-theme="dark"] .crm-workspace[data-mobile="true"] .sb-bg::after {
+  background: linear-gradient(to bottom, color-mix(in oklab, var(--nav-wash) 98%, transparent) 0%, color-mix(in oklab, var(--nav-wash) 94%, transparent) 34%, color-mix(in oklab, var(--nav-wash) 86%, transparent) 66%, color-mix(in oklab, var(--nav-wash) 78%, transparent) 100%);
+}
 .sb-cut { display: block; width: 100%; height: 36px; }
 .sb-cut-navy { fill: var(--brand-navy); }
 .sb-cut-orange { fill: var(--brand-orange); }
@@ -332,16 +355,16 @@ html[data-native="true"] body {padding-top:env(safe-area-inset-top);padding-bott
     inset 0 1px 0 color-mix(in oklab, white 26%, transparent),
     inset 0 -1px 0 color-mix(in oklab, black 22%, transparent),
     0 1px 2px 0 color-mix(in oklab, black 18%, transparent);
-  --foreground: oklch(0.97 0.01 240);
-  --muted-foreground: oklch(0.82 0.03 245);
-  --ink: oklch(0.99 0 0);
-  --border: oklch(0.42 0.05 255);
-  --input: oklch(0.45 0.05 255);
-  --accent: oklch(0.4 0.06 255);
-  --accent-foreground: oklch(0.99 0 0);
-  --background: oklch(0.34 0.06 255);
+  --foreground: var(--navy-foreground);
+  --muted-foreground: color-mix(in oklab, var(--navy-foreground) 82%, var(--brand-navy));
+  --ink: var(--navy-foreground);
+  --border: color-mix(in oklab, var(--navy-foreground) 28%, var(--brand-navy));
+  --input: color-mix(in oklab, var(--navy-foreground) 30%, var(--brand-navy));
+  --accent: color-mix(in oklab, var(--navy-foreground) 16%, var(--brand-navy));
+  --accent-foreground: var(--navy-foreground);
+  --background: color-mix(in oklab, var(--navy-foreground) 10%, var(--brand-navy));
   color: var(--foreground);
-  border-color: oklch(0.24 0.05 255);
+  border-color: color-mix(in oklab, var(--navy-foreground) 15%, var(--brand-navy));
 }
 /* One continuous orange stripe: the sidebar's swoosh flows straight into a 4px band
    along the bottom of the top bar, so the line runs the full width of the app. */
@@ -393,7 +416,10 @@ html[data-native="true"] body {padding-top:env(safe-area-inset-top);padding-bott
 [data-palette="raiders"] .crm-workspace { --primary: oklch(0.28 0.012 265); --ring: var(--primary); --ink-primary: oklch(0.42 0.018 265); --canvas: oklch(0.965 0.005 265); }
 /* Dark mode: menu hover/border follow the chosen palette's own dark colour. */
 [data-theme="dark"] .crm-workspace { --sidebar-accent: color-mix(in oklab, var(--brand-navy) 88%, oklch(0.75 0.02 250)); --sidebar-border: color-mix(in oklab, var(--brand-navy) 80%, oklch(0.75 0.02 250)); }
-[data-theme="dark"][data-palette] .crm-workspace { --canvas: oklch(0.18 0.02 250); }
+[data-theme="dark"][data-palette] .crm-workspace {
+  --canvas: oklch(0.18 0.02 250);
+  --ink-primary: color-mix(in oklab, var(--primary) 38%, oklch(0.94 0.02 250));
+}
 .crm-workspace .leaflet-container { background: var(--map-land); font-family: var(--font-sans); z-index: 0; }
 .map-town { color: var(--foreground); opacity: 0.85; font-size: 12px; font-weight: 600; white-space: nowrap; }
 .map-pin { display: grid; place-items: center; height: 32px; width: 28px; background: var(--primary); color: var(--primary-foreground); border: 2px solid var(--card); border-radius: 6px 6px 12px 12px; box-shadow: 0 2px 6px color-mix(in oklab,var(--navy) 20%,transparent); font-size: 19px; }
@@ -899,7 +925,7 @@ html[data-style="workbench"] {
 
 
 .crm-workspace{ background: url("./assets/wb-paper.jpg") 0 0 / 768px, var(--background); background-blend-mode: multiply; }
-.crm-workspace [data-sidebar="sidebar"]{ background: url("./assets/wb-navy-cloth.jpg") 0 0 / 420px, var(--sidebar); background-blend-mode: multiply, normal; box-shadow: inset -6px 0 10px -6px oklch(0 0 0 / .6); }
+.crm-workspace [data-sidebar="sidebar"], & .crm-workspace[data-mobile="true"]{ background: url("./assets/wb-navy-cloth.jpg") 0 0 / 420px, var(--sidebar); background-blend-mode: multiply, normal; box-shadow: inset -6px 0 10px -6px oklch(0 0 0 / .6); }
 .crm-workspace [data-sidebar="sidebar"] [data-active="true"]{ background: url("./assets/wb-navy-cloth.jpg") center / 300px, var(--brand-orange); background-blend-mode: soft-light; border-radius: 6px; box-shadow: inset 0 0 0 1px oklch(1 0 0 / .18), 0 3px 8px -3px oklch(0 0 0 / .6); }
 .crm-topbar{ background: url("./assets/wb-paper.jpg") center / 768px, var(--card) !important; background-blend-mode: multiply; border-bottom: 2px solid var(--wb-edge); }/* Every Card becomes a sheet of used paper (light/dark via multiply over the card token). */
 
@@ -986,8 +1012,8 @@ html[data-style="workbench"] {
 
 &[data-theme="dark"] :is(.wbk-folder-paper, .wbk-graph, .wbk-clip-paper, .wbk-binder-paper, .wbk-slip, .wbk-ledger){ filter: brightness(.9); }
 @media (prefers-reduced-motion: reduce) { .wbk-btn:hover{ transform: none; } }
-.crm-workspace [data-sidebar="sidebar"]{ background-color: var(--wb-navy) !important; color: oklch(0.95 0.02 85); --sidebar-foreground: oklch(0.95 0.02 85); --nav-muted: oklch(0.82 0.03 85); --sidebar-accent: oklch(1 0 0 / .1); --sidebar-accent-foreground: oklch(1 0 0); }
-.crm-workspace [data-sidebar="sidebar"] .sb-bg{ opacity: .12; mix-blend-mode: luminosity; }
+.crm-workspace [data-sidebar="sidebar"], & .crm-workspace[data-mobile="true"]{ background-color: var(--wb-navy) !important; color: oklch(0.95 0.02 85); --sidebar-foreground: oklch(0.95 0.02 85); --nav-muted: oklch(0.82 0.03 85); --sidebar-accent: oklch(1 0 0 / .1); --sidebar-accent-foreground: oklch(1 0 0); }
+.crm-workspace [data-sidebar="sidebar"] .sb-bg, & .crm-workspace[data-mobile="true"] .sb-bg{ opacity: .12; mix-blend-mode: luminosity; }
 .crm-topbar nav{ color: var(--wb-ink); --muted-foreground: var(--wb-ink-soft); --ink: var(--wb-ink); }
 .crm-topbar > [data-sidebar="trigger"]{ color: var(--wb-ink); }
 .crm-topbar nav :is(a, span){ color: inherit; }
@@ -998,10 +1024,14 @@ html[data-style="workbench"] {
 
 
 &[data-theme="dark"] :is(.wbk-folder-paper, .wbk-graph, .wbk-clip-paper, .wbk-binder-paper, .wbk-slip, .wbk-ledger){ color-scheme: light; --background: oklch(0.98 0.01 85); --foreground: var(--wb-ink); --card: oklch(0.98 0.01 85); --input: oklch(0.78 0.03 80); --muted: oklch(0.92 0.02 85); --muted-foreground: var(--wb-ink-soft); --border: oklch(0.78 0.03 80); --ink: var(--wb-ink); }
-.crm-topbar > div > :is(button, a):not([class*="bg-"]):not(:has([class*="bg-"])){ color: var(--wb-ink); border-color: color-mix(in oklab, var(--wb-ink) 35%, transparent); }
-.crm-topbar > div > :is(button, a, div):not([class*="bg-"]) > svg, .crm-topbar > div > div:not([class*="bg-"]) > button:not([class*="bg-"]) svg{ color: var(--wb-ink) !important; }
 .crm-topbar{ --foreground: var(--wb-ink); --muted-foreground: var(--wb-ink-soft); --ink: var(--wb-ink); --border: color-mix(in oklab, var(--wb-ink) 30%, transparent); --accent: oklch(0.88 0.03 85); --accent-foreground: var(--wb-ink); color: var(--wb-ink); }
-.crm-topbar :is([class^="bg-"], [class*=" bg-"]):not([class*="bg-transparent"]){ --foreground: oklch(0.97 0.01 240); --muted-foreground: oklch(0.85 0.03 245); color: oklch(0.97 0.01 240); }
+/* Toolbar controls use semantic roles, never utility-class-name heuristics. */
+.crm-topbar :is(button, a){ color: var(--foreground); border-color: var(--border); }
+.crm-topbar :is(button, a):hover{ color: var(--accent-foreground); }
+.crm-topbar :is(button, a):focus-visible{ outline: 2px solid var(--ring); outline-offset: 2px; }
+.crm-topbar :is(button, a).bg-primary{ color: var(--primary-foreground); }
+.crm-topbar :is(button, a).bg-primary:hover{ color: var(--primary-foreground); }
+.crm-topbar :is(button, a) svg{ color: currentColor; }
 
 }
 

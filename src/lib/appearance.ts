@@ -29,9 +29,38 @@ const THEME_KEY = "stormbuddy-theme";
 export function getThemeMode(): ThemeMode {
   try { const t = localStorage.getItem(THEME_KEY); return t === "dark" || t === "light" ? t : "system"; } catch { return "system"; }
 }
-export function setThemeMode(m: ThemeMode) {
-  try { if (m === "system") localStorage.removeItem(THEME_KEY); else localStorage.setItem(THEME_KEY, m); } catch { /* ignore */ }
+function applyThemeMode(m: ThemeMode) {
   const dark = m === "system" ? window.matchMedia("(prefers-color-scheme: dark)").matches : m === "dark";
   document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+}
+
+export function setThemeMode(m: ThemeMode) {
+  try { if (m === "system") localStorage.removeItem(THEME_KEY); else localStorage.setItem(THEME_KEY, m); } catch { /* ignore */ }
+  applyThemeMode(m);
   window.dispatchEvent(new Event(APPEARANCE_EVENT));
+}
+
+/** Keeps every appearance controller on the same DOM/storage state, including other tabs and device changes. */
+export function subscribeAppearance(onChange: () => void): () => void {
+  if (typeof window === "undefined") return () => {};
+  const media = window.matchMedia("(prefers-color-scheme: dark)");
+  const syncStorage = () => {
+    try {
+      document.documentElement.setAttribute(STYLE_ATTR, normalizeStyle(localStorage.getItem(STYLE_KEY)));
+      const palette = localStorage.getItem("stormbuddy-palette");
+      if (palette) document.documentElement.setAttribute("data-palette", palette);
+      else document.documentElement.removeAttribute("data-palette");
+    } catch { /* storage can be unavailable without blocking this visit */ }
+    applyThemeMode(getThemeMode());
+    onChange();
+  };
+  const onMedia = () => { if (getThemeMode() === "system") { applyThemeMode("system"); onChange(); } };
+  window.addEventListener(APPEARANCE_EVENT, onChange);
+  window.addEventListener("storage", syncStorage);
+  media.addEventListener("change", onMedia);
+  return () => {
+    window.removeEventListener(APPEARANCE_EVENT, onChange);
+    window.removeEventListener("storage", syncStorage);
+    media.removeEventListener("change", onMedia);
+  };
 }

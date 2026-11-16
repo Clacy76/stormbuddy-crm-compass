@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Check } from "lucide-react";
-import { APPEARANCE_EVENT, STYLES, getStyle, getThemeMode, setStyle, setThemeMode, type StyleId, type ThemeMode } from "@/lib/appearance";
+import { STYLES, getStyle, getThemeMode, setStyle, setThemeMode, subscribeAppearance, type StyleId, type ThemeMode } from "@/lib/appearance";
 import { PALETTES, applyPalette, getPalette, type PaletteId } from "@/components/app/PaletteMenu";
 
 /** Mini preview of each style, drawn with the current team colors. */
@@ -13,8 +13,7 @@ function useAppearance() {
   useEffect(() => {
     const read = () => set({ style: getStyle(), theme: getThemeMode(), palette: getPalette() });
     read();
-    window.addEventListener(APPEARANCE_EVENT, read);
-    return () => window.removeEventListener(APPEARANCE_EVENT, read);
+    return subscribeAppearance(read);
   }, []);
   return state;
 }

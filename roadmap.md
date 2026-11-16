@@ -1,5 +1,11 @@
 # Storm Buddy optimization roadmap
 
+## Urgent CRM navigation/theme regression + greeting — Nov 16, 2026
+
+- [x] Repaired the existing upgraded shared sidebar/toolbar across Modern/Workbench, light/dark, English/Spanish, reloads, collapsed/mobile and route transitions. Declarative shell labels, stale-locale guards, shared appearance subscriptions, semantic contrast, route-active groups, collapse persistence, mobile fixed positioning/scrolling/close behavior and Workbench texture are in place; no alternate toolbar or DB/role change. 27 tests, typecheck, build and signed-in visual/transition checks passed with zero page or same-origin HTTP errors. Preview only. Report: docs/sidebar-theme-greeting-repair-2026-11-16.md.
+- [x] Restored browser-local dashboard/briefing greetings (morning <12, afternoon 12–17:59, evening >=18), preserving company name. Browser clock verified noon/18:00 boundaries and tab-return refresh; delayed locale response and cross-tab/system theme checks passed.
+
+
 ## Gmail OAuth verification readiness — Nov 16, 2026
 
 - [x] Confirmed client/callback and fresh runtime scopes; minimized to Gmail read/send without reducing features; added public integration/privacy pages, consent logo, saved-mail deletion and clearer disconnect; repaired per-company message copies/sharing in live migration 0110; audited encryption, RLS and no-Stormy mailbox use. 14 tests, typecheck, rollback isolation checks, signed-in/public browser checks and build passed; zero fixtures. Report: docs/gmail-oauth-verification-readiness-2026-11-16.md. No consent, inbox access, sends, submissions, fees or publish. External blockers: owner Console/domain verification, public deployment, policy review, demo, Google submission and restricted-scope CASA assessment.
