@@ -73,10 +73,16 @@ describe("team invitation rules", () => {
   });
 });
 
-import { teamInviteLink, teamInviteNeedsDifferentAccount } from "./team-invites";
+import { publicInviteOrigin, teamInviteLink, teamInviteNeedsDifferentAccount } from "./team-invites";
 describe("invite link and wrong-account handling", () => {
   it("builds the same canonical live link as the email", () => {
-    expect(teamInviteLink("https://newlook.stormbuddy.co", "ab".repeat(32))).toBe(`https://newlook.stormbuddy.co/team-invite/${"AB".repeat(32)}`);
+    expect(teamInviteLink("ab".repeat(32))).toBe(`https://newlook.stormbuddy.co/team-invite/${"AB".repeat(32)}`);
+  });
+  it("never uses a localhost or preview host for shared invite links", () => {
+    for (const host of ["http://localhost:8080", "https://id-preview--57bab958-80ba-4682-a74a-cdec72e772d6.lovable.app"]) {
+      expect(publicInviteOrigin(host)).toBe("https://newlook.stormbuddy.co");
+    }
+    expect(teamInviteLink("ab".repeat(32))).not.toMatch(/localhost|preview/);
   });
   it("detects a wrong signed-in account so the user is told to sign out", () => {
     expect(teamInviteNeedsDifferentAccount("Sign in with the email address that received this invitation")).toBe(true);
