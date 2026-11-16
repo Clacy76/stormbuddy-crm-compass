@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { dailyPlanManageScope, type DailyPlan, type DailyPlanInput, type DailyPlanWorkspace } from "./daily-plan";
+import type { Json } from "@/integrations/supabase/types";
 
 const companyInput = z.object({ companyId: z.string().uuid() });
 const planSchema = z.object({

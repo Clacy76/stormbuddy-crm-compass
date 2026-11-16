@@ -75,7 +75,8 @@ export const getDailyScorecards = createServerFn({ method: "GET" })
       const log = activity.logs.find((row) => row.user_id === member.user_id && row.activity_date === data.date);
       const attributed = (row: LeadRow) => row.owner_id === member.user_id || !!row.assignees?.includes(member.user_id);
       const leads = activity.leads.filter((row) => attributed(row) && onLocalDate(row.created_at, data.date, timezone)).length;
-      const week_leads = plan?.week_start ? activity.leads.filter((row) => attributed(row) && Number.isFinite(Date.parse(row.created_at)) && dateForTimeZone(new Date(row.created_at), timezone) >= plan.week_start && dateForTimeZone(new Date(row.created_at), timezone) <= data.date).length : 0;
+      const planWeekStart = plan?.week_start;
+      const week_leads = planWeekStart ? activity.leads.filter((row) => attributed(row) && Number.isFinite(Date.parse(row.created_at)) && dateForTimeZone(new Date(row.created_at), timezone) >= planWeekStart && dateForTimeZone(new Date(row.created_at), timezone) <= data.date).length : 0;
       const followupMatch = (task: OwnerTask, date: string) => task.status === "Done" && identityMatches(task.assignee, [member.name, member.email]) && onLocalDate(task.doneAt, date, timezone);
       const acknowledgement = plan ? currentAcknowledgement(plan, acknowledgements.data ?? [], member.user_id) : undefined;
       const read = plan ? (reads.data ?? []).some((row) => row.plan_id === plan.id && row.user_id === member.user_id && Date.parse(row.read_at) >= Date.parse(plan.updated_at)) : false;
