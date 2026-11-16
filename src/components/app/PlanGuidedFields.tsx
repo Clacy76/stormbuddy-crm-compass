@@ -56,12 +56,6 @@ function setFormMany(setForm: <K extends keyof DailyPlanInput>(key: K, value: Da
   setForm("territory", values.territory); setForm("target_area", values.target_area); setForm("target_lat", values.target_lat); setForm("target_lng", values.target_lng);
 }
 
-// The parent supplies the company through the existing record hook; this tiny helper keeps the basis tenant-scoped.
-function useCompanyRecordCompanyId() {
-  const [record] = useCompanyRecord<{ companyId?: string }>("thresholds", {});
-  return record.companyId ?? "";
-}
-
 export function FollowupAssignments({ tasks, members, assignments, onChange }: { tasks: OwnerTask[]; members: DailyPlanMember[]; assignments: Record<string, string>; onChange: (taskId: string, assignee: string) => void }) {
   const due = tasks.filter((task) => task.status === "Open").sort((a, b) => (a.due ?? "9999").localeCompare(b.due ?? "9999"));
   if (!due.length) return <p className="text-sm text-muted-foreground">No open follow-up tasks are recorded. Create tasks in the existing task list when follow-up work is needed.</p>;
