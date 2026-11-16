@@ -65,6 +65,7 @@ import { Route as AuthenticatedDashboardMembersRouteImport } from './routes/_aut
 import { Route as AuthenticatedDashboardMobileRouteImport } from './routes/_authenticated/dashboard.mobile'
 import { Route as AuthenticatedDashboardOutboundCallsRouteImport } from './routes/_authenticated/dashboard.outbound-calls'
 import { Route as AuthenticatedDashboardPhoneDemoRouteImport } from './routes/_authenticated/dashboard.phone-demo'
+import { Route as AuthenticatedDashboardPlanRouteImport } from './routes/_authenticated/dashboard.plan'
 import { Route as AuthenticatedDashboardProductionRouteImport } from './routes/_authenticated/dashboard.production'
 import { Route as AuthenticatedDashboardProposalsRouteImport } from './routes/_authenticated/dashboard.proposals'
 import { Route as AuthenticatedDashboardPurchasingRouteImport } from './routes/_authenticated/dashboard.purchasing'
@@ -428,6 +429,12 @@ const AuthenticatedDashboardPhoneDemoRoute =
     path: '/phone-demo',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
+const AuthenticatedDashboardPlanRoute =
+  AuthenticatedDashboardPlanRouteImport.update({
+    id: '/plan',
+    path: '/plan',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
 const AuthenticatedDashboardProductionRoute =
   AuthenticatedDashboardProductionRouteImport.update({
     id: '/production',
@@ -745,6 +752,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/mobile': typeof AuthenticatedDashboardMobileRoute
   '/dashboard/outbound-calls': typeof AuthenticatedDashboardOutboundCallsRoute
   '/dashboard/phone-demo': typeof AuthenticatedDashboardPhoneDemoRoute
+  '/dashboard/plan': typeof AuthenticatedDashboardPlanRoute
   '/dashboard/production': typeof AuthenticatedDashboardProductionRoute
   '/dashboard/proposals': typeof AuthenticatedDashboardProposalsRoute
   '/dashboard/purchasing': typeof AuthenticatedDashboardPurchasingRoute
@@ -846,6 +854,7 @@ export interface FileRoutesByTo {
   '/dashboard/mobile': typeof AuthenticatedDashboardMobileRoute
   '/dashboard/outbound-calls': typeof AuthenticatedDashboardOutboundCallsRoute
   '/dashboard/phone-demo': typeof AuthenticatedDashboardPhoneDemoRoute
+  '/dashboard/plan': typeof AuthenticatedDashboardPlanRoute
   '/dashboard/production': typeof AuthenticatedDashboardProductionRoute
   '/dashboard/proposals': typeof AuthenticatedDashboardProposalsRoute
   '/dashboard/purchasing': typeof AuthenticatedDashboardPurchasingRoute
@@ -950,6 +959,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/mobile': typeof AuthenticatedDashboardMobileRoute
   '/_authenticated/dashboard/outbound-calls': typeof AuthenticatedDashboardOutboundCallsRoute
   '/_authenticated/dashboard/phone-demo': typeof AuthenticatedDashboardPhoneDemoRoute
+  '/_authenticated/dashboard/plan': typeof AuthenticatedDashboardPlanRoute
   '/_authenticated/dashboard/production': typeof AuthenticatedDashboardProductionRoute
   '/_authenticated/dashboard/proposals': typeof AuthenticatedDashboardProposalsRoute
   '/_authenticated/dashboard/purchasing': typeof AuthenticatedDashboardPurchasingRoute
@@ -1054,6 +1064,7 @@ export interface FileRouteTypes {
     | '/dashboard/mobile'
     | '/dashboard/outbound-calls'
     | '/dashboard/phone-demo'
+    | '/dashboard/plan'
     | '/dashboard/production'
     | '/dashboard/proposals'
     | '/dashboard/purchasing'
@@ -1155,6 +1166,7 @@ export interface FileRouteTypes {
     | '/dashboard/mobile'
     | '/dashboard/outbound-calls'
     | '/dashboard/phone-demo'
+    | '/dashboard/plan'
     | '/dashboard/production'
     | '/dashboard/proposals'
     | '/dashboard/purchasing'
@@ -1258,6 +1270,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard/mobile'
     | '/_authenticated/dashboard/outbound-calls'
     | '/_authenticated/dashboard/phone-demo'
+    | '/_authenticated/dashboard/plan'
     | '/_authenticated/dashboard/production'
     | '/_authenticated/dashboard/proposals'
     | '/_authenticated/dashboard/purchasing'
@@ -1738,6 +1751,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardPhoneDemoRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
     }
+    '/_authenticated/dashboard/plan': {
+      id: '/_authenticated/dashboard/plan'
+      path: '/plan'
+      fullPath: '/dashboard/plan'
+      preLoaderRoute: typeof AuthenticatedDashboardPlanRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
     '/_authenticated/dashboard/production': {
       id: '/_authenticated/dashboard/production'
       path: '/production'
@@ -2092,6 +2112,7 @@ interface AuthenticatedDashboardRouteChildren {
   AuthenticatedDashboardMobileRoute: typeof AuthenticatedDashboardMobileRoute
   AuthenticatedDashboardOutboundCallsRoute: typeof AuthenticatedDashboardOutboundCallsRoute
   AuthenticatedDashboardPhoneDemoRoute: typeof AuthenticatedDashboardPhoneDemoRoute
+  AuthenticatedDashboardPlanRoute: typeof AuthenticatedDashboardPlanRoute
   AuthenticatedDashboardProductionRoute: typeof AuthenticatedDashboardProductionRoute
   AuthenticatedDashboardProposalsRoute: typeof AuthenticatedDashboardProposalsRoute
   AuthenticatedDashboardPurchasingRoute: typeof AuthenticatedDashboardPurchasingRoute
@@ -2167,6 +2188,7 @@ const AuthenticatedDashboardRouteChildren: AuthenticatedDashboardRouteChildren =
     AuthenticatedDashboardOutboundCallsRoute:
       AuthenticatedDashboardOutboundCallsRoute,
     AuthenticatedDashboardPhoneDemoRoute: AuthenticatedDashboardPhoneDemoRoute,
+    AuthenticatedDashboardPlanRoute: AuthenticatedDashboardPlanRoute,
     AuthenticatedDashboardProductionRoute:
       AuthenticatedDashboardProductionRoute,
     AuthenticatedDashboardProposalsRoute: AuthenticatedDashboardProposalsRoute,

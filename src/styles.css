@@ -1256,3 +1256,14 @@ html[data-theme="dark"] .google-sign-in-button:hover { background: #131314 !impo
 .wb-hardhat:hover .wb-hardhat-svg { transform: rotate(-6deg); }
 .wb-hardhat-label { white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { .wb-hardhat, .wb-hardhat-svg { transition: none; } .wb-hardhat:hover, .wb-hardhat:hover .wb-hardhat-svg { transform: none; } }
+
+/* Compact Workbench clipboard/calendar Plan action. Modern uses the shared outline button. */
+.wb-plan-action { display: inline-flex; align-items: center; gap: .35rem; min-height: 44px; padding: .2rem .65rem .2rem .3rem; border-radius: .35rem;
+  border: 1px solid oklch(0.48 0.05 60 / .65); color: oklch(0.25 0.03 60); font-family: "Zilla Slab", serif; font-weight: 800; font-size: .85rem;
+  background: linear-gradient(oklch(0.5 0.02 80 / .08), oklch(0.5 0.02 80 / .08)), url("./assets/wb-paper.jpg") center / 180px, oklch(0.91 0.035 85);
+  box-shadow: 0 2px 0 oklch(0.4 0.05 60 / .45), 0 3px 6px oklch(0 0 0 / .16); transition: transform .15s, box-shadow .15s; }
+.wb-plan-action:hover { transform: translateY(-1px) rotate(-.5deg); box-shadow: 0 3px 0 oklch(0.4 0.05 60 / .45), 0 5px 9px oklch(0 0 0 / .2); }
+.wb-plan-action:active { transform: translateY(1px); }
+.wb-plan-action:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
+.wb-plan-svg { width: 32px; height: 30px; flex-shrink: 0; }
+@media (prefers-reduced-motion: reduce) { .wb-plan-action { transition: none; } .wb-plan-action:hover { transform: none; } }

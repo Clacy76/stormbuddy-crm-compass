@@ -1,4 +1,5 @@
 import { DailyBriefing } from "@/components/app/DailyBriefing";
+import { DailyPlanAction, DailyPlanSummary } from "@/components/app/DailyPlan";
 import { AppointmentEditor } from "@/components/app/AppointmentEditor";
 import type { CalendarEvent } from "@/lib/crm-demo";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
