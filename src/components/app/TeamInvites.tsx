@@ -12,7 +12,7 @@ import { ROLES, type DashRole } from "@/lib/dashboard-layout";
 import { createTeamInvite, getTeamOverview, resendTeamInvite, revokeTeamInvite } from "@/lib/team.functions";
 import { deliveryLabel, pendingSeatReservations, teamInviteLink, teamInviteStatus, type TeamInvite, type TeamOverview } from "@/lib/team-invites";
 
-type InviteResult = { link: string; delivery: { status: string; note: string } };
+type InviteResult = { link: string; invite: { code: string }; delivery: { status: string; note: string } };
 
 /** Live company members, seat usage and email-bound invitations. No sample people or billing counts. */
 export function TeamInvites({ showMembers = true }: { showMembers?: boolean }) {

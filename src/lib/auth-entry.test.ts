@@ -67,3 +67,10 @@ describe("existing-account password recovery", () => {
     expect(request).not.toHaveProperty("options.shouldCreateUser");
   });
 });
+
+describe("invite return path", () => {
+  it("keeps the team invite through the sign-in redirect", () => {
+    const token = "C".repeat(64);
+    expect(authorizedInviteDestination(safeAuthDestination(`/team-invite/${token}`))).toEqual({ kind: "team", token });
+  });
+});
