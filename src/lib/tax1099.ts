@@ -16,7 +16,7 @@ export type FedClassification = (typeof FED_CLASSIFICATIONS)[number]["id"];
 
 /** How the contractor was actually paid. Card and third-party-network payments
  *  are reported by the payment processor on Form 1099-K, not by us on 1099-NEC. */
-export type PaymentMethod = "check" | "ach" | "cash" | "card" | "third_party";
+export type PaymentMethod = "check" | "ach" | "cash" | "card" | "third_party" | "unrecorded";
 
 export interface ContractorPayment {
   id: string;

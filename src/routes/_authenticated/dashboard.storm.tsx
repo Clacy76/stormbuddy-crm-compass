@@ -181,7 +181,7 @@ function Storm() {
   };
 
   const [drop, setDrop] = useState<{ name: string; phone: string; email: string; marker: MarkerType }>({ name: "", phone: "", email: "", marker: "Cold" });
-  const { displayName } = useCompany();
+  const { displayName, active } = useCompany();
   const addCheckedAsLead = () => {
     if (!check) return;
     const id = `L-${Date.now()}`;

@@ -313,7 +313,7 @@ function Overview() {
     </section>
 
     {mode === "advanced" && <>      <div className="flex flex-wrap items-center gap-4 rounded-xl border border-border bg-card px-4 py-3 shadow-sm">
-        <div className="flex items-center gap-2"><NowIcon className="h-8 w-8 text-warning" /><div><p className="text-lg font-bold">{now ? `${now.temp}°${now.unit}` : "—"} <span className="text-xs font-normal text-muted-foreground">{now?.short}</span></p><p className="flex items-center gap-1 text-[11px] text-muted-foreground"><MapPin className="h-3 w-3" />{OFFICE.label}</p></div></div>
+        <div className="flex items-center gap-2"><NowIcon className="h-8 w-8 text-warning" /><div><p className="text-lg font-bold">{now ? `${now.temp}°${now.unit}` : "—"} <span className="text-xs font-normal text-muted-foreground">{now?.short}</span></p><p className="flex items-center gap-1 text-[11px] text-muted-foreground"><MapPin className="h-3 w-3" />{home.address}</p></div></div>
         {now && <p className="text-[11px] text-muted-foreground">💧 {now.precip ?? 0}% · 💨 {now.wind}</p>}
         <div className="flex gap-1">{days.map((d, i) => { const I = skyIcon(d.short); return <div key={d.name} title={d.short} className={`w-12 rounded-md p-1 text-center text-[10px] ${i === 0 ? "border border-primary" : ""}`}><p className="font-bold uppercase">{i === 0 ? "Today" : d.name.slice(0, 3)}</p><I className="mx-auto my-0.5 h-4 w-4 text-warning" /><p>{d.temp}°</p></div>; })}</div>
         {forecastQ.isLoading && <p className="text-xs text-muted-foreground">Loading NWS forecast…</p>}
