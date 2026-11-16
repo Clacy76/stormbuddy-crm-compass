@@ -51,7 +51,7 @@ No new integration, provider, credential, paid service, or external call. No inv
   - administrator invitation read and member-role update passed.
 - The complete temporary company, memberships, override, invitation, and audit work was rolled back. No invitation was persisted or emailed.
 - Authenticated owner browser check: Modern button and Workbench hard hat were visible for Owner, both were absent in Sales Rep preview, and the owner Team & Access invitation form remained available. No page errors. Screenshots were inspected but are not included here because they contain company/user details.
-- Fresh isolated type-check and production-build results are recorded below after final validation.
+- Fresh final validation in an isolated copy: `oj typecheck -b --noEmit` passed, followed by `npm run build` (Vite production build) with exit code 0. Existing deprecation warnings did not fail the build.
 
 ## F. QC
 
