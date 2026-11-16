@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { fromHex, tileCells, tilesAround, type HailCell } from "@/lib/mrms";
-import { milesBetween } from "@/lib/noaa";
+import { largestHailNear } from "@/lib/hail-cells";
 import { HAIL_BANDS_MILES } from "@/lib/hail-calibrate";
 import { mrmsDayBands } from "@/lib/hail-history";
 
@@ -56,11 +56,8 @@ export const getLiveHail = createServerFn({ method: "POST" })
     const stale = (rows ?? []).length > 0 && fresh.length === 0;
     const hits: { id: string; inches: number; miles: number; lat: number; lng: number }[] = [];
     for (const p of data.points) {
-      let best: { inches: number; miles: number; lat: number; lng: number } | null = null;
-      for (const t of tilesAround(p.lat, p.lng, AT_HOME_MILES)) for (const c of byTile.get(`${t.lat},${t.lon}`) ?? []) {
-        const m = milesBetween(p.lat, p.lng, c.lat, c.lng);
-        if (m <= AT_HOME_MILES && (!best || c.inches > best.inches)) best = { inches: c.inches, miles: m, lat: c.lat, lng: c.lng };
-      }
+      const candidates = tilesAround(p.lat, p.lng, AT_HOME_MILES).flatMap((t) => byTile.get(`${t.lat},${t.lon}`) ?? []);
+      const best = largestHailNear(candidates, p.lat, p.lng, AT_HOME_MILES);
       if (best) hits.push({ id: p.id, ...best });
     }
     // Map layer: full-resolution 0.01° cells (no thinning, which widened paths by up to 3x).
