@@ -2,7 +2,7 @@
 
 ## Gmail OAuth verification readiness — Nov 16, 2026
 
-- [ ] Confirm current runtime scopes/client/callback, audit public homepage/privacy/domain evidence, consent branding, deletion/disconnect, encryption, tenant isolation and AI disclosure; fix authorized app-side gaps and produce a reviewable Google verification/security-assessment readiness report without inbox access, sends, submissions or fees.
+- [x] Confirmed client/callback and fresh runtime scopes; minimized to Gmail read/send without reducing features; added public integration/privacy pages, consent logo, saved-mail deletion and clearer disconnect; repaired per-company message copies/sharing in live migration 0110; audited encryption, RLS and no-Stormy mailbox use. 14 tests, typecheck, rollback isolation checks, signed-in/public browser checks and build passed; zero fixtures. Report: docs/gmail-oauth-verification-readiness-2026-11-16.md. No consent, inbox access, sends, submissions, fees or publish. External blockers: owner Console/domain verification, public deployment, policy review, demo, Google submission and restricted-scope CASA assessment.
 
 ## Urgent Gmail OAuth blocker — Nov 16, 2026
 
