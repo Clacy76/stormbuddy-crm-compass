@@ -30,6 +30,32 @@ export interface ContractorPayment {
   source: string; // which accounting module it came from (for the audit trail)
 }
 
+/** Build tax-source rows only from the selected company's real ledger.
+ * A payable and its linked PAY- expense are one payment, never two.
+ * Missing payment methods stay unclassified instead of being guessed as ACH/card.
+ */
+export function contractorPayments(ledger: Ledger): ContractorPayment[] {
+  const out: ContractorPayment[] = [];
+  const people = ledger.people.filter((person) => person.kind !== "Employee");
+  const byName = new Map(people.map((person) => [person.name.trim().toLowerCase(), person]));
+  for (const payable of ledger.payables) {
+    if (payable.status !== "Paid") continue;
+    const person = byName.get(payable.vendor.trim().toLowerCase());
+    if (!person) continue;
+    out.push({ id: `ap-${payable.id}`, payeeKey: person.id, payee: person.name, date: payable.date, amount: payable.amount, method: "unrecorded", job: null, category: "Subcontract", source: `Payable ${payable.id} · payment method not recorded` });
+  }
+  const payableIds = new Set(ledger.payables.map((payable) => payable.id));
+  for (const expense of ledger.expenses) {
+    if (expense.status !== "Paid" || expense.category !== "Labor") continue;
+    if (expense.id.startsWith("PAY-") && payableIds.has(`AP-${expense.id.slice(4)}`)) continue;
+    const match = /^(?:Payroll|Sales pay|Subcontract labor|Vendor payment):\s*(.+?)(?:\s+[—–-]\s+|$)/.exec(expense.description);
+    const person = match ? byName.get(match[1]!.trim().toLowerCase()) : undefined;
+    if (!person) continue;
+    out.push({ id: `exp-${expense.id}`, payeeKey: person.id, payee: person.name, date: expense.date, amount: expense.amount, method: "unrecorded", job: expense.projectId, category: "Labor", source: `Expense ${expense.id} · payment method not recorded` });
+  }
+  return out;
+}
+
 /** Form 1099-NEC reporting threshold for a tax year. 2026 and later: $2,000
  *  (OBBBA change); earlier years: $600. */
 export function necThreshold(year: number) {

@@ -224,7 +224,7 @@ function Storm() {
         <span className="text-xs text-muted-foreground">{liveHailError ?? (liveHailAt ? `Company-area MRMS: ${liveHail.length} cells · NOAA source time ${formatLocalDateTime(liveHailAt)}` : "Loading company-area MRMS hail estimates…")} Map hail follows the viewed area · rolling 24-hour maximum.</span>
       </CardContent></Card>
 
-      {simulated.length > 0 && <div className="flex flex-wrap items-center gap-3 rounded-md border-2 border-dashed border-primary bg-primary/10 p-3 text-sm">
+      {active.isSandbox && simulated.length > 0 && <div className="flex flex-wrap items-center gap-3 rounded-md border-2 border-dashed border-primary bg-primary/10 p-3 text-sm">
         <p><strong>Simulated test hits are on this map.</strong> They are not real storms or NOAA reports, and their time is only when the test was created.</p>
         <Button size="sm" variant="outline" onClick={clearSimulated}>Clear simulated test hits</Button>
       </div>}

@@ -78,7 +78,8 @@ export function StormWatchProvider({ children }: { children: ReactNode }) {
     const p = points.find((x) => x.id === h.id); if (!p) return [];
     return [{ kind: "hail" as const, time: "Radar, last 24h", magnitude: String(Math.round(h.inches * 100)), location: "Radar estimate (NOAA MRMS)", county: "", state: "", lat: p.lat, lng: p.lng, observedAt: liveQ.data?.validAt ?? null, comments: `Radar-estimated hail within ${h.miles.toFixed(1)} mi of this address — not a confirmed roof hit` }];
   }), [liveQ.data, points]);
-  const trainingReports = active.isSandbox ? simulated : [];
+  const trainingReports = useMemo(() => active.isSandbox ? simulated : [], [active.isSandbox, simulated]);
+  useEffect(() => { setSimulated([]); }, [active.companyId]);
   const reports = useMemo(() => [...(todayQ.data?.reports ?? []).map(r=>({...r,day:'today'})), ...(yesterdayQ.data?.reports ?? []).map(r=>({...r,day:'yesterday'})), ...radarHits.map(r=>({...r,day:'today'})), ...trainingReports.map(r=>({...r,day:'today'}))], [todayQ.data, yesterdayQ.data, radarHits, trainingReports]);
   const hits = useMemo(() => findLeadHits(leads, reports), [leads, reports]);
 
