@@ -13,7 +13,9 @@ There is one upgraded authenticated dashboard shell, not a separate locale-speci
 
 ## A — Changes
 
-- Kept the existing upgraded sidebar and localized its stable English navigation IDs declaratively in English and Spanish. Search, breadcrumbs, create actions, pinned/recent items, active parent routes, long-label truncation, and mobile close-on-navigation now use the same entries and current permissions.
+- Kept the existing upgraded sidebar and localized its stable English navigation IDs declaratively in English and Spanish. Search, breadcrumbs, create actions, active parent routes, long-label truncation, and mobile close-on-navigation use the same entries and current permissions.
+- Consolidated the inventory into direct Command Center/Calendar links, five canonical groups (Sales, Field, Operations, Communications, Business), and bottom Settings & Admin. All 44 prior capabilities remain permission-gated and discoverable. Groups default collapsed, open for the active route, and persist the user's expansion choices.
+- Removed duplicate Favorites and Recent sidebar sections. Pins now reorder tools within their canonical group with a filled-star indicator; empty search offers recent pages once, followed by other authorized tools.
 - Added generation guards to translation restoration so stale responses cannot overwrite a newer language or React label.
 - Centralized appearance subscriptions for same-tab changes, cross-tab storage, system dark mode, palette, and style. ThemeToggle, PaletteMenu, and AppearanceSettings now share that state.
 - Repaired semantic sidebar foreground/hover/focus/divider/active colors, palette-dark ink, Workbench toolbar controls, and brand foregrounds without replacing Workbench artwork.
@@ -35,9 +37,11 @@ No new integrations or paid services. Translation still uses the existing endpoi
 
 ## E — Tests run
 
-- `bunx vitest run src/lib/greeting.test.ts src/lib/navigation.test.ts src/lib/appearance.test.ts src/lib/translate-rules.test.ts src/lib/phase2.test.ts`: **27/27 passed**.
+- `bunx vitest run src/lib/greeting.test.ts src/lib/navigation.test.ts src/lib/appearance.test.ts src/lib/translate-rules.test.ts src/lib/phase2.test.ts`: **31/31 passed**.
 - `oj typecheck -b --noEmit`: **passed**.
-- Preview build log at 2026-11-16 20:36:08 UTC: **build OK**.
+- Preview build log at 2026-11-16 20:40:16 UTC: **build OK**.
+- Route-model tests verified all 44 prior navigation capabilities exactly once, the five canonical groups, owner Settings, sales-role Admin/My Team exclusion, My Pay behavior, pin deduplication, and recent-search deduplication.
+- Compact browser checks passed collapsed defaults, keyboard Enter/Space expansion, pin/reload persistence, manual collapse persistence, active-route auto-open, sales preview role gating, 820px narrow sidebar fit, collapsed icon mode, and touch mobile navigation.
 - Signed-in browser matrix passed Modern/Workbench × light/dark × English/Spanish, Spanish search, Command Center → Leads → Command Center, active parent navigation, reload persistence, collapsed reload persistence, and mobile close-after-navigation.
 - Browser clock checks passed morning → afternoon at noon, afternoon → evening at 18:00, company-name preservation, and focus/tab-return refresh.
 - Delayed-locale-response, two-tab theme synchronization, and system-dark-mode checks passed.
@@ -57,6 +61,7 @@ No new integrations or paid services. Translation still uses the existing endpoi
 - `src/components/ui/sidebar.tsx`
 - `src/lib/appearance.ts`
 - `src/lib/navigation.ts`
+- `src/lib/dashboard-navigation.ts`
 - `src/lib/shell-i18n.ts`
 - `src/lib/greeting.ts`
 - `src/lib/use-local-greeting.ts`
@@ -73,6 +78,7 @@ No new integrations or paid services. Translation still uses the existing endpoi
 
 - English and Spanish are the currently supported shell languages; both were checked. No additional language was added.
 - Physical phones, other browsers, every individual CRM record page, and other signed-in role accounts were not exhaustively tested. Permissions remain supplied by the existing role/permission path; sales/rep access was not re-granted or changed.
+- At 820px, the consolidated sidebar fits without internal horizontal overflow; some existing dashboard page content can still extend beyond the viewport, which was outside this navigation-only repair.
 - Published `https://newlook.stormbuddy.co` was not changed or retested.
 
 ## H — Breaking risks
