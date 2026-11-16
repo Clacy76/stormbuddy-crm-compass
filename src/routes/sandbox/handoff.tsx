@@ -4,6 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { redeemSandboxHandoff, requestSandboxHandoffSignIn } from "@/lib/sandbox-handoff.functions";
+import { captureSandboxHandoffLocation } from "@/lib/sandbox-handoff-url";
 
 const KEY = "sb-sandbox-handoff";
 
@@ -29,8 +30,10 @@ function Handoff() {
   const ran = useRef(false);
   useEffect(() => {
     if (ran.current) return; ran.current = true;
-    const m = /token=([A-Za-z0-9_.-]+)/.exec(window.location.hash);
-    if (m?.[1]) { sessionStorage.setItem(KEY, m[1]); history.replaceState(null, "", window.location.pathname); }
+    const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+    const captured = captureSandboxHandoffLocation(window.location);
+    if (captured.token) sessionStorage.setItem(KEY, captured.token);
+    if (captured.cleanUrl !== currentUrl) history.replaceState(null, "", captured.cleanUrl);
     const token = sessionStorage.getItem(KEY);
     if (!token) { setMsg("No sandbox link found. Start again at stormbuddy.co/sandbox."); return; }
     void (async () => {

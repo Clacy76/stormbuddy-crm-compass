@@ -1,5 +1,9 @@
 # Storm Buddy optimization roadmap
 
+## Sandbox email setup handoff — Nov 16, 2026
+
+- [ ] Preserve the signed handoff through one-time email sign-in, distinguish it from auth tokens, support a new-tab return, and verify fixture cases without sending email or redeeming a real handoff.
+
 ## Urgent CRM navigation/theme regression + greeting — Nov 16, 2026
 
 - [x] Consolidated the existing upgraded sidebar into direct Command Center/Calendar, Sales, Field, Operations, Communications, Business, and bottom Settings/Admin. All 44 prior routes remain permission-gated exactly once; pins reorder within groups, recents live only in search, expansion persists, active routes auto-open, and Favorites/Recent duplicate sections are gone. Thirty-one tests, typecheck, build, signed-in Modern/Workbench light/dark English/Spanish, keyboard, 820px narrow, collapsed, sales-preview and touch/mobile checks passed with zero page or same-origin HTTP errors. Existing non-sidebar dashboard content can overflow at 820px; no page redesign or DB/role change. Preview only. Report: docs/sidebar-theme-greeting-repair-2026-11-16.md.
