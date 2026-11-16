@@ -6585,6 +6585,88 @@ export type Database = {
           },
         ]
       }
+      support_messages: {
+        Row: {
+          author_id: string
+          body: string
+          created_at: string
+          id: string
+          internal: boolean
+          ticket_id: string
+        }
+        Insert: {
+          author_id: string
+          body: string
+          created_at?: string
+          id?: string
+          internal?: boolean
+          ticket_id: string
+        }
+        Update: {
+          author_id?: string
+          body?: string
+          created_at?: string
+          id?: string
+          internal?: boolean
+          ticket_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "support_messages_ticket_id_fkey"
+            columns: ["ticket_id"]
+            isOneToOne: false
+            referencedRelation: "support_tickets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      support_tickets: {
+        Row: {
+          assigned_to: string | null
+          category: string
+          company_id: string
+          created_at: string
+          id: string
+          priority: string
+          requester_id: string
+          status: string
+          subject: string
+          updated_at: string
+        }
+        Insert: {
+          assigned_to?: string | null
+          category?: string
+          company_id: string
+          created_at?: string
+          id?: string
+          priority?: string
+          requester_id: string
+          status?: string
+          subject: string
+          updated_at?: string
+        }
+        Update: {
+          assigned_to?: string | null
+          category?: string
+          company_id?: string
+          created_at?: string
+          id?: string
+          priority?: string
+          requester_id?: string
+          status?: string
+          subject?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "support_tickets_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       team_members: {
         Row: {
           company_id: string
@@ -7165,6 +7247,7 @@ export type Database = {
         Args: { _company: string; _job: string }
         Returns: boolean
       }
+      can_support_ticket: { Args: { _ticket: string }; Returns: boolean }
       cancel_storm_response: { Args: { _response: string }; Returns: undefined }
       claim_unclaimed: { Args: { _company: string }; Returns: Json }
       company_seat_limit: { Args: { _company: string }; Returns: number }
@@ -7322,6 +7405,16 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      create_support_ticket: {
+        Args: {
+          _category?: string
+          _company: string
+          _details: string
+          _priority?: string
+          _subject: string
+        }
+        Returns: string
       }
       daily_activity_manager: {
         Args: { _company: string; _user: string }
@@ -7527,6 +7620,15 @@ export type Database = {
       replace_sales_meeting_recipients: {
         Args: { _meeting: string }
         Returns: undefined
+      }
+      reply_support_ticket: {
+        Args: {
+          _body: string
+          _internal?: boolean
+          _status?: string
+          _ticket: string
+        }
+        Returns: string
       }
       request_crm_access: {
         Args: { _company_name: string; _note?: string }
