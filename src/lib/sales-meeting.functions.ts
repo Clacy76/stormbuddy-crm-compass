@@ -130,7 +130,7 @@ export const createSalesMeeting = createServerFn({ method: "POST" }).middleware(
       const { data: row, error } = await context.supabase.rpc("create_manual_sales_meeting", { _company: data.companyId, _payload: { ...payload, join_url: input.manual_url } as unknown as Json });
       if (error || !row) throw new Error(error?.message ?? "Manual meeting could not be saved"); return { meeting: row, published: false };
     }
-    const meeting = await createTeamsMeeting(context, data.companyId, payload, false); return { meeting, published: false };
+    const meeting = await createTeamsMeeting(context, data.companyId, payload); return { meeting, published: false };
   });
 
 export const createInstantSalesMeeting = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
