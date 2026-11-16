@@ -4,7 +4,47 @@ Date: 2026-11-16
 Preview: https://id-preview--57bab958-80ba-4682-a74a-cdec72e772d6.lovable.app/dashboard
 Production publishing: **not performed**
 
-## A. Request and scope
+## Integrated day/week Plan and scorecard increment
+
+### A. Scope delivered
+Added **Create plan for the day / Create plan for the week** to the existing Plan workflow. Weekly creation produces linked, ordered daily assignments in one Monday–Sunday series with a shared timezone, schedule, instructions, audience, territory and goals. Existing green unread leadership, blue pending-task, read and **Got it** behavior remains intact.
+
+### B. Data and authorization
+Migrations `0104_daily_plan_weekly_scorecards`, `0105_fix_daily_plan_week_start_argument` and `0106_daily_plan_series_integrity_guard` are live. They add series/week metadata, source-dated territory/goals, own-only `daily_activity_logs`, atomic `save_daily_plan_series`, and database guards for week bounds, target values and suggested-source provenance. Owner/admin have company scope; recorded sales/production managers retain managed-team scope; ordinary staff can log only their own activity. Cross-tenant access remains denied.
+
+### C. Guided planning
+The guided checklist covers territory, follow-ups, meeting/schedule, instructions, tools/materials, goals, workers and draft review/publish. Saved knock-list areas and optional NOAA MRMS zone suggestions retain their source/date and are explicitly planning aids—not damage, coverage, eligibility or outcome proof. Address suggestions remain the only coordinate source; typed areas are not geocoded.
+
+### D. Targets and scorecards
+Targets can use authorized stored-activity averages over a trailing 30-day window, or remain explicitly labeled editable assumptions rather than conversion facts. Personal and team scorecards separate **Assigned / Read / Acknowledged** from actual activity. CRM lead `created_at` and task `doneAt` values are attributed to the plan's local day; doors and visited neighborhoods come only from self-reported manual logs. Empty states say **No new leads recorded today** and **How many doors did you knock?** only from actual local-day records. No location tracking, automatic knocking detection or proof-of-work claim is made.
+
+### E. Integration
+The personal scorecard is collapsible inside the existing Briefing, with no duplicate Plan card. `/dashboard/plan` contains the guided editor and owner/manager team-progress panel. Follow-up assignments reuse the existing shared task list and save only after a successful Plan save; task persistence is not transactionally bundled with the Plan RPC and reports its own errors.
+
+### F. Verification
+- **49 focused tests passed**: 21 Daily Plan, 5 scorecard, 16 team-invite and 7 finance/task tests.
+- `oj typecheck -b --noEmit`: **passed** after final edits.
+- Fresh isolated production `vite build`: **passed**; existing deprecation warnings remain.
+- Rolled-back live database assertions passed for two-day draft-to-publish series updates without duplicate rows, consistent goals/provenance, recipient assignment, salesperson own-only reads/writes, cross-user write denial and recorded-manager team visibility. A variable typo and an over-broad test read were found and corrected during validation.
+- Signed-in browser checks passed for the weekly editor, five weekday selections, editable assumptions/stored-average option, owner review, four authorized team scorecards, Modern and Workbench presentation, and the expanded personal scorecard inside Briefing. No page errors occurred in the completed run.
+
+### G. External actions and retained state
+No real plan, notification, manual activity log, invitation, email, supplier order, purchase or production publish was performed. Final database readback found **0 retained Plan rows, 0 activity rows and 0 test fixtures**. No external storm-zone, address or supplier call was made in the browser checks.
+
+### H. Remaining limits
+No real staff account completed acknowledgement or manual logging in the browser; those permissions were tested with rolled-back database claims. No real published week was observed in the notification bell. MRMS zone suggestion retrieval, address-provider lookup and manager browser impersonation were not exercised. Scorecards can only include CRM/task records visible to the caller; they do not reconstruct missing historical events, infer appointments as completed work, or provide route optimization/location verification.
+
+### I. Access and owner state
+Curtis's signed-in owner session remained **ASSIGNED and verified**. No platform/company roles, invitation grants, paid seats or tenant memberships changed. All 16 invitation rule tests still pass.
+
+### J. Review next
+Review **Plan → Create plan for the week** and the Briefing scorecard in preview. A real authorized day/week publication and staff acknowledgement remain the final user-acceptance step before Curtis decides whether to publish.
+
+---
+
+## Earlier Daily Plan foundation report
+
+### A. Request and scope
 Implemented Curtis's authorized **Plan** workflow for daily team marching orders and folded it into the existing **Today's Briefing** rather than adding a duplicate dashboard card. Owners/admins can manage company plans; existing sales/production managers can manage only plans for teams they actually manage. Assigned staff receive green unread leadership signals, blue pending-task signals, persisted read state, and a separate **Got it** acknowledgement.
 
 No real marching orders were populated and no real Plan notifications, messages or emails were sent during testing. Prior teammate-invitation restrictions, tenant isolation, Modern/Workbench presentation and partner-sandbox boundaries were retained.
