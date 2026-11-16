@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useCrm } from "@/components/app/CrmContext";
+import { useCompany } from "@/lib/company";
 import { getStormReports } from "@/lib/noaa.functions";
 import { getLiveHail } from "@/lib/hail.functions";
 import type { HailCell } from "@/lib/mrms";

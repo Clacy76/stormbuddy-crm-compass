@@ -4,6 +4,7 @@ import { useServerFn } from '@tanstack/react-start';
 import { useState } from 'react';
 import { ShieldCheck, ArrowLeft } from 'lucide-react';
 import { listPlatformAdmins, managePlatformAccess, createPlatformInvite, revokePlatformInvite } from '@/lib/platform-admin.functions';
+import { platformInviteLink } from '@/lib/platform-admin';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';

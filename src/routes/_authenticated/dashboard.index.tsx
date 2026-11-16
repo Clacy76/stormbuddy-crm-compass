@@ -13,7 +13,6 @@ import { Button } from "@/components/ui/button";
 import { getForecast, getStormReports } from "@/lib/noaa.functions";
 import { formatMagnitude, nearestHail } from "@/lib/noaa";
 const StormMap = lazy(() => import("@/components/app/StormMap").then((m) => ({ default: m.StormMap })));
-const OFFICE = { lat: 33.1626, lng: -96.9375, label: "Sample office · Little Elm, TX" };
 const skyIcon = (t: string) => /thunder/i.test(t) ? CloudLightning : /rain|shower/i.test(t) ? CloudRain : /cloud/i.test(t) ? Cloud : Sun;
 import { useCrm } from "@/components/app/CrmContext";
 import { useStormWatch } from "@/components/app/StormWatch";
