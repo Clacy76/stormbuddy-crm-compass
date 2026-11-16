@@ -38,7 +38,7 @@ export function DailyPlanAction({ displayedRole }: { displayedRole?: string }) {
 function blankPlan(workspace: DailyPlanWorkspace): DailyPlanInput {
   const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
   const managed = workspace.manageScope === "managed_teams";
-  return { title: "Daily team plan", plan_date: dateForTimeZone(new Date(), timezone), start_time: "08:00", end_time: "17:00", timezone, meeting_location: "", target_area: "", target_lat: null, target_lng: null, instructions: "", checklist: [], materials: [], audience_type: managed ? "team" : "company", team_id: managed ? workspace.teams[0]?.id ?? null : null, member_ids: [] };
+  return { title: "Daily team plan", plan_date: dateForTimeZone(new Date(), timezone), start_time: "08:00", end_time: "17:00", timezone, meeting_location: "", target_area: "", target_lat: null, target_lng: null, instructions: "", checklist: [], materials: [], audience_type: managed ? "team" : "company", team_id: managed ? workspace.teams[0]?.id ?? null : null, member_ids: [], series_id: null, week_start: null, territory: emptyPlanTerritory(), goals: emptyPlanGoals() };
 }
 
 function fromPlan(plan: DailyPlan, memberIds: string[]): DailyPlanInput {

@@ -6,6 +6,7 @@ const valid: DailyPlanInput = {
   meeting_location: "Office", target_area: "Main Street", target_lat: 33.1, target_lng: -96.7,
   instructions: "Check in before knocking.", checklist: ["Safety check"], materials: ["Clipboards"], audience_type: "members", team_id: null,
   member_ids: ["00000000-0000-0000-0000-000000000001"],
+  series_id: null, week_start: null, territory: emptyPlanTerritory(), goals: { ...emptyPlanGoals(), daily_doors: 20 },
 };
 const plan = (patch: Partial<DailyPlan>): DailyPlan => ({ ...valid, id: "p1", company_id: "c1", status: "published", created_by: "u1", updated_by: "u1", created_at: "", updated_at: "", ...patch });
 
