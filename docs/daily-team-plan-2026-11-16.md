@@ -42,6 +42,56 @@ Review **Plan → Create plan for the week** and the Briefing scorecard in previ
 
 ---
 
+## Company-owned virtual sales meetings increment
+
+### A. Scope delivered
+Added company-owned Microsoft Teams hosting and honest Zoom setup-required presentation to `/dashboard/plan`, a compact **Meet now** action to `/dashboard`, and **Join sales meeting** links inside the existing Today's Briefing. Authorized hosts can schedule a draft, create a real Teams meeting only after their own connection and explicit action, then separately publish it to the whole company, a managed team, or selected members. Instant meetings explicitly create and start through the host's Teams account. Manual pasted HTTPS links are supported separately and are never relabeled as provider-created meetings.
+
+### B. Provider discovery and external blockers
+- Microsoft Teams App User Connector support exists, but `connector_app_user--list_clients` returned **no configured workspace client**. Teams therefore remains **Not connected / Setup required**; OAuth cannot start yet. A workspace admin must register the Teams App User Connector client and Entra application, including the gateway callback `https://connector-gateway.lovable.dev/api/v1/app-users/oauth2/callback`. The server requests delegated `openid profile email offline_access User.Read OnlineMeetings.ReadWrite` and verifies the signed-in host through Microsoft Graph before saving the encrypted key. Personal Microsoft accounts are rejected; online-meeting delegation requires a work/school account.
+- Zoom is **not available as an App User Connector in this workspace**, and no Zoom application registration or credentials exist. Zoom remains setup-only. Completing it requires Curtis to explicitly choose a custom per-user OAuth route and register a Zoom user-OAuth app with the required host/meeting scopes, including `meeting:write:meeting`; no shared app-wide host or invented Zoom connector was substituted.
+- No provider secret was requested in chat and no connector client, account or app registration was created.
+
+Official API constraints checked:
+- Microsoft `POST /me/onlineMeetings` uses delegated `OnlineMeetings.ReadWrite`, creates a standalone online meeting, does not create a calendar event, and does not send invitations: https://learn.microsoft.com/en-us/graph/api/application-post-onlinemeetings?tabs=http&view=graph-rest-1.0 and https://learn.microsoft.com/en-us/graph/cloud-communications-online-meetings
+- Zoom meeting creation requires host-user context and user-granted meeting-write scope: https://developers.zoom.us/docs/isv/workflows/create-meeting/ and https://developers.zoom.us/docs/integrations/oauth-scopes-granular/
+
+### C. Persistence and credential security
+Migration `0107_company_sales_meetings` is live. It adds service-role-only encrypted `company_meeting_connections`, expiring single-use OAuth states, `sales_meetings`, recipient rows, scoped read/manage functions, provider/manual meeting creation RPCs and audited publish behavior. Each gateway identity is deterministically scoped to authenticated user + company + provider, so one person's consent for one tenant cannot overwrite another tenant's host connection. Existing `APP_USER_CONNECTION_KEY_SECRET` encryption is reused; OAuth is blocked before code exchange when secure storage is unavailable.
+
+Provider access tokens, `lovack_*` keys, OAuth codes and host `start_url` values are never returned to the browser or stored in meeting rows. Only the provider-returned meeting ID and `join_url` are retained. Reconnect replaces that company/host/provider key; disconnect calls the gateway before deleting the encrypted row. OAuth callback returns only a one-time code to the same-origin opener. No arbitrary redirect target is accepted.
+
+### D. Roles, tenant privacy and Briefing
+Company owner/admin can host company-wide, managed-team or selected-member meetings. Existing recorded `sales_manager` and `pm` team managers can host only for teams whose `manager_id` is their own user ID. Ordinary sales, crew and role-preview users cannot host, connect, publish or access provider-creation RPCs. Saved record-permission overrides do not grant meeting-host rights.
+
+Staff see only published meetings for which a recipient row exists; drafts and unassigned/other-company meetings are hidden. Publishing resolves current same-company members and creates the existing in-app bell notification and audit records. Briefing join cards appear from 24 hours before start until one hour after end. There is no email or calendar dependency and no automatic calendar invitation. Assigned Briefing presentation was covered by pure visibility tests; no real staff browser round-trip was performed.
+
+### E. Scheduling and provider behavior
+The scheduler validates title, audience, HTTPS manual link, IANA timezone, valid start/end wall-clock ordering and nonexistent DST times before any provider call. Teams Graph receives UTC start/end and creates the standalone meeting. **Save provider draft** creates the provider meeting but does not notify staff; **Publish** is the separate action that exposes it to recipients. Meet now creates a one-hour provider meeting only after explicit **Create & start now**.
+
+Provider errors return their status/body server-side and never substitute a manual URL or fake success. If Microsoft creates a meeting but the CRM save fails, the UI reports that a provider meeting may already exist and tells the host to check their calendar before retrying. There is no transactional rollback of a provider meeting or provider delete compensation; this remains a retry/duplicate-risk limitation. Calendar-event creation, external attendee invitations and recurrence are not implemented.
+
+### F. UI integration
+The collapsible **Virtual sales meetings** panel sits below team scorecards on Plan. It exposes host status, Connect/Reconnect/Disconnect, scheduler, draft/publish state and Open meeting controls. The dashboard **Meet now** button follows the existing Modern/Workbench action styling and disappears for unauthorized role previews. Briefing join links appear alongside the existing Plan/scorecard without a duplicate standalone Plan card. Loading, provider error, setup-required and empty states are explicit.
+
+### G. Verification performed
+- **54 focused tests passed**: 5 new meeting tests plus the existing 21 Daily Plan, 5 scorecard, 16 invitation and 7 finance/task tests. Meeting tests cover timezone/DST conversion, HTTPS manual-link validation, fail-closed Zoom behavior, required fields and assigned-only Briefing visibility.
+- `oj typecheck -b --noEmit`: **passed** after final edits.
+- Fresh isolated production `vite build`: **passed**; existing unrelated deprecation warnings remain.
+- Rolled-back live database assertions passed for owner draft/publish, assigned salesperson read, draft hiding, salesperson host denial, service-role-only provider writes, manager-owned-team publish, unmanaged-team denial, cross-tenant denial and authenticated credential-table write denial. An empty managed team correctly refused publication; the fixture was corrected with a rolled-back team member and rerun.
+- Signed-in browser checks passed in Modern and Workbench for both setup-required cards, disabled Teams Connect, manual-link labeling, enabled manual draft action without saving, disabled Teams Meet now creation, Sales Rep action hiding, and no page errors or OAuth popups. No create/publish mutation was invoked in the browser.
+
+### H. External actions and retained state
+No real OAuth connection, Teams/Zoom meeting, calendar event, calendar invitation, in-app notification, email, purchase, order or production publish was performed. All database fixtures, recipients and notifications were rolled back. The only persistent change is the live schema/security migration `0107`; application UI/server code remains preview-only.
+
+### I. Remaining verification limits
+No live Microsoft consent, token renewal, Graph meeting creation, reconnect/disconnect, recipient Briefing join, real published notification or Zoom flow was observed. These require the external registrations and an authorized real-user acceptance test. Provider tenant policies can still reject meeting creation after OAuth; those errors remain visible rather than being converted to success. A manual link proves only what the host pasted, not meeting existence or ownership.
+
+### J. Owner state and next step
+Curtis's existing signed-in company-owner access remained **ASSIGNED and verified**. No role, company membership, paid seat, supplier or billing grant changed. Next, a workspace admin must register the Teams App User Connector client; Zoom needs a separately approved custom OAuth registration. After those external steps and an authorized live-provider acceptance test, Curtis can decide whether to publish.
+
+---
+
 ## Earlier Daily Plan foundation report
 
 ### A. Request and scope
