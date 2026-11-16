@@ -88,8 +88,9 @@ export function SalesMeetingPanel({ companyId }: { companyId: string }) {
     catch (cause) { toast.error(cause instanceof Error ? cause.message : "Meeting could not be created"); }
     finally { setBusy(false); }
   };
-  return <section className="space-y-4 rounded-lg border border-border bg-card p-4" aria-label="Virtual sales meetings">
-    <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="flex items-center gap-2 font-display text-lg font-bold"><Video className="h-5 w-5" />Virtual sales meetings</h2><p className="text-xs text-muted-foreground">Each authorized host connects their own account for this company. No Curtis-wide or shared tenant host account is used.</p></div><Button type="button" size="sm" onClick={() => setShowForm((value) => !value)}><CalendarPlus className="h-4 w-4" />{showForm ? "Close scheduler" : "Schedule meeting"}</Button></div>
+  return <CollapseSection title="Virtual sales meetings" className="rounded-lg border border-border bg-card p-4" actions={<Button type="button" size="sm" onClick={() => setShowForm((value) => !value)}><CalendarPlus className="h-4 w-4" />{showForm ? "Close scheduler" : "Schedule meeting"}</Button>}>
+    <div className="space-y-4">
+    <p className="text-xs text-muted-foreground">Each authorized host connects their own account for this company. No Curtis-wide or shared tenant host account is used.</p>
     <HostConnections workspace={workspace} onChanged={reload} />
     <p className="text-[11px] text-muted-foreground">Provider meetings use the host's account. This feature does not create calendar events or send calendar invitations; assigned staff receive the join link in Briefing only after Publish. Manual links are always labeled separately.</p>
     {showForm && <div className="space-y-4 rounded-lg border border-border/70 bg-muted/20 p-4">
