@@ -4,6 +4,8 @@ import { toast } from "sonner";
 import { AskStormBuddy } from "./AskStormBuddy";
 import { useSupport } from "./SupportContext";
 import { useCompany } from "@/lib/company";
+import { useServerFn } from "@tanstack/react-start";
+import { createSupportTicket } from "@/lib/support.functions";
 
 export function SupportWidget() {
   const [open, setOpen] = useState(false);

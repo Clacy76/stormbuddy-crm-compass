@@ -17,6 +17,10 @@ import { AskStormBuddy } from "@/components/app/AskStormBuddy";
 import { simulateAnswer } from "@/lib/assistant";
 import { agents, kb, type Priority, type Ticket, type TicketStatus } from "@/lib/demo-data";
 import { useCompany } from "@/lib/company";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { SupportInbox } from "@/components/app/SupportInbox";
+import { createSupportTicket, getSupportInbox, replySupportTicket } from "@/lib/support.functions";
 
 export const Route = createFileRoute("/_authenticated/dashboard/support")({
   head: () => ({ meta: [
