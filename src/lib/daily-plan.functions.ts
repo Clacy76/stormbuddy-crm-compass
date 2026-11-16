@@ -55,7 +55,7 @@ export const saveDailyPlan = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const plan = data.plan as DailyPlanInput;
     const { data: row, error } = await context.supabase.rpc("save_daily_plan", {
-      _company: data.companyId, _plan_id: data.planId,
+      _company: data.companyId, _plan_id: data.planId as string, // SQL accepts NULL for a new plan; generated RPC types mark this argument required.
       _payload: { ...plan, team_id: plan.team_id, member_ids: plan.member_ids, status: data.status },
     });
     if (error || !row) throw new Error(error?.message ?? "Daily plan could not be saved");

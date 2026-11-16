@@ -12,7 +12,7 @@ import { AddressAutocomplete } from "@/components/app/AddressAutocomplete";
 import { CollapseSection } from "@/components/app/CollapseSection";
 import { useStored } from "@/components/app/P2";
 import { useCompany } from "@/lib/company";
-import { canManageCompanyMembers, type Role } from "@/lib/permissions";
+import { canShowTeamInviteAction } from "@/lib/team-invites";
 import { acknowledgeDailyPlan, getDailyPlanWorkspace, saveDailyPlan } from "@/lib/daily-plan.functions";
 import { acknowledgementProgress, dateForTimeZone, parsePlanList, plansForToday, validateDailyPlan, type DailyPlan, type DailyPlanInput, type DailyPlanStatus, type DailyPlanWorkspace } from "@/lib/daily-plan";
 
@@ -21,9 +21,9 @@ function useWorkspace(companyId: string) {
   return useQuery({ queryKey: ["daily-plan-workspace", companyId], queryFn: () => load({ data: { companyId } }), staleTime: 20_000 });
 }
 
-export function DailyPlanAction({ displayedRole }: { displayedRole?: Role }) {
-  const { actualRole } = useCompany();
-  if (!canManageCompanyMembers(actualRole) || (displayedRole && !canManageCompanyMembers(displayedRole))) return null;
+export function DailyPlanAction({ displayedRole }: { displayedRole?: string }) {
+  const { active } = useCompany();
+  if (!canShowTeamInviteAction(active.role, displayedRole ?? active.role)) return null;
   return <>
     <Button asChild size="sm" variant="outline" className="sm-only"><Link to="/dashboard/plan" aria-label="Open daily team Plan"><CalendarDays className="h-4 w-4" />Plan</Link></Button>
     <Link to="/dashboard/plan" className="wb-only wb-plan-action" aria-label="Open daily team Plan">
@@ -152,7 +152,7 @@ export function DailyPlanPage() {
     <p className="rounded-md border border-border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">Updates appear in the dashboard and company notification bell. This workflow does not depend on invitation email and sends no email.</p>
     {workspace.isPending ? <p className="rounded-lg border border-border bg-card p-6 text-sm text-muted-foreground">Loading plans…</p> : workspace.isError ? <div role="alert" className="rounded-lg border border-destructive/30 bg-card p-6"><p className="text-sm text-destructive">Daily plans could not be loaded.</p><Button className="mt-3" variant="outline" onClick={() => void workspace.refetch()}>Try again</Button></div> : workspace.data && <>
       {workspace.data.canManage && editorOpen && <PlanEditor key={editing?.id ?? "new"} companyId={active.companyId} workspace={workspace.data} editing={editing} onDone={() => { setEditorOpen(false); setEditing(null); void reload(); }} />}
-      {workspace.data.plans.length === 0 ? <div className="rounded-lg border border-dashed border-border bg-card p-8 text-center"><ClipboardList className="mx-auto h-8 w-8 text-muted-foreground" /><h2 className="mt-3 font-display text-lg font-bold">{workspace.data.canManage ? "No daily plans yet" : "No assignments yet"}</h2><p className="mt-1 text-sm text-muted-foreground">{workspace.data.canManage ? "Create a draft, choose the audience, then publish when ready." : "Your owner or administrator has not published a plan assigned to you."}</p></div> : <div className="space-y-3">{workspace.data.plans.map((plan) => <PlanCard key={plan.id} plan={plan} workspace={workspace.data!} onEdit={workspace.data?.canManage ? () => { setEditing(plan); setEditorOpen(true); } : undefined} onAcknowledge={() => void acknowledgePlan(plan.id)} ackBusy={ackBusy === plan.id} />)}</div>}
+      {workspace.data.plans.length === 0 ? <div className="rounded-lg border border-dashed border-border bg-card p-8 text-center"><ClipboardList className="mx-auto h-8 w-8 text-muted-foreground" /><h2 className="mt-3 font-display text-lg font-bold">{workspace.data.canManage ? "No daily plans yet" : "No assignments yet"}</h2><p className="mt-1 text-sm text-muted-foreground">{workspace.data.canManage ? "Create a draft, choose the audience, then publish when ready." : "Your owner or administrator has not published a plan assigned to you."}</p></div> : <div className="space-y-3">{workspace.data.plans.map((plan) => <PlanCard key={plan.id} plan={plan} workspace={workspace.data!} {...(workspace.data.canManage ? { onEdit: () => { setEditing(plan); setEditorOpen(true); } } : {})} onAcknowledge={() => void acknowledgePlan(plan.id)} ackBusy={ackBusy === plan.id} />)}</div>}
     </>}
   </div>;
 }
