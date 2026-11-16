@@ -1,0 +1,133 @@
+import { useEffect, useMemo, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
+import { CalendarPlus, ExternalLink, Link2, LogOut, Video } from "lucide-react";
+import { toast } from "sonner";
+import { useServerFn } from "@tanstack/react-start";
+import { useCompany } from "@/lib/company";
+import { completeSalesMeetingConnect, createInstantSalesMeeting, createSalesMeeting, disconnectSalesMeetingHost, getSalesMeetingWorkspace, publishSalesMeeting, startSalesMeetingConnect } from "@/lib/sales-meeting.functions";
+import { meetingProviderLabel, meetingsForBriefing, validateSalesMeeting, type MeetingProvider, type SalesMeetingInput, type SalesMeetingWorkspace } from "@/lib/sales-meetings";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+
+export function useSalesMeetingWorkspace(companyId: string, enabled = true) {
+  const load = useServerFn(getSalesMeetingWorkspace);
+  return useQuery({ queryKey: ["sales-meetings", companyId], queryFn: () => load({ data: { companyId } }), enabled: !!companyId && enabled, staleTime: 15_000 });
+}
+
+function AudienceFields({ workspace, input, setInput }: { workspace: SalesMeetingWorkspace; input: SalesMeetingInput; setInput: (input: SalesMeetingInput) => void }) {
+  const managed = workspace.manageScope === "managed_teams";
+  return <div className="space-y-3">
+    <div><Label htmlFor="meeting-audience">Team recipients</Label><select id="meeting-audience" className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={managed ? "team" : input.audience_type} disabled={managed} onChange={(event) => setInput({ ...input, audience_type: event.target.value as SalesMeetingInput["audience_type"], team_id: event.target.value === "team" ? workspace.teams[0]?.id ?? null : null, member_ids: [] })}><option value="company">Whole company</option><option value="team">Selected team</option><option value="members">Selected teammates</option></select></div>
+    {(managed || input.audience_type === "team") && <div><Label htmlFor="meeting-team">Managed team</Label><select id="meeting-team" className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={input.team_id ?? ""} onChange={(event) => setInput({ ...input, team_id: event.target.value || null })}><option value="">Choose a team</option>{workspace.teams.map((team) => <option key={team.id} value={team.id}>{team.name}</option>)}</select></div>}
+    {!managed && input.audience_type === "members" && <fieldset className="max-h-40 space-y-1 overflow-auto rounded-md border border-border p-3"><legend className="px-1 text-xs font-semibold">Selected teammates</legend>{workspace.members.map((member) => <label key={member.user_id} className="flex items-center gap-2 text-sm"><input type="checkbox" checked={input.member_ids.includes(member.user_id)} onChange={() => setInput({ ...input, member_ids: input.member_ids.includes(member.user_id) ? input.member_ids.filter((id) => id !== member.user_id) : [...input.member_ids, member.user_id] })} />{member.name}</label>)}</fieldset>}
+  </div>;
+}
+
+function HostConnections({ workspace, onChanged }: { workspace: SalesMeetingWorkspace; onChanged: () => Promise<void> }) {
+  const { active } = useCompany(); const [busy, setBusy] = useState(false);
+  const start = useServerFn(startSalesMeetingConnect); const complete = useServerFn(completeSalesMeetingConnect); const disconnect = useServerFn(disconnectSalesMeetingHost);
+  const connect = async () => {
+    const popup = window.open("", "stormbuddy-meeting-oauth", "width=600,height=720");
+    if (!popup) { toast.error("Allow popups to connect your host account."); return; }
+    setBusy(true);
+    try {
+      const { authorizationUrl, state } = await start({ data: { companyId: active.companyId } });
+      const code = await new Promise<string | null>((resolve, reject) => {
+        let poll: number | undefined;
+        const cleanup = () => { window.removeEventListener("message", onMessage); if (poll !== undefined) window.clearInterval(poll); };
+        const onMessage = (event: MessageEvent) => {
+          if (event.origin !== window.location.origin || event.source !== popup || event.data?.connectorId !== "microsoft_teams") return;
+          if (event.data?.type === "appUserConnectorOAuthFailed") { cleanup(); popup.close(); reject(new Error("Microsoft connection failed.")); return; }
+          if (event.data?.type !== "appUserConnectorOAuthComplete") return;
+          cleanup(); resolve(typeof event.data.code === "string" ? event.data.code : null);
+        };
+        window.addEventListener("message", onMessage); poll = window.setInterval(() => { if (popup.closed) { cleanup(); reject(new Error("Connection window closed before completion.")); } }, 500);
+      });
+      if (!code) throw new Error("Offline access is not enabled on the Teams connector client. A workspace administrator must enable it before hosting can work.");
+      const result = await complete({ data: { companyId: active.companyId, state, code } });
+      popup.close(); toast.success(`${result.accountLabel} connected for this company only.`); await onChanged();
+    } catch (cause) { popup.close(); toast.error(cause instanceof Error ? cause.message : "Host account could not be connected."); }
+    finally { setBusy(false); }
+  };
+  return <div className="grid gap-3 md:grid-cols-2">{workspace.providers.map((provider) => <section key={provider.provider} className="rounded-lg border border-border/70 bg-card/60 p-4">
+    <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-semibold">{meetingProviderLabel(provider.provider)}</h3><Badge variant={provider.connected ? "success" : "secondary"}>{provider.connected ? provider.reconnectRequired ? "Reconnect needed" : "Connected" : provider.configured ? "Not connected" : "Setup required"}</Badge></div>
+    <p className="mt-2 text-xs text-muted-foreground">{provider.message}</p>
+    {provider.accountLabel && <p className="mt-2 text-sm font-medium">Host: {provider.accountLabel} · this company only</p>}
+    <div className="mt-3 flex flex-wrap gap-2">{provider.provider === "microsoft_teams" && <Button type="button" size="sm" variant="outline" disabled={!provider.configured || busy} onClick={() => void connect()}><Link2 className="h-4 w-4" />{provider.reconnectRequired ? "Reconnect Teams" : provider.connected ? "Reconnect Teams" : "Connect Teams"}</Button>}
+      {provider.connected && <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => { if (!window.confirm("Disconnect this Teams host account from this company?")) return; setBusy(true); void disconnect({ data: { companyId: active.companyId } }).then(async () => { toast.success("Teams host disconnected for this company."); await onChanged(); }).catch((cause) => toast.error(cause instanceof Error ? cause.message : "Disconnect failed")).finally(() => setBusy(false)); }}><LogOut className="h-4 w-4" />Disconnect</Button>}</div>
+  </section>)}</div>;
+}
+
+function localSchedule() {
+  const date = new Date(Date.now() + 24 * 60 * 60 * 1000);
+  return { date: date.toISOString().slice(0, 10), start_time: "09:00", end_time: "09:30", timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC" };
+}
+
+export function SalesMeetingPanel({ companyId }: { companyId: string }) {
+  const query = useSalesMeetingWorkspace(companyId); const queryClient = useQueryClient();
+  const create = useServerFn(createSalesMeeting); const publish = useServerFn(publishSalesMeeting);
+  const [showForm, setShowForm] = useState(false); const [busy, setBusy] = useState(false);
+  const [input, setInput] = useState<SalesMeetingInput>(() => ({ provider: "microsoft_teams", title: "Sales team meeting", agenda: "", audience_type: "company", team_id: null, member_ids: [], manual_url: "", ...localSchedule() }));
+  const workspace = query.data;
+  useEffect(() => { if (workspace?.manageScope === "managed_teams") setInput((current) => ({ ...current, audience_type: "team", team_id: current.team_id ?? workspace.teams[0]?.id ?? null })); }, [workspace]);
+  const reload = async () => { await queryClient.invalidateQueries({ queryKey: ["sales-meetings", companyId] }); };
+  if (!workspace || workspace.manageScope === "none") return null;
+  const teams = workspace.providers.find((provider) => provider.provider === "microsoft_teams");
+  const submit = async () => {
+    const errors = validateSalesMeeting(input); if (errors.length) { toast.error(errors[0]); return; }
+    if (input.provider === "microsoft_teams" && !teams?.connected) { toast.error("Connect your own Teams host account for this company first, or choose Manual link explicitly."); return; }
+    setBusy(true);
+    try { await create({ data: { companyId, meeting: input } }); toast.success("Meeting draft saved. Nothing is visible to assigned staff until you publish it."); setShowForm(false); await reload(); }
+    catch (cause) { toast.error(cause instanceof Error ? cause.message : "Meeting could not be created"); }
+    finally { setBusy(false); }
+  };
+  return <section className="space-y-4 rounded-lg border border-border bg-card p-4" aria-label="Virtual sales meetings">
+    <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="flex items-center gap-2 font-display text-lg font-bold"><Video className="h-5 w-5" />Virtual sales meetings</h2><p className="text-xs text-muted-foreground">Each authorized host connects their own account for this company. No Curtis-wide or shared tenant host account is used.</p></div><Button type="button" size="sm" onClick={() => setShowForm((value) => !value)}><CalendarPlus className="h-4 w-4" />{showForm ? "Close scheduler" : "Schedule meeting"}</Button></div>
+    <HostConnections workspace={workspace} onChanged={reload} />
+    <p className="text-[11px] text-muted-foreground">Provider meetings use the host's account. This feature does not create calendar events or send calendar invitations; assigned staff receive the join link in Briefing only after Publish. Manual links are always labeled separately.</p>
+    {showForm && <div className="space-y-4 rounded-lg border border-border/70 bg-muted/20 p-4">
+      <div className="grid gap-3 md:grid-cols-2"><div><Label htmlFor="meeting-provider">Meeting source</Label><select id="meeting-provider" className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={input.provider} onChange={(event) => setInput({ ...input, provider: event.target.value as MeetingProvider })}><option value="microsoft_teams">Microsoft Teams — real provider meeting</option><option value="zoom" disabled>Zoom — setup required</option><option value="manual">Manual pasted link — clearly labeled</option></select></div><div><Label htmlFor="meeting-title">Title</Label><Input id="meeting-title" value={input.title} onChange={(event) => setInput({ ...input, title: event.target.value })} /></div></div>
+      <div className="grid gap-3 md:grid-cols-4"><div><Label htmlFor="meeting-date">Date</Label><Input id="meeting-date" type="date" value={input.date} onChange={(event) => setInput({ ...input, date: event.target.value })} /></div><div><Label htmlFor="meeting-start">Start</Label><Input id="meeting-start" type="time" value={input.start_time} onChange={(event) => setInput({ ...input, start_time: event.target.value })} /></div><div><Label htmlFor="meeting-end">End</Label><Input id="meeting-end" type="time" value={input.end_time} onChange={(event) => setInput({ ...input, end_time: event.target.value })} /></div><div><Label htmlFor="meeting-timezone">Timezone</Label><Input id="meeting-timezone" value={input.timezone} onChange={(event) => setInput({ ...input, timezone: event.target.value })} /></div></div>
+      <div><Label htmlFor="meeting-agenda">Agenda</Label><textarea id="meeting-agenda" className="min-h-24 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" value={input.agenda} onChange={(event) => setInput({ ...input, agenda: event.target.value })} /></div>
+      <AudienceFields workspace={workspace} input={input} setInput={setInput} />
+      {input.provider === "manual" && <div><Label htmlFor="manual-meeting-url">Manual HTTPS meeting link</Label><Input id="manual-meeting-url" type="url" placeholder="https://…" value={input.manual_url} onChange={(event) => setInput({ ...input, manual_url: event.target.value })} /><p className="mt-1 text-xs text-muted-foreground">This is only the link you paste. It is not represented as a newly created Zoom or Teams meeting.</p></div>}
+      <Button type="button" disabled={busy || input.provider === "zoom" || (input.provider === "microsoft_teams" && !teams?.connected)} onClick={() => void submit()}><CalendarPlus className="h-4 w-4" />{busy ? "Creating…" : input.provider === "manual" ? "Save manual-link draft" : "Create provider meeting draft"}</Button>
+    </div>}
+    <div className="space-y-2">{workspace.meetings.length === 0 ? <p className="text-sm text-muted-foreground">No sales meetings created.</p> : workspace.meetings.map((meeting) => <article key={meeting.id} className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border/60 p-3"><div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h3 className="font-semibold">{meeting.title}</h3><Badge variant={meeting.status === "published" ? "success" : "secondary"}>{meeting.status}</Badge><Badge variant="outline">{meetingProviderLabel(meeting.provider)}</Badge></div><p className="mt-1 text-xs text-muted-foreground">{new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short", timeZone: meeting.timezone }).format(new Date(meeting.starts_at))} · {meeting.timezone}</p>{meeting.agenda && <p className="mt-1 whitespace-pre-wrap text-xs">{meeting.agenda}</p>}</div><div className="flex flex-wrap gap-2">{meeting.status === "draft" && <Button type="button" size="sm" disabled={busy} onClick={() => { setBusy(true); void publish({ data: { companyId, meetingId: meeting.id } }).then(async () => { toast.success("Meeting published to assigned teammates in Briefing and the notification bell."); await reload(); }).catch((cause) => toast.error(cause instanceof Error ? cause.message : "Publish failed")).finally(() => setBusy(false)); }}>Publish</Button>}<Button asChild size="sm" variant="outline"><a href={meeting.join_url} target="_blank" rel="noreferrer">Open meeting<ExternalLink className="h-3.5 w-3.5" /></a></Button></div></article>)}</div>
+  </section>;
+}
+
+export function SalesMeetingBriefing({ companyId }: { companyId: string }) {
+  const query = useSalesMeetingWorkspace(companyId);
+  const meetings = useMemo(() => query.data ? meetingsForBriefing(query.data.meetings, query.data.recipients, query.data.currentUserId, new Date()).slice(0, 3) : [], [query.data]);
+  if (!meetings.length) return null;
+  return <div className="border-b border-border/50 px-4 py-3" aria-label="Sales meetings"><p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-muted-foreground"><Video className="h-4 w-4" />Sales meetings</p><ul className="mt-2 space-y-2">{meetings.map((meeting) => <li key={meeting.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border/60 bg-card/60 px-3 py-2"><div><p className="text-sm font-semibold">{meeting.title}</p><p className="text-xs text-muted-foreground">{new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short", timeZone: meeting.timezone }).format(new Date(meeting.starts_at))} · {meetingProviderLabel(meeting.provider)}</p></div><Button asChild size="sm"><a href={meeting.join_url} target="_blank" rel="noreferrer">Join sales meeting<ExternalLink className="h-3.5 w-3.5" /></a></Button></li>)}</ul></div>;
+}
+
+export function SalesMeetingAction({ displayedRole }: { displayedRole: string }) {
+  const { active } = useCompany(); const allowed = ["owner", "admin", "sales_manager", "pm"].includes(displayedRole);
+  const query = useSalesMeetingWorkspace(active.companyId, allowed); const create = useServerFn(createInstantSalesMeeting);
+  const [open, setOpen] = useState(false); const [busy, setBusy] = useState(false); const [title, setTitle] = useState("Sales meeting"); const [agenda, setAgenda] = useState(""); const [teamId, setTeamId] = useState("");
+  if (!allowed) return null;
+  const workspace = query.data; const managed = workspace?.manageScope === "managed_teams";
+  const teams = workspace?.providers.find((provider) => provider.provider === "microsoft_teams");
+  const selectedTeam = teamId || workspace?.teams[0]?.id || "";
+  const start = async () => {
+    if (!workspace || !teams?.connected) { toast.error("Connect your own Teams host account for this company from Plan first."); return; }
+    setBusy(true);
+    try { await create({ data: { companyId: active.companyId, title, agenda, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC", audience_type: managed ? "team" : "company", team_id: managed ? selectedTeam : null, member_ids: [] } }); toast.success("Real Teams meeting created and published to assigned teammates."); setOpen(false); await query.refetch(); }
+    catch (cause) { toast.error(cause instanceof Error ? cause.message : "Instant meeting could not be created"); }
+    finally { setBusy(false); }
+  };
+  return <><Button type="button" size="sm" variant="outline" onClick={() => setOpen(true)}><Video className="h-4 w-4" />Meet now</Button><Dialog open={open} onOpenChange={setOpen}><DialogContent><DialogHeader><DialogTitle>Meet now with your own Teams host account</DialogTitle><DialogDescription>This creates a real Teams meeting only after you choose Create & start. It never substitutes a manual URL.</DialogDescription></DialogHeader><div className="space-y-3">
+    {!teams?.connected && <div className="rounded-md border border-border bg-muted/30 p-3 text-sm"><Badge variant="secondary">{teams?.configured ? "Not connected" : "Setup required"}</Badge><p className="mt-2 text-xs text-muted-foreground">{teams?.message ?? "Loading host connection…"}</p><Button asChild size="sm" variant="outline" className="mt-3"><Link to="/dashboard/plan" onClick={() => setOpen(false)}>Open meeting setup</Link></Button></div>}
+    <div><Label htmlFor="instant-title">Title</Label><Input id="instant-title" value={title} onChange={(event) => setTitle(event.target.value)} /></div>
+    {managed && <div><Label htmlFor="instant-team">Managed team</Label><select id="instant-team" className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={selectedTeam} onChange={(event) => setTeamId(event.target.value)}>{workspace?.teams.map((team) => <option key={team.id} value={team.id}>{team.name}</option>)}</select></div>}
+    <div><Label htmlFor="instant-agenda">Agenda</Label><textarea id="instant-agenda" className="min-h-20 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" value={agenda} onChange={(event) => setAgenda(event.target.value)} /></div>
+    <Button type="button" disabled={busy || !teams?.connected || !title.trim() || (managed && !selectedTeam)} onClick={() => void start()}><Video className="h-4 w-4" />{busy ? "Creating real meeting…" : "Create & start now"}</Button>
+  </div></DialogContent></Dialog></>;
+}
