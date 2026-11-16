@@ -18,7 +18,7 @@ export type KnockSelection = KnockZone & { place: string };
 const fmtDay = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 
 /** Finds hail-hit neighborhoods near the company whose insurance claim window is closing soon. */
-export function KnockFinder({ home, onZones, onGo }: { home: { lat: number; lng: number; address: string }; onZones: (z: KnockZone[]) => void; onGo: (lat: number, lng: number) => void }) {
+export function KnockFinder({ home, onZones, onGo, onSelect }: { home: { lat: number; lng: number; address: string }; onZones: (z: KnockZone[]) => void; onGo: (lat: number, lng: number) => void; onSelect?: (selection: KnockSelection) => void }) {
   const [on, setOn] = useState(false);
   const [claimMonths, setClaimMonths] = useState(12);
   const [miles, setMiles] = useState(30);
