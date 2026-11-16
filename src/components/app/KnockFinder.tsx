@@ -46,6 +46,7 @@ export function KnockFinder({ home, onZones, onGo, onSelect }: { home: { lat: nu
               <strong className="block truncate">{l.place}</strong>
               <span className="text-xs text-muted-foreground">{l.inches.toFixed(2)}" hail {fmtDay(l.day)} · {left < 0 ? "deadline passed" : `${left} days left`} · saved by {l.savedBy || "team"}</span>
             </button>
+            {onSelect && <Button size="sm" variant="default" onClick={() => onSelect(l)}>Use in Daily Team Plan</Button>}
             <Button size="sm" variant={l.done ? "secondary" : "outline"} onClick={() => setLists((p) => p.map((x) => x.id === l.id ? { ...x, done: !x.done } : x))}><Check />{l.done ? "Worked" : "Mark worked"}</Button>
             <Button size="icon" variant="ghost" aria-label={`Remove ${l.place}`} onClick={() => setLists((p) => p.filter((x) => x.id !== l.id))}><Trash2 /></Button>
           </div>;
