@@ -79,10 +79,10 @@ function SupportSandbox() {
     if (!sel || !reply.trim()) return;
     update(sel.id, { messages: [...sel.messages, { from: internal ? "note" : "agent", author: "You", text: reply, time: "now" }], status: internal ? sel.status : "Pending" });
     setReply("");
-    toast.success(internal ? "Internal note added" : "Reply added to thread", { description: internal ? undefined : "Demo only — no email or message was sent." });
+    toast.success(internal ? "Internal note added" : "Reply added to thread", { description: internal ? undefined : "Saved here only — no email or message was sent." });
   };
   const escalate = (t: Ticket) => {
-    update(t.id, { priority: "Urgent", assignee: "Nina (Support Lead)", status: "Open", messages: [...t.messages, { from: "note", author: "System", text: "Escalated to a human support lead (demo).", time: "now" }] });
+    update(t.id, { priority: "Urgent", assignee: "Nina (Support Lead)", status: "Open", messages: [...t.messages, { from: "note", author: "System", text: "Escalated to a human support lead.", time: "now" }] });
     toast.warning(`${t.id} escalated to Nina (Support Lead)`, { description: "Simulated — no real person is notified." });
   };
 

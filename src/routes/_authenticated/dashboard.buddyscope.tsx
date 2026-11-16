@@ -50,7 +50,7 @@ function BuddyscopePage() {
       <section className="rounded-lg border border-border bg-card p-4">
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
-            <h2 className="font-display text-lg font-bold text-ink">Demo measurement orders</h2>
+            <h2 className="font-display text-lg font-bold text-ink">Preview measurement orders</h2>
             <p className="mt-1 max-w-2xl text-sm text-muted-foreground">Sandbox examples only. No provider request, measurement order, charge, or customer record is created.</p>
           </div>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-3 py-1 text-xs font-medium text-muted-foreground"><Ruler className="h-3.5 w-3.5" />Sample orders · not live</span>
