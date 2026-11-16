@@ -63,6 +63,16 @@ describe("daily plan rules", () => {
     expect(unreadLeadershipPlans([plan({ status: "draft" })], [{ plan_id: "p1", user_id: "sales" }], [], "sales")).toHaveLength(0);
     expect(unreadLeadershipPlans([plan({})], [{ plan_id: "p1", user_id: "crew" }], [], "sales")).toHaveLength(0);
   });
+  it("builds consistent Monday-Sunday daily assignments without duplicate dates", () => {
+    expect(mondayForDate("2026-11-15")).toBe("2026-11-09");
+    expect(weekDates("2026-11-16", [4, 0, 2, 0])).toEqual(["2026-11-16", "2026-11-18", "2026-11-20"]);
+    expect(weekDates("2026-11-16", [7, -1, Number.NaN])).toEqual([]);
+  });
+  it("requires explicit nonzero targets and real provenance for suggested territories", () => {
+    expect(validateDailyPlan({ ...valid, goals: emptyPlanGoals() })).toContain("Set at least one weekly or daily activity target.");
+    expect(validateDailyPlan({ ...valid, goals: { ...valid.goals, daily_doors: -1 } })).toContain("Targets must be whole numbers between 0 and 100,000.");
+    expect(validateDailyPlan({ ...valid, territory: { id: "zone-1", label: "A", source: "", source_date: null, kind: "storm_zone" } })).toContain("A suggested territory needs its real source and source date.");
+  });
   it("gives green leadership precedence while retaining the blue pending-task badge", () => {
     expect(briefingSignal(1, 3)).toEqual({ tone: "leadership", showPendingBadge: true });
     expect(briefingSignal(0, 3)).toEqual({ tone: "tasks", showPendingBadge: true });

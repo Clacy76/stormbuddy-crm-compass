@@ -117,9 +117,13 @@ export const getActivityTargetBasis = createServerFn({ method: "GET" })
       neighborhoods += log.neighborhoods.length;
       if (log.doors_knocked || log.neighborhoods.length) activeDays.add(`${log.user_id}:${log.activity_date}`);
     }
-    const leads = activity.leads.filter((row) => memberIds.has(row.owner_id ?? "") || !!row.assignees?.some((id) => memberIds.has(id)));
+    const inWindow = (timestamp: string | undefined) => {
+      if (!timestamp || !Number.isFinite(Date.parse(timestamp))) return false;
+      const local = dateForTimeZone(new Date(timestamp), data.timezone); return local >= from && local <= data.date;
+    };
+    const leads = activity.leads.filter((row) => (memberIds.has(row.owner_id ?? "") || !!row.assignees?.some((id) => memberIds.has(id))) && inWindow(row.created_at));
     for (const member of members) for (const row of leads) if (row.owner_id === member.user_id || row.assignees?.includes(member.user_id)) activeDays.add(`${member.user_id}:${dateForTimeZone(new Date(row.created_at), data.timezone)}`);
-    const followups = activity.tasks.filter((task) => task.status === "Done" && members.some((member) => identityMatches(task.assignee, [member.name, member.email])));
+    const followups = activity.tasks.filter((task) => task.status === "Done" && inWindow(task.doneAt) && members.some((member) => identityMatches(task.assignee, [member.name, member.email])));
     for (const member of members) for (const task of followups) if (identityMatches(task.assignee, [member.name, member.email]) && task.doneAt) activeDays.add(`${member.user_id}:${dateForTimeZone(new Date(task.doneAt), data.timezone)}`);
     return {
       doors: activity.logs.filter((row) => memberIds.has(row.user_id)).reduce((sum, row) => sum + row.doors_knocked, 0), leads: leads.length, followups: followups.length, neighborhoods,
