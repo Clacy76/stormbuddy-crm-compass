@@ -694,6 +694,27 @@
       "when": 1794852780791,
       "tag": "0098_owner_admin_only_company_access",
       "breakpoints": true
+    },
+    {
+      "idx": 99,
+      "version": "7",
+      "when": 1794853152051,
+      "tag": "0099_daily_team_plans",
+      "breakpoints": true
+    },
+    {
+      "idx": 100,
+      "version": "7",
+      "when": 1794853334170,
+      "tag": "0100_daily_plan_policy_recursion_fix",
+      "breakpoints": true
+    },
+    {
+      "idx": 101,
+      "version": "7",
+      "when": 1794853401446,
+      "tag": "0101_daily_plan_audit_status",
+      "breakpoints": true
     }
   ]
 }

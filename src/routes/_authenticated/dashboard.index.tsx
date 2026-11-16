@@ -1,4 +1,5 @@
 import { DailyBriefing } from "@/components/app/DailyBriefing";
+import { DailyPlanAction, DailyPlanSummary } from "@/components/app/DailyPlan";
 import { AppointmentEditor } from "@/components/app/AppointmentEditor";
 import type { CalendarEvent } from "@/lib/crm-demo";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
@@ -264,6 +265,7 @@ function Overview() {
     <div className="flex flex-wrap items-center justify-between gap-4">
       <div><p className="text-[11px] font-bold uppercase tracking-widest text-ink-primary">Command center · {ROLES.find((r) => r.id === role)?.label}</p><h2 className="mt-1 text-2xl font-extrabold">Good morning, {companyName}!</h2></div>
       <div className="flex flex-wrap items-center gap-2">
+        <DailyPlanAction displayedRole={role} />
         <AddTeammateAction displayedRole={role} />
         {actualRole === "owner" && <label className="flex items-center gap-2 text-xs font-semibold text-muted-foreground" title="Preview only — access is set in Team & access">Preview as
           <select aria-label="Dashboard role" className="h-9 rounded-md border border-input bg-background px-2 text-sm text-foreground" value={role} onChange={(e) => pickRole(e.target.value as DashRole)}>{ROLES.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}</select>
@@ -276,6 +278,7 @@ function Overview() {
 
     <RoleStrip role={role} />
     <DailyBriefing role={role} newLeads={leads.filter((l) => l.status === "New").length} activeJobs={jobs.filter((j) => j.stage < 5).length} stormHits={leadHits.length} />
+    <DailyPlanSummary />
 
     <section className="sm-only grid gap-3 lg:grid-cols-[1.4fr_1fr] lg:items-center">
       <div className="rounded-xl border-2 border-primary bg-card p-4 shadow-sm">

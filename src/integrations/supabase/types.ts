@@ -1446,6 +1446,158 @@ export type Database = {
           },
         ]
       }
+      daily_plan_acknowledgements: {
+        Row: {
+          acknowledged_at: string
+          company_id: string
+          plan_id: string
+          user_id: string
+        }
+        Insert: {
+          acknowledged_at?: string
+          company_id: string
+          plan_id: string
+          user_id: string
+        }
+        Update: {
+          acknowledged_at?: string
+          company_id?: string
+          plan_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "daily_plan_acknowledgements_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "daily_plan_acknowledgements_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "daily_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      daily_plan_recipients: {
+        Row: {
+          company_id: string
+          created_at: string
+          plan_id: string
+          user_id: string
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          plan_id: string
+          user_id: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          plan_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "daily_plan_recipients_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "daily_plan_recipients_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "daily_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      daily_plans: {
+        Row: {
+          audience_type: string
+          checklist: Json
+          company_id: string
+          created_at: string
+          created_by: string
+          end_time: string
+          id: string
+          instructions: string
+          materials: Json
+          meeting_location: string
+          plan_date: string
+          start_time: string
+          status: string
+          target_area: string
+          target_lat: number | null
+          target_lng: number | null
+          team_id: string | null
+          timezone: string
+          title: string
+          updated_at: string
+          updated_by: string
+        }
+        Insert: {
+          audience_type: string
+          checklist?: Json
+          company_id: string
+          created_at?: string
+          created_by: string
+          end_time: string
+          id?: string
+          instructions: string
+          materials?: Json
+          meeting_location: string
+          plan_date: string
+          start_time: string
+          status?: string
+          target_area: string
+          target_lat?: number | null
+          target_lng?: number | null
+          team_id?: string | null
+          timezone: string
+          title: string
+          updated_at?: string
+          updated_by: string
+        }
+        Update: {
+          audience_type?: string
+          checklist?: Json
+          company_id?: string
+          created_at?: string
+          created_by?: string
+          end_time?: string
+          id?: string
+          instructions?: string
+          materials?: Json
+          meeting_location?: string
+          plan_date?: string
+          start_time?: string
+          status?: string
+          target_area?: string
+          target_lat?: number | null
+          target_lng?: number | null
+          team_id?: string | null
+          timezone?: string
+          title?: string
+          updated_at?: string
+          updated_by?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "daily_plans_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       document_events: {
         Row: {
           actor: string
@@ -6816,6 +6968,7 @@ export type Database = {
         Args: { _days?: number; _email: string; _role: string }
         Returns: string
       }
+      daily_plan_published: { Args: { _plan: string }; Returns: boolean }
       decide_crm_access: {
         Args: { _approve: boolean; _id: string; _note?: string }
         Returns: string
@@ -7050,6 +7203,38 @@ export type Database = {
           _owner: string
         }
         Returns: boolean
+      }
+      save_daily_plan: {
+        Args: { _company: string; _payload: Json; _plan_id: string }
+        Returns: {
+          audience_type: string
+          checklist: Json
+          company_id: string
+          created_at: string
+          created_by: string
+          end_time: string
+          id: string
+          instructions: string
+          materials: Json
+          meeting_location: string
+          plan_date: string
+          start_time: string
+          status: string
+          target_area: string
+          target_lat: number | null
+          target_lng: number | null
+          team_id: string | null
+          timezone: string
+          title: string
+          updated_at: string
+          updated_by: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "daily_plans"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       save_storm_response_workflow: {
         Args: {
