@@ -10,7 +10,9 @@ import { validateSalesMeeting, zonedTimeToUtc, type SalesMeetingInput, type Sale
 
 const GATEWAY = "https://connector-gateway.lovable.dev";
 const TEAMS_SCOPES = ["openid", "profile", "email", "offline_access", "User.Read", "OnlineMeetings.ReadWrite"];
-const teamsClientKey = () => process.env.MICROSOFT_TEAMS_APP_USER_CONNECTOR_CLIENT_API_KEY;
+const teamsClientKey = () => process.env['MICROSOFT_TEAMS_APP_USER_CONNECTOR_CLIENT_API_KEY'];
+type RpcContext = { supabase: SupabaseClient<Database> };
+type ProviderMeetingPayload = { title: string; starts_at: string; ends_at: string; timezone: string; agenda: string; audience_type: string; team_id: string | null; member_ids: string[] };
 const companySchema = z.string().uuid();
 const audienceSchema = z.object({ audience_type: z.enum(["company", "team", "members"]), team_id: z.string().uuid().nullable(), member_ids: z.array(z.string().uuid()).max(500) });
 const meetingSchema = audienceSchema.extend({ provider: z.enum(["microsoft_teams", "zoom", "manual"]), title: z.string().max(160), date: z.string(), start_time: z.string(), end_time: z.string(), timezone: z.string().max(100), agenda: z.string().max(4000), manual_url: z.string().max(2048) });
