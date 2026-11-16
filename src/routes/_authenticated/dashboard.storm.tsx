@@ -154,7 +154,7 @@ function Storm() {
     if (linkedDay) setDay(linkedDay);
     setStateFilter("");
     setMinHail(0);
-    if (linkedKind) setShow({ hail: linkedKind === "hail", wind: linkedKind === "wind", tornado: linkedKind === "tornado" });
+    if (linkedKind) setShow((current) => ({ ...current, [linkedKind]: true }));
     const sourceLabel = linkedSource === "radar" ? "NOAA MRMS rolling 24-hour maximum estimate · not a spotter report or verified damage" : linkedSource === "simulated" ? "SIMULATED TEST · not a real storm" : "NOAA SPC preliminary ground report";
     const detail = [sourceLabel, linkedAt ? `Source time ${formatLocalDateTime(linkedAt)}` : "Source time unavailable", linkedBounds && linkedSource === "radar" ? "Fitted to the supplied radar detection bounds; no storm track or damage footprint inferred." : null].filter(Boolean).join(" · ");
     setFocus({ lat: linkedLat, lng: linkedLng, zoom: linkedZoom ?? 12, key: Date.now(), ...(linkedBounds ? { bounds: linkedBounds } : {}), ...(linkedTitle ? { title: linkedTitle } : {}), detail, eventId: linkedEvent ?? `point:${linkedLat}:${linkedLng}:${linkedAt ?? ""}`, ...(linkedSource ? { source: linkedSource } : {}) });
