@@ -100,7 +100,7 @@ export function StormWatchProvider({ children }: { children: ReactNode }) {
     setSimulated((s) => [...s, simulatedHail(target.lat!, target.lng!, [1, 1.25, 1.75, 2.5][s.length % 4])]);
   };
 
-  return <Ctx.Provider value={{ hits, simulated, simulate, clearSimulated: () => setSimulated([]), home, setHomeAddress, watchedReports: reports, liveHail: liveQ.data?.cells ?? [], liveHailAt: liveQ.data?.validAt ?? liveQ.data?.lastValidAt ?? null, liveHailError: liveQ.isError ? "Company-area radar hail could not be loaded." : liveQ.data?.error ?? null }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ hits, simulated: trainingReports, simulate, clearSimulated: () => setSimulated([]), home, setHomeAddress, watchedReports: reports, liveHail: liveQ.data?.cells ?? [], liveHailAt: liveQ.data?.validAt ?? liveQ.data?.lastValidAt ?? null, liveHailError: liveQ.isError ? "Company-area radar hail could not be loaded." : liveQ.data?.error ?? null }}>{children}</Ctx.Provider>;
 }
 
 export function useStormWatch() {

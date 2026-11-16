@@ -8,10 +8,10 @@ import { validateTin, W9_STATUSES } from "@/lib/tax1099";
 type Ctx = { supabase: any; userId: string };
 
 /** The caller's company, only when they may see or edit the company books. */
-async function taxCompany(ctx: Ctx, action: "view" | "edit") {
+async function taxCompany(ctx: Ctx, action: "view" | "edit", companyId: string) {
   const { data: membership } = await ctx.supabase
-    .from("company_members").select("company_id").eq("user_id", ctx.userId).limit(1).maybeSingle();
-  if (!membership) throw new Error("No company");
+    .from("company_members").select("company_id").eq("company_id", companyId).eq("user_id", ctx.userId).maybeSingle();
+  if (!membership) throw new Error("You are not a member of this company");
   const { data: allowed } = await ctx.supabase
     .rpc("has_perm", { _company: membership.company_id, _area: "accounting", _action: action });
   if (!allowed) throw new Error("You don't have access to the company books.");

@@ -19,6 +19,8 @@ interface CrmState {
   /** Who owns / is assigned to each record, keyed "kind:id". */
   meta: Record<string, RecordMeta>;
   assign: (kind: CrmKind, id: string, change: Partial<RecordMeta>) => Promise<boolean>;
+  /** Persist one record before a workflow announces success; the debounced saver skips it afterward. */
+  saveRecord: (kind: CrmKind, id: string, value: unknown) => Promise<boolean>;
   loaded: boolean;
 }
 const Context = createContext<CrmState | null>(null);

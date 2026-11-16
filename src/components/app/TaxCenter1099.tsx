@@ -17,7 +17,7 @@ import type { Ledger } from "@/lib/stormy-finance";
 import { useCompany } from "@/lib/company";
 import {
   FED_CLASSIFICATIONS, W9_STATUSES, contractorPayments, maskTin, needs1099, necThreshold, w9Gaps, yearTotals,
-  type ContractorPayment, type W9Status,
+  type W9Status,
 } from "@/lib/tax1099";
 import { get1099FormData, listContractorTax, recordDelivery, saveW9, setW9Status } from "@/lib/tax1099.functions";
 
