@@ -28,7 +28,7 @@ import { PinSpotlight } from "@/components/app/PinSpotlight";
 import { LiveStormChasers } from "@/components/app/LiveStormChasers";
 import { OfficialStormFeed } from "@/components/app/OfficialStormFeed";
 import { convectiveDay, filterOfficialReports, filterOfficialAlerts, US_STATES } from "@/lib/storm-sources";
-import { parseStormFocusSearch } from "@/lib/storm-focus";
+import { decodeStormFocusBounds, parseStormFocusSearch } from "@/lib/storm-focus";
 
 const StormMap = lazy(() => import("@/components/app/StormMap").then((m) => ({ default: m.StormMap })));
 
@@ -131,7 +131,8 @@ function Storm() {
   const go = (lat: number, lng: number, zoom = 9) => setFocus({ lat, lng, zoom, key: Date.now() });
   const windowLabel = day === "today" ? "today and yesterday" : day === "yesterday" ? "yesterday and today" : `${day}, plus today and yesterday`;
 
-  const { address: linkedAddress, lat: linkedLat, lng: linkedLng, zoom: linkedZoom, day: linkedDay, source: linkedSource, event: linkedEvent, kind: linkedKind, at: linkedAt, title: linkedTitle, bounds: linkedBounds } = Route.useSearch();
+  const { address: linkedAddress, lat: linkedLat, lng: linkedLng, zoom: linkedZoom, day: linkedDay, source: linkedSource, event: linkedEvent, kind: linkedKind, at: linkedAt, title: linkedTitle, bounds: linkedBoundsValue } = Route.useSearch();
+  const linkedBounds = decodeStormFocusBounds(linkedBoundsValue);
   const linkedRan = useRef<string | null>(null);
   useEffect(() => {
     if (!linkedAddress || linkedRan.current === linkedAddress) return;
@@ -156,7 +157,7 @@ function Storm() {
     if (linkedKind) setShow({ hail: linkedKind === "hail", wind: linkedKind === "wind", tornado: linkedKind === "tornado" });
     const sourceLabel = linkedSource === "radar" ? "NOAA MRMS rolling 24-hour maximum estimate · not a spotter report or verified damage" : linkedSource === "simulated" ? "SIMULATED TEST · not a real storm" : "NOAA SPC preliminary ground report";
     const detail = [sourceLabel, linkedAt ? `Source time ${formatLocalDateTime(linkedAt)}` : "Source time unavailable", linkedBounds && linkedSource === "radar" ? "Fitted to the supplied radar detection bounds; no storm track or damage footprint inferred." : null].filter(Boolean).join(" · ");
-    setFocus({ lat: linkedLat, lng: linkedLng, zoom: linkedZoom ?? 12, key: Date.now(), bounds: linkedBounds, title: linkedTitle, detail, eventId: linkedEvent ?? `point:${linkedLat}:${linkedLng}:${linkedAt ?? ""}`, source: linkedSource });
+    setFocus({ lat: linkedLat, lng: linkedLng, zoom: linkedZoom ?? 12, key: Date.now(), ...(linkedBounds ? { bounds: linkedBounds } : {}), ...(linkedTitle ? { title: linkedTitle } : {}), detail, eventId: linkedEvent ?? `point:${linkedLat}:${linkedLng}:${linkedAt ?? ""}`, ...(linkedSource ? { source: linkedSource } : {}) });
   }, [linkedLat, linkedLng, linkedZoom, linkedDay, linkedSource, linkedEvent, linkedKind, linkedAt, linkedTitle, linkedBounds]);
 
   useEffect(() => {

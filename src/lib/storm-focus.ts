@@ -59,7 +59,7 @@ export function stormFocusSearch(report: StormReport): StormFocusQuery {
 }
 
 /** Validate and bound every untrusted deep-link field before it reaches map state. */
-export function parseStormFocusSearch(search: Record<string, unknown>): Partial<Omit<StormFocusQuery, "bounds"> & { bounds: StormFocusBounds }> {
+export function parseStormFocusSearch(search: Record<string, unknown>): Partial<StormFocusQuery> {
   const lat = Number(search["lat"]), lng = Number(search["lng"]);
   if (!validLatLng(lat, lng)) return {};
   const rawZoom = Number(search["zoom"]);
@@ -75,6 +75,6 @@ export function parseStormFocusSearch(search: Record<string, unknown>): Partial<
     kind: kind === "hail" || kind === "wind" || kind === "tornado" ? kind : undefined,
     at: validTime(search["at"]),
     title: text(search["title"], 180),
-    bounds: decodeStormFocusBounds(search["bounds"]),
+    bounds: encodeBounds(decodeStormFocusBounds(search["bounds"])),
   };
 }

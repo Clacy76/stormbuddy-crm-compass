@@ -19,7 +19,8 @@ describe("storm event deep links", () => {
     const radar = { ...report, source: "radar" as const, lat: 35.5, lng: -97.5, day: "2026-11-15", eventId: "mrms:fixture:35.5:-97.5" };
     const search = stormFocusSearch(radar);
     expect(search.bounds).toBe("35.49500,-97.50500,35.50500,-97.49500");
-    expect(parseStormFocusSearch(search)).toMatchObject({ day: "2026-11-15", bounds: [[35.495, -97.505], [35.505, -97.495]] });
+    expect(parseStormFocusSearch(search)).toMatchObject({ day: "2026-11-15", bounds: "35.49500,-97.50500,35.50500,-97.49500" });
+    expect(decodeStormFocusBounds(search.bounds)).toEqual([[35.495, -97.505], [35.505, -97.495]]);
   });
 
   it("rejects invalid coordinates and malformed or reversed bounds", () => {
