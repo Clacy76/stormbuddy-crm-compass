@@ -8,6 +8,7 @@ import { useCompany } from "@/lib/company";
 import { completeSalesMeetingConnect, createInstantSalesMeeting, createSalesMeeting, disconnectSalesMeetingHost, getSalesMeetingWorkspace, publishSalesMeeting, startSalesMeetingConnect } from "@/lib/sales-meeting.functions";
 import { meetingProviderLabel, meetingsForBriefing, validateSalesMeeting, type MeetingProvider, type SalesMeetingInput, type SalesMeetingWorkspace } from "@/lib/sales-meetings";
 import { Button } from "@/components/ui/button";
+import { CollapseSection } from "@/components/app/CollapseSection";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";

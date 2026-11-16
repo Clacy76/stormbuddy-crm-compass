@@ -6,7 +6,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Json, Database } from "@/integrations/supabase/types";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { dailyPlanManageScope } from "./daily-plan";
-import { validateSalesMeeting, zonedTimeToUtc, type SalesMeetingInput, type SalesMeetingWorkspace } from "./sales-meetings";
+import { isValidMeetingTimeZone, validateSalesMeeting, zonedTimeToUtc, type SalesMeetingInput, type SalesMeetingWorkspace } from "./sales-meetings";
 
 const GATEWAY = "https://connector-gateway.lovable.dev";
 const TEAMS_SCOPES = ["openid", "profile", "email", "offline_access", "User.Read", "OnlineMeetings.ReadWrite"];
