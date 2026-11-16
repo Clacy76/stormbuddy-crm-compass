@@ -1,14 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { Plus, Search, Star, Clock } from "lucide-react";
+import { Plus, Search } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from "@/components/ui/sidebar";
 import { useLang } from "@/components/app/Language";
 import { shellText } from "@/lib/shell-i18n";
-import { isNavigationPathActive } from "@/lib/navigation";
+import { recentNavigationFirst } from "@/lib/navigation";
 import { canSeePage, type Perms } from "@/lib/permissions";
 
 /** A navigation entry: a route literal plus its display label and icon. */
@@ -83,16 +82,16 @@ export function CreateMenu({ perms }: { perms: Perms }) {
 }
 
 /** Global search across pages the signed-in role may open, using the displayed locale. */
-export function GlobalSearch({ items }: { items: readonly NavEntry[] }) {
+export function GlobalSearch({ items, recent = [] }: { items: readonly NavEntry[]; recent?: readonly string[] }) {
   const { lang } = useLang();
   const t = (label: string) => shellText(lang, label);
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const results = useMemo(() => {
     const needle = q.trim().toLocaleLowerCase(lang);
-    if (!needle) return items.slice(0, 8);
+    if (!needle) return recentNavigationFirst(items, recent);
     return items.filter((i) => i.label.toLocaleLowerCase(lang).includes(needle)).slice(0, 8);
-  }, [q, items, lang]);
+  }, [q, items, lang, recent]);
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
@@ -113,39 +112,3 @@ export function GlobalSearch({ items }: { items: readonly NavEntry[] }) {
   );
 }
 
-function useCloseMobileNavigation() {
-  const { isMobile, setOpenMobile } = useSidebar();
-  return () => { if (isMobile) setOpenMobile(false); };
-}
-
-/** Sidebar section listing pinned favorite tools. */
-export function PinnedSection({ items, pins, path }: { items: readonly NavEntry[]; pins: string[]; path: string }) {
-  const { lang } = useLang();
-  const closeMobile = useCloseMobileNavigation();
-  const pinned = items.filter((i) => pins.includes(i.to));
-  if (!pinned.length) return null;
-  return (
-    <SidebarGroup className="py-1" translate="no">
-      <SidebarGroupLabel className="flex items-center gap-2 text-sm font-semibold"><Star className="h-4 w-4 shrink-0" /><span className="min-w-0 truncate">{shellText(lang, "Favorites")}</span></SidebarGroupLabel>
-      <SidebarGroupContent><SidebarMenu>
-        {pinned.map((n) => <SidebarMenuItem key={n.to}><SidebarMenuButton asChild isActive={isNavigationPathActive(path, n.to)} tooltip={n.label}><Link to={n.to as never} onClick={closeMobile} title={n.label}><n.icon /><span className="min-w-0 truncate">{n.label}</span></Link></SidebarMenuButton></SidebarMenuItem>)}
-      </SidebarMenu></SidebarGroupContent>
-    </SidebarGroup>
-  );
-}
-
-/** Sidebar section listing recently visited pages. */
-export function RecentSection({ items, recent, path }: { items: readonly NavEntry[]; recent: string[]; path: string }) {
-  const { lang } = useLang();
-  const closeMobile = useCloseMobileNavigation();
-  const pages = recent.filter((r) => r !== path).map((r) => items.find((i) => i.to === r)).filter((i): i is NavEntry => !!i).slice(0, 4);
-  if (!pages.length) return null;
-  return (
-    <SidebarGroup className="py-1" translate="no">
-      <SidebarGroupLabel className="flex items-center gap-2 text-sm font-semibold"><Clock className="h-4 w-4 shrink-0" /><span className="min-w-0 truncate">{shellText(lang, "Recent")}</span></SidebarGroupLabel>
-      <SidebarGroupContent><SidebarMenu>
-        {pages.map((n) => <SidebarMenuItem key={n.to}><SidebarMenuButton asChild isActive={isNavigationPathActive(path, n.to)} tooltip={n.label}><Link to={n.to as never} onClick={closeMobile} title={n.label}><n.icon /><span className="min-w-0 truncate">{n.label}</span></Link></SidebarMenuButton></SidebarMenuItem>)}
-      </SidebarMenu></SidebarGroupContent>
-    </SidebarGroup>
-  );
-}
