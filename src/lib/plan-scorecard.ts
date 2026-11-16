@@ -6,6 +6,7 @@ export interface DailyActivityLog {
   activity_date: string;
   timezone: string;
   doors_knocked: number;
+  phone_calls_made: number | null;
   neighborhoods: string[];
   source: "manual";
   updated_at: string;
