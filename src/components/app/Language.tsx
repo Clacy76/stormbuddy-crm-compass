@@ -37,6 +37,7 @@ export function LanguageEngine({ children, scope, translate }: { children: React
   const pending = useRef(new Set<string>());
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const applying = useRef(false);
+  const generation = useRef(0);
 
   useEffect(() => {
     const saved = localStorage.getItem("sb-lang");
@@ -47,6 +48,7 @@ export function LanguageEngine({ children, scope, translate }: { children: React
   const setLang = (l: Lang) => { setLangState(l); localStorage.setItem("sb-lang", l); };
 
   useEffect(() => {
+    const run = ++generation.current;
     document.documentElement.lang = lang;
     const root = document.body;
     const skipped = (el: Element | null): boolean => {
@@ -57,13 +59,22 @@ export function LanguageEngine({ children, scope, translate }: { children: React
     };
 
     const apply = () => {
+      if (run !== generation.current) return;
       applying.current = true;
       const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
       for (let n = walker.nextNode(); n; n = walker.nextNode()) {
         if (skipped(n.parentElement)) continue;
         const cur = n.nodeValue ?? "";
         const orig = original.current.get(n);
-        if (lang === "en") { if (orig !== undefined && orig !== cur) n.nodeValue = orig; continue; }
+        if (lang === "en") {
+          if (orig !== undefined) {
+            const translated = cache.current[orig.trim()];
+            // Restore only text still showing our translation; never overwrite a new React label with an old original.
+            if (cur === orig || (translated && cur === orig.replace(orig.trim(), translated))) { if (cur !== orig) n.nodeValue = orig; }
+            else original.current.set(n, cur);
+          }
+          continue;
+        }
         // If the app changed the text since we translated it, the new text is the new original.
         const source = orig !== undefined && cache.current[orig.trim()] === cur.trim() ? orig : cur;
         const key = source.trim();
@@ -77,7 +88,15 @@ export function LanguageEngine({ children, scope, translate }: { children: React
         const store = attrOriginal.current.get(el) ?? {};
         for (const a of ATTRS) {
           const cur = el.getAttribute(a); if (cur == null) continue;
-          if (lang === "en") { if (store[a] !== undefined && store[a] !== cur) el.setAttribute(a, store[a]); continue; }
+          if (lang === "en") {
+            const source = store[a];
+            if (source !== undefined) {
+              const translated = cache.current[source];
+              if (cur === source || (translated && cur === translated)) { if (cur !== source) el.setAttribute(a, source); }
+              else store[a] = cur;
+            }
+            continue;
+          }
           const source = store[a] !== undefined && cache.current[store[a]] === cur ? store[a] : cur;
           if (!shouldTranslate(source)) continue;
           store[a] = source;
@@ -94,10 +113,12 @@ export function LanguageEngine({ children, scope, translate }: { children: React
       if (timer.current) return;
       timer.current = setTimeout(async () => {
         timer.current = null;
+        if (run !== generation.current) return;
         const batch = Array.from(pending.current).slice(0, 80);
         batch.forEach((b) => pending.current.delete(b));
         if (!batch.length) return;
         const translations = await tr.current(batch).catch(() => ({} as Record<string, string>));
+        if (run !== generation.current) return;
         if (Object.keys(translations).length) {
           Object.assign(cache.current, translations);
           localStorage.setItem(`sb-tr-es-${active.companyId}`, JSON.stringify(cache.current));
@@ -107,11 +128,20 @@ export function LanguageEngine({ children, scope, translate }: { children: React
     };
 
     apply();
-    if (lang === "en") return;
     let raf = 0;
-    const obs = new MutationObserver(() => { if (applying.current) return; cancelAnimationFrame(raf); raf = requestAnimationFrame(apply); });
-    obs.observe(root, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: [...ATTRS] });
-    return () => { obs.disconnect(); cancelAnimationFrame(raf); };
+    let obs: MutationObserver | null = null;
+    if (lang === "es") {
+      obs = new MutationObserver(() => { if (applying.current) return; cancelAnimationFrame(raf); raf = requestAnimationFrame(apply); });
+      obs.observe(root, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: [...ATTRS] });
+    }
+    return () => {
+      generation.current++;
+      obs?.disconnect();
+      cancelAnimationFrame(raf);
+      if (timer.current) clearTimeout(timer.current);
+      timer.current = null;
+      pending.current.clear();
+    };
   }, [lang, active.companyId]);
 
   return <Ctx.Provider value={{ lang, setLang }}>{children}</Ctx.Provider>;
