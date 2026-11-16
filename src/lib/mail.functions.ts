@@ -83,6 +83,16 @@ export const disconnectMail = createServerFn({ method: "POST" }).middleware([req
   return { ok: true };
 });
 
+/** Deletes only StormBuddy's saved copies, never messages in the provider mailbox. */
+export const deleteSavedMailboxData = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
+  .inputValidator((i: { connector: string; companyId: string }) => ({ ...connectorInput(i), companyId: String(i.companyId) }))
+  .handler(async ({ data, context }) => {
+    const { data: deleted, error } = await context.supabase.from("mail_messages").delete()
+      .eq("company_id", data.companyId).eq("user_id", context.userId).eq("connector_id", data.connector).select("id");
+    if (error) throw new Error(error.message);
+    return { ok: true, deleted: deleted?.length ?? 0 };
+  });
+
 export const saveMailSignature = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
   .inputValidator((i: { connector: string; signature: string }) => ({ ...connectorInput(i), signature: String(i.signature ?? "").slice(0, 4000) }))
   .handler(async ({ data, context }) => {
@@ -151,7 +161,7 @@ export const syncMail = createServerFn({ method: "POST" }).middleware([requireSu
     if (rows.length) {
       const { error } = await context.supabase.from("mail_messages").upsert(
         rows.map((r) => ({ ...r, company_id: data.companyId, user_id: context.userId, connector_id: data.connector })),
-        { onConflict: "user_id,connector_id,provider_message_id", ignoreDuplicates: true },
+        { onConflict: "company_id,user_id,connector_id,provider_message_id", ignoreDuplicates: true },
       );
       if (error) throw new Error(error.message);
     }
@@ -161,10 +171,10 @@ export const syncMail = createServerFn({ method: "POST" }).middleware([requireSu
 export const setMailSharing = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
   .inputValidator((i: { id: string; share: boolean; leadId: string | null }) => ({ id: String(i.id), share: !!i.share, leadId: i.leadId ? String(i.leadId) : null }))
   .handler(async ({ data, context }) => {
-    const { data: row } = await context.supabase.from("mail_messages").select("id, user_id, provider_thread_id, connector_id").eq("id", data.id).maybeSingle();
+    const { data: row } = await context.supabase.from("mail_messages").select("id, company_id, user_id, provider_thread_id, connector_id").eq("id", data.id).maybeSingle();
     if (!row || !canChangeSharing(row, context.userId, data.share, data.leadId)) throw new Error("Only the mailbox owner can change sharing.");
-    // Share or unshare the whole conversation the user owns.
-    let q = context.supabase.from("mail_messages").update({ shared: data.share, lead_id: data.share ? data.leadId : null }).eq("user_id", context.userId);
+    // Share or unshare this conversation only inside the selected company.
+    let q = context.supabase.from("mail_messages").update({ shared: data.share, lead_id: data.share ? data.leadId : null }).eq("company_id", row.company_id).eq("user_id", context.userId);
     q = row.provider_thread_id ? q.eq("connector_id", row.connector_id).eq("provider_thread_id", row.provider_thread_id) : q.eq("id", row.id);
     const { error } = await q;
     if (error) throw new Error(error.message);
