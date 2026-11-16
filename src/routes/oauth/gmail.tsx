@@ -13,9 +13,9 @@ export const Route = createFileRoute("/oauth/gmail")({
       { property: "og:title", content: "StormBuddy Gmail Connection" },
       { property: "og:description", content: "Private-by-default Gmail access for StormBuddy CRM users, with explicit sharing and user-controlled deletion." },
       { property: "og:type", content: "website" },
-      { property: "og:image", content: "https://newlook.stormbuddy.co/icon-512.png" },
+      { property: "og:image", content: "https://newlook.stormbuddy.co/oauth-app-logo.png" },
       { name: "twitter:card", content: "summary" },
-      { name: "twitter:image", content: "https://newlook.stormbuddy.co/icon-512.png" },
+      { name: "twitter:image", content: "https://newlook.stormbuddy.co/oauth-app-logo.png" },
     ],
     links: [{ rel: "canonical", href: "https://newlook.stormbuddy.co/oauth/gmail" }],
   }),
@@ -28,7 +28,7 @@ function GmailIntegrationPage() {
       <header className="border-b bg-card">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-5 py-4">
           <a href="https://stormbuddy.co/" className="flex items-center gap-3" aria-label="StormBuddy public homepage">
-            <img src="/icon-512.png" alt="StormBuddy" className="h-14 w-14 object-contain" />
+            <img src="/oauth-app-logo.png" alt="StormBuddy" className="h-14 w-14 object-contain" />
             <span><span className="block text-lg font-extrabold tracking-tight">StormBuddy CRM</span><span className="text-sm text-muted-foreground">Construction Intelligence Platform</span></span>
           </a>
           <Button asChild variant="outline"><Link to="/auth">Sign in</Link></Button>
