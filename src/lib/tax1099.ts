@@ -79,6 +79,10 @@ export interface YearTotals {
   necTotal: number;
   /** Card / third-party-network payments (reported by the processor on 1099-K). */
   kTotal: number;
+  /** Real paid amounts whose method was not recorded; excluded from both tax totals. */
+  unclassifiedTotal: number;
+  /** All linked paid amounts, including unclassified payments. */
+  paidTotal: number;
   payments: ContractorPayment[];
 }
 

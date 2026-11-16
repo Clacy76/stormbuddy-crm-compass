@@ -38,8 +38,10 @@ const w9Tone: Record<W9Status, string> = {
 
 const YEARS = [2026, 2025, 2024];
 
-export function TaxCenter1099() {
+export function TaxCenter1099({ ledger }: { ledger: Ledger }) {
   const qc = useQueryClient();
+  const { active } = useCompany();
+  const companyId = active.companyId;
   const [year, setYear] = useState(2026);
   const [w9For, setW9For] = useState<Person | null>(null);
   const [preview, setPreview] = useState<{ person: Person; form: { payer: string; legalName: string; businessName: string; address: string; fedClassification: string; tin: string }; total: number } | null>(null);

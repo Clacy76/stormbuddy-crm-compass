@@ -15,7 +15,7 @@ async function taxCompany(ctx: Ctx, action: "view" | "edit", companyId: string) 
   const { data: allowed } = await ctx.supabase
     .rpc("has_perm", { _company: membership.company_id, _area: "accounting", _action: action });
   if (!allowed) throw new Error("You don't have access to the company books.");
-  return membership.company_id as string;
+  return companyId;
 }
 
 const tinKey = () => {

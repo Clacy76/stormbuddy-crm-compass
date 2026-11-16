@@ -335,7 +335,10 @@ function EnabledStormy() {
         if (!ev) { done({ ok: false, reason: "I couldn't find that appointment, or you can't see it." }); return; }
         if (errs.length) { done({ ok: false, reason: `Need a valid ${errs.join(", ")}.` }); return; }
         const clash = conflicts(crmRef.current.events, text(inp.date), text(inp.time), 60, ev.id);
-        crmRef.current.setEvents((prev) => prev.map((e) => (e.id === ev.id ? { ...e, date: text(inp.date), time: text(inp.time) } : e)));
+        const updated = { ...ev, date: text(inp.date), time: text(inp.time) };
+        const saved = await crmRef.current.saveRecord("appointments", ev.id, updated);
+        if (!saved) { done({ ok: false, reason: "The appointment change was not saved. Reconnect and try again." }); return; }
+        crmRef.current.setEvents((prev) => prev.map((e) => (e.id === ev.id ? updated : e)));
         toast.success(`${ev.title} moved to ${text(inp.date)} at ${text(inp.time)}`);
         done({ ok: true, id: ev.id, date: text(inp.date), time: text(inp.time), overlapsWith: clash.map((c) => c.title) });
         return;

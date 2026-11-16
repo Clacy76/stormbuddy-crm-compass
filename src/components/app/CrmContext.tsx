@@ -121,6 +121,22 @@ export function CrmProvider({ children }: { children: ReactNode }) {
     return () => clearTimeout(t);
   }, [loaded, companyId, leads, jobs, clients, events, vendors, threads, load]);
 
+  const saveRecord = useCallback(async (kind: CrmKind, id: string, value: unknown) => {
+    if (!loaded || loadedFor.current !== companyId || !navigator.onLine) {
+      toast.error("This change was not saved. Reconnect and try again.");
+      return false;
+    }
+    const before = saved.current[kind];
+    const isNew = !(id in before);
+    const query = isNew
+      ? supabase.from("crm_records").insert({ company_id: companyId, kind, rec_id: id, data: value as Json })
+      : supabase.from("crm_records").update({ data: value as Json, updated_at: new Date().toISOString() }).eq("company_id", companyId).eq("kind", kind).eq("rec_id", id);
+    const { error } = await query;
+    if (error) { toast.error("This change was not saved. Check your connection and permissions."); return false; }
+    before[id] = JSON.stringify(value);
+    return true;
+  }, [companyId, loaded]);
+
   const assign = useCallback(async (kind: CrmKind, id: string, change: Partial<RecordMeta>) => {
     const { error, data } = await supabase.from("crm_records").update(change).eq("company_id", companyId).eq("kind", kind).eq("rec_id", id).select("rec_id");
     if (error || !data?.length) { toast.error("You can't reassign this record."); return false; }
