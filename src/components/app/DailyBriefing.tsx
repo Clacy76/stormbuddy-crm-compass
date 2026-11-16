@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { Check, ClipboardList, DoorOpen, EyeOff, ListTodo, Sun } from "lucide-react";
 import { PlanScorecards } from "@/components/app/PlanScorecards";
+import { SalesMeetingBriefing } from "@/components/app/SalesMeetings";
 import { useStored } from "@/components/app/P2";
 import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";

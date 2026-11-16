@@ -15,6 +15,7 @@ import { acknowledgeDailyPlan, getDailyPlanWorkspace, markDailyPlanRead, saveDai
 import { acknowledgementProgress, canEditDailyPlan, currentAcknowledgement, dailyPlanManageScope, dateForTimeZone, emptyPlanGoals, emptyPlanTerritory, mondayForDate, parsePlanList, unreadLeadershipPlans, validateDailyPlan, weekDates, type DailyPlan, type DailyPlanInput, type DailyPlanStatus, type DailyPlanWorkspace } from "@/lib/daily-plan";
 import { FollowupAssignments, GuidedReview, manualTerritoryIfNeeded, TerritoryAndGoals } from "@/components/app/PlanGuidedFields";
 import { TeamScorecardPanel } from "@/components/app/PlanScorecards";
+import { SalesMeetingPanel } from "@/components/app/SalesMeetings";
 import { useCompanyRecord } from "@/lib/company-records";
 import { normalizeTasks, type TaskList } from "@/lib/stormy-finance";
 
