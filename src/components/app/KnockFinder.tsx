@@ -13,6 +13,7 @@ import { daysBetween, type KnockZone } from "@/lib/knock-zones";
 import {currentLocation} from '@/lib/mobile';
 
 export interface KnockList { id: string; place: string; lat: number; lng: number; day: string; inches: number; deadline: string; savedBy: string; savedAt: string; done: boolean }
+export type KnockSelection = KnockZone & { place: string };
 
 const fmtDay = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 
