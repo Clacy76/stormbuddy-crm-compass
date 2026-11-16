@@ -1,0 +1,187 @@
+import { useEffect, useState, useCallback } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
+import { Mail, Paperclip, RefreshCw, Send, Share2, Lock } from "lucide-react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { completeMailConnect, disconnectMail, getMailStatus, saveMailSignature, sendMail, setMailSharing, startMailConnect, syncMail } from "@/lib/mail.functions";
+import { MAIL_LABEL, MAX_ATTACHMENT_BYTES, involvesAddress, type MailAttachment, type MailConnector } from "@/lib/mail-format";
+
+const STATUS_KEY = ["mail-status"];
+export function useMailStatus() {
+  return useQuery({ queryKey: STATUS_KEY, queryFn: () => getMailStatus(), staleTime: 30_000 });
+}
+
+function waitForPopup(popup: Window, connector: string) {
+  return new Promise<string | null>((resolve, reject) => {
+    const cleanup = () => { window.removeEventListener("message", onMsg); window.clearInterval(poll); };
+    const onMsg = (e: MessageEvent) => {
+      const t = e.data?.type;
+      if (e.origin !== window.location.origin || e.source !== popup || e.data?.connectorId !== connector || (t !== "appUserConnectorOAuthComplete" && t !== "appUserConnectorOAuthFailed")) return;
+      cleanup();
+      if (t === "appUserConnectorOAuthComplete") resolve(typeof e.data.code === "string" ? e.data.code : null);
+      else { popup.close(); reject(new Error("The mailbox connection was not completed.")); }
+    };
+    window.addEventListener("message", onMsg);
+    const poll = window.setInterval(() => { if (popup.closed) { cleanup(); reject(new Error("The connection window closed before finishing.")); } }, 500);
+  });
+}
+
+/** Settings card: Connect Gmail / Connect Outlook, status, reconnect, signature. */
+export function MailConnections() {
+  const qc = useQueryClient();
+  const { data, isLoading } = useMailStatus();
+  const [busy, setBusy] = useState<string | null>(null);
+  const [sigs, setSigs] = useState<Record<string, string>>({});
+  useEffect(() => { if (data) setSigs(Object.fromEntries(data.providers.map((p) => [p.connector, p.signature]))); }, [data]);
+
+  async function connect(c: MailConnector, again: boolean) {
+    const popup = window.open("", "mail-connect", "width=600,height=720");
+    if (!popup) { toast.error("Your browser blocked the sign-in window. Allow pop-ups and try again."); return; }
+    setBusy(c);
+    try {
+      const { authorizationUrl } = await startMailConnect({ data: { connector: c } });
+      const done = waitForPopup(popup, c);
+      popup.location.href = authorizationUrl;
+      const code = await done;
+      if (!code) throw new Error("The mailbox owner's settings don't allow lasting access, so nothing was saved. Ask the account owner to enable offline access.");
+      const r = await completeMailConnect({ data: { connector: c, code } });
+      await qc.invalidateQueries({ queryKey: STATUS_KEY });
+      toast.success(`${again ? "Reconnected" : "Connected"} ${r.email ?? MAIL_LABEL[c]}`);
+    } catch (e) { popup.close(); toast.error((e as Error).message); }
+    finally { setBusy(null); }
+  }
+
+  if (isLoading || !data) return <p className="text-sm text-muted-foreground">Checking your mailbox connections…</p>;
+  return (
+    <div className="space-y-3">
+      <p className="text-sm text-muted-foreground">Send and reply from your own work address. Your mailbox stays private to you; a conversation is visible to teammates only after you choose <b>Share to CRM</b> on a lead.</p>
+      {data.providers.map((p) => (
+        <div key={p.connector} className="rounded-md border border-border bg-card p-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <Mail className="h-4 w-4" /><span className="font-semibold">{MAIL_LABEL[p.connector]}</span>
+            {p.connected ? (p.reconnectRequired ? <Badge variant="destructive">Needs reconnect</Badge> : <Badge>Connected{p.email ? ` · ${p.email}` : ""}</Badge>) : <Badge variant="outline">Not connected</Badge>}
+            <span className="ml-auto flex gap-2">
+              {!p.configured ? <span className="text-xs text-muted-foreground">Not set up yet by the account owner</span>
+                : <Button size="sm" disabled={busy === p.connector} onClick={() => connect(p.connector, p.connected)}>{p.connected ? "Reconnect" : p.connector === "google_mail" ? "Connect Gmail" : "Connect Outlook"}</Button>}
+              {p.connected && <Button size="sm" variant="outline" onClick={async () => { await disconnectMail({ data: { connector: p.connector } }); await qc.invalidateQueries({ queryKey: STATUS_KEY }); toast.success("Disconnected"); }}>Disconnect</Button>}
+            </span>
+          </div>
+          <p className="mt-2 text-xs text-muted-foreground">{p.connector === "google_mail" ? "Works with Gmail and Google Workspace addresses." : "Works only with mailboxes hosted by Microsoft (Microsoft 365 or Outlook.com). An address hosted elsewhere — GoDaddy, one.com, cPanel, etc. — can't connect here even if you read it in the Outlook program."}</p>
+          {p.connected && <div className="mt-3 space-y-1">
+            <Label htmlFor={`sig-${p.connector}`}>Signature</Label>
+            <Textarea id={`sig-${p.connector}`} rows={3} value={sigs[p.connector] ?? ""} onChange={(e) => setSigs({ ...sigs, [p.connector]: e.target.value })} />
+            <Button size="sm" variant="outline" onClick={async () => { await saveMailSignature({ data: { connector: p.connector, signature: sigs[p.connector] ?? "" } }); await qc.invalidateQueries({ queryKey: STATUS_KEY }); toast.success("Signature saved"); }}>Save signature</Button>
+          </div>}
+        </div>
+      ))}
+      {!data.providers.some((p) => p.configured) && <p className="rounded-md border border-dashed border-border p-3 text-sm text-muted-foreground">Email connection isn't switched on for this account yet. The account owner must register the Google and Microsoft sign-in apps before anyone can connect.</p>}
+    </div>
+  );
+}
+
+type Row = { id: string; user_id: string; connector_id: string; provider_message_id: string; provider_thread_id: string | null; direction: string; from_addr: string | null; to_addrs: string | null; subject: string | null; snippet: string | null; sent_at: string | null; lead_id: string | null; shared: boolean };
+
+const readFile = (f: File) => new Promise<MailAttachment>((res, rej) => { const r = new FileReader(); r.onload = () => res({ name: f.name, type: f.type, base64: String(r.result).split(",")[1] ?? "" }); r.onerror = () => rej(r.error); r.readAsDataURL(f); });
+
+/** Lead email panel: compose/reply from connected address, list private + shared conversations. */
+export function LeadEmail({ companyId, leadId, leadEmail, userId }: { companyId: string; leadId: string; leadEmail?: string; userId?: string }) {
+  const qc = useQueryClient();
+  const { data: status } = useMailStatus();
+  const connected = status?.providers.filter((p) => p.connected && !p.reconnectRequired) ?? [];
+  const [from, setFrom] = useState<MailConnector | "">("");
+  const [to, setTo] = useState(leadEmail ?? "");
+  const [subject, setSubject] = useState("");
+  const [text, setText] = useState("");
+  const [files, setFiles] = useState<File[]>([]);
+  const [share, setShare] = useState(true);
+  const [reply, setReply] = useState<Row | null>(null);
+  const [sending, setSending] = useState(false);
+  const [rows, setRows] = useState<Row[]>([]);
+  useEffect(() => { if (!from && connected[0]) setFrom(connected[0].connector); }, [connected, from]);
+
+  const load = useCallback(async () => {
+    const { data } = await supabase.from("mail_messages").select("*").eq("company_id", companyId).order("sent_at", { ascending: false }).limit(200);
+    setRows(((data ?? []) as Row[]).filter((m) => (m.shared && m.lead_id === leadId) || (m.user_id === userId && (m.lead_id === leadId || (!!leadEmail && involvesAddress(m, leadEmail))))));
+  }, [companyId, leadId, leadEmail, userId]);
+  useEffect(() => { void load(); }, [load]);
+
+  async function send() {
+    if (!from) return;
+    const size = files.reduce((n, f) => n + f.size, 0);
+    if (size > MAX_ATTACHMENT_BYTES) { toast.error("Attachments are larger than 10 MB in total."); return; }
+    setSending(true);
+    try {
+      const attachments = await Promise.all(files.map(readFile));
+      await sendMail({ data: { connector: from, companyId, leadId, share, to: to.split(/[,;]/), subject, text, attachments, replyToProviderId: reply?.connector_id === from ? reply.provider_message_id : null, threadId: reply?.connector_id === from ? reply.provider_thread_id : null } });
+      toast.success("Email sent from your mailbox");
+      setText(""); setFiles([]); setReply(null); setSubject("");
+      await load();
+    } catch (e) {
+      const m = (e as Error).message;
+      if (m.startsWith("RECONNECT")) await qc.invalidateQueries({ queryKey: STATUS_KEY });
+      toast.error(m.replace(/^RECONNECT: /, ""));
+    } finally { setSending(false); }
+  }
+
+  async function refresh() {
+    try { for (const p of connected) await syncMail({ data: { connector: p.connector, companyId } }); await load(); toast.success("Mail refreshed"); }
+    catch (e) { toast.error((e as Error).message.replace(/^RECONNECT: /, "")); await qc.invalidateQueries({ queryKey: STATUS_KEY }); }
+  }
+
+  async function toggleShare(m: Row) {
+    try { await setMailSharing({ data: { id: m.id, share: !m.shared, leadId } }); await load(); toast.success(m.shared ? "Conversation is private again" : "Conversation shared to this lead"); }
+    catch (e) { toast.error((e as Error).message); }
+  }
+
+  if (!status) return null;
+  if (!connected.length) return <div className="text-sm text-muted-foreground">
+    {status.providers.some((p) => p.reconnectRequired) ? "Your mailbox access needs to be renewed. " : "Connect your Gmail or Outlook to email this customer from your own address. "}
+    <Link to="/dashboard/email" className="wbk-link underline">Open email settings</Link>
+  </div>;
+
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-2 sm:grid-cols-2">
+        <div><Label htmlFor="mail-from">From</Label>
+          <select id="mail-from" className="mt-1 h-9 w-full rounded-md border border-input bg-background px-2 text-sm" value={from} onChange={(e) => setFrom(e.target.value as MailConnector)}>
+            {connected.map((p) => <option key={p.connector} value={p.connector}>{p.email ?? MAIL_LABEL[p.connector]}</option>)}
+          </select></div>
+        <div><Label htmlFor="mail-to">To</Label><Input id="mail-to" value={to} onChange={(e) => setTo(e.target.value)} /></div>
+      </div>
+      {reply && <p className="text-xs text-muted-foreground">Replying to “{reply.subject}” · <button className="underline" onClick={() => setReply(null)}>cancel</button></p>}
+      <div><Label htmlFor="mail-subject">Subject</Label><Input id="mail-subject" value={subject} onChange={(e) => setSubject(e.target.value)} /></div>
+      <div><Label htmlFor="mail-body">Message</Label><Textarea id="mail-body" rows={5} value={text} onChange={(e) => setText(e.target.value)} /><p className="mt-1 text-xs text-muted-foreground">Your saved signature is added automatically.</p></div>
+      <div className="flex flex-wrap items-center gap-3">
+        <label className="inline-flex cursor-pointer items-center gap-1 text-sm"><Paperclip className="h-4 w-4" />Attach<input type="file" multiple className="sr-only" onChange={(e) => setFiles(Array.from(e.target.files ?? []))} /></label>
+        {files.length > 0 && <span className="text-xs text-muted-foreground">{files.map((f) => f.name).join(", ")}</span>}
+        <label className="inline-flex items-center gap-1 text-sm"><input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} />Share this conversation to the lead</label>
+        <Button className="ml-auto" size="sm" disabled={sending || !to || !subject} onClick={send}><Send className="h-4 w-4" />{sending ? "Sending…" : "Send"}</Button>
+      </div>
+      <div className="flex items-center justify-between border-t border-border pt-3">
+        <p className="text-sm font-semibold">Conversations</p>
+        <Button size="sm" variant="outline" onClick={refresh}><RefreshCw className="h-4 w-4" />Check for replies</Button>
+      </div>
+      {rows.length === 0 ? <p className="text-sm text-muted-foreground">No emails with this customer yet.</p> : <ul className="space-y-2">
+        {rows.map((m) => <li key={m.id} className="rounded-md border border-border p-2 text-sm">
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge variant="outline">{m.direction === "in" ? "Received" : "Sent"}</Badge>
+            <span className="font-medium">{m.subject || "(no subject)"}</span>
+            {m.shared ? <Badge><Share2 className="mr-1 h-3 w-3" />Shared</Badge> : <Badge variant="outline"><Lock className="mr-1 h-3 w-3" />Private</Badge>}
+            <span className="ml-auto text-xs text-muted-foreground">{m.sent_at ? new Date(m.sent_at).toLocaleString() : ""}</span>
+          </div>
+          <p className="mt-1 text-xs text-muted-foreground">{m.direction === "in" ? m.from_addr : `To ${m.to_addrs}`} — {m.snippet}</p>
+          {m.user_id === userId && <div className="mt-1 flex gap-3 text-xs">
+            <button className="underline" onClick={() => { setReply(m); setFrom(m.connector_id as MailConnector); setSubject(m.subject?.startsWith("Re:") ? m.subject : `Re: ${m.subject ?? ""}`); }}>Reply</button>
+            <button className="underline" onClick={() => toggleShare(m)}>{m.shared ? "Make private" : "Share to CRM"}</button>
+          </div>}
+        </li>)}
+      </ul>}
+    </div>
+  );
+}
