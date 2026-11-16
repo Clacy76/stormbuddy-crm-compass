@@ -181,7 +181,7 @@ function Storm() {
   };
 
   const [drop, setDrop] = useState<{ name: string; phone: string; email: string; marker: MarkerType }>({ name: "", phone: "", email: "", marker: "Cold" });
-  const { displayName } = useCompany();
+  const { displayName, active } = useCompany();
   const addCheckedAsLead = () => {
     if (!check) return;
     const id = `L-${Date.now()}`;
@@ -224,7 +224,7 @@ function Storm() {
         <span className="text-xs text-muted-foreground">{liveHailError ?? (liveHailAt ? `Company-area MRMS: ${liveHail.length} cells · NOAA source time ${formatLocalDateTime(liveHailAt)}` : "Loading company-area MRMS hail estimates…")} Map hail follows the viewed area · rolling 24-hour maximum.</span>
       </CardContent></Card>
 
-      {simulated.length > 0 && <div className="flex flex-wrap items-center gap-3 rounded-md border-2 border-dashed border-primary bg-primary/10 p-3 text-sm">
+      {active.isSandbox && simulated.length > 0 && <div className="flex flex-wrap items-center gap-3 rounded-md border-2 border-dashed border-primary bg-primary/10 p-3 text-sm">
         <p><strong>Simulated test hits are on this map.</strong> They are not real storms or NOAA reports, and their time is only when the test was created.</p>
         <Button size="sm" variant="outline" onClick={clearSimulated}>Clear simulated test hits</Button>
       </div>}
@@ -345,10 +345,10 @@ function Storm() {
                 </Button>
               ))}
               <Button size="sm" variant="outline" className="w-full" onClick={() => go(33.08, -96.72, 10)}>Zoom to my leads</Button>
-              <div className="flex gap-2">
+              {active.isSandbox && <div className="flex gap-2">
                 <Button size="sm" variant="secondary" className="flex-1" onClick={simulate}><Zap />Simulate a hail hit</Button>
                 {simulated.length > 0 && <Button size="sm" variant="ghost" onClick={clearSimulated}>Clear</Button>}
-              </div>
+              </div>}
             </CardContent></Card>
           <Card><CardHeader><CardTitle className="flex items-center gap-2 text-base"><CloudHail className="h-5 w-5 text-ink-primary" />Largest hail</CardTitle></CardHeader>
             <CardContent className="space-y-1 text-sm">

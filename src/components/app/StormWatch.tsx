@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useCrm } from "@/components/app/CrmContext";
+import { useCompany } from "@/lib/company";
 import { getStormReports } from "@/lib/noaa.functions";
 import { getLiveHail } from "@/lib/hail.functions";
 import type { HailCell } from "@/lib/mrms";
@@ -38,6 +39,7 @@ const Ctx = createContext<StormWatchState | null>(null);
 export function StormWatchProvider({ children }: { children: ReactNode }) {
   const navigate=useNavigate();
   const { leads, setLeads } = useCrm();
+  const { active } = useCompany();
   const geocode = useServerFn(geocodeAddress);
   const todayQ = useQuery({ queryKey: ["spc", "today"], queryFn: () => getStormReports({ data: { day: "today" } }), staleTime: 5 * 60_000, refetchInterval: 10 * 60_000 });
   const yesterdayQ = useQuery({ queryKey: ["spc", "yesterday"], queryFn: () => getStormReports({ data: { day: "yesterday" } }), staleTime: 30 * 60_000 });
@@ -76,7 +78,9 @@ export function StormWatchProvider({ children }: { children: ReactNode }) {
     const p = points.find((x) => x.id === h.id); if (!p) return [];
     return [{ kind: "hail" as const, time: "Radar, last 24h", magnitude: String(Math.round(h.inches * 100)), location: "Radar estimate (NOAA MRMS)", county: "", state: "", lat: p.lat, lng: p.lng, observedAt: liveQ.data?.validAt ?? null, comments: `Radar-estimated hail within ${h.miles.toFixed(1)} mi of this address — not a confirmed roof hit` }];
   }), [liveQ.data, points]);
-  const reports = useMemo(() => [...(todayQ.data?.reports ?? []).map(r=>({...r,day:'today'})), ...(yesterdayQ.data?.reports ?? []).map(r=>({...r,day:'yesterday'})), ...radarHits.map(r=>({...r,day:'today'})), ...simulated.map(r=>({...r,day:'today'}))], [todayQ.data, yesterdayQ.data, radarHits, simulated]);
+  const trainingReports = useMemo(() => active.isSandbox ? simulated : [], [active.isSandbox, simulated]);
+  useEffect(() => { setSimulated([]); }, [active.companyId]);
+  const reports = useMemo(() => [...(todayQ.data?.reports ?? []).map(r=>({...r,day:'today'})), ...(yesterdayQ.data?.reports ?? []).map(r=>({...r,day:'yesterday'})), ...radarHits.map(r=>({...r,day:'today'})), ...trainingReports.map(r=>({...r,day:'today'}))], [todayQ.data, yesterdayQ.data, radarHits, trainingReports]);
   const hits = useMemo(() => findLeadHits(leads, reports), [leads, reports]);
 
   const notified = useRef(new Set<string>());
@@ -90,12 +94,13 @@ export function StormWatchProvider({ children }: { children: ReactNode }) {
   }, [hits]);
 
   const simulate = () => {
+    if (!active.isSandbox) return;
     const target = leads.find((l) => l.lat != null && !hits.some((h) => h.lead.id === l.id));
     if (!target || target.lat == null || target.lng == null) { toast.info("Every mapped lead already shows a hit."); return; }
     setSimulated((s) => [...s, simulatedHail(target.lat!, target.lng!, [1, 1.25, 1.75, 2.5][s.length % 4])]);
   };
 
-  return <Ctx.Provider value={{ hits, simulated, simulate, clearSimulated: () => setSimulated([]), home, setHomeAddress, watchedReports: reports, liveHail: liveQ.data?.cells ?? [], liveHailAt: liveQ.data?.validAt ?? liveQ.data?.lastValidAt ?? null, liveHailError: liveQ.isError ? "Company-area radar hail could not be loaded." : liveQ.data?.error ?? null }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ hits, simulated: trainingReports, simulate, clearSimulated: () => setSimulated([]), home, setHomeAddress, watchedReports: reports, liveHail: liveQ.data?.cells ?? [], liveHailAt: liveQ.data?.validAt ?? liveQ.data?.lastValidAt ?? null, liveHailError: liveQ.isError ? "Company-area radar hail could not be loaded." : liveQ.data?.error ?? null }}>{children}</Ctx.Provider>;
 }
 
 export function useStormWatch() {

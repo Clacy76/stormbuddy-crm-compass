@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { isNecReportable, maskTin, necThreshold, needs1099, validateTin, w9Gaps, yearTotals, type ContractorPayment } from "./tax1099";
+import { contractorPayments, isNecReportable, maskTin, necThreshold, needs1099, validateTin, w9Gaps, yearTotals, type ContractorPayment } from "./tax1099";
+import { EMPTY_LEDGER } from "./stormy-finance";
 
 const pay = (over: Partial<ContractorPayment>): ContractorPayment => ({
   id: "X-1", payeeKey: "P-5", payee: "Apex Commercial", date: "2026-06-01",
@@ -7,6 +8,29 @@ const pay = (over: Partial<ContractorPayment>): ContractorPayment => ({
 });
 
 describe("1099-NEC rules", () => {
+  it("uses only real non-employee ledger payments and never doubles a payable plus its expense", () => {
+    const ledger = { ...EMPTY_LEDGER,
+      people: [{ id: "P-5", name: "Apex Commercial", kind: "Subcontractor" as const, comp: "per job" as const, rate: 1000, owed: 0, status: "Active" as const }],
+      expenses: [{ id: "PAY-ABC", date: "2026-06-01", category: "Labor" as const, projectId: null, description: "Subcontract labor: Apex Commercial", amount: 2500, status: "Paid" as const, createdBy: "Owner" }],
+      payables: [{ id: "AP-ABC", vendor: "Apex Commercial", date: "2026-06-01", due: "2026-06-01", amount: 2500, status: "Paid" as const }],
+    };
+    const payments = contractorPayments(ledger);
+    expect(payments).toHaveLength(1);
+    expect(payments[0]).toMatchObject({ id: "ap-AP-ABC", amount: 2500, method: "unrecorded" });
+    const totals = yearTotals(payments, "P-5", 2026);
+    expect(totals.paidTotal).toBe(2500);
+    expect(totals.unclassifiedTotal).toBe(2500);
+    expect(totals.necTotal).toBe(0);
+    expect(totals.kTotal).toBe(0);
+  });
+
+  it("excludes employees and unlinked descriptions rather than inventing a contractor", () => {
+    const ledger = { ...EMPTY_LEDGER,
+      people: [{ id: "P-1", name: "Employee", kind: "Employee" as const, comp: "hourly" as const, rate: 20, owed: 0, status: "Active" as const }],
+      expenses: [{ id: "E-1", date: "2026-06-01", category: "Labor" as const, projectId: null, description: "Payroll: Employee", amount: 500, status: "Paid" as const, createdBy: "Owner" }],
+    };
+    expect(contractorPayments(ledger)).toEqual([]);
+  });
   it("uses the $2,000 threshold for 2026 and $600 before", () => {
     expect(necThreshold(2026)).toBe(2000);
     expect(necThreshold(2027)).toBe(2000);
@@ -30,6 +54,8 @@ describe("1099-NEC rules", () => {
     ], "P-5", 2026);
     expect(t.necTotal).toBe(1500);
     expect(t.kTotal).toBe(800);
+    expect(t.unclassifiedTotal).toBe(0);
+    expect(t.paidTotal).toBe(2300);
     expect(t.payments).toHaveLength(2);
   });
 

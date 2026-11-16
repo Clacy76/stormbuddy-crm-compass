@@ -1,31 +1,38 @@
 import { Link } from "@tanstack/react-router";
 import { Check } from "lucide-react";
-import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
+import { useEffect, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
 import { useCrm } from "@/components/app/CrmContext";
 import { usePerms } from "@/lib/dash-role";
+import { useCompany } from "@/lib/company";
+import { getProductionHandoffs } from "@/lib/production.functions";
 import type { Lead } from "@/lib/demo-data";
 
 /** Lead → appointment → health report → measurements → estimate → proposal → signature → production → commission. */
-export function SalesWorkflow({ lead, hasReport, hasProposal }: { lead: Lead; hasReport: boolean; hasProposal: boolean }) {
-  const { events, jobs, setJobs, setLeads } = useCrm();
+export function SalesWorkflow({ lead, hasReport, hasMeasurements, hasProposal, docSigned }: { lead: Lead; hasReport: boolean; hasMeasurements: boolean; hasProposal: boolean; docSigned: boolean }) {
+  const { events, jobs } = useCrm();
+  const { active } = useCompany();
+  const listHandoffs = useServerFn(getProductionHandoffs);
+  const [productionApproved, setProductionApproved] = useState(false);
   const perms = usePerms();
   const hasAppt = events.some((e) => e.client === lead.name);
   const job = jobs.find((j) => j.address === lead.address);
-  const signed = lead.status === "Won" || !!job;
+  useEffect(() => {
+    setProductionApproved(false);
+    if (!job) return;
+    void listHandoffs({ data: { companyId: active.companyId } }).then((result) => {
+      setProductionApproved(result.handoffs.some((handoff) => handoff.job_rec_id === job.id && handoff.status === "approved"));
+    }).catch(() => setProductionApproved(false));
+  }, [active.companyId, job, listHandoffs]);
   const steps: { label: string; done: boolean; action: React.ReactNode }[] = [
     { label: "Lead", done: true, action: null },
     { label: "Appointment", done: hasAppt, action: <Link className="text-primary underline" to="/dashboard/calendar">Schedule</Link> },
     { label: "Health report", done: hasReport, action: <Link className="text-primary underline" to="/dashboard/health-reports" search={{ lead: lead.id }}>Create</Link> },
-    { label: "Measurements", done: hasReport, action: <Link className="text-primary underline" to="/dashboard/leads/$leadId" params={{ leadId: lead.id }} search={{ measurements: true }}>Roof measurement</Link> },
+    { label: "Measurements", done: hasMeasurements, action: <Link className="text-primary underline" to="/dashboard/leads/$leadId" params={{ leadId: lead.id }} search={{ measurements: true }}>Roof measurement</Link> },
     { label: "Estimate", done: hasProposal, action: <Link className="text-primary underline" to="/dashboard/buddyscope" search={{ address: lead.address }}>Estimate</Link> },
     { label: "Proposal", done: hasProposal, action: <Link className="text-primary underline" to="/dashboard/proposals">Proposals</Link> },
-    { label: "Signature", done: signed, action: <Link className="text-primary underline" to="/dashboard/agreements">Agreement</Link> },
-    { label: "Production", done: !!job, action: !job && perms("jobs", "create") === "none" ? <span className="text-muted-foreground">Office creates the job</span> : !job ? <Button size="sm" variant="link" className="h-auto p-0" onClick={() => {
-      setJobs((p) => [{ id: `J-${Date.now().toString().slice(-5)}`, customer: lead.name, address: lead.address, type: "Roof replacement", stage: 0, crew: "Unassigned", value: lead.value, start: "TBD" }, ...p]);
-      setLeads((p) => p.map((x) => (x.id === lead.id ? { ...x, status: "Won" } : x)));
-      toast.success("Handed off to production");
-    }}>Hand off</Button> : <Link className="text-primary underline" to="/dashboard/jobs">View job</Link> },
+    { label: "Signature", done: docSigned, action: <Link className="text-primary underline" to="/dashboard/agreements">Agreement</Link> },
+    { label: "Production", done: productionApproved, action: job ? <Link className="text-primary underline" to="/dashboard/production">Review production handoff</Link> : perms("jobs", "create") === "none" ? <span className="text-muted-foreground">Office creates the job</span> : <span className="text-muted-foreground">Create the job below, then use Ready for Production</span> },
     { label: "Commission", done: false, action: <Link className="text-primary underline" to="/dashboard/accounting">My pay</Link> },
   ];
   return (

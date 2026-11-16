@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { CalendarCheck, ClipboardCheck, FileText, Loader2 } from "lucide-react";
+import { CalendarCheck, ClipboardCheck, FileText, Loader2, Package } from "lucide-react";
+import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -50,7 +51,7 @@ export function ProductionHandoffDialog({ jobId, leadId, customer, context }: { 
         {existing ? <div className="space-y-4 text-sm">
           <div className="rounded-lg border border-border bg-muted/30 p-4"><Badge>{existing.status === "approved" ? "Approved" : "Pending owner review"}</Badge><p className="mt-3 font-semibold">{existing.install_date} · {existing.start_window} · {existing.timezone}</p><p className="mt-1 text-muted-foreground">Submitted by {existing.salesperson_name}. No crew has been automatically assigned.</p>{existing.review_note && <p className="mt-2">Review note: {existing.review_note}</p>}</div>
           <Context context={existing.job_context} />
-          <Button asChild variant="outline"><a href="/dashboard/production">Open production queue</a></Button>
+          <div className="flex flex-wrap gap-2"><Button asChild variant="outline"><Link to="/dashboard/production">Open production queue</Link></Button><Button asChild variant="outline"><Link to="/dashboard/materials" search={{ job: existing.job_rec_id }}><Package className="h-4 w-4" />Open Material Order</Link></Button></div>
         </div> : <form className="space-y-4" onSubmit={(event) => { event.preventDefault(); void submit(); }}>
           <div className="grid gap-4 sm:grid-cols-2"><div><Label htmlFor="handoff-date">Customer-agreed install date</Label><Input id="handoff-date" type="date" required value={installDate} onChange={(e) => setInstallDate(e.target.value)} /></div><div><Label htmlFor="handoff-window">Start time / window</Label><Input id="handoff-window" required maxLength={80} value={startWindow} onChange={(e) => setStartWindow(e.target.value)} placeholder="e.g. 8:00–10:00 AM" /></div></div>
           <div><Label htmlFor="handoff-timezone">Timezone</Label><Input id="handoff-timezone" required value={timezone} onChange={(e) => setTimezone(e.target.value)} /><p className="mt-1 text-xs text-muted-foreground">Use an IANA timezone such as America/Chicago.</p></div>

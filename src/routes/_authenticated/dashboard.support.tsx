@@ -17,13 +17,17 @@ import { AskStormBuddy } from "@/components/app/AskStormBuddy";
 import { simulateAnswer } from "@/lib/assistant";
 import { agents, kb, type Priority, type Ticket, type TicketStatus } from "@/lib/demo-data";
 import { useCompany } from "@/lib/company";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { SupportInbox } from "@/components/app/SupportInbox";
+import { createSupportTicket, getSupportInbox, replySupportTicket } from "@/lib/support.functions";
 
 export const Route = createFileRoute("/_authenticated/dashboard/support")({
   head: () => ({ meta: [
     { title: "Customer Support — StormBuddy" },
-    { name: "description", content: "Company support connection status, with simulated tickets only in isolated partner sandboxes." },
+    { name: "description", content: "Real company support requests and Super Admin replies, with simulated tickets only in isolated partner sandboxes." },
     { property: "og:title", content: "Customer Support — StormBuddy" },
-    { property: "og:description", content: "Company support connection status, with simulated tickets only in isolated partner sandboxes." },
+    { property: "og:description", content: "Real company support requests and Super Admin replies, with simulated tickets only in isolated partner sandboxes." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
   ] }),
@@ -38,8 +42,20 @@ const chIcon = { Email: Mail, Chat: MessageSquare, Phone: Phone, "In-app": Smart
 
 function Support() {
   const { active } = useCompany();
-  if (!active.isSandbox) return <Card className="max-w-2xl"><CardContent className="p-6"><Inbox className="h-8 w-8 text-ink-primary" /><h2 className="mt-4 font-display text-2xl font-bold">Support-ticket inbox not connected</h2><p className="mt-2 text-sm text-muted-foreground">A live support inbox needs durable ticket storage, customer message delivery, staff assignment, and human-escalation routing. Those services are not configured, so this page shows no fictional tickets, response-time metrics, or simulated escalation.</p><p className="mt-2 text-sm text-muted-foreground">The illustrated support workflow remains available only inside explicitly selected partner sandboxes.</p></CardContent></Card>;
+  if (!active.isSandbox) return <LiveSupport />;
   return <SupportSandbox />;
+}
+
+function LiveSupport() {
+  const { active } = useCompany();
+  const queryClient = useQueryClient();
+  const inbox = useQuery({ queryKey: ["company-support", active.companyId], queryFn: () => getSupportInbox({ data: { companyId: active.companyId } }) });
+  const create = useServerFn(createSupportTicket);
+  const reply = useServerFn(replySupportTicket);
+  const refresh = () => queryClient.invalidateQueries({ queryKey: ["company-support", active.companyId] });
+  return <div className="space-y-4"><div><h1 className="font-display text-2xl font-bold">StormBuddy support</h1><p className="text-sm text-muted-foreground">Create a saved request and follow replies from authorized support staff. No email is sent.</p></div>
+    {inbox.isPending ? <p className="text-sm text-muted-foreground">Loading support requests…</p> : inbox.isError ? <div role="alert" className="rounded-lg border border-destructive/30 bg-card p-5"><p className="text-sm text-destructive">{inbox.error instanceof Error ? inbox.error.message : "Support could not be loaded"}</p><Button className="mt-3" variant="outline" onClick={() => void inbox.refetch()}>Try again</Button></div> : inbox.data && <SupportInbox tickets={inbox.data.tickets} messages={inbox.data.messages} userId={inbox.data.userId} staff={inbox.data.staff} onCreate={async (values) => { await create({ data: { companyId: active.companyId, ...values } }); await refresh(); }} onReply={async (ticketId, values) => { await reply({ data: { ticketId, ...values } }); await refresh(); }} />}
+  </div>;
 }
 
 function SupportSandbox() {

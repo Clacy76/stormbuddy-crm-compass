@@ -1,5 +1,6 @@
 // 1099-NEC rules for the Contractor Tax Center — pure functions so the money
 // math stays testable. Amounts are dollars. Nothing here touches the database.
+import type { Ledger } from "./stormy-finance";
 
 export const W9_STATUSES = ["Missing", "Requested", "Received", "Verified"] as const;
 export type W9Status = (typeof W9_STATUSES)[number];
@@ -15,7 +16,7 @@ export type FedClassification = (typeof FED_CLASSIFICATIONS)[number]["id"];
 
 /** How the contractor was actually paid. Card and third-party-network payments
  *  are reported by the payment processor on Form 1099-K, not by us on 1099-NEC. */
-export type PaymentMethod = "check" | "ach" | "cash" | "card" | "third_party";
+export type PaymentMethod = "check" | "ach" | "cash" | "card" | "third_party" | "unrecorded";
 
 export interface ContractorPayment {
   id: string;
@@ -27,6 +28,32 @@ export interface ContractorPayment {
   job: string | null;
   category: string;
   source: string; // which accounting module it came from (for the audit trail)
+}
+
+/** Build tax-source rows only from the selected company's real ledger.
+ * A payable and its linked PAY- expense are one payment, never two.
+ * Missing payment methods stay unclassified instead of being guessed as ACH/card.
+ */
+export function contractorPayments(ledger: Ledger): ContractorPayment[] {
+  const out: ContractorPayment[] = [];
+  const people = ledger.people.filter((person) => person.kind !== "Employee");
+  const byName = new Map(people.map((person) => [person.name.trim().toLowerCase(), person]));
+  for (const payable of ledger.payables) {
+    if (payable.status !== "Paid") continue;
+    const person = byName.get(payable.vendor.trim().toLowerCase());
+    if (!person) continue;
+    out.push({ id: `ap-${payable.id}`, payeeKey: person.id, payee: person.name, date: payable.date, amount: payable.amount, method: "unrecorded", job: null, category: "Subcontract", source: `Payable ${payable.id} · payment method not recorded` });
+  }
+  const payableIds = new Set(ledger.payables.map((payable) => payable.id));
+  for (const expense of ledger.expenses) {
+    if (expense.status !== "Paid" || expense.category !== "Labor") continue;
+    if (expense.id.startsWith("PAY-") && payableIds.has(`AP-${expense.id.slice(4)}`)) continue;
+    const match = /^(?:Payroll|Sales pay|Subcontract labor|Vendor payment):\s*(.+?)(?:\s+[—–-]\s+|$)/.exec(expense.description);
+    const person = match ? byName.get(match[1]!.trim().toLowerCase()) : undefined;
+    if (!person) continue;
+    out.push({ id: `exp-${expense.id}`, payeeKey: person.id, payee: person.name, date: expense.date, amount: expense.amount, method: "unrecorded", job: expense.projectId, category: "Labor", source: `Expense ${expense.id} · payment method not recorded` });
+  }
+  return out;
 }
 
 /** Form 1099-NEC reporting threshold for a tax year. 2026 and later: $2,000
@@ -52,6 +79,10 @@ export interface YearTotals {
   necTotal: number;
   /** Card / third-party-network payments (reported by the processor on 1099-K). */
   kTotal: number;
+  /** Real paid amounts whose method was not recorded; excluded from both tax totals. */
+  unclassifiedTotal: number;
+  /** All linked paid amounts, including unclassified payments. */
+  paidTotal: number;
   payments: ContractorPayment[];
 }
 
@@ -66,8 +97,10 @@ export function yearTotals(payments: ContractorPayment[], payeeKey: string, year
     return true;
   });
   const necTotal = mine.filter((p) => isNecReportable(p.method)).reduce((s, p) => s + p.amount, 0);
-  const kTotal = mine.filter((p) => !isNecReportable(p.method)).reduce((s, p) => s + p.amount, 0);
-  return { year, necTotal, kTotal, payments: mine };
+  const kTotal = mine.filter((p) => p.method === "card" || p.method === "third_party").reduce((s, p) => s + p.amount, 0);
+  const unclassifiedTotal = mine.filter((p) => p.method === "unrecorded").reduce((s, p) => s + p.amount, 0);
+  const paidTotal = mine.reduce((sum, payment) => sum + payment.amount, 0);
+  return { year, necTotal, kTotal, unclassifiedTotal, paidTotal, payments: mine };
 }
 
 export interface NecDecision {

@@ -1,4 +1,11 @@
+import { PUBLIC_APP_ORIGIN } from './team-invites';
+
 export type PlatformRole = 'super_admin' | 'partner';
+
+/** Shared administrator invitations always open the canonical public app, never a local/preview host. */
+export function platformInviteLink(token: string) {
+  return new URL(`/admin-invite/${token}`, PUBLIC_APP_ORIGIN).toString();
+}
 export function canReadPlatform(role: string | null | undefined) { return role === 'super_admin' || role === 'partner'; }
 export function canManagePlatform(role: string | null | undefined) { return role === 'super_admin'; }
 export function canOpenPlatformCrm(role: string | null | undefined) { return canManagePlatform(role); }

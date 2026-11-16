@@ -77,6 +77,11 @@ export const commissionSeed: Commission[] = [
   { id: "C-4", jobId: "J-2202", rep: "Dana Whitfield", customer: "Oakmont HOA", address: "Building C, McKinney", contract: 204000, grossProfit: 61000, collected: 0, signedOn: null, rule: { method: "tiered", rate: 0, tiers: [{ upTo: 100000, rate: 8 }, { upTo: null, rate: 6 }] }, status: "Projected", adjustments: [] },
   { id: "C-5", jobId: "J-2206", rep: "Kyle Henderson", customer: "Kyle Henderson", address: "14 Oak Trail, Prosper", contract: 19950, grossProfit: 11450, collected: 0, signedOn: "2026-10-20", rule: { method: "pct_contract", rate: 6 }, status: "Approved", adjustments: [] },
 ];
+/** Exact fictional seed fingerprints only. Live companies hide these legacy rows; nothing is deleted. */
+export function isCommissionSeedRecord(row: Commission) {
+  return commissionSeed.some((seed) => row.jobId === seed.jobId && row.rep === seed.rep && row.customer === seed.customer && row.address === seed.address && row.contract === seed.contract && row.grossProfit === seed.grossProfit);
+}
+
 export const REP_GOAL = 75000;
 export const REP_LEADS_ASSIGNED = 9;
 export const repActivity = { followUpsDue: 3, appointments: 2, inspections: 4, proposalsSent: 5 };

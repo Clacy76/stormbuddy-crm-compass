@@ -74,7 +74,7 @@ function LeadWorkspace() {
   const { leadId } = Route.useParams();
   const { measurements, measurementQuery } = Route.useSearch();
   const roofRef = useRef<HTMLDivElement>(null);
-  const { leads, setLeads, jobs, setJobs, events, setEvents, clients, loaded } = useCrm();
+  const { leads, setLeads, jobs, setJobs, events, setEvents, clients, loaded, saveRecord } = useCrm();
   const { active, displayName, userId } = useCompany();
   const perms = usePerms();
   const canEdit = perms("leads", "edit") !== "none";
@@ -187,12 +187,16 @@ function LeadWorkspace() {
     ].slice(0, 30),
     checklist: ms.map((item) => ({ label: item.label, status: item.status })),
   };
-  const handOff = () => {
+  const handOff = async () => {
     if (job || !canCreateJob) return;
     if (!window.confirm(`Create a production job for ${lead.name} at ${lead.address} (value ${usd(lead.value)}) and mark the lead Won? Material orders are saved on that job.`)) return;
-    setJobs((p) => [{ id: `J-${Date.now().toString().slice(-5)}`, customer: lead.name, address: lead.address, type: "Roof replacement", stage: 0, crew: "Unassigned", value: lead.value, start: "TBD" }, ...p]);
-    setLeads((p) => p.map((x) => (x.id === lead.id ? { ...x, status: "Won" } : x)));
-    toast.success("Handed off to production");
+    const created = { id: `J-${Date.now().toString().slice(-5)}`, customer: lead.name, address: lead.address, type: "Roof replacement", stage: 0, crew: "Unassigned", value: lead.value, start: "TBD" };
+    if (!await saveRecord("jobs", created.id, created)) return;
+    setJobs((current) => [created, ...current]);
+    const won = { ...lead, status: "Won" as const };
+    if (await saveRecord("leads", lead.id, won)) setLeads((current) => current.map((item) => item.id === lead.id ? won : item));
+    else toast.warning("The job was created, but the lead status was not updated. Refresh and update it separately.");
+    toast.success("Job created. Use Ready for Production to save the customer-agreed install date for owner review.");
   };
   const orderSquares = roofM?.squares_waste ?? roofM?.squares ?? null;
   const goMaterials = () => { setSection("overview"); window.setTimeout(() => document.getElementById("lead-materials")?.scrollIntoView({ behavior: "smooth", block: "center" }), 120); };
@@ -476,7 +480,7 @@ function LeadWorkspace() {
 
       {tab === "sales" && (
         <div className="space-y-4">
-          <SalesWorkflow lead={lead} hasReport={reports.length > 0} hasProposal={proposals.length > 0} />
+          <SalesWorkflow lead={lead} hasReport={reports.length > 0} hasMeasurements={facts.hasMeasurements} hasProposal={proposals.length > 0} docSigned={facts.docSigned} />
           <div id="proposal-builder">{canEdit && <ProposalBuilder leadId={lead.id} who={{ customer: lead.name, address: lead.address, ...(lead.phone ? { phone: lead.phone } : {}), ...(lead.email ? { email: lead.email } : {}) }} onSaved={() => setTick((t) => t + 1)} />}</div>
           <div className="grid gap-4 md:grid-cols-2">
             <Panel icon={FileText} title="Proposals & estimates" empty="None yet" items={proposals.map((p) => <button key={p.id} type="button" onClick={() => setOpenProp(p.id)} className="text-left text-primary hover:underline">{`${new Date(p.created_at).toLocaleDateString()} · ${p.summary || "Proposal"}`}</button>)} action={<Link className="text-xs text-primary underline" to="/dashboard/proposals" search={{ lead: lead.id }}>All proposals</Link>} />

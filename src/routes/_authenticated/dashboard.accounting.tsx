@@ -232,7 +232,7 @@ function Books({ role, payroll }: { role: Role; payroll: boolean }) {
 
       {canSeeAccounting(role) && (
         <TabsContent value="tax" className="flex flex-col gap-3">
-          <TaxCenter1099 />
+          <TaxCenter1099 ledger={ledger} />
         </TabsContent>
       )}
 

@@ -12,10 +12,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { expenses, money, payables, people, repDeals, commissionFor, type Person } from "@/lib/finance-data";
+import { money, type Person } from "@/lib/finance-data";
+import type { Ledger } from "@/lib/stormy-finance";
+import { useCompany } from "@/lib/company";
 import {
-  FED_CLASSIFICATIONS, W9_STATUSES, maskTin, needs1099, necThreshold, w9Gaps, yearTotals,
-  type ContractorPayment, type W9Status,
+  FED_CLASSIFICATIONS, W9_STATUSES, contractorPayments, maskTin, needs1099, necThreshold, w9Gaps, yearTotals,
+  type W9Status,
 } from "@/lib/tax1099";
 import { get1099FormData, listContractorTax, recordDelivery, saveW9, setW9Status } from "@/lib/tax1099.functions";
 
@@ -27,33 +29,6 @@ interface TaxRow {
   audit: { at: string; who: string; action: string }[];
 }
 
-/** Payments to contractors, pulled from the existing books (expenses,
- *  commissions and accounts payable) — only money actually marked Paid. */
-function contractorPayments(): ContractorPayment[] {
-  const out: ContractorPayment[] = [];
-  for (const e of expenses) {
-    if (e.status !== "Paid" || e.category !== "Labor") continue;
-    const m = e.description.match(/^Payroll:\s*(.+?)\s*-/);
-    if (!m) continue;
-    const person = people.find((p) => p.name === m[1]);
-    if (!person || person.kind === "Employee") continue;
-    out.push({ id: `exp-${e.id}`, payeeKey: person.id, payee: person.name, date: e.date, amount: e.amount, method: "check", job: e.projectId, category: "Labor", source: `Expense ${e.id}` });
-  }
-  for (const d of repDeals) {
-    if (d.status !== "Paid" || !d.paidOn) continue;
-    const person = people.find((p) => p.name === d.rep);
-    if (!person || person.kind === "Employee") continue;
-    out.push({ id: `com-${d.jobId}`, payeeKey: person.id, payee: d.rep, date: d.paidOn, amount: commissionFor(d.contract, person.rate), method: d.jobId === "J-2204" ? "card" : "check", job: d.jobId, category: "Commission", source: `Commission ${d.jobId}` });
-  }
-  for (const ap of payables) {
-    if (ap.status !== "Paid") continue;
-    const person = people.find((p) => p.name === ap.vendor);
-    if (!person || person.kind === "Employee") continue;
-    out.push({ id: `ap-${ap.id}`, payeeKey: person.id, payee: ap.vendor, date: ap.date, amount: ap.amount, method: "ach", job: null, category: "Subcontract", source: `Payable ${ap.id}` });
-  }
-  return out;
-}
-
 const w9Tone: Record<W9Status, string> = {
   Missing: "bg-destructive/10 text-destructive",
   Requested: "bg-warning/20 text-warning-ink",
@@ -63,25 +38,27 @@ const w9Tone: Record<W9Status, string> = {
 
 const YEARS = [2026, 2025, 2024];
 
-export function TaxCenter1099() {
+export function TaxCenter1099({ ledger }: { ledger: Ledger }) {
   const qc = useQueryClient();
+  const { active } = useCompany();
+  const companyId = active.companyId;
   const [year, setYear] = useState(2026);
   const [w9For, setW9For] = useState<Person | null>(null);
   const [preview, setPreview] = useState<{ person: Person; form: { payer: string; legalName: string; businessName: string; address: string; fedClassification: string; tin: string }; total: number } | null>(null);
 
-  const taxQ = useQuery({ queryKey: ["contractor-tax"], queryFn: () => listContractorTax() });
+  const taxQ = useQuery({ queryKey: ["contractor-tax", companyId], queryFn: () => listContractorTax({ data: { companyId } }), enabled: !active.isSandbox });
   const rows = useMemo(() => (taxQ.data?.rows ?? []) as TaxRow[], [taxQ.data]);
   const byKey = useMemo(() => new Map(rows.map((r) => [r.contractor_key, r])), [rows]);
 
-  const contractors = useMemo(() => people.filter((p) => p.kind !== "Employee"), []);
-  const payments = useMemo(() => contractorPayments(), []);
+  const contractors = useMemo(() => ledger.people.filter((person) => person.kind !== "Employee"), [ledger.people]);
+  const payments = useMemo(() => contractorPayments(ledger), [ledger]);
   const threshold = necThreshold(year);
 
   const stats = useMemo(() => {
     let missingW9 = 0, reportable = 0, ready = 0, delivered = 0, totalPaid = 0;
     for (const c of contractors) {
       const t = yearTotals(payments, c.id, year);
-      totalPaid += t.necTotal + t.kTotal;
+      totalPaid += t.paidTotal;
       const profile = byKey.get(c.id);
       const gaps = w9Gaps(profile ?? { legal_name: "", address: "", fed_classification: "", tin_last4: "", w9_status: "Missing" });
       if (gaps.length) missingW9++;
@@ -95,11 +72,11 @@ export function TaxCenter1099() {
     return { missingW9, reportable, ready, delivered, totalPaid };
   }, [contractors, payments, byKey, year]);
 
-  const refresh = () => qc.invalidateQueries({ queryKey: ["contractor-tax"] });
+  const refresh = () => qc.invalidateQueries({ queryKey: ["contractor-tax", companyId] });
 
   const openPreview = async (person: Person) => {
     try {
-      const form = await get1099FormData({ data: { contractorKey: person.id } });
+      const form = await get1099FormData({ data: { companyId, contractorKey: person.id } });
       const total = yearTotals(payments, person.id, year).necTotal;
       setPreview({ person, form, total });
     } catch (e) {
@@ -109,7 +86,7 @@ export function TaxCenter1099() {
 
   const markDelivered = async (person: Person, method: "print" | "portal" | "email_notice") => {
     try {
-      await recordDelivery({ data: { contractorKey: person.id, contractorName: person.name, year, method } });
+      await recordDelivery({ data: { companyId, contractorKey: person.id, contractorName: person.name, year, method } });
       toast.success(`Recorded: ${person.name}'s ${year} form marked delivered (${method === "email_notice" ? "email notice" : method}).`);
       refresh();
     } catch (e) {
@@ -122,7 +99,7 @@ export function TaxCenter1099() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 className="text-sm font-bold">1099 Contractor Tax Center</h3>
-          <p className="text-xs text-muted-foreground">W-9s, year-end totals from the company books, and recipient copies. Contractor payments below come from the sample accounting records.</p>
+          <p className="text-xs text-muted-foreground">W-9s, year-end totals from this company's real books, and recipient copies. No sample payments are included.</p>
         </div>
         <Select value={String(year)} onValueChange={(v) => setYear(Number(v))}>
           <SelectTrigger className="w-32" aria-label="Tax year"><SelectValue /></SelectTrigger>
@@ -132,7 +109,7 @@ export function TaxCenter1099() {
 
       <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
         {[
-          { label: "Contractors", value: contractors.length, tone: "bg-kpi-blue/12 text-kpi-blue" },
+          { label: active.isSandbox ? "Training contractors" : "Contractors", value: contractors.length, tone: "bg-kpi-blue/12 text-kpi-blue" },
           { label: "W-9s missing", value: stats.missingW9, tone: "bg-destructive/10 text-destructive" },
           { label: `Paid in ${year}`, value: money(stats.totalPaid), tone: "bg-kpi-blue/12 text-kpi-blue" },
           { label: "Need a 1099", value: stats.reportable, tone: "bg-kpi-orange/15 text-kpi-orange" },
@@ -147,6 +124,9 @@ export function TaxCenter1099() {
         ))}
       </div>
 
+      {active.isSandbox && <p className="rounded-lg border border-dashed border-primary bg-primary/5 px-3 py-2 text-xs">Training workspace: ledger records are fictional. Live W-9 encryption, tax-profile storage and delivery tracking are disabled.</p>}
+      {taxQ.isError && !active.isSandbox && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">Saved W-9 and delivery records could not be loaded. Ledger totals remain visible; retry from this tab before recording tax documents.</p>}
+      <p className="rounded-lg bg-muted/60 px-3 py-2 text-xs text-muted-foreground">Paid totals include linked real ledger payments. Amounts without a recorded payment method remain unclassified and are excluded from both 1099-NEC and 1099-K rather than guessed.</p>
       <p className="rounded-lg bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
         For {year}, Form 1099-NEC is generally required at <strong>${threshold.toLocaleString("en-US")}</strong> or more in reportable payments to a non-employee. Card and third-party-network payments are reported by the processor on Form 1099-K and don't count toward that threshold. Corporations are generally exempt.
       </p>
@@ -183,7 +163,7 @@ export function TaxCenter1099() {
                     {gaps.length > 0 && <p className="mt-1 flex items-center gap-1 text-[10px] text-destructive"><AlertTriangle className="h-3 w-3" />{gaps.join(", ")}</p>}
                   </TableCell>
                   <TableCell className="font-mono text-xs">{maskTin(profile?.tin_last4 ?? "", profile?.tin_type ?? "")}</TableCell>
-                  <TableCell className="text-right font-semibold">{money(t.necTotal)}</TableCell>
+                  <TableCell className="text-right font-semibold">{money(t.necTotal)}{t.unclassifiedTotal > 0 && <span className="block text-[10px] font-normal text-warning-ink">{money(t.unclassifiedTotal)} method needed</span>}</TableCell>
                   <TableCell className="text-right text-muted-foreground">{money(t.kTotal)}</TableCell>
                   <TableCell>
                     {decision.required
@@ -219,13 +199,13 @@ export function TaxCenter1099() {
         </p>
       </section>
 
-      <W9Dialog person={w9For} existing={w9For ? byKey.get(w9For.id) : undefined} onClose={() => setW9For(null)} onSaved={() => { setW9For(null); refresh(); }} />
+      <W9Dialog companyId={companyId} person={w9For} existing={w9For ? byKey.get(w9For.id) : undefined} onClose={() => setW9For(null)} onSaved={() => { setW9For(null); refresh(); }} />
       <PreviewDialog preview={preview} year={year} onClose={() => setPreview(null)} />
     </div>
   );
 }
 
-function W9Dialog({ person, existing, onClose, onSaved }: { person: Person | null; existing: TaxRow | undefined; onClose: () => void; onSaved: () => void }) {
+function W9Dialog({ companyId, person, existing, onClose, onSaved }: { companyId: string; person: Person | null; existing: TaxRow | undefined; onClose: () => void; onSaved: () => void }) {
   const [legalName, setLegalName] = useState("");
   const [businessName, setBusinessName] = useState("");
   const [address, setAddress] = useState("");
@@ -252,7 +232,7 @@ function W9Dialog({ person, existing, onClose, onSaved }: { person: Person | nul
     if (!person) return;
     setBusy(true);
     try {
-      await saveW9({ data: { contractorKey: person.id, contractorName: person.name, legalName, businessName, address, fedClassification: classification, tinType, tin, electronicConsent: consent } });
+      await saveW9({ data: { companyId, contractorKey: person.id, contractorName: person.name, legalName, businessName, address, fedClassification: classification, tinType, tin, electronicConsent: consent } });
       toast.success(`W-9 saved for ${person.name}. The tax ID is stored encrypted — only the last four digits show on screens.`);
       onSaved();
     } catch (e) {
@@ -291,13 +271,13 @@ function W9Dialog({ person, existing, onClose, onSaved }: { person: Person | nul
           {existing && (
             <div className="flex items-center gap-2">
               <Label className="text-xs">W-9 status</Label>
-              <Select value={existing.w9_status} onValueChange={(v) => void setW9Status({ data: { contractorKey: person!.id, contractorName: person!.name, status: v as W9Status } }).then(onSaved)}>
+              <Select value={existing.w9_status} onValueChange={(v) => void setW9Status({ data: { companyId, contractorKey: person!.id, contractorName: person!.name, status: v as W9Status } }).then(onSaved)}>
                 <SelectTrigger className="h-8 w-36 text-xs"><SelectValue /></SelectTrigger>
                 <SelectContent>{W9_STATUSES.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
               </Select>
             </div>
           )}
-          <p className="rounded-md bg-muted/60 px-2 py-1.5 text-[11px] text-muted-foreground">Use test data only — never enter a real person's Social Security number while we're testing.</p>
+          <p className="rounded-md bg-muted/60 px-2 py-1.5 text-[11px] text-muted-foreground">Enter the contractor's W-9 exactly as supplied. The tax ID is encrypted server-side; ordinary screens show only the last four digits.</p>
           <div className="flex justify-end gap-2">
             <Button variant="outline" onClick={onClose}>Cancel</Button>
             <Button disabled={busy || !legalName || !classification || !tin} onClick={() => void save()}>{busy ? "Saving…" : "Save W-9"}</Button>

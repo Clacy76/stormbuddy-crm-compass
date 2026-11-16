@@ -6,16 +6,17 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { validateTin, W9_STATUSES } from "@/lib/tax1099";
 
 type Ctx = { supabase: any; userId: string };
+const CompanyInput = z.object({ companyId: z.string().uuid() });
 
 /** The caller's company, only when they may see or edit the company books. */
-async function taxCompany(ctx: Ctx, action: "view" | "edit") {
+async function taxCompany(ctx: Ctx, action: "view" | "edit", companyId: string) {
   const { data: membership } = await ctx.supabase
-    .from("company_members").select("company_id").eq("user_id", ctx.userId).limit(1).maybeSingle();
-  if (!membership) throw new Error("No company");
+    .from("company_members").select("company_id").eq("company_id", companyId).eq("user_id", ctx.userId).maybeSingle();
+  if (!membership) throw new Error("You are not a member of this company");
   const { data: allowed } = await ctx.supabase
     .rpc("has_perm", { _company: membership.company_id, _area: "accounting", _action: action });
   if (!allowed) throw new Error("You don't have access to the company books.");
-  return membership.company_id as string;
+  return companyId;
 }
 
 const tinKey = () => {
@@ -26,19 +27,20 @@ const tinKey = () => {
 
 export const listContractorTax = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
+  .inputValidator((input: unknown) => CompanyInput.parse(input))
+  .handler(async ({ data, context }) => {
     const ctx = context as Ctx;
-    const companyId = await taxCompany(ctx, "view");
+    const companyId = await taxCompany(ctx, "view", data.companyId);
     await (await import("@/lib/sandbox.server")).denySandbox(context.userId, "listContractorTax", companyId);
-    const { data, error } = await ctx.supabase
+    const { data: rows, error } = await ctx.supabase
       .from("contractor_tax")
       .select("contractor_key, contractor_name, legal_name, business_name, address, fed_classification, tin_type, tin_last4, w9_status, electronic_consent, deliveries, audit, updated_at")
       .eq("company_id", companyId);
     if (error) throw new Error(error.message);
-    return { companyId, rows: data ?? [] };
+    return { companyId, rows: rows ?? [] };
   });
 
-const W9Input = z.object({
+const W9Input = CompanyInput.extend({
   contractorKey: z.string().max(60),
   contractorName: z.string().max(200),
   legalName: z.string().max(200),
@@ -55,7 +57,7 @@ export const saveW9 = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => W9Input.parse(input))
   .handler(async ({ data, context }) => {
     const ctx = context as Ctx;
-    const companyId = await taxCompany(ctx, "edit");
+    const companyId = await taxCompany(ctx, "edit", data.companyId);
     await (await import("@/lib/sandbox.server")).denySandbox(context.userId, "saveW9", companyId);
     const tin = validateTin(data.tin, data.tinType);
     if (!tin.ok) throw new Error(tin.error);
@@ -87,7 +89,7 @@ export const saveW9 = createServerFn({ method: "POST" })
     return { ok: true as const };
   });
 
-const StatusInput = z.object({
+const StatusInput = CompanyInput.extend({
   contractorKey: z.string().max(60),
   contractorName: z.string().max(200),
   status: z.enum(W9_STATUSES),
@@ -98,7 +100,7 @@ export const setW9Status = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => StatusInput.parse(input))
   .handler(async ({ data, context }) => {
     const ctx = context as Ctx;
-    const companyId = await taxCompany(ctx, "edit");
+    const companyId = await taxCompany(ctx, "edit", data.companyId);
     await (await import("@/lib/sandbox.server")).denySandbox(context.userId, "setW9Status", companyId);
     const { data: existing } = await ctx.supabase
       .from("contractor_tax").select("audit").eq("company_id", companyId).eq("contractor_key", data.contractorKey).maybeSingle();
@@ -116,7 +118,7 @@ export const setW9Status = createServerFn({ method: "POST" })
     return { ok: true as const };
   });
 
-const DeliveryInput = z.object({
+const DeliveryInput = CompanyInput.extend({
   contractorKey: z.string().max(60),
   contractorName: z.string().max(200),
   year: z.number().int().min(2020).max(2100),
@@ -128,7 +130,7 @@ export const recordDelivery = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => DeliveryInput.parse(input))
   .handler(async ({ data, context }) => {
     const ctx = context as Ctx;
-    const companyId = await taxCompany(ctx, "edit");
+    const companyId = await taxCompany(ctx, "edit", data.companyId);
     await (await import("@/lib/sandbox.server")).denySandbox(context.userId, "recordDelivery", companyId);
     const { data: existing } = await ctx.supabase
       .from("contractor_tax").select("deliveries, audit").eq("company_id", companyId).eq("contractor_key", data.contractorKey).maybeSingle();
@@ -152,10 +154,10 @@ export const recordDelivery = createServerFn({ method: "POST" })
  *  ID, so this stays behind the accounting permission and is never listed. */
 export const get1099FormData = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ contractorKey: z.string().max(60) }).parse(input))
+  .inputValidator((input: unknown) => CompanyInput.extend({ contractorKey: z.string().max(60) }).parse(input))
   .handler(async ({ data, context }) => {
     const ctx = context as Ctx;
-    const companyId = await taxCompany(ctx, "view");
+    const companyId = await taxCompany(ctx, "view", data.companyId);
     await (await import("@/lib/sandbox.server")).denySandbox(context.userId, "get1099FormData", companyId);
     const { data: row, error } = await ctx.supabase
       .from("contractor_tax")

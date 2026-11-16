@@ -46,12 +46,19 @@ function Leads() {
   const canReassign = perms("leads", "edit") === "team" || perms("leads", "edit") === "company";
   const [selected] = useState<string | null>(null);
   const navigate = useNavigate();
-  const [linked, setLinked] = useState<{ reports: string[]; proposals: string[] }>({ reports: [], proposals: [] });
+  const [linked, setLinked] = useState<{ reports: string[]; proposals: string[]; measurements: string[]; measurementAddresses: string[]; signed: string[] }>({ reports: [], proposals: [], measurements: [], measurementAddresses: [], signed: [] });
   useEffect(() => {
     void Promise.all([
       supabase.from("crm_records").select("data").eq("company_id", active.companyId).eq("kind", "health_reports"),
       supabase.from("proposals").select("address").eq("company_id", active.companyId),
-    ]).then(([r, p]) => setLinked({ reports: (r.data ?? []).map((x) => (x.data as { leadId?: string }).leadId ?? ""), proposals: (p.data ?? []).map((x) => x.address) }));
+      supabase.from("field_uploads").select("lead_rec_id,address,measurements").eq("company_id", active.companyId),
+      supabase.from("documents").select("signer_name,status").eq("company_id", active.companyId).eq("status", "signed"),
+    ]).then(([r, p, m, d]) => setLinked({
+      reports: (r.data ?? []).map((x) => (x.data as { leadId?: string }).leadId ?? ""), proposals: (p.data ?? []).map((x) => x.address),
+      measurements: (m.data ?? []).filter((x) => Object.keys(x.measurements ?? {}).length > 0).map((x) => x.lead_rec_id ?? ""),
+      measurementAddresses: (m.data ?? []).filter((x) => Object.keys(x.measurements ?? {}).length > 0).map((x) => x.address),
+      signed: (d.data ?? []).map((x) => x.signer_name),
+    }));
   }, [active.companyId]);
   const sel = rows.find((r) => r.id === selected);
   const [q, setQ] = useState("");
@@ -97,7 +104,7 @@ function Leads() {
         <div className="relative min-w-56 flex-1"><Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" /><Input className="pl-9" placeholder="Search name, address, rep…" value={q} onChange={(e) => setQ(e.target.value)} /></div>
         <Select value={status} onValueChange={setStatus}><SelectTrigger className="w-40"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All statuses</SelectItem>{statuses.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent></Select>
         <Select value={ptypeFilter} onValueChange={setPtypeFilter}><SelectTrigger className="w-40"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All property types</SelectItem>{PROPERTY_TYPES.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent></Select>
-        <Button variant="outline" onClick={() => { const csv = [["ID","Name","Address","Type","Status","Value"],...view.map(r=>[r.id,r.name,r.address,r.propertyType ?? "Not set",r.status,r.value])].map(row=>row.map(v=>`"${String(v).replaceAll('"','""')}"`).join(",")).join("\n"); const url=URL.createObjectURL(new Blob([csv],{type:"text/csv"})); const a=document.createElement("a"); a.href=url;a.download="stormbuddy-demo-leads.csv";a.click();URL.revokeObjectURL(url); }}><Download />CSV</Button>
+        <Button variant="outline" onClick={() => { const csv = [["ID","Name","Address","Type","Status","Value"],...view.map(r=>[r.id,r.name,r.address,r.propertyType ?? "Not set",r.status,r.value])].map(row=>row.map(v=>`"${String(v).replaceAll('"','""')}"`).join(",")).join("\n"); const url=URL.createObjectURL(new Blob([csv],{type:"text/csv"})); const a=document.createElement("a"); a.href=url;a.download="stormbuddy-leads.csv";a.click();URL.revokeObjectURL(url); }}><Download />CSV</Button>
         <Button onClick={() => setOpen(true)}><Plus /> Add lead</Button>
       </div>
       <Card className="overflow-x-auto">
@@ -133,7 +140,7 @@ function Leads() {
           </TableBody>
         </Table>
       </Card>
-      {sel ? <SalesWorkflow lead={sel} hasReport={linked.reports.includes(sel.id)} hasProposal={linked.proposals.some((a) => a === sel.address)} /> : <p className="text-sm text-muted-foreground">Click a lead to open its workspace.</p>}
+      {sel ? <SalesWorkflow lead={sel} hasReport={linked.reports.includes(sel.id)} hasMeasurements={linked.measurements.includes(sel.id) || linked.measurementAddresses.includes(sel.address)} hasProposal={linked.proposals.some((a) => a === sel.address)} docSigned={linked.signed.includes(sel.name)} /> : <p className="text-sm text-muted-foreground">Click a lead to open its workspace.</p>}
       <p className="text-xs text-muted-foreground">Leads are saved to your company.{perms("leads") === "own" ? "You see only leads assigned to you." : perms("leads") === "team" ? "You see your team's leads." : ""}</p>
 
       <MeasurePrompt address={measure} onClose={() => setMeasure(null)} />

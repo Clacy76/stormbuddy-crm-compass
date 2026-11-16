@@ -13,7 +13,6 @@ import { Button } from "@/components/ui/button";
 import { getForecast, getStormReports } from "@/lib/noaa.functions";
 import { formatMagnitude, nearestHail } from "@/lib/noaa";
 const StormMap = lazy(() => import("@/components/app/StormMap").then((m) => ({ default: m.StormMap })));
-const OFFICE = { lat: 33.1626, lng: -96.9375, label: "Sample office · Little Elm, TX" };
 const skyIcon = (t: string) => /thunder/i.test(t) ? CloudLightning : /rain|shower/i.test(t) ? CloudRain : /cloud/i.test(t) ? Cloud : Sun;
 import { useCrm } from "@/components/app/CrmContext";
 import { useStormWatch } from "@/components/app/StormWatch";
@@ -139,7 +138,7 @@ function Overview() {
   const pendingAssignedTasks = assignedOpenTasks(taskRecord, today, [displayName, email]).length;
   const canEditTasks = ["owner", "office", "pm", "sales_manager", "admin"].includes(actualRole);
   const toggleTask = (id: string, done: boolean) => setTaskRecord((current) => ({ tasks: normalizeTasks(current).tasks.map((task) => task.id === id ? { ...task, status: done ? "Done" : "Open", ...(done ? { doneAt: new Date().toISOString() } : {}) } : task) }));
-  const forecastQ = useQuery({ queryKey: ["nws-forecast", OFFICE.lat, OFFICE.lng], queryFn: () => getForecast({ data: { lat: OFFICE.lat, lng: OFFICE.lng } }), staleTime: 15 * 60_000 });
+  const forecastQ = useQuery({ queryKey: ["nws-forecast", home.lat, home.lng], queryFn: () => getForecast({ data: { lat: home.lat, lng: home.lng } }), staleTime: 15 * 60_000 });
   const hailQ = useQuery({ queryKey: ["spc", "yesterday"], queryFn: () => getStormReports({ data: { day: "yesterday" } }), staleTime: 5 * 60_000 });
   const todayQ = useQuery({ queryKey: ["spc", "today"], queryFn: () => getStormReports({ data: { day: "today" } }), staleTime: 5 * 60_000 });
   const reports = useMemo(() => [...(todayQ.data?.reports ?? []), ...(hailQ.data?.reports ?? []), ...simulated], [todayQ.data, hailQ.data, simulated]);
@@ -314,7 +313,7 @@ function Overview() {
     </section>
 
     {mode === "advanced" && <>      <div className="flex flex-wrap items-center gap-4 rounded-xl border border-border bg-card px-4 py-3 shadow-sm">
-        <div className="flex items-center gap-2"><NowIcon className="h-8 w-8 text-warning" /><div><p className="text-lg font-bold">{now ? `${now.temp}°${now.unit}` : "—"} <span className="text-xs font-normal text-muted-foreground">{now?.short}</span></p><p className="flex items-center gap-1 text-[11px] text-muted-foreground"><MapPin className="h-3 w-3" />{OFFICE.label}</p></div></div>
+        <div className="flex items-center gap-2"><NowIcon className="h-8 w-8 text-warning" /><div><p className="text-lg font-bold">{now ? `${now.temp}°${now.unit}` : "—"} <span className="text-xs font-normal text-muted-foreground">{now?.short}</span></p><p className="flex items-center gap-1 text-[11px] text-muted-foreground"><MapPin className="h-3 w-3" />{home.address}</p></div></div>
         {now && <p className="text-[11px] text-muted-foreground">💧 {now.precip ?? 0}% · 💨 {now.wind}</p>}
         <div className="flex gap-1">{days.map((d, i) => { const I = skyIcon(d.short); return <div key={d.name} title={d.short} className={`w-12 rounded-md p-1 text-center text-[10px] ${i === 0 ? "border border-primary" : ""}`}><p className="font-bold uppercase">{i === 0 ? "Today" : d.name.slice(0, 3)}</p><I className="mx-auto my-0.5 h-4 w-4 text-warning" /><p>{d.temp}°</p></div>; })}</div>
         {forecastQ.isLoading && <p className="text-xs text-muted-foreground">Loading NWS forecast…</p>}
