@@ -78,6 +78,18 @@ export const saveDailyPlan = createServerFn({ method: "POST" })
     return { plan: row as unknown as DailyPlan, message: data.status === "draft" ? "Draft saved. Only authorized plan managers can see it." : "Plan published. Assigned teammates can see it in their dashboard and in-app notifications." };
   });
 
+export const saveDailyPlanSeries = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => z.object({ companyId: z.string().uuid(), seriesId: z.string().uuid(), status: z.enum(["draft", "published"]), dates: z.array(z.string().regex(/^\d{4}-\d{2}-\d{2}$/)).min(1).max(7), plan: planSchema }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { data: rows, error } = await context.supabase.rpc("save_daily_plan_series", {
+      _company: data.companyId, _series: data.seriesId, _dates: data.dates,
+      _payload: { ...data.plan, series_id: data.seriesId, status: data.status },
+    });
+    if (error || !rows?.length) throw new Error(error?.message ?? "Weekly plan could not be saved");
+    return { plans: rows as unknown as DailyPlan[], message: data.status === "draft" ? `Weekly draft saved with ${rows.length} daily assignments.` : `Weekly Plan published with ${rows.length} daily assignments. Assigned teammates receive their in-app notifications.` };
+  });
+
 export const markDailyPlanRead = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input) => z.object({ companyId: z.string().uuid(), planId: z.string().uuid() }).parse(input))
