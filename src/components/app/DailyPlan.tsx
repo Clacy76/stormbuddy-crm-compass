@@ -28,8 +28,8 @@ export function DailyPlanAction({ displayedRole }: { displayedRole?: string }) {
   const { active } = useCompany();
   if (dailyPlanManageScope(active.role) === "none" || dailyPlanManageScope(displayedRole ?? active.role) === "none") return null;
   return <>
-    <Button asChild size="sm" variant="outline" className="sm-only"><Link to="/dashboard/plan" aria-label="Open daily team Plan"><CalendarDays className="h-4 w-4" />Plan</Link></Button>
-    <Link to="/dashboard/plan" className="wb-only wb-plan-action" aria-label="Open daily team Plan">
+    <Button asChild size="sm" variant="outline" className="sm-only"><Link to="/dashboard/plan" aria-label="Open Daily Team Plan"><CalendarDays className="h-4 w-4" />Plan</Link></Button>
+    <Link to="/dashboard/plan" className="wb-only wb-plan-action" aria-label="Open Daily Team Plan">
       <svg viewBox="0 0 46 40" className="wb-plan-svg" aria-hidden="true"><path d="M12 5h22a4 4 0 0 1 4 4v27H8V9a4 4 0 0 1 4-4Z" fill="currentColor" opacity=".16"/><path d="M12 5h22a4 4 0 0 1 4 4v27H8V9a4 4 0 0 1 4-4Z" fill="none" stroke="currentColor" strokeWidth="2"/><path d="M16 2h14v7H16z" fill="currentColor" opacity=".65"/><path d="M14 17h18M14 23h18M14 29h11" stroke="currentColor" strokeWidth="2"/><path d="M31 26v9m-4.5-4.5h9" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"/></svg>
       <span>Plan</span>
     </Link>
@@ -39,7 +39,7 @@ export function DailyPlanAction({ displayedRole }: { displayedRole?: string }) {
 function blankPlan(workspace: DailyPlanWorkspace): DailyPlanInput {
   const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
   const managed = workspace.manageScope === "managed_teams";
-  return { title: "Daily team plan", plan_date: dateForTimeZone(new Date(), timezone), start_time: "08:00", end_time: "17:00", timezone, meeting_location: "", target_area: "", target_lat: null, target_lng: null, instructions: "", checklist: [], materials: [], audience_type: managed ? "team" : "company", team_id: managed ? workspace.teams[0]?.id ?? null : null, member_ids: [], series_id: null, week_start: null, territory: emptyPlanTerritory(), goals: emptyPlanGoals() };
+  return { title: "Daily Team Plan", plan_date: dateForTimeZone(new Date(), timezone), start_time: "08:00", end_time: "17:00", timezone, meeting_location: "", target_area: "", target_lat: null, target_lng: null, instructions: "", checklist: [], materials: [], audience_type: managed ? "team" : "company", team_id: managed ? workspace.teams[0]?.id ?? null : null, member_ids: [], series_id: null, week_start: null, territory: emptyPlanTerritory(), goals: emptyPlanGoals() };
 }
 
 function fromPlan(plan: DailyPlan, memberIds: string[]): DailyPlanInput {
@@ -94,7 +94,7 @@ function PlanEditor({ companyId, workspace, editing, initialMode, onDone }: { co
         <div className="md:col-span-2"><Label htmlFor="plan-target">Target knocking area or address</Label><AddressAutocomplete id="plan-target" value={form.target_area} onChange={(value) => setForm((current) => ({ ...current, target_area: value, target_lat: null, target_lng: null, territory: { ...emptyPlanTerritory(), label: value } }))} onPick={(suggestion) => setForm((current) => ({ ...current, target_area: suggestion.label, target_lat: Number.isFinite(suggestion.lat) ? suggestion.lat : null, target_lng: Number.isFinite(suggestion.lng) ? suggestion.lng : null, territory: { id: null, label: suggestion.label, source: "Address suggestion · no storm observation claimed", source_date: null, kind: "address" } }))} placeholder="Neighborhood, street or address" /><p className="mt-1 text-xs text-muted-foreground">Pick an existing address suggestion to attach map coordinates. Typed area names remain text-only; nothing is geocoded automatically.</p></div>
       </div>
     </CollapseSection>
-    <CollapseSection title="2. Territory, storm source & goals" className="border-t border-border py-3">
+    <CollapseSection title="2. Where to Knock, storm source & goals" className="border-t border-border py-3">
       <TerritoryAndGoals form={form} setForm={set} />
     </CollapseSection>
     <CollapseSection title="3. Instructions, tools & materials" className="border-t border-border py-3">

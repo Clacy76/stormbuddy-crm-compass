@@ -71,7 +71,7 @@ export function DailyBriefing({ role, newLeads, activeJobs, stormHits, pendingTa
       </div>
       <SalesMeetingBriefing companyId={active.companyId} />
       <details className="border-b border-border/50 px-4 py-3">
-        <summary className="flex cursor-pointer items-center gap-2 text-xs font-bold uppercase tracking-wide text-muted-foreground"><DoorOpen className="h-4 w-4" />My daily activity scorecard</summary>
+        <summary className="flex cursor-pointer items-center gap-2 text-xs font-bold uppercase tracking-wide text-muted-foreground"><DoorOpen className="h-4 w-4" />My daily Report Card</summary>
         <div className="mt-3"><PlanScorecards companyId={active.companyId} date={dateForTimeZone(new Date(), assignedToday[0]?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone ?? "UTC")} timezone={assignedToday[0]?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone ?? "UTC"} /></div>
       </details>
       {items.length === 0 ? <p className="px-4 py-4 text-sm text-muted-foreground">No saved leads, active jobs or recent storm matches need review yet.</p> : <ul>{items.map((i) => (
