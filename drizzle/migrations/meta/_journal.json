@@ -687,6 +687,13 @@
       "when": 1794841338118,
       "tag": "0097_reset_sandbox_static_deletes",
       "breakpoints": true
+    },
+    {
+      "idx": 98,
+      "version": "7",
+      "when": 1794852780791,
+      "tag": "0098_owner_admin_only_company_access",
+      "breakpoints": true
     }
   ]
 }
