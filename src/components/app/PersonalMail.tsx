@@ -84,6 +84,16 @@ export function MailConnections() {
             </span>
           </div>
           <p className="mt-2 text-xs text-muted-foreground">{p.connector === "google_mail" ? "Works with Gmail and Google Workspace addresses." : "Works only with mailboxes hosted by Microsoft (Microsoft 365 or Outlook.com). An address hosted elsewhere — GoDaddy, one.com, cPanel, etc. — can't connect here even if you read it in the Outlook program."}</p>
+          {connectError?.connector === p.connector && <div role="alert" className="mt-3 rounded-md border border-warning/30 bg-warning/10 p-3 text-sm text-warning-ink"><p className="font-medium">Mailbox not connected</p><p className="mt-1">{connectError.message}</p><p className="mt-2 text-xs">Do not send anyone your Google password. Reconnect only after the OAuth project owner finishes the required Google setup.</p></div>}
+          {p.connector === "google_mail" && <details className="mt-3 rounded-md border border-border bg-muted/30 p-3 text-xs">
+            <summary className="cursor-pointer font-medium">Google says “Access unavailable” or mentions verification?</summary>
+            <div className="mt-2 space-y-2 text-muted-foreground">
+              <p>This is usually Google's <b>Testing / approved-tester</b> block, not a StormBuddy password or inbox problem. It is different from a callback mismatch.</p>
+              <p>The person who owns this Google Cloud OAuth client must open <a className="underline" href="https://console.cloud.google.com/auth/audience" target="_blank" rel="noreferrer">Google Auth Platform → Audience</a>, select the project that contains StormBuddy's Gmail client, and either:</p>
+              <ul className="list-disc space-y-1 pl-5"><li>keep the app in <b>Testing</b> and add only the intended Google account under <b>Test users</b>; or</li><li>publish the app and complete Google's required Gmail API verification. Publishing alone does not bypass verification.</li></ul>
+              <p>StormBuddy cannot approve a tester or bypass Google verification. No tester should be added until Arturo's exact Google address is confirmed.</p>
+            </div>
+          </details>}
           {p.connected && <div className="mt-3 space-y-1">
             <Label htmlFor={`sig-${p.connector}`}>Signature</Label>
             <Textarea id={`sig-${p.connector}`} rows={3} value={sigs[p.connector] ?? ""} onChange={(e) => setSigs({ ...sigs, [p.connector]: e.target.value })} />
