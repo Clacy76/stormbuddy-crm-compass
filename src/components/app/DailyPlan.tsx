@@ -45,28 +45,42 @@ function fromPlan(plan: DailyPlan, memberIds: string[]): DailyPlanInput {
   return { title: plan.title, plan_date: plan.plan_date, start_time: plan.start_time.slice(0, 5), end_time: plan.end_time.slice(0, 5), timezone: plan.timezone, meeting_location: plan.meeting_location, target_area: plan.target_area, target_lat: plan.target_lat, target_lng: plan.target_lng, instructions: plan.instructions, checklist: plan.checklist, materials: plan.materials, audience_type: plan.audience_type, team_id: plan.team_id, member_ids: memberIds, series_id: plan.series_id, week_start: plan.week_start, territory: plan.territory ?? emptyPlanTerritory(), goals: { ...emptyPlanGoals(), ...plan.goals } };
 }
 
-function PlanEditor({ companyId, workspace, editing, onDone }: { companyId: string; workspace: DailyPlanWorkspace; editing: DailyPlan | null; onDone: () => void }) {
+function PlanEditor({ companyId, workspace, editing, initialMode, onDone }: { companyId: string; workspace: DailyPlanWorkspace; editing: DailyPlan | null; initialMode: "day" | "week"; onDone: () => void }) {
   const [form, setForm] = useState<DailyPlanInput>(() => editing ? fromPlan(editing, workspace.recipients.filter((recipient) => recipient.plan_id === editing.id).map((recipient) => recipient.user_id)) : blankPlan(workspace));
+  const [mode] = useState<"day" | "week">(editing?.series_id && editing.status === "draft" ? "week" : initialMode);
+  const [seriesId] = useState(() => editing?.series_id ?? crypto.randomUUID());
+  const [weekdays, setWeekdays] = useState<number[]>(() => editing?.series_id ? workspace.plans.filter((plan) => plan.series_id === editing.series_id).map((plan) => (new Date(`${plan.plan_date}T12:00:00Z`).getUTCDay() + 6) % 7) : [0, 1, 2, 3, 4]);
   const [checklistText, setChecklistText] = useState(() => editing?.checklist.join("\n") ?? "");
   const [materialsText, setMaterialsText] = useState(() => editing?.materials.join("\n") ?? "");
+  const [assignments, setAssignments] = useState<Record<string, string>>({});
+  const [taskRecord, setTaskRecord] = useCompanyRecord<TaskList>("tasks", { tasks: [] });
+  const tasks = normalizeTasks(taskRecord).tasks;
   const [error, setError] = useState("");
   const [busy, setBusy] = useState<DailyPlanStatus | null>(null);
   const save = useServerFn(saveDailyPlan);
+  const saveSeries = useServerFn(saveDailyPlanSeries);
   const set = <K extends keyof DailyPlanInput>(key: K, value: DailyPlanInput[K]) => setForm((current) => ({ ...current, [key]: value }));
+  const dates = mode === "week" ? weekDates(form.plan_date, weekdays) : [];
   const submit = async (status: DailyPlanStatus) => {
-    const plan = { ...form, checklist: parsePlanList(checklistText), materials: parsePlanList(materialsText) };
+    let plan = { ...form, checklist: parsePlanList(checklistText), materials: parsePlanList(materialsText) };
+    if (mode === "week") plan = { ...plan, series_id: seriesId, week_start: mondayForDate(form.plan_date), title: form.title.replace(/ · (Mon|Tue|Wed|Thu|Fri|Sat|Sun)$/u, "") };
+    plan = manualTerritoryIfNeeded(plan);
     const errors = validateDailyPlan(plan);
+    if (mode === "week" && !dates.length) errors.push("Select at least one weekday for the weekly Plan.");
     if (errors.length) { setError(errors.join(" ")); return; }
     setError(""); setBusy(status);
     try {
-      const result = await save({ data: { companyId, planId: editing?.id ?? null, status, plan } });
+      const result = mode === "week"
+        ? await saveSeries({ data: { companyId, seriesId, status, dates, plan } })
+        : await save({ data: { companyId, planId: editing?.id ?? null, status, plan } });
+      if (Object.keys(assignments).length) setTaskRecord((current) => ({ tasks: normalizeTasks(current).tasks.map((task) => assignments[task.id] !== undefined ? { ...task, assignee: assignments[task.id]! } : task) }));
       toast.success(result.message); onDone();
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Plan could not be saved"); }
     finally { setBusy(null); }
   };
   const published = editing?.status === "published";
-  return <section className="rounded-lg border border-border bg-card p-4" aria-label={editing ? "Edit daily plan" : "Create daily plan"}>
-    <div className="mb-4 flex items-center justify-between gap-3"><div><h2 className="font-display text-lg font-bold">{editing ? "Edit Plan" : "New Plan"}</h2><p className="text-xs text-muted-foreground">Save a private draft or explicitly publish to the selected teammates.</p></div>{editing && <Button variant="ghost" size="sm" onClick={onDone}>Cancel</Button>}</div>
+  return <section className="rounded-lg border border-border bg-card p-4" aria-label={editing ? "Edit daily plan" : `Create ${mode} plan`}>
+    <div className="mb-4 flex items-center justify-between gap-3"><div><h2 className="font-display text-lg font-bold">{editing ? "Edit Plan" : mode === "week" ? "Create plan for the week" : "Create plan for the day"}</h2><p className="text-xs text-muted-foreground">Complete the guided checklist, review a private draft or explicitly publish to selected teammates.</p></div><Button variant="ghost" size="sm" onClick={onDone}>Cancel</Button></div>
     <CollapseSection title="Schedule & place" className="border-t border-border py-3">
       <div className="grid gap-3 md:grid-cols-2">
         <div className="md:col-span-2"><Label htmlFor="plan-title">Plan name</Label><Input id="plan-title" value={form.title} onChange={(event) => set("title", event.target.value)} /></div>
