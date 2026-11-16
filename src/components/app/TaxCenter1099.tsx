@@ -58,7 +58,7 @@ export function TaxCenter1099({ ledger }: { ledger: Ledger }) {
     let missingW9 = 0, reportable = 0, ready = 0, delivered = 0, totalPaid = 0;
     for (const c of contractors) {
       const t = yearTotals(payments, c.id, year);
-      totalPaid += t.necTotal + t.kTotal;
+      totalPaid += t.paidTotal;
       const profile = byKey.get(c.id);
       const gaps = w9Gaps(profile ?? { legal_name: "", address: "", fed_classification: "", tin_last4: "", w9_status: "Missing" });
       if (gaps.length) missingW9++;

@@ -27,7 +27,8 @@ const tinKey = () => {
 
 export const listContractorTax = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
+  .inputValidator((input: unknown) => CompanyInput.parse(input))
+  .handler(async ({ data, context }) => {
     const ctx = context as Ctx;
     const companyId = await taxCompany(ctx, "view", data.companyId);
     await (await import("@/lib/sandbox.server")).denySandbox(context.userId, "listContractorTax", companyId);

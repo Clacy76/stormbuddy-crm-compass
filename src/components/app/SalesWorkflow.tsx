@@ -12,7 +12,6 @@ export function SalesWorkflow({ lead, hasReport, hasMeasurements, hasProposal, d
   const perms = usePerms();
   const hasAppt = events.some((e) => e.client === lead.name);
   const job = jobs.find((j) => j.address === lead.address);
-  const signed = lead.status === "Won" || !!job;
   const steps: { label: string; done: boolean; action: React.ReactNode }[] = [
     { label: "Lead", done: true, action: null },
     { label: "Appointment", done: hasAppt, action: <Link className="text-primary underline" to="/dashboard/calendar">Schedule</Link> },
