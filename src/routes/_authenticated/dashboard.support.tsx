@@ -171,9 +171,9 @@ function SupportSandbox() {
 
         <TabsContent value="ask" className="mt-4">
           <Card className="mx-auto max-w-2xl overflow-hidden">
-            <CardHeader className="bg-storm text-navy-foreground"><CardTitle>Ask StormBuddy</CardTitle><p className="text-xs text-navy-foreground/70">Simulated, rule-based demo assistant. Not connected to an AI model or your account data.</p></CardHeader>
+            <CardHeader className="bg-storm text-navy-foreground"><CardTitle>Ask StormBuddy</CardTitle><p className="text-xs text-navy-foreground/70">Rule-based help assistant. Not connected to an AI model or your account data.</p></CardHeader>
             <AskStormBuddy {...(sel ? { context: `${sel.id}, ${sel.category}` } : {})} onEscalate={(qq) => {
-              const t = addTicket({ subject: qq || "Escalated from Ask StormBuddy", customer: "You (demo user)", company: "Demo Roofing Co.", channel: "In-app", priority: "High", status: "Open", assignee: "Nina (Support Lead)", category: "General", messages: [{ from: "customer", author: "You", text: qq || "Need a human.", time: "now" }] });
+              const t = addTicket({ subject: qq || "Escalated from Ask StormBuddy", customer: "You", company: "Your company", channel: "In-app", priority: "High", status: "Open", assignee: "Nina (Support Lead)", category: "General", messages: [{ from: "customer", author: "You", text: qq || "Need a human.", time: "now" }] });
               setSelId(t.id); toast.warning(`Escalated as ${t.id}`, { description: "Added to the inbox. No real agent is notified." });
             }} />
           </Card>

@@ -44,7 +44,7 @@ function BuddyscopePage() {
     </div>
   );
 
-  const list = address && !demoOrders.some((order) => order.address === address) ? [{ address, detail: "Demo only · not requested", status: "Demo" }, ...demoOrders] : demoOrders;
+  const list = address && !demoOrders.some((order) => order.address === address) ? [{ address, detail: "Preview only · not requested", status: "Preview" }, ...demoOrders] : demoOrders;
   return (
     <div className="flex flex-col gap-3">
       <section className="rounded-lg border border-border bg-card p-4">
@@ -68,7 +68,7 @@ function BuddyscopePage() {
           ))}
         </ul>
       </section>
-      {address && <p className="rounded-md border border-primary bg-primary/5 px-3 py-2 text-sm">Demo address <b>{address}</b> is shown locally only. It was not sent to Buddy Scope and no measurement was requested.</p>}
+      {address && <p className="rounded-md border border-primary bg-primary/5 px-3 py-2 text-sm">Preview address <b>{address}</b> is shown locally only. It was not sent to Buddy Scope and no measurement was requested.</p>}
       <BuddyScopeSync />
       <EmbeddedApp title="Buddy Scope" src="https://buddyscope.co" />
     </div>

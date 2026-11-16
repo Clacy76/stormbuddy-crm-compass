@@ -27,8 +27,8 @@ export function SupportWidget() {
                 .catch((error) => toast.error(error instanceof Error ? error.message : "Support request could not be saved"));
               return;
             }
-            const t = addTicket({ subject: q || "Help requested from chat widget", customer: "You (demo user)", company: "Demo Roofing Co.", channel: "Chat", priority: "High", status: "Open", assignee: "Unassigned", category: "General", messages: [{ from: "customer", author: "You", text: q || "I'd like to talk to a person.", time: "now" }] });
-            toast.success(`Escalated as ${t.id}`, { description: "Added to the demo support inbox. No real agent is notified." });
+            const t = addTicket({ subject: q || "Help requested from chat widget", customer: "You", company: "Your company", channel: "Chat", priority: "High", status: "Open", assignee: "Unassigned", category: "General", messages: [{ from: "customer", author: "You", text: q || "I'd like to talk to a person.", time: "now" }] });
+            toast.success(`Escalated as ${t.id}`, { description: "Added to the practice support inbox. No real agent is notified." });
             setOpen(false);
           }} />
         </div>
