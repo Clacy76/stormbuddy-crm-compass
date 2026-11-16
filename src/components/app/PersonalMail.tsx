@@ -59,7 +59,12 @@ export function MailConnections() {
       const r = await completeMailConnect({ data: { connector: c, code } });
       await qc.invalidateQueries({ queryKey: STATUS_KEY });
       toast.success(`${again ? "Reconnected" : "Connected"} ${r.email ?? MAIL_LABEL[c]}`);
-    } catch (e) { popup.close(); toast.error((e as Error).message); }
+    } catch (e) {
+      popup.close();
+      const message = mailConnectError(c, e);
+      setConnectError({ connector: c, message });
+      toast.error(message);
+    }
     finally { setBusy(null); }
   }
 
