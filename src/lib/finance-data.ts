@@ -1,5 +1,7 @@
-// Demo data and the money rules for the Financial & Workforce Command Center.
-// Everything here is fictional sample data for the prototype.
+// Types and money rules for the company books. No sample records live here:
+// live companies only ever see what they saved.
+
+import { bookSummary, invoiceBalance, r2 } from "./accounting-ledger";
 
 export type Role = "owner" | "sales" | "pm" | "office";
 
@@ -55,7 +57,13 @@ export interface Invoice {
   date: string;
   due: string;
   billed: number;
+  /** Cash collected so far. Kept equal to the payments total when payments exist. */
   paid: number;
+  /** Dated cash receipts; a negative amount is a refund. */
+  payments?: { id: string; date: string; amount: number; note?: string; by?: string }[];
+  /** Credit memos that lower what the customer owes without cash moving. */
+  credits?: { id: string; date: string; amount: number; reason: string; by?: string }[];
+  jobId?: string | null;
 }
 
 export interface Payable {
@@ -77,50 +85,6 @@ export interface JobFinance {
   committed: number;
   costs: { materials: number; labor: number; commissions: number; changeOrders: number; expenses: number };
 }
-
-export const people: Person[] = [
-  { id: "P-1", name: "Arturo Alvarez", kind: "Crew", comp: "hourly", rate: 24, owed: 11700, status: "Active", crew: "Crew Bravo" },
-  { id: "P-2", name: "Dana Whitfield", kind: "Sales rep", comp: "commission", rate: 8, owed: 1704, status: "Active", pendingChange: "Commission 8% → 9%" },
-  { id: "P-3", name: "Marcus Lee", kind: "Crew", comp: "per square", rate: 48, owed: 2304, status: "Active", crew: "Crew Alpha" },
-  { id: "P-4", name: "Priya Nair", kind: "Employee", comp: "daily", rate: 320, owed: 3200, status: "Active" },
-  { id: "P-5", name: "Apex Commercial", kind: "Subcontractor", comp: "per job", rate: 12400, owed: 12400, status: "Active", pendingChange: "Add $900 mobilization fee", crew: "Sub: Apex Commercial" },
-  { id: "P-6", name: "Kyle Henderson", kind: "Sales rep", comp: "commission", rate: 6, owed: 0, status: "On leave" },
-];
-
-export const expenses: Expense[] = [
-  { id: "E-1", date: "2026-09-06", category: "Labor", projectId: null, description: "Payroll: Arturo Alvarez - September 2026 Payroll", amount: 11700, status: "Paid", createdBy: "Priya Nair", approvedBy: "Owner" },
-  { id: "E-2", date: "2026-08-10", category: "Labor", projectId: null, description: "Crew day - gutter reset", amount: 545, status: "Paid", createdBy: "Priya Nair", approvedBy: "Owner" },
-  { id: "E-3", date: "2026-11-02", category: "Materials", projectId: "J-2207", description: "Architectural shingles + underlayment", amount: 6420, status: "Pending approval", createdBy: "Office" },
-  { id: "E-4", date: "2026-11-04", category: "Fuel", projectId: "J-2206", description: "Truck fuel - two weeks", amount: 388, status: "Pending approval", createdBy: "Office" },
-  { id: "E-5", date: "2026-11-05", category: "Equipment", projectId: "J-2205", description: "TPO welding machine rental", amount: 1150, status: "Pending approval", createdBy: "Office" },
-];
-
-export const invoices: Invoice[] = [
-  { id: "INV-1041", client: "Grace Okafor", date: "2026-10-06", due: "2026-10-21", billed: 8200, paid: 0 },
-  { id: "INV-1042", client: "Westfield Plaza", date: "2026-10-12", due: "2026-10-27", billed: 6400, paid: 0 },
-  { id: "INV-1043", client: "Luis Moreno", date: "2026-10-18", due: "2026-10-31", billed: 3996.03, paid: 0 },
-];
-
-export const payables: Payable[] = [
-  { id: "AP-201", vendor: "Saddleback Roofing Supply", date: "2026-11-01", due: "2026-11-16", amount: 6420, status: "Open" },
-  { id: "AP-202", vendor: "Apex Commercial", date: "2026-11-03", due: "2026-11-18", amount: 12400, status: "Scheduled" },
-  { id: "AP-203", vendor: "Hail Stop Equipment", date: "2026-11-05", due: "2026-11-20", amount: 1150, status: "Open" },
-];
-
-export const jobFinances: JobFinance[] = [
-  {
-    id: "J-2207", address: "305 Pine Hollow Rd, Wylie", customer: "Grace Okafor", contract: 21300, budget: 15800, actual: 11720, committed: 6420,
-    costs: { materials: 6420, labor: 4300, commissions: 1704, changeOrders: 0, expenses: 388 },
-  },
-  {
-    id: "J-2206", address: "14 Oak Trail, Prosper", customer: "Kyle Henderson", contract: 19950, budget: 14200, actual: 6100, committed: 2400,
-    costs: { materials: 3800, labor: 1900, commissions: 1197, changeOrders: 0, expenses: 203 },
-  },
-  {
-    id: "J-2205", address: "880 Market Pl, Plano", customer: "Westfield Plaza", contract: 112400, budget: 84000, actual: 71200, committed: 18600,
-    costs: { materials: 41000, labor: 21000, commissions: 6744, changeOrders: 2600, expenses: 856 },
-  },
-];
 
 // ---------------------------------------------------------------- money rules
 
@@ -166,38 +130,9 @@ export function canSeePayroll(role: Role) {
 
 // ---------------------------------------------------------------- sales rep pay
 
-/** The sales rep this demo signs in as when "Viewing as: Sales rep". */
-export const CURRENT_REP = "Dana Whitfield";
-
-export interface RepDeal {
-  jobId: string;
-  rep: string;
-  customer: string;
-  address: string;
-  contract: number;
-  /** Paid = commission sent; Owed = job sold, commission not paid yet; Pending = not sold/closed yet. */
-  status: "Paid" | "Owed" | "Pending";
-  paidOn?: string;
-}
-
-export const repDeals: RepDeal[] = [
-  { jobId: "J-2203", rep: "Dana Whitfield", customer: "Priya Nair", address: "220 Elm Creek, Frisco", contract: 18200, status: "Paid", paidOn: "2026-10-15" },
-  { jobId: "J-2204", rep: "Dana Whitfield", customer: "Luis Moreno", address: "51 Sunset Ave, Allen", contract: 7600, status: "Paid", paidOn: "2026-10-25" },
-  { jobId: "J-2207", rep: "Dana Whitfield", customer: "Grace Okafor", address: "305 Pine Hollow Rd, Wylie", contract: 21300, status: "Owed" },
-  { jobId: "J-2202", rep: "Dana Whitfield", customer: "Oakmont HOA", address: "Building C, McKinney", contract: 204000, status: "Pending" },
-  { jobId: "J-2206", rep: "Kyle Henderson", customer: "Kyle Henderson", address: "14 Oak Trail, Prosper", contract: 19950, status: "Owed" },
-];
-
 /** Commission in dollars, rounded to cents. `rate` is a percent. */
 export function commissionFor(contract: number, rate: number) {
   return Math.round(contract * rate) / 100;
-}
-
-/** A rep's own pay: only their deals, split into paid, owed and still-pending. */
-export function repPay(rep: string, rate: number, deals: RepDeal[]) {
-  const mine = deals.filter((d) => d.rep === rep);
-  const sum = (s: RepDeal["status"]) => mine.filter((d) => d.status === s).reduce((t, d) => t + commissionFor(d.contract, rate), 0);
-  return { deals: mine, paid: sum("Paid"), owed: sum("Owed"), pending: sum("Pending") };
 }
 
 /** Next months' revenue, continuing the average month-to-month change of the history. */
@@ -212,26 +147,30 @@ export function canSeeAccounting(role: Role) {
   return role === "owner" || role === "office";
 }
 
-/** Only approved or paid costs count as booked money; pending ones are not spent yet. */
+/**
+ * Headline numbers from saved records only. Invoiced revenue (net of credits) is kept apart from
+ * cash collected; approved-but-unpaid costs are liabilities, not cash spent. All values rounded to cents.
+ */
 export function totals(expenseList: Expense[], invoiceList: Invoice[]) {
-  const revenue = invoiceList.reduce((s, i) => s + i.billed, 0);
-  const collected = invoiceList.reduce((s, i) => s + i.paid, 0);
-  const spent = expenseList.filter((e) => e.status !== "Pending approval").reduce((s, e) => s + e.amount, 0);
-  const pending = expenseList.filter((e) => e.status === "Pending approval").reduce((s, e) => s + e.amount, 0);
-  const outstanding = revenue - collected;
+  const s = bookSummary(expenseList, invoiceList);
   return {
-    revenue,
-    expenses: spent,
-    pending,
-    profit: revenue - spent,
-    outstanding,
-    collectionRate: revenue > 0 ? (collected / revenue) * 100 : 0,
+    revenue: s.netInvoiced,
+    invoicedGross: s.invoiced,
+    credits: s.credits,
+    collected: s.collected,
+    expenses: s.costsBooked,
+    expensesPaid: s.costsPaid,
+    approvedUnpaid: s.costsOwed,
+    pending: s.costsPending,
+    profit: s.accrualMargin,
+    outstanding: s.receivable,
+    collectionRate: s.netInvoiced > 0 ? r2((s.collected / s.netInvoiced) * 100) : 0,
   };
 }
 
-export function financialAlerts(expenseList: Expense[], invoiceList: Invoice[], jobs: JobFinance[], today = "2026-11-01") {
+export function financialAlerts(expenseList: Expense[], invoiceList: Invoice[], jobs: JobFinance[], today: string) {
   const alerts: { level: "warn" | "danger"; text: string }[] = [];
-  const overdue = invoiceList.filter((i) => i.paid < i.billed && i.due < today);
+  const overdue = invoiceList.filter((i) => invoiceBalance(i) > 0 && i.due < today);
   if (overdue.length) alerts.push({ level: "danger", text: `${overdue.length} invoice${overdue.length === 1 ? "" : "s"} are overdue.` });
   const t = totals(expenseList, invoiceList);
   if (t.revenue > 0 && t.outstanding / t.revenue > 0.4) alerts.push({ level: "warn", text: "Outstanding receivables exceed 40% of billed amount." });
