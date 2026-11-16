@@ -1,6 +1,7 @@
 import { Moon, Sun } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { setThemeMode, subscribeAppearance } from "@/lib/appearance";
 
 const STORAGE_KEY = "stormbuddy-theme";
 const THEME_ATTR = "data-theme";
@@ -16,19 +17,12 @@ export function ThemeToggle({ className = "" }: { className?: string }) {
   const [dark, setDark] = useState(false);
 
   useEffect(() => {
-    setDark(document.documentElement.getAttribute(THEME_ATTR) === "dark");
+    const read = () => setDark(document.documentElement.getAttribute(THEME_ATTR) === "dark");
+    read();
+    return subscribeAppearance(read);
   }, []);
 
-  const toggle = () => {
-    const next = !dark;
-    setDark(next);
-    document.documentElement.setAttribute(THEME_ATTR, next ? "dark" : "light");
-    try {
-      window.localStorage.setItem(STORAGE_KEY, next ? "dark" : "light");
-    } catch {
-      /* storage unavailable: the theme still applies for this visit */
-    }
-  };
+  const toggle = () => setThemeMode(dark ? "light" : "dark");
 
   return (
     <Button

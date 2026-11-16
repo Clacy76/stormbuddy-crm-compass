@@ -2,7 +2,7 @@ import { Check, Palette } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Link } from "@tanstack/react-router";
-import { APPEARANCE_EVENT, STYLES, getStyle, setStyle, type StyleId } from "@/lib/appearance";
+import { STYLES, getStyle, setStyle, subscribeAppearance, type StyleId } from "@/lib/appearance";
 import { StyleSwatch } from "@/components/app/AppearanceSettings";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
@@ -48,8 +48,7 @@ export function PaletteMenu() {
   useEffect(() => {
     const read = () => { setCurrent(getPalette()); setStyleState(getStyle()); };
     read();
-    window.addEventListener(APPEARANCE_EVENT, read);
-    return () => window.removeEventListener(APPEARANCE_EVENT, read);
+    return subscribeAppearance(read);
   }, []);
   const pick = (id: PaletteId) => applyPalette(id);
 
