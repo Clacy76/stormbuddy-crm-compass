@@ -61,7 +61,7 @@ export function DailyBriefing({ role, newLeads, activeJobs, stormHits, pendingTa
           <Button size="icon" variant="ghost" className="h-8 w-8 text-muted-foreground hover:bg-primary/10 hover:text-ink-primary" aria-label="Hide daily briefing" title="Hide daily briefing" onClick={() => setHidden(true)}><EyeOff className="h-4 w-4" /></Button>
         </div>
       </div>
-      <div className="border-b border-border/50 px-4 py-3" aria-label="Leadership plan">
+      <div className="border-b border-border/50 px-4 py-3" aria-label="Daily Team Plan">
         <div className="flex items-center justify-between gap-2"><p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-muted-foreground"><ClipboardList className="h-4 w-4" />Daily Team Plan</p><Link to="/dashboard/plan" className="text-xs font-semibold text-ink-primary hover:underline">Open Plan</Link></div>
         {planQuery.isPending ? <p className="mt-2 text-sm text-muted-foreground">Loading assigned plan…</p> : planQuery.isError ? <div className="mt-2 flex flex-wrap items-center justify-between gap-2"><p className="text-sm text-destructive">Plan could not be loaded.</p><Button size="sm" variant="outline" onClick={() => void planQuery.refetch()}>Try again</Button></div> : briefingPlans.length === 0 ? <p className="mt-2 text-sm text-muted-foreground">No unread or current leadership plan assigned to you.</p> : <ul className="mt-2 space-y-2">{briefingPlans.map((plan) => {
           const unread = unreadPlans.some((row) => row.id === plan.id);
