@@ -2,7 +2,7 @@
 
 ## Sandbox email setup handoff — Nov 16, 2026
 
-- [ ] Preserve the signed handoff through one-time email sign-in, distinguish it from auth tokens, support a new-tab return, and verify fixture cases without sending email or redeeming a real handoff.
+- [x] Preserved the signed handoff in the email return query, added exact handoff/auth-token parsing, retained PKCE/implicit auth parameters, and supported new-tab return without weakening signed verification, email binding, expiry, tenant isolation, or single-use redemption. Twenty-one tests, typecheck, preview build, and initial/new-tab/implicit/signed-in browser fixtures passed; all fixture redemptions were blocked and no email was sent. Preview only. Report: docs/sandbox-email-handoff-repair-2026-11-16.md.
 
 ## Urgent CRM navigation/theme regression + greeting — Nov 16, 2026
 
