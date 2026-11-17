@@ -63,7 +63,7 @@ Shared-secret HMAC, same scheme as Stripe webhooks:
 - `BILLING_BRIDGE_SECRET` not set in either project (owner must create and paste it).
 - Stormbuddy 2.0 sender code not yet written (must be done in that project's chat).
 - Live payments remain off in 2.0 (`crmActivationConnected: false`) until the sandbox test passes and the owner approves.
-- This CRM is not yet published with the endpoint; the production URL works only after publish.
+- The CRM endpoint is published. A November 17 production smoke test returned `503 bridge_not_configured`, so no activation is possible until the shared secret and verified sender are configured.
 
 ## Measurement entitlement (owner decision, November 17)
 
