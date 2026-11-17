@@ -1,6 +1,6 @@
 # Billing Bridge Contract — Stormbuddy 2.0 → StormBuddy CRM Compass
 
-Version 1 · November 6, 2026 · Status: CRM receiver built and published; Stormbuddy 2.0 is being directly tasked with sender implementation; CRM shared secret not yet configured.
+Version 1 · November 6, 2026 · Status: CRM receiver built and published; signed source sender implementation inspected in Stormbuddy 2.0 commit `7dd85a90`; CRM shared secret not yet configured.
 
 ## Purpose
 
@@ -47,7 +47,8 @@ Shared-secret HMAC, same scheme as Stripe webhooks:
 - **Product mapping**: `stormbuddy_cip_monthly` / seat / agent / jackie keys → CRM access. `buddyscope_*` keys are recorded for audit but never create CRM access (BuddyScope is a separate app). Unknown keys are rejected.
 - **Provisioning** (CRM products only): find-or-create the auth user by email (new users set their password via the sign-in page reset flow — no password crosses the bridge), find-or-create the company by `external_company_id`, upsert the owner membership, upsert the entitlement with seat limit (1 + extra seats, max 201), agents, Jackie flag and period end.
 - **Access rule** (mirrors 2.0's `subscriptionAccess`): `active`/`trialing`/`past_due` count while the paid period runs; `canceled` keeps access until `current_period_end`; `incomplete` never counts.
-- **Atomic company recovery**: `claim_billing_company` creates or reuses and links the company in one transaction. A retry cannot leave an unlinked duplicate tenant; repeat subscriptions for the same external company reuse its CRM tenant.
+- **Atomic company recovery**: `claim_billing_company` creates or reuses and links the company in one transaction. A retry cannot leave an unlinked duplicate tenant; repeat subscriptions for the same external company reuse its CRM tenant. Migration 0117 serializes different event IDs for the same external company with a transaction lock, so simultaneous activation events cannot create two tenants.
+- **Complete identity lookup**: migration 0117 adds the service-role-only `find_billing_user_id` lookup across the entire auth directory. The receiver re-resolves the email after a concurrent create attempt instead of depending on a 1,000-user page or creating a duplicate identity. It writes only company owner membership; no platform role is granted by the receiver.
 - **Environment isolation**: `sandbox` events provision isolated `is_sandbox` companies so the flow can be tested end to end, but `environment='sandbox'` entitlements must never count as live paid access (`isLiveEntitlement` in `src/lib/billing-bridge.ts`).
 - **Tenant isolation**: entitlements are readable only by members of the linked company (`is_member` RLS); `billing_events` is service-role only.
 
@@ -58,13 +59,13 @@ Shared-secret HMAC, same scheme as Stripe webhooks:
 3. Treat any non-2xx as a failure and retry with backoff (the CRM dedupes).
 4. Set `paymentRules.crmActivationConnected` to `true` only after a sandbox end-to-end test passes.
 
-## Current blockers — refreshed 15:00 UTC November 17
+## Current blockers — refreshed 16:18 UTC November 17
 
 - `BILLING_BRIDGE_SECRET` is absent in the CRM by secret-name inspection. The source project's current secret state was not inspected here. Owner action: generate one strong random value locally (for example `openssl rand -hex 32` or a password manager), then add the identical value under that exact name in **both** projects' **Project Settings → Secrets**. Never paste the value into chat, code or documentation.
-- Stormbuddy 2.0 project `1ce03976-e93b-433c-b1b0-65ca53b93c20` is being directly tasked with the verified sender. This CRM check has not verified that implementation's completion or its current live gate.
+- The signed sender implementation is present in the inspected Stormbuddy 2.0 source snapshot (`7dd85a90`). Its payload uses the expected `stormbuddy_cip_monthly` product key, HMAC header, source environment, event ID and complete subscription snapshot. Verified Stripe webhook reconciliation queues deliveries; immediate delivery is best-effort and a protected retry route preserves pending deliveries. Actual source scheduling/delivery was not invoked from this CRM check.
 - The source live gate must remain off until the identical secret is present, the verified sender passes sandbox fulfillment/retry checks, and the owner deliberately enables live billing.
-- The CRM endpoint is published. A fresh November 17 production smoke test returned `503 bridge_not_configured`, so no activation is possible until the shared secret and verified sender are configured.
-- Fresh aggregate CRM reads found **0 entitlements, 0 billing events, 0 failed events and 0 processing events**. No paid access has been fabricated or granted.
+- The CRM endpoint is published. A fresh November 17 production smoke test returned `503 bridge_not_configured`, so no signed activation is possible until the shared secret is configured.
+- Fresh aggregate CRM reads after the rolled-back migration 0117 checks found **0 entitlements, 0 billing events and 0 QA fixtures**. No paid access has been fabricated or granted. Actual signed sandbox end-to-end activation remains NOT VERIFIED until the shared secret is configured.
 
 ## Measurement entitlement (owner decision, November 17)
 

@@ -820,6 +820,13 @@
       "when": 1794926600356,
       "tag": "0116_make_billing_company_claim_atomic",
       "breakpoints": true
+    },
+    {
+      "idx": 117,
+      "version": "7",
+      "when": 1794932435703,
+      "tag": "0117_single_login_billing_identity_and_tenant_claims",
+      "breakpoints": true
     }
   ]
 }

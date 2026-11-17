@@ -7317,6 +7317,7 @@ export type Database = {
         Args: {
           p_event_id: string
           p_existing_company_id?: string
+          p_external_company_id: string
           p_name: string
           p_owner_id: string
         }
@@ -7540,6 +7541,7 @@ export type Database = {
         Args: { p_error: string; p_event_id: string }
         Returns: undefined
       }
+      find_billing_user_id: { Args: { p_email: string }; Returns: string }
       flag_commission: {
         Args: { _id: string; _notes: string; _reason: string }
         Returns: undefined

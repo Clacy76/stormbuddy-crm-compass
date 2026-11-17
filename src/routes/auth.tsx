@@ -123,7 +123,7 @@ function AuthPage() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-muted/40 px-4 py-6">
       <div className="w-full max-w-sm rounded-xl border border-border bg-card p-5 shadow-sm sm:p-6">
-        <h1 className="font-display text-2xl font-extrabold">Storm<span className="text-primary">Buddy</span></h1>
+        <h1 className="font-display text-2xl font-extrabold">Storm<span className="text-primary">Buddy</span> Login</h1>
         <p className="mt-1 text-sm text-muted-foreground">{title}</p>
         {invite && mode === "signin" && <p className="mt-3 rounded-md bg-muted p-3 text-xs text-muted-foreground">Use Google or your password to continue. New to StormBuddy? Google also works here, or use the invitation setup link option.</p>}
         {sent ? (

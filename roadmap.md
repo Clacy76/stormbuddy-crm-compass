@@ -1,5 +1,12 @@
 # Storm Buddy optimization roadmap
 
+## Single StormBuddy Login and paid activation continuation — Nov 17, 2026, 16:18 UTC
+
+- [ ] Keep one public CRM entry at `https://newlook.stormbuddy.co/auth`, with no 1.0/2.0 chooser or version labels in this project; preserve the legacy Cloudways backup untouched.
+- [ ] Repair paid-signup identity/tenant continuation so signed activation reuses an existing email account and external company atomically, grants only company owner membership, and never grants default platform administration or reports payment before verified source events.
+- [ ] Fresh-check `BILLING_BRIDGE_SECRET` by name only and receiver/source-contract readiness; verify isolated sandbox activation end to end where configuration permits, without charges, communications, mailbox reads or existing-user role changes.
+- [ ] Run focused and full checks, publish verified fixes under existing production authorization, and smoke-test the actual production login and receiver. Record any secure owner action and any activation evidence still blocked.
+
 ## Fresh production billing diagnostics — Nov 17, 2026, 15:00 UTC
 
 - [x] Rechecked the live custom domain: HTTPS 200; signed-in Marketing Center loaded with checkout disabled, only Stripe's support frame, no visible payment form and zero page errors. The activation receiver returned the expected `503 bridge_not_configured`; no payment or activation was attempted.

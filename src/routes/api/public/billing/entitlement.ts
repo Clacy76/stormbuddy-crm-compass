@@ -60,36 +60,34 @@ async function provision(
     return { provisioned: false, reason: "buddyscope_is_a_separate_app" };
   }
 
-  // Find or create the CRM auth user for the owner email. New users set their password
-  // via the sign-in page's reset flow; no password is ever sent through this bridge.
-  const { data: list } = await supabaseAdmin.auth.admin.listUsers({ page: 1, perPage: 1000 });
-  let userId = list?.users.find((u) => u.email?.toLowerCase() === event.customer.email.toLowerCase())?.id;
+  // Resolve the complete auth directory through a service-only database function; a
+  // paginated browser-style user list could miss an existing account and create a duplicate.
+  // New users set their password through the normal sign-in page recovery flow.
+  const findUserId = async (): Promise<string | undefined> => {
+    const { data, error } = await supabaseAdmin.rpc("find_billing_user_id", { p_email: event.customer.email });
+    if (error) throw new Error(`Could not resolve owner account: ${error.message}`);
+    return data ?? undefined;
+  };
+  let userId = await findUserId();
   if (!userId) {
     const { data: created, error } = await supabaseAdmin.auth.admin.createUser({
       email: event.customer.email, email_confirm: true, password: crypto.randomUUID() + crypto.randomUUID(),
       user_metadata: { full_name: event.customer.name ?? "", provisioned_by: "billing_bridge" },
     });
-    if (error || !created.user) throw new Error(`Could not create user: ${error?.message ?? "unknown"}`);
-    userId = created.user.id;
+    // A concurrent activation may have created the same verified email first. Re-resolve
+    // instead of failing permanently or creating a second identity on retry.
+    userId = created.user?.id ?? await findUserId();
+    if (!userId) throw new Error(`Could not create user: ${error?.message ?? "unknown"}`);
   }
 
-  // Atomically reuse or create and link the tenant. A renewed/replaced subscription for the
-  // same external company must not create another CRM tenant.
-  let existingCompanyId = claimedCompanyId ?? current?.company_id ?? undefined;
-  if (!existingCompanyId) {
-    const { data: externalCompany, error: externalCompanyError } = await supabaseAdmin.from("billing_entitlements")
-      .select("company_id").eq("external_company_id", event.company.external_company_id)
-      .eq("environment", event.environment).eq("product_area", "crm")
-      .not("company_id", "is", null).order("updated_at", { ascending: false }).limit(1).maybeSingle();
-    if (externalCompanyError) throw new Error(`Could not resolve external company: ${externalCompanyError.message}`);
-    existingCompanyId = externalCompany?.company_id ?? undefined;
-  }
-  // The same transaction preserves sandbox isolation and prevents a process failure from
-  // leaving an unlinked duplicate company.
+  // The database claim serializes events for the same external company. This preserves
+  // sandbox isolation and prevents simultaneous subscriptions from creating two tenants.
+  const existingCompanyId = claimedCompanyId ?? current?.company_id ?? undefined;
   const { data: claimedCompany, error: companyError } = await supabaseAdmin.rpc("claim_billing_company", {
     p_event_id: event.event_id,
     p_name: event.company.name,
     p_owner_id: userId,
+    p_external_company_id: event.company.external_company_id,
     ...(existingCompanyId ? { p_existing_company_id: existingCompanyId } : {}),
   });
   if (companyError || !claimedCompany) throw new Error(`Could not claim company: ${companyError?.message ?? "unknown"}`);

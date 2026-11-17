@@ -25,6 +25,9 @@ describe('platform access', () => {
     expect(signedInDestination('/dashboard', 'super_admin', 2)).toBe('/dashboard');
     expect(signedInDestination('/dashboard', null, 0)).toBe('/dashboard');
   });
+  it('opens a paid company membership without requiring a platform role', () => {
+    expect(signedInDestination('/dashboard', null, 1)).toBe('/dashboard');
+  });
   it('does not treat revoked, accepted or expired invitations as pending', () => {
     const future = '2026-11-21T00:00:00Z';
     const now = new Date('2026-11-15T00:00:00Z');
