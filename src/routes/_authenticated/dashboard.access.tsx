@@ -11,9 +11,9 @@ import { getAccessMatrix, revokeMeasurementGrant } from "@/lib/access-connection
 export const Route = createFileRoute("/_authenticated/dashboard/access")({
   head: () => ({ meta: [
     { title: "Access & Connections — StormBuddy" },
-    { name: "description", content: "Owner-only access matrix, sign-in identities, blocked reasons and provider health." },
+    { name: "description", content: "Platform super-admin access matrix, sign-in identities, blocked reasons and provider health." },
     { property: "og:title", content: "Access & Connections — StormBuddy" },
-    { property: "og:description", content: "Owner-only access matrix and demo readiness." },
+    { property: "og:description", content: "Platform super-admin access matrix and demo readiness." },
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" },
   ] }),
   component: AccessPage,
@@ -29,13 +29,13 @@ function AccessPage() {
   const refresh = useCallback(() => { setError(""); load().then(setM).catch((e: Error) => setError(e.message)); }, [load]);
   useEffect(refresh, [refresh]);
 
-  if (error) return <div className="p-6"><PageHead title="Access & Connections" sub="Owner only" /><p className="text-destructive mt-4">{error}</p></div>;
+  if (error) return <div className="p-6"><PageHead title="Access & Connections" sub="Platform super-admin access" /><p className="text-destructive mt-4">{error}</p></div>;
   if (!m) return <div className="p-6 text-muted-foreground">Loading access inventory…</div>;
   const gaps = m.invites.filter((i) => i.state === "pending" && !i.hasAccount);
 
   return (
     <div className="space-y-6 p-4 md:p-6">
-      <PageHead title="Access & Connections" sub="Who can sign in, which company they reach, why measurements are blocked, and provider health. No passwords, tokens or keys are shown." />
+      <PageHead title="Access & Connections" sub="Who can sign in, which company they reach, why measurements are blocked, and provider health. Visible to platform super-admins only. No passwords, tokens or keys are shown." />
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Kpi label="Sign-in accounts" value={String(m.users.length)} />
         <Kpi label="Companies with paid CRM subscription" value={String(m.paidCompanies)} />
@@ -51,7 +51,7 @@ function AccessPage() {
               <TableCell className="font-medium">{i === 0 ? u.email : ""}{i === 0 && !u.confirmed && <Badge variant="outline" className="ml-2">unconfirmed</Badge>}</TableCell>
               <TableCell>{i === 0 ? u.providers.join(", ") : ""}</TableCell>
               <TableCell>{i === 0 ? (u.platform.join(", ") || "—") + (u.demoWorkspace ? " · demo workspace" : "") : ""}</TableCell>
-              <TableCell>{c ? `${c.name} · ${c.role}` : "No company"}</TableCell>
+              <TableCell>{c ? `${c.name} · ${c.role} · lead edit: ${c.leadScope}` : "No company"}</TableCell>
               <TableCell>{c ? <Badge variant={c.measurement.ready ? "default" : "destructive"}>{c.measurement.reason}</Badge> : "—"}</TableCell>
               <TableCell className="text-xs text-muted-foreground">{c ? c.measurement.next : "Needs an approved company invitation or access request."}</TableCell>
             </TableRow>)))}</TableBody>

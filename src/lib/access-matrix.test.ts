@@ -19,3 +19,15 @@ describe("measurementBlocker", () => {
   it("non-member blocked even with grant", () => expect(measurementBlocker({ ...base, isMember: false, hasOwnerGrant: true }).ready).toBe(false));
   it("missing provider key blocks", () => expect(measurementBlocker({ ...base, hasSubscription: true, providerKeyConfigured: false }).ready).toBe(false));
 });
+
+import { accountOperational, effectiveScope } from "./access-matrix";
+describe("effectiveScope mirrors has_perm", () => {
+  it("company override beats default", () => expect(effectiveScope({ role: "sales", operational: true, override: "none", defaultScope: "own" })).toBe("none"));
+  it("falls back to default_scope without override", () => expect(effectiveScope({ role: "sales", operational: true, override: null, defaultScope: "own" })).toBe("own"));
+  it("owner is always company scope even with override", () => expect(effectiveScope({ role: "owner", operational: true, override: "none", defaultScope: "none" })).toBe("company"));
+  it("disabled account is none", () => expect(effectiveScope({ role: "owner", operational: false, override: null, defaultScope: "company" })).toBe("none"));
+});
+describe("accountOperational", () => {
+  it("global disable blocks every company", () => expect(accountOperational([{ scope: "global", company_id: null, account_enabled: false }], "a")).toBe(false));
+  it("other company's disable does not block", () => expect(accountOperational([{ scope: "company", company_id: "b", account_enabled: false }], "a")).toBe(true));
+});

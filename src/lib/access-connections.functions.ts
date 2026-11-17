@@ -1,8 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { imageryRightsFromFlags } from "@/lib/imagery-rights";
-import { hasIncludedCrmSubscription } from "@/lib/billing-bridge";
-import { inviteState, measurementBlocker, nearMissEmail, norm } from "@/lib/access-matrix";
+import { hasIncludedCrmSubscription, measurementAccess } from "@/lib/billing-bridge";
+import { accountOperational, effectiveScope, inviteState, measurementBlocker, nearMissEmail, norm, scopeAllows } from "@/lib/access-matrix";
 
 async function requireSuper(context: { supabase: { rpc: (fn: "is_super_admin") => PromiseLike<{ data: unknown }> } }) {
   const { data } = await context.supabase.rpc("is_super_admin");
@@ -27,21 +27,37 @@ export const getAccessMatrix = createServerFn({ method: "POST" })
       a.from("measurement_access_grants").select("id, company_id, kind, scope, reason, granted_by, granted_at, revoked_at"),
       a.from("sandbox_users").select("user_id"),
       a.from("supplier_connections").select("company_id", { count: "exact", head: true }),
-      a.from("qxo_connections").select("id", { count: "exact", head: true }),
+      a.from("qxo_connections").select("company_id", { count: "exact", head: true }),
       a.from("app_user_connections").select("id", { count: "exact", head: true }),
       a.from("phone_numbers").select("id", { count: "exact", head: true }),
       a.from("phone_agents").select("id", { count: "exact", head: true }),
       a.from("integration_keys").select("id", { count: "exact", head: true }),
     ]);
     if (usersRes.error) throw new Error("Could not list sign-in accounts.");
+    const failed = Object.entries({ members, companies, platform, pInv, cInv, reqs, ents, grants, sandboxes, supplier, qxo, mail, phones, agents, intKeys }).filter(([, r]) => r.error).map(([k]) => k);
+    const [overrides, controls, sandboxCos] = await Promise.all([
+      a.from("role_permissions").select("company_id, role, scope").eq("area", "leads").eq("action", "edit"),
+      a.from("platform_controls").select("scope, company_id, account_enabled"),
+      a.from("companies").select("id").eq("is_sandbox", true),
+    ]);
+    if (overrides.error) failed.push("role_permissions");
+    if (controls.error) failed.push("platform_controls");
+    if (sandboxCos.error) failed.push("sandbox companies");
+    if (failed.length) throw new Error(`Access diagnostics could not load: ${failed.join(", ")}. Nothing is shown rather than partial data.`);
     const coName = new Map((companies.data ?? []).map((c) => [c.id, c.name]));
-    const sandboxIds = new Set((await a.from("companies").select("id").eq("is_sandbox", true)).data?.map((c) => c.id) ?? []);
+    const sandboxIds = new Set((sandboxCos.data ?? []).map((c) => c.id));
     const roles = [...new Set((members.data ?? []).map((m) => m.role))];
-    const leadEdit = new Map<string, boolean>();
+    const defaults = new Map<string, string>();
     for (const r of roles) {
-      const { data } = await a.rpc("default_scope", { _role: r, _area: "leads", _action: "edit" });
-      leadEdit.set(r, Boolean(data) && data !== "none");
+      const { data, error } = await a.rpc("default_scope", { _role: r, _area: "leads", _action: "edit" });
+      if (error) throw new Error(`Access diagnostics could not load the default lead scope for role ${r}.`);
+      defaults.set(r, String(data ?? "none"));
     }
+    const leadEditScope = (companyId: string, role: string) => effectiveScope({
+      role, operational: accountOperational(controls.data ?? [], companyId),
+      override: (overrides.data ?? []).find((o) => o.company_id === companyId && o.role === role)?.scope ?? null,
+      defaultScope: defaults.get(role),
+    });
     const providerKey = Boolean(process.env["LOVABLE_API_KEY"] && process.env["GOOGLE_MAPS_API_KEY"]);
     const now = Date.now();
     const users = usersRes.data.users.map((u) => {
@@ -54,10 +70,12 @@ export const getAccessMatrix = createServerFn({ method: "POST" })
         demoWorkspace: (sandboxes.data ?? []).some((s) => s.user_id === u.id),
         companies: mine.map((m) => {
           const e = (ents.data ?? []).filter((x) => x.company_id === m.company_id);
-          const g = (grants.data ?? []).filter((x) => x.company_id === m.company_id && !x.revoked_at);
-          return { companyId: m.company_id, name: coName.get(m.company_id) ?? "Unknown", role: m.role,
-            measurement: measurementBlocker({ isMember: true, canEditLeads: leadEdit.get(m.role) ?? false, isSandbox: sandboxIds.has(m.company_id),
-              hasSubscription: hasIncludedCrmSubscription(e, now), hasOwnerGrant: g.length > 0, providerKeyConfigured: providerKey }) };
+          const g = (grants.data ?? []).filter((x) => x.company_id === m.company_id);
+          const leadScope = leadEditScope(m.company_id, m.role);
+          const access = measurementAccess(e, g, now);
+          return { companyId: m.company_id, name: coName.get(m.company_id) ?? "Unknown", role: m.role, leadScope,
+            measurement: measurementBlocker({ isMember: true, canEditLeads: scopeAllows(leadScope), isSandbox: sandboxIds.has(m.company_id),
+              hasSubscription: access.basis === "subscription", hasOwnerGrant: access.basis === "owner_internal", providerKeyConfigured: providerKey }) };
         }),
       };
     });

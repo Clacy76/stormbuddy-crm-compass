@@ -42,3 +42,16 @@ export function measurementBlocker(x: DemoPreflightInput): { ready: boolean; rea
   if (!x.providerKeyConfigured) return { ready: false, reason: "Measurement provider connection not configured", next: "Platform owner must connect the measurement provider." };
   return { ready: true, reason: x.hasSubscription ? "Active CRM subscription" : "Owner-internal grant (not a subscription)", next: "Provider success is confirmed only when a measurement actually completes." };
 }
+
+/** Mirrors SQL my_scope()/has_perm(): disabled account -> none; owner -> company; else company override, then default_scope. */
+export function effectiveScope(x: { role: string; operational: boolean; override: string | null | undefined; defaultScope: string | null | undefined }): string {
+  if (!x.operational) return "none";
+  if (x.role === "owner") return "company";
+  return x.override ?? x.defaultScope ?? "none";
+}
+export const scopeAllows = (scope: string) => scope !== "none";
+
+/** Account is operational unless a global or company-specific control disables it (SQL account_operational()). */
+export function accountOperational(controls: readonly { scope: string; company_id: string | null; account_enabled: boolean }[], companyId: string): boolean {
+  return !controls.some((c) => (c.scope === "global" || c.company_id === companyId) && !c.account_enabled);
+}
