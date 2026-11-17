@@ -1,4 +1,4 @@
-import { Bot, BookOpen, Building2, CalendarDays, ClipboardCheck, CloudLightning, Contact, FileSignature, FileText, Globe, GraduationCap, Handshake, HardHat, Headset, Home, Landmark, LayoutDashboard, Library, Lightbulb, LineChart, Mail, MapPinned, Megaphone, MessageSquare, Package, Phone, Puzzle, ScanLine, Settings, ShieldCheck, Store, UserCog, Users, UsersRound, Wallet, Hammer } from "lucide-react";
+import { Bot, BookOpen, Building2, CalendarDays, ClipboardCheck, CloudLightning, Contact, FileSignature, FileText, Globe, GraduationCap, Handshake, HardHat, Headset, Home, KeyRound, Landmark, LayoutDashboard, Library, Lightbulb, LineChart, Mail, MapPinned, Megaphone, MessageSquare, Package, Phone, Puzzle, ScanLine, Settings, ShieldCheck, Store, UserCog, Users, UsersRound, Wallet, Hammer } from "lucide-react";
 import { canSeePage, type Perms } from "@/lib/permissions";
 import type { DashRole } from "@/lib/dashboard-layout";
 
@@ -80,7 +80,9 @@ const businessTools: DashboardNavItem[] = [
   { to: "/dashboard/guides", label: "Guides & Downloads", icon: BookOpen },
   { to: "/dashboard/wishbox", label: "WishBox", icon: Lightbulb },
 ];
+const loginAccessItem: DashboardNavItem = { to: "/dashboard/login-access", label: "My Login & Access", icon: KeyRound };
 const settingsItems: DashboardNavItem[] = [
+  loginAccessItem,
   { to: "/dashboard/integrations", label: "Integrations", icon: Puzzle },
   { to: "/dashboard/audit", label: "User audit log", icon: UserCog },
   { to: "/dashboard/access", label: "Access & Connections", icon: ShieldCheck },
@@ -96,7 +98,7 @@ export function dashboardNavigationFor(role: DashRole, perms: Perms) {
     label: "Business", icon: Landmark,
     items: [analyticsItem, ...(payOnly ? [{ ...accountingItem, label: "My Pay" }] : businessCore), ...businessTools],
   };
-  const settings: DashboardNavGroup = { label: "Settings & Admin", icon: Settings, items: payOnly ? [] : settingsItems };
+  const settings: DashboardNavGroup = { label: "Settings & Admin", icon: Settings, items: payOnly ? [loginAccessItem] : settingsItems };
   const visibleGroup = (group: DashboardNavGroup): DashboardNavGroup => ({ ...group, items: group.items.filter((item) => canSeePage(item.to, perms)) });
   const groups = [sales, field, operations, communications, business].map(visibleGroup).filter((group) => group.items.length > 0);
   const visibleSettings = visibleGroup(settings);

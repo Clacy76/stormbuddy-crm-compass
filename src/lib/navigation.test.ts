@@ -14,10 +14,11 @@ describe("shared CRM navigation", () => {
   it("finds the current parent entry", () => {
     expect(currentNavigationEntry([{ to: "/dashboard" }, { to: "/dashboard/leads" }], "/dashboard/leads/lead-123")?.to).toBe("/dashboard/leads");
   });
-  it("keeps all 46 navigation capabilities exactly once, including separate estimates", () => {
+  it("keeps all 47 navigation capabilities exactly once, including separate estimates and account access", () => {
     const paths = allNavigationItems.map((item) => item.to);
-    expect(paths).toHaveLength(46);
-    expect(new Set(paths).size).toBe(46);
+    expect(paths).toHaveLength(47);
+    expect(new Set(paths).size).toBe(47);
+    expect(paths).toContain("/dashboard/login-access");
     expect(paths).toContain("/dashboard/estimates");
     expect(paths).toEqual(expect.arrayContaining(["/dashboard", "/dashboard/calendar", "/dashboard/storm", "/dashboard/measurements", "/dashboard/team", "/dashboard/email", "/dashboard/marketing", "/dashboard/academy", "/dashboard/integrations", "/dashboard/admin"]));
   });
@@ -25,9 +26,10 @@ describe("shared CRM navigation", () => {
     const owner = dashboardNavigationFor("owner", permsFor("owner", []));
     expect(owner.groups.map((group) => group.label)).toEqual(["Sales", "Field", "Operations", "Communications", "Business"]);
     expect(owner.direct.map((item) => item.label)).toEqual(["Command Center", "Calendar"]);
-    expect(owner.all).toHaveLength(46);
-    expect(owner.settings.items.map((item) => item.to)).toEqual(["/dashboard/integrations", "/dashboard/audit", "/dashboard/access", "/dashboard/admin"]);
+    expect(owner.all).toHaveLength(47);
+    expect(owner.settings.items.map((item) => item.to)).toEqual(["/dashboard/login-access", "/dashboard/integrations", "/dashboard/audit", "/dashboard/access", "/dashboard/admin"]);
     const sales = dashboardNavigationFor("sales", permsFor("sales", []));
+    expect(sales.settings.items.map((item) => item.to)).toEqual(["/dashboard/login-access"]);
     expect(sales.all.some((item) => item.to === "/dashboard/admin")).toBe(false);
     expect(sales.all.some((item) => item.to === "/dashboard/team")).toBe(false);
     expect(sales.all.some((item) => item.label === "My Pay")).toBe(true);

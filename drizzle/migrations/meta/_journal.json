@@ -862,6 +862,13 @@
       "when": 1794947833674,
       "tag": "0122_owner_internal_measurement_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 123,
+      "version": "7",
+      "when": 1794950887579,
+      "tag": "0123_verified_account_access_consolidation",
+      "breakpoints": true
     }
   ]
 }

@@ -1,5 +1,12 @@
 # Storm Buddy optimization roadmap
 
+## Verified login and company-access consolidation — Nov 17, 2026
+
+- [x] Added My Login & Access with owner-supplied recommended primary accounts, current memberships, connected-alternate status and no shared passwords.
+- [x] Implemented recent-sign-in proof for both existing accounts, single-use 60-minute handoff codes, affected-company/role preview, explicit primary confirmation, audit and reversible grants. Platform roles are never copied; auth users/companies, attribution and billing are not merged, and supplier sandboxes are excluded.
+- [x] Passed rollback checks for wrong-user, stale authentication, expiry, replay, tenant isolation, seat limits, privilege preservation, revocation and website-only identity rejection; zero requests or real membership changes were retained. Passed 879/879 tests, typecheck, preview build and signed-in desktop/mobile checks with no browser errors or horizontal overflow.
+- [x] Curtis's `clacy@tothpros.com` remains website-only and cannot be connected by this CRM flow. Will and Arturo still need their own fresh one-time alternate-account sign-ins and explicit confirmations; no real consolidation has been performed for them.
+
 ## Guided estimate checklist and server completion — Nov 17, 2026, 17:04 UTC
 
 - [x] Converted the saved estimate editor into a mobile-usable seven-step checklist with contextual required/N/A steps, exact draft progress resume, missing-item guidance and explicit final review.

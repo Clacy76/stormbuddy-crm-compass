@@ -61,6 +61,7 @@ import { Route as AuthenticatedDashboardJobProfitRouteImport } from './routes/_a
 import { Route as AuthenticatedDashboardJobsRouteImport } from './routes/_authenticated/dashboard.jobs'
 import { Route as AuthenticatedDashboardLeadsRouteImport } from './routes/_authenticated/dashboard.leads'
 import { Route as AuthenticatedDashboardLendersRouteImport } from './routes/_authenticated/dashboard.lenders'
+import { Route as AuthenticatedDashboardLoginAccessRouteImport } from './routes/_authenticated/dashboard.login-access'
 import { Route as AuthenticatedDashboardMarketingRouteImport } from './routes/_authenticated/dashboard.marketing'
 import { Route as AuthenticatedDashboardMarketplaceRouteImport } from './routes/_authenticated/dashboard.marketplace'
 import { Route as AuthenticatedDashboardMaterialsRouteImport } from './routes/_authenticated/dashboard.materials'
@@ -407,6 +408,12 @@ const AuthenticatedDashboardLendersRoute =
   AuthenticatedDashboardLendersRouteImport.update({
     id: '/lenders',
     path: '/lenders',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
+const AuthenticatedDashboardLoginAccessRoute =
+  AuthenticatedDashboardLoginAccessRouteImport.update({
+    id: '/login-access',
+    path: '/login-access',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
 const AuthenticatedDashboardMarketingRoute =
@@ -787,6 +794,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/jobs': typeof AuthenticatedDashboardJobsRoute
   '/dashboard/leads': typeof AuthenticatedDashboardLeadsRoute
   '/dashboard/lenders': typeof AuthenticatedDashboardLendersRoute
+  '/dashboard/login-access': typeof AuthenticatedDashboardLoginAccessRoute
   '/dashboard/marketing': typeof AuthenticatedDashboardMarketingRoute
   '/dashboard/marketplace': typeof AuthenticatedDashboardMarketplaceRoute
   '/dashboard/materials': typeof AuthenticatedDashboardMaterialsRoute
@@ -895,6 +903,7 @@ export interface FileRoutesByTo {
   '/dashboard/jobs': typeof AuthenticatedDashboardJobsRoute
   '/dashboard/leads': typeof AuthenticatedDashboardLeadsRoute
   '/dashboard/lenders': typeof AuthenticatedDashboardLendersRoute
+  '/dashboard/login-access': typeof AuthenticatedDashboardLoginAccessRoute
   '/dashboard/marketing': typeof AuthenticatedDashboardMarketingRoute
   '/dashboard/marketplace': typeof AuthenticatedDashboardMarketplaceRoute
   '/dashboard/materials': typeof AuthenticatedDashboardMaterialsRoute
@@ -1006,6 +1015,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/jobs': typeof AuthenticatedDashboardJobsRoute
   '/_authenticated/dashboard/leads': typeof AuthenticatedDashboardLeadsRoute
   '/_authenticated/dashboard/lenders': typeof AuthenticatedDashboardLendersRoute
+  '/_authenticated/dashboard/login-access': typeof AuthenticatedDashboardLoginAccessRoute
   '/_authenticated/dashboard/marketing': typeof AuthenticatedDashboardMarketingRoute
   '/_authenticated/dashboard/marketplace': typeof AuthenticatedDashboardMarketplaceRoute
   '/_authenticated/dashboard/materials': typeof AuthenticatedDashboardMaterialsRoute
@@ -1117,6 +1127,7 @@ export interface FileRouteTypes {
     | '/dashboard/jobs'
     | '/dashboard/leads'
     | '/dashboard/lenders'
+    | '/dashboard/login-access'
     | '/dashboard/marketing'
     | '/dashboard/marketplace'
     | '/dashboard/materials'
@@ -1225,6 +1236,7 @@ export interface FileRouteTypes {
     | '/dashboard/jobs'
     | '/dashboard/leads'
     | '/dashboard/lenders'
+    | '/dashboard/login-access'
     | '/dashboard/marketing'
     | '/dashboard/marketplace'
     | '/dashboard/materials'
@@ -1335,6 +1347,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard/jobs'
     | '/_authenticated/dashboard/leads'
     | '/_authenticated/dashboard/lenders'
+    | '/_authenticated/dashboard/login-access'
     | '/_authenticated/dashboard/marketing'
     | '/_authenticated/dashboard/marketplace'
     | '/_authenticated/dashboard/materials'
@@ -1801,6 +1814,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardLendersRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
     }
+    '/_authenticated/dashboard/login-access': {
+      id: '/_authenticated/dashboard/login-access'
+      path: '/login-access'
+      fullPath: '/dashboard/login-access'
+      preLoaderRoute: typeof AuthenticatedDashboardLoginAccessRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
     '/_authenticated/dashboard/marketing': {
       id: '/_authenticated/dashboard/marketing'
       path: '/marketing'
@@ -2226,6 +2246,7 @@ interface AuthenticatedDashboardRouteChildren {
   AuthenticatedDashboardJobsRoute: typeof AuthenticatedDashboardJobsRoute
   AuthenticatedDashboardLeadsRoute: typeof AuthenticatedDashboardLeadsRoute
   AuthenticatedDashboardLendersRoute: typeof AuthenticatedDashboardLendersRoute
+  AuthenticatedDashboardLoginAccessRoute: typeof AuthenticatedDashboardLoginAccessRoute
   AuthenticatedDashboardMarketingRoute: typeof AuthenticatedDashboardMarketingRoute
   AuthenticatedDashboardMarketplaceRoute: typeof AuthenticatedDashboardMarketplaceRoute
   AuthenticatedDashboardMaterialsRoute: typeof AuthenticatedDashboardMaterialsRoute
@@ -2301,6 +2322,8 @@ const AuthenticatedDashboardRouteChildren: AuthenticatedDashboardRouteChildren =
     AuthenticatedDashboardJobsRoute: AuthenticatedDashboardJobsRoute,
     AuthenticatedDashboardLeadsRoute: AuthenticatedDashboardLeadsRoute,
     AuthenticatedDashboardLendersRoute: AuthenticatedDashboardLendersRoute,
+    AuthenticatedDashboardLoginAccessRoute:
+      AuthenticatedDashboardLoginAccessRoute,
     AuthenticatedDashboardMarketingRoute: AuthenticatedDashboardMarketingRoute,
     AuthenticatedDashboardMarketplaceRoute:
       AuthenticatedDashboardMarketplaceRoute,

@@ -44,6 +44,105 @@ export type Database = {
         }
         Relationships: []
       }
+      account_consolidation_grants: {
+        Row: {
+          company_id: string
+          consolidation_id: string
+          granted_at: string
+          id: string
+          revoked_at: string | null
+          revoked_by: string | null
+          role: string
+        }
+        Insert: {
+          company_id: string
+          consolidation_id: string
+          granted_at?: string
+          id?: string
+          revoked_at?: string | null
+          revoked_by?: string | null
+          role: string
+        }
+        Update: {
+          company_id?: string
+          consolidation_id?: string
+          granted_at?: string
+          id?: string
+          revoked_at?: string | null
+          revoked_by?: string | null
+          role?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "account_consolidation_grants_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "account_consolidation_grants_consolidation_id_fkey"
+            columns: ["consolidation_id"]
+            isOneToOne: false
+            referencedRelation: "account_consolidations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      account_consolidations: {
+        Row: {
+          alternate_email: string
+          alternate_user_id: string
+          alternate_verified_at: string | null
+          cancelled_at: string | null
+          completed_at: string | null
+          created_at: string
+          expires_at: string
+          id: string
+          primary_email: string
+          primary_user_id: string
+          primary_verified_at: string
+          revoke_reason: string | null
+          revoked_at: string | null
+          status: string
+          token_hash: string
+        }
+        Insert: {
+          alternate_email: string
+          alternate_user_id: string
+          alternate_verified_at?: string | null
+          cancelled_at?: string | null
+          completed_at?: string | null
+          created_at?: string
+          expires_at?: string
+          id?: string
+          primary_email: string
+          primary_user_id: string
+          primary_verified_at?: string
+          revoke_reason?: string | null
+          revoked_at?: string | null
+          status?: string
+          token_hash: string
+        }
+        Update: {
+          alternate_email?: string
+          alternate_user_id?: string
+          alternate_verified_at?: string | null
+          cancelled_at?: string | null
+          completed_at?: string | null
+          created_at?: string
+          expires_at?: string
+          id?: string
+          primary_email?: string
+          primary_user_id?: string
+          primary_verified_at?: string
+          revoke_reason?: string | null
+          revoked_at?: string | null
+          status?: string
+          token_hash?: string
+        }
+        Relationships: []
+      }
       account_deletion_requests: {
         Row: {
           id: string
@@ -7371,6 +7470,7 @@ export type Database = {
       accept_platform_invite: { Args: { _token: string }; Returns: string }
       accept_room_invite: { Args: { _token: string }; Returns: Json }
       accept_sandbox_invite: { Args: { _code: string }; Returns: string }
+      account_consolidation_fresh: { Args: never; Returns: boolean }
       account_operational: { Args: { _company: string }; Returns: boolean }
       apply_harborshield_callback: {
         Args: {
@@ -7425,6 +7525,10 @@ export type Database = {
         Returns: boolean
       }
       can_support_ticket: { Args: { _ticket: string }; Returns: boolean }
+      cancel_account_consolidation: {
+        Args: { _request: string }
+        Returns: undefined
+      }
       cancel_storm_response: { Args: { _response: string }; Returns: undefined }
       claim_billing_company: {
         Args: {
@@ -7497,6 +7601,10 @@ export type Database = {
           _max: number
         }
         Returns: undefined
+      }
+      confirm_account_consolidation: {
+        Args: { _request: string }
+        Returns: Json
       }
       confirm_monitoring_location: {
         Args: { _lat: number; _lng: number; _property: string }
@@ -7766,6 +7874,10 @@ export type Database = {
         Returns: string
       }
       prepare_storm_response: { Args: { _storm: string }; Returns: Json }
+      preview_account_consolidation: {
+        Args: { _request: string }
+        Returns: Json
+      }
       publish_sales_meeting: {
         Args: { _meeting: string }
         Returns: {
@@ -7944,6 +8056,10 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      revoke_account_consolidation: {
+        Args: { _reason: string; _request: string }
+        Returns: undefined
       }
       revoke_company_invite: { Args: { _code: string }; Returns: undefined }
       revoke_owner_internal_measurement: {
@@ -8152,6 +8268,10 @@ export type Database = {
         Returns: undefined
       }
       shares_company: { Args: { _other: string }; Returns: boolean }
+      start_account_consolidation: {
+        Args: { _alternate_email: string; _token: string }
+        Returns: string
+      }
       submit_production_handoff: {
         Args: {
           _company: string
@@ -8210,6 +8330,10 @@ export type Database = {
       tax_decrypt_tin: { Args: { _enc: string; _key: string }; Returns: string }
       tax_encrypt_tin: { Args: { _key: string; _tin: string }; Returns: string }
       unclaimed_count: { Args: never; Returns: Json }
+      verify_account_consolidation: {
+        Args: { _request: string; _token: string }
+        Returns: Json
+      }
       wishbox_board: {
         Args: never
         Returns: {
