@@ -1,5 +1,12 @@
 # Storm Buddy optimization roadmap
 
+## Authorized production release — Nov 17, 2026
+
+- [x] Security release check completed with no issues found. After the first publish served the prior release, a fresh publish updated https://newlook.stormbuddy.co; the new verified-registration screen is visible in production.
+- [x] Production smoke-tested registration, internal Marketplace → Measurements, Storm, Chat, Customer Progress, Proposals, Team & Access, Email and Accounting/invoice upload. Zero page errors and zero same-origin HTTP errors; no messages, charges, role changes or provider purchases.
+- [x] Rechecked live payment readiness: account connection remains in_progress and all later steps incomplete, so live billing stays disabled and no transaction was attempted.
+- [x] Full suite: 822/822 tests passed across 109 files. Corrected two contradictory voice-overage test fixtures without changing production math or rates. Production status, external blockers and secure owner setup are recorded in the A–J report.
+
 ## Thirteen-issue CRM repair — Nov 17, 2026
 
 - [x] 1. Map canvas blinking / unsupported zoom: paused default playback, safe street overzoom and tile-load error handling verified in preview with no page errors or unsupported-zoom text.

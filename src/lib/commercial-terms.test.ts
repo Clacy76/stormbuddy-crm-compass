@@ -56,13 +56,15 @@ describe("campaign credit reconciliation", () => {
 
 describe("voice allowance aggregation", () => {
   it("rounds the total cycle overage up once, not per call", () => {
-    // 300 min included; 300 min + 61 s total → 1 overage minute (not 2 calls × 1 min)
-    expect(cycleOverageMinutes(300 * 60 + 61)).toBe(1);
+    // Two 30-second calls total 60 seconds: one aggregate minute, not two per-call minutes.
+    expect(cycleOverageMinutes(300 * 60 + 60)).toBe(1);
+    expect(cycleOverageMinutes(300 * 60 + 61)).toBe(2);
     expect(cycleOverageMinutes(300 * 60)).toBe(0);
     expect(cycleOverageMinutes(300 * 60 + 119)).toBe(2);
   });
   it("prices overage at $0.30 per minute", () => {
-    expect(cycleOverageCents(300 * 60 + 61)).toBe(30);
+    expect(cycleOverageCents(300 * 60 + 60)).toBe(30);
+    expect(cycleOverageCents(300 * 60 + 61)).toBe(60);
     expect(VOICE_TERMS.overageCentsPerMinute).toBe(30);
     expect(VOICE_TERMS.includedMinutesPerCycle).toBe(300);
   });

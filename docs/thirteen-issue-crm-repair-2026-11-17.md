@@ -1,7 +1,7 @@
 # StormBuddy 13-issue repair — A–J Development Report
 
 Date: November 17, 2026  
-Scope: preview UI plus authorized Lovable Cloud authorization/storage changes. No production publication.
+Scope: preview UI, authorized Lovable Cloud authorization/storage changes, and the owner-authorized November 17 production release.
 
 ## A. Changes delivered
 
@@ -54,6 +54,8 @@ Created private `company-branding` bucket with a 2 MB file limit. All new public
 - Browser confirmed the new verified-access screen has Continue with Google and no open password-signup form.
 - Browser confirmed the logo uploader and empty accounting state. Main Create Estimate was previously observed on the internal Proposals page with no BuddyScope frame.
 - Final browser follow-up: Marketplace **Roof measurements** linked to and opened `/dashboard/measurements?q=`; the page contained **0 external links, 0 page errors and 0 same-origin HTTP errors**. No measurement was ordered.
+- Full release suite: **822/822 tests passed across 109 files**. Two voice-overage fixtures initially contradicted the authorized aggregate-round-up rule; the fixtures were corrected (60 seconds = 1 minute, 61 = 2) without changing production math or rates.
+- Production `https://newlook.stormbuddy.co`: verified the new identity-first registration screen, internal Marketplace → Measurements navigation, Storm, Chat, Customer Progress, Proposals, Team & Access, Email and Accounting/invoice upload. **0 page errors and 0 same-origin HTTP errors**. Team role options include company administrator, sales manager, sales rep, project manager, office manager and crew. Settled email state: Gmail **Not connected**, Outlook **Not set up yet by the account owner**. No send, purchase, invitation, role change or customer update was attempted.
 
 ## F. Quality-control result
 
@@ -79,7 +81,7 @@ Created private `company-branding` bucket with a 2 MB file limit. All new public
 - **Owner/access:** no owner, platform administrator, company role, or membership grant changed. Existing access remains as it was; nothing is newly PENDING from this repair.
 - **Preview:** repaired UI is available in the current preview.
 - **Backend:** migrations 0111–0114 and the private bucket are applied to the project's Lovable Cloud instance.
-- **Production:** not published or deployed by this work. No emails, invitations, orders, charges, provider purchases, or real customer messages were sent.
+- **Production:** owner authorized deployment on November 17. Publishing was scheduled; the first smoke test still served the previous release, so a fresh publish was requested. The subsequent custom-domain smoke test confirmed the new registration flow and repaired pages at `https://newlook.stormbuddy.co`. No emails, invitations, orders, charges, provider purchases, or real customer messages were sent.
 
 ## J. Required owner/next steps
 
@@ -87,4 +89,4 @@ Created private `company-branding` bucket with a 2 MB file limit. All new public
 2. Connect the Stripe test-environment account, complete Stripe business/bank/security onboarding, install the Lovable app on the live account, allow automated key provisioning/readiness to finish, and explicitly approve live billing. No live checkout works before those steps.
 3. Configure the billing bridge in both Stormbuddy 2.0 and the CRM, implement the verified sender, and pass a sandbox end-to-end test. Real live CRM entitlement events are required before provider measurements; no entitlement rows exist now.
 4. Exercise proposal email and branded invoice preview with authorized test records, and test one private logo upload in an isolated company. The sender domain is Active, but one reviewed invitation test is still needed to verify provider acceptance/delivery.
-5. Review preview changes and explicitly approve publication before the repaired UI reaches the live site.
+5. The verified repairs are now on the production/custom domain. External Gmail, billing-bridge and Stripe readiness steps above remain PENDING; future code changes require their own review and deployment authorization.
