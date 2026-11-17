@@ -8,6 +8,7 @@ import type { DashRole } from "@/lib/dashboard-layout";
 import type { Override } from "@/lib/permissions";
 import { genericCompanyInviteRequest } from "@/lib/crm-access";
 import { canReadPlatform } from "@/lib/platform-admin";
+import { preferredCompanyId } from "@/lib/internal-demo";
 
 export interface Membership { companyId: string; name: string; role: DashRole; isSandbox: boolean }
 interface CompanyState {
@@ -51,10 +52,7 @@ export function CompanyProvider({ children }: { children: ReactNode }) {
       if (count) { window.location.replace("/home"); return; }
     }
     setCompanies(list);
-    setActiveId((cur) => {
-      const saved = cur ?? localStorage.getItem(KEY);
-      return list.some((c) => c.companyId === saved) ? saved : list[0]?.companyId ?? null;
-    });
+    setActiveId((cur) => preferredCompanyId(u.user.id, list, cur ?? localStorage.getItem(KEY)));
   }, []);
   useEffect(() => { void refresh(); }, [refresh]);
   const platformOnly = companies?.length === 0 && canReadPlatform(platformRole);

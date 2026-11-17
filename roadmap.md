@@ -1,5 +1,14 @@
 # Storm Buddy optimization roadmap
 
+## Internal all-tools demo readiness — Nov 17, 2026
+
+- [x] Audited internal subscription gates and provider-dependent actions for Top Of The House Professionals (`2fd64296-23c1-480c-949f-3212decc7955`). Measurements and paid marketing were the substantive subscription gates; other internal tools primarily use company roles, with separate provider/external-action gates.
+- [x] Applied migration 0124 and granted audited per-person `owner_internal/all_tools` access to Curtis and Arturo; added Will (`d72b21c5-2cae-4d5a-95c9-5dc0d8599c2b`) as owner only to that company. His Sundial company and alternate identity were not merged; platform roles were not copied.
+- [x] Measurements, marketing drafts and First on the Door now distinguish owner-internal demo access from paid proof. Tenant, disabled-account, sandbox, provider, consent, purchase, sending, calling and publishing safeguards remain enforced; zero live CRM entitlements were created.
+- [x] Added a 15-tool permitted/connected/tested checklist to My Login & Access, plus preferred internal-company selection and a direct switch. It reports actual saved-measurement evidence and current connection gaps without secrets.
+- [x] Passed 883/883 tests across 114 files, typecheck/build and rollback marketing grant/revocation/cross-tenant checks with no retained runs. Signed-in preview checks opened 13 major tool pages with no subscription denials or browser errors; mobile has no horizontal overflow. No provider measurement, AI draft, communication, order, call, purchase or charge was run.
+- [ ] Publish and repeat signed-in production readiness/tool smoke checks.
+
 ## Verified login and company-access consolidation — Nov 17, 2026
 
 - [x] Added My Login & Access with owner-supplied recommended primary accounts, current memberships, connected-alternate status and no shared passwords.

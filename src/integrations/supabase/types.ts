@@ -2602,6 +2602,56 @@ export type Database = {
           },
         ]
       }
+      internal_tool_grants: {
+        Row: {
+          company_id: string
+          granted_at: string
+          granted_by: string
+          id: string
+          kind: string
+          reason: string
+          revoke_reason: string | null
+          revoked_at: string | null
+          revoked_by: string | null
+          scope: string[]
+          user_id: string
+        }
+        Insert: {
+          company_id: string
+          granted_at?: string
+          granted_by: string
+          id?: string
+          kind?: string
+          reason: string
+          revoke_reason?: string | null
+          revoked_at?: string | null
+          revoked_by?: string | null
+          scope?: string[]
+          user_id: string
+        }
+        Update: {
+          company_id?: string
+          granted_at?: string
+          granted_by?: string
+          id?: string
+          kind?: string
+          reason?: string
+          revoke_reason?: string | null
+          revoked_at?: string | null
+          revoked_by?: string | null
+          scope?: string[]
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "internal_tool_grants_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       jackie_calls: {
         Row: {
           agent_id: string | null
@@ -7792,6 +7842,10 @@ export type Database = {
         Args: { _id: string; _notes: string; _reason: string }
         Returns: undefined
       }
+      grant_internal_demo_partner: {
+        Args: { _company: string; _reason: string; _user: string }
+        Returns: string
+      }
       grant_owner_internal_measurement: {
         Args: { _company: string; _reason: string }
         Returns: string
@@ -7807,6 +7861,10 @@ export type Database = {
       }
       has_company_role_for: {
         Args: { _company: string; _roles: string[]; _user: string }
+        Returns: boolean
+      }
+      has_internal_tool_access: {
+        Args: { _company: string; _tool: string }
         Returns: boolean
       }
       has_perm: {
@@ -8062,6 +8120,10 @@ export type Database = {
         Returns: undefined
       }
       revoke_company_invite: { Args: { _code: string }; Returns: undefined }
+      revoke_internal_tool_grant: {
+        Args: { _grant: string; _reason: string }
+        Returns: undefined
+      }
       revoke_owner_internal_measurement: {
         Args: { _grant: string; _reason: string }
         Returns: undefined

@@ -8,6 +8,7 @@ import { GOOGLE_TRACING_RIGHTS_MESSAGE, imageryRightsFromFlags } from "@/lib/ima
 import type { Json } from "@/integrations/supabase/types";
 import { measurementProviderError } from "@/lib/measure-errors";
 import { measurementAccess } from "@/lib/billing-bridge";
+import { internalToolAccess } from "@/lib/internal-demo";
 
 async function googleRequestError(response: Response, operation: string): Promise<Error> {
   const body = await response.text();
@@ -51,9 +52,11 @@ export const measureRoof = createServerFn({ method: "POST" })
       .eq("company_id", data.companyId);
     const { data: grants, error: grantError } = await context.supabase
       .from("measurement_access_grants").select("kind, scope, revoked_at").eq("company_id", data.companyId).is("revoked_at", null);
-    if (entitlementError || grantError) throw new Error("We couldn't verify this company's subscription. No measurement provider request was made.");
-    if (!measurementAccess(entitlements ?? [], grants ?? []).allowed) {
-      throw new Error("Measurements and estimates are included with an active StormBuddy CRM subscription. This company has no verified active CRM subscription. No charge, BuddyScope checkout or provider request was created.");
+    const { data: internalGrants, error: internalGrantError } = await context.supabase
+      .from("internal_tool_grants").select("user_id, kind, scope, revoked_at").eq("company_id", data.companyId).eq("user_id", context.userId).is("revoked_at", null);
+    if (entitlementError || grantError || internalGrantError) throw new Error("We couldn't verify this company's subscription or internal demo access. No measurement provider request was made.");
+    if (!measurementAccess(entitlements ?? [], grants ?? []).allowed && !internalToolAccess(internalGrants ?? [], context.userId, "measurements")) {
+      throw new Error("Measurements and estimates require an active StormBuddy CRM subscription or an authorized owner-internal demo grant. No charge, BuddyScope checkout or provider request was created.");
     }
 
     // Address measurement uses the configured provider connection. Contract-review status is disclosed in owner setup,

@@ -5,13 +5,14 @@ import { z } from "zod";
 import { assertOperational } from "./operational-controls.server";
 import { denySandbox } from "./sandbox.server";
 import { contentWarnings, marketingGenerateSchema } from "./stormy-marketing";
+import { internalToolAccess } from "./internal-demo";
 
 export async function requireMarketing(client: SupabaseClient<Database>, companyId: string, action: "view" | "edit") {
   const { data, error } = await client.rpc("has_perm", { _company: companyId, _area: "campaigns", _action: action });
   if (error || !data) throw new Error("Marketing permission required for this company");
   await assertOperational(client, companyId, "account");
 }
-export async function readMarketingWorkspace(client: SupabaseClient<Database>, companyId: string) {
+export async function readMarketingWorkspace(client: SupabaseClient<Database>, companyId: string, userId: string) {
   await requireMarketing(client, companyId, "view");
   const results = await Promise.all([
     client.from("marketing_brand").select("*").eq("company_id", companyId).maybeSingle(),
@@ -20,9 +21,11 @@ export async function readMarketingWorkspace(client: SupabaseClient<Database>, c
     client.from("marketing_events").select("id,action,created_at,entity_id,detail").eq("company_id", companyId).order("created_at", { ascending: false }).limit(100),
     client.from("marketing_ai_runs").select("id,kind,state,created_at").eq("company_id", companyId).gte("created_at", new Date(Date.UTC(new Date().getUTCFullYear(),new Date().getUTCMonth(),1)).toISOString()),
     client.rpc("has_company_role", { _company: companyId, _roles: ["owner", "office"] }),
+    client.from("internal_tool_grants").select("user_id,kind,scope,revoked_at").eq("company_id", companyId).eq("user_id", userId).is("revoked_at", null),
   ]);
   for (const result of results) if (result.error) throw new Error(result.error.message);
   return { brand: results[0].data, content: results[1].data ?? [], entitlement: results[2].data, events: results[3].data ?? [], runs: results[4].data ?? [], canApprove: results[5].data === true,
+    internalDemo: internalToolAccess(results[6].data ?? [], userId, "marketing"),
     connectors: ["Facebook", "Instagram", "LinkedIn", "Google Business Profile", "Google Search Console"].map((name) => ({ name, connected: false, reason: name === "LinkedIn" || name === "Google Search Console" ? "Tenant OAuth client not configured" : "Official tenant OAuth integration not configured" })), publicationEnabled: false };
 }
 export async function generateMarketingDraft(client: SupabaseClient<Database>, userId: string, raw: z.input<typeof marketingGenerateSchema>) {

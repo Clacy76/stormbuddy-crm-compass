@@ -14,9 +14,10 @@ export const getStormResponse = createServerFn({ method: 'POST' }).middleware([r
     db.from('storm_response_queue').select('*').eq('company_id', data.companyId).order('created_at', { ascending: false }).limit(100),
     db.from('storm_response_receipts').select('*').eq('company_id', data.companyId).order('received_at', { ascending: false }).limit(100),
     db.from('first_on_door_entitlements').select('active,environment,payment_verified,tier,valid_until').eq('company_id', data.companyId).maybeSingle(),
+    db.rpc('has_internal_tool_access', { _company: data.companyId, _tool: 'first_on_the_door' }),
   ]);
   if (results.some(r => r.error)) throw new Error('Could not load storm response records');
-  return { properties: results[0].data ?? [], storms: results[1].data ?? [], workflow: results[2].data, queue: results[3].data ?? [], receipts: results[4].data ?? [], entitlement: results[5].data, outboundEnabled: false as const };
+  return { properties: results[0].data ?? [], storms: results[1].data ?? [], workflow: results[2].data, queue: results[3].data ?? [], receipts: results[4].data ?? [], entitlement: results[5].data, internalDemo: results[6].data === true, outboundEnabled: false as const };
 });
 export const saveStormWorkflow = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator((input: unknown) => workflowSchema.parse(input)).handler(async ({ data, context }) => { await (await import("@/lib/sandbox.server")).denySandbox(context.userId, "saveStormWorkflow", data.companyId);
   const result = await context.supabase.rpc('save_storm_response_workflow', { _company: data.companyId, _tier: data.tier, _brand: data.brand, _template: data.template, _channels: data.channels, _purpose: data.purpose });

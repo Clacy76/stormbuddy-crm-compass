@@ -6,7 +6,7 @@ import { contentWarnings, marketingDraftSchema, marketingGenerateSchema, timezon
 const companySchema = z.object({ companyId: z.string().uuid() });
 export const getStormyMarketing = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator(companySchema).handler(async ({ data, context }) => {
   const { readMarketingWorkspace } = await import("./stormy-marketing.server");
-  return readMarketingWorkspace(context.supabase, data.companyId);
+  return readMarketingWorkspace(context.supabase, data.companyId, context.userId);
 });
 export const saveMarketingOnboarding = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator(z.object({
   companyId: z.string().uuid(), company: z.string().trim().min(1).max(120), areas: z.string().trim().min(1).max(2000), services: z.string().trim().min(1).max(2000),

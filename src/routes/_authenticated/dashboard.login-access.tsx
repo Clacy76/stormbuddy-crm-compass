@@ -14,6 +14,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useCompany } from "@/lib/company";
 import { consolidationActionLabel as actionLabel, consolidationHandoffCode, isRecommendedPrimary, loginRecommendationFor, newConsolidationToken, parseConsolidationHandoff } from "@/lib/login-access";
 import { cancelLoginConsolidation, confirmLoginConsolidation, getLoginAccess, revokeLoginConsolidation, startLoginConsolidation, verifyLoginConsolidation, type ConsolidationPreview } from "@/lib/login-access.functions";
+import { getInternalDemoReadiness } from "@/lib/internal-demo.functions";
+import { INTERNAL_DEMO_COMPANY_ID, INTERNAL_DEMO_PARTNERS } from "@/lib/internal-demo";
 
 export const Route = createFileRoute("/_authenticated/dashboard/login-access")({
   head: () => ({ meta: [
@@ -68,6 +70,7 @@ function LoginAccessPage() {
   if (!access && !error) return <div className="p-6 text-muted-foreground">Loading your login and company access…</div>;
   if (!access) return <div className="p-6"><PageHead title="My Login & Access" sub="Verified account consolidation" /><p role="alert" className="mt-4 text-destructive">{error}</p></div>;
 
+  const internalPartner = INTERNAL_DEMO_PARTNERS.some((p) => p.userId === access.current.id);
   const recommendation = loginRecommendationFor(access.current.email);
   const recommendedPrimary = isRecommendedPrimary(recommendation, access.current.email);
   const defaultAlternates = recommendation?.alternates ?? [];
@@ -120,6 +123,8 @@ function LoginAccessPage() {
         <p className="mt-3 text-xs text-muted-foreground">After confirmation, use the existing company selector in the toolbar. Records, authorship, subscriptions and companies themselves do not move or merge.</p>
       </Panel>
 
+      {internalPartner && <InternalDemoPanel />}
+
       <Panel title="1 · Start from your primary account">
         <p className="mb-3 text-sm text-muted-foreground">Enter your other confirmed CRM email. This creates a one-time code that expires in 60 minutes. No email is sent and no access changes yet.</p>
         {defaultAlternates.length > 0 && <div className="mb-3 flex flex-wrap gap-2">{defaultAlternates.map((email) => <Button key={email} type="button" size="sm" variant="outline" onClick={() => setAlternate(email)}>{email}</Button>)}</div>}
@@ -146,6 +151,25 @@ function LoginAccessPage() {
       <div className="rounded-md border border-border bg-muted/40 p-3 text-xs text-muted-foreground"><ShieldCheck className="mr-2 inline h-4 w-4 text-primary" />This is access consolidation, not an auth-user merge. Platform owner/super-admin roles are never copied; supplier sandboxes are excluded; old accounts stay usable. Google sign-in and existing-account email links remain available on the normal StormBuddy Login.</div>
     </div>
   );
+}
+
+function InternalDemoPanel() {
+  const navigate = useNavigate();
+  const { active, setActive } = useCompany();
+  const load = useServerFn(getInternalDemoReadiness);
+  const [data, setData] = useState<Awaited<ReturnType<typeof getInternalDemoReadiness>> | null>(null);
+  const [error, setError] = useState("");
+  useEffect(() => { load().then(setData).catch((e: Error) => setError(e.message)); }, [load]);
+  return <Panel title="Internal demo readiness · Top Of The House Professionals">
+    <p className="mb-3 text-sm text-muted-foreground">Permitted means your internal UI and tool access is authorized. Connected and tested are reported separately; this grant is not a paid subscription and enables no external delivery, orders, calls or charges.</p>
+    {active.companyId !== INTERNAL_DEMO_COMPANY_ID && <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-primary/30 bg-primary/5 p-3 text-sm"><p>You are currently viewing {active.name}.</p><Button size="sm" onClick={() => { setActive(INTERNAL_DEMO_COMPANY_ID); void navigate({ to: "/dashboard" }); }}>Open internal demo company</Button></div>}
+    {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+    {!data && !error && <p className="text-sm text-muted-foreground">Checking company tools and connections…</p>}
+    {data && <>
+      <div className="mb-4 flex flex-wrap gap-2">{data.partners.map((p) => <Badge key={p.userId} variant={p.role === "owner" ? "default" : "destructive"}>{p.person}: {p.role}</Badge>)}<Badge variant="outline">No Stripe subscription created</Badge><Badge variant="outline">External actions unchanged</Badge></div>
+      <div className="overflow-x-auto rounded-md border border-border"><table className="w-full min-w-[760px] text-sm"><thead className="bg-muted text-left"><tr><th className="p-2">Tool</th><th className="p-2">Permitted</th><th className="p-2">Connected</th><th className="p-2">Tested / evidence</th></tr></thead><tbody>{data.tools.map((t) => <tr key={t.tool} className="border-t border-border align-top"><td className="p-2 font-medium">{t.tool}{t.note && <p className="mt-1 max-w-xs text-xs font-normal text-muted-foreground">{t.note}</p>}</td><td className="p-2"><Badge variant="default">Yes · internal demo</Badge></td><td className="max-w-xs p-2">{t.connected}</td><td className="max-w-xs p-2 text-muted-foreground">{t.tested}</td></tr>)}</tbody></table></div>
+    </>}
+  </Panel>;
 }
 
 function Preview({ preview }: { preview: ConsolidationPreview }) {
