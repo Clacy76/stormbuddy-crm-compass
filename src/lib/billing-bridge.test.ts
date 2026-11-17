@@ -125,3 +125,15 @@ describe("included CRM measurements", () => {
   it("never accepts a BuddyScope purchase as CRM access", () => expect(hasIncludedCrmSubscription([{ ...row, product_area: "buddyscope" }], now)).toBe(false));
   it("rejects an expired CRM subscription", () => expect(hasIncludedCrmSubscription([{ ...row, current_period_end: "2026-11-16T14:00:00Z" }], now)).toBe(false));
 });
+
+import { measurementAccess } from "./billing-bridge";
+describe("measurementAccess", () => {
+  const now = Date.parse("2026-11-17T12:00:00Z");
+  const live = { product_area: "crm", environment: "live", status: "active", current_period_end: "2026-12-17T00:00:00Z" };
+  const grant = { kind: "owner_internal", scope: ["measurements", "estimates"], revoked_at: null };
+  it("allows a live CRM subscription", () => expect(measurementAccess([live], [], now)).toEqual({ allowed: true, basis: "subscription" }));
+  it("allows an active owner-internal grant without a subscription", () => expect(measurementAccess([], [grant], now)).toEqual({ allowed: true, basis: "owner_internal" }));
+  it("denies a revoked owner-internal grant", () => expect(measurementAccess([], [{ ...grant, revoked_at: "2026-11-17T10:00:00Z" }], now).allowed).toBe(false));
+  it("denies a grant not scoped to measurements", () => expect(measurementAccess([], [{ ...grant, scope: ["estimates"] }], now).allowed).toBe(false));
+  it("still denies a sandbox-only entitlement with no grant", () => expect(measurementAccess([{ ...live, environment: "sandbox" }], [], now).allowed).toBe(false));
+});

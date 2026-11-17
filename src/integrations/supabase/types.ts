@@ -3610,6 +3610,53 @@ export type Database = {
           },
         ]
       }
+      measurement_access_grants: {
+        Row: {
+          company_id: string
+          granted_at: string
+          granted_by: string
+          id: string
+          kind: string
+          reason: string
+          revoke_reason: string | null
+          revoked_at: string | null
+          revoked_by: string | null
+          scope: string[]
+        }
+        Insert: {
+          company_id: string
+          granted_at?: string
+          granted_by: string
+          id?: string
+          kind?: string
+          reason: string
+          revoke_reason?: string | null
+          revoked_at?: string | null
+          revoked_by?: string | null
+          scope?: string[]
+        }
+        Update: {
+          company_id?: string
+          granted_at?: string
+          granted_by?: string
+          id?: string
+          kind?: string
+          reason?: string
+          revoke_reason?: string | null
+          revoked_at?: string | null
+          revoked_by?: string | null
+          scope?: string[]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "measurement_access_grants_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       monitored_properties: {
         Row: {
           address: string
@@ -7637,6 +7684,10 @@ export type Database = {
         Args: { _id: string; _notes: string; _reason: string }
         Returns: undefined
       }
+      grant_owner_internal_measurement: {
+        Args: { _company: string; _reason: string }
+        Returns: string
+      }
       harborshield_outreach_eligibility: {
         Args: { _binding: string; _channel: string }
         Returns: Json
@@ -7895,6 +7946,10 @@ export type Database = {
         }
       }
       revoke_company_invite: { Args: { _code: string }; Returns: undefined }
+      revoke_owner_internal_measurement: {
+        Args: { _grant: string; _reason: string }
+        Returns: undefined
+      }
       revoke_platform_invite: { Args: { _id: string }; Returns: undefined }
       room_admin: { Args: { _room: string }; Returns: boolean }
       room_inbox: {

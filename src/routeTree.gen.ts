@@ -33,6 +33,7 @@ import { Route as TeamInviteTokenRouteImport } from './routes/team-invite.$token
 import { Route as AuthenticatedAdminInviteTokenRouteImport } from './routes/_authenticated/admin-invite.$token'
 import { Route as AuthenticatedDashboardIndexRouteImport } from './routes/_authenticated/dashboard.index'
 import { Route as AuthenticatedDashboardAcademyRouteImport } from './routes/_authenticated/dashboard.academy'
+import { Route as AuthenticatedDashboardAccessRouteImport } from './routes/_authenticated/dashboard.access'
 import { Route as AuthenticatedDashboardAccountingRouteImport } from './routes/_authenticated/dashboard.accounting'
 import { Route as AuthenticatedDashboardAdminRouteImport } from './routes/_authenticated/dashboard.admin'
 import { Route as AuthenticatedDashboardAgentsRouteImport } from './routes/_authenticated/dashboard.agents'
@@ -238,6 +239,12 @@ const AuthenticatedDashboardAcademyRoute =
   AuthenticatedDashboardAcademyRouteImport.update({
     id: '/academy',
     path: '/academy',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
+const AuthenticatedDashboardAccessRoute =
+  AuthenticatedDashboardAccessRouteImport.update({
+    id: '/access',
+    path: '/access',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
 const AuthenticatedDashboardAccountingRoute =
@@ -752,6 +759,7 @@ export interface FileRoutesByFullPath {
   '/team-invite/$token': typeof TeamInviteTokenRoute
   '/admin-invite/$token': typeof AuthenticatedAdminInviteTokenRoute
   '/dashboard/academy': typeof AuthenticatedDashboardAcademyRoute
+  '/dashboard/access': typeof AuthenticatedDashboardAccessRoute
   '/dashboard/accounting': typeof AuthenticatedDashboardAccountingRoute
   '/dashboard/admin': typeof AuthenticatedDashboardAdminRoute
   '/dashboard/agents': typeof AuthenticatedDashboardAgentsRoute
@@ -859,6 +867,7 @@ export interface FileRoutesByTo {
   '/team-invite/$token': typeof TeamInviteTokenRoute
   '/admin-invite/$token': typeof AuthenticatedAdminInviteTokenRoute
   '/dashboard/academy': typeof AuthenticatedDashboardAcademyRoute
+  '/dashboard/access': typeof AuthenticatedDashboardAccessRoute
   '/dashboard/accounting': typeof AuthenticatedDashboardAccountingRoute
   '/dashboard/admin': typeof AuthenticatedDashboardAdminRoute
   '/dashboard/agents': typeof AuthenticatedDashboardAgentsRoute
@@ -969,6 +978,7 @@ export interface FileRoutesById {
   '/team-invite/$token': typeof TeamInviteTokenRoute
   '/_authenticated/admin-invite/$token': typeof AuthenticatedAdminInviteTokenRoute
   '/_authenticated/dashboard/academy': typeof AuthenticatedDashboardAcademyRoute
+  '/_authenticated/dashboard/access': typeof AuthenticatedDashboardAccessRoute
   '/_authenticated/dashboard/accounting': typeof AuthenticatedDashboardAccountingRoute
   '/_authenticated/dashboard/admin': typeof AuthenticatedDashboardAdminRoute
   '/_authenticated/dashboard/agents': typeof AuthenticatedDashboardAgentsRoute
@@ -1079,6 +1089,7 @@ export interface FileRouteTypes {
     | '/team-invite/$token'
     | '/admin-invite/$token'
     | '/dashboard/academy'
+    | '/dashboard/access'
     | '/dashboard/accounting'
     | '/dashboard/admin'
     | '/dashboard/agents'
@@ -1186,6 +1197,7 @@ export interface FileRouteTypes {
     | '/team-invite/$token'
     | '/admin-invite/$token'
     | '/dashboard/academy'
+    | '/dashboard/access'
     | '/dashboard/accounting'
     | '/dashboard/admin'
     | '/dashboard/agents'
@@ -1295,6 +1307,7 @@ export interface FileRouteTypes {
     | '/team-invite/$token'
     | '/_authenticated/admin-invite/$token'
     | '/_authenticated/dashboard/academy'
+    | '/_authenticated/dashboard/access'
     | '/_authenticated/dashboard/accounting'
     | '/_authenticated/dashboard/admin'
     | '/_authenticated/dashboard/agents'
@@ -1590,6 +1603,13 @@ declare module '@tanstack/react-router' {
       path: '/academy'
       fullPath: '/dashboard/academy'
       preLoaderRoute: typeof AuthenticatedDashboardAcademyRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
+    '/_authenticated/dashboard/access': {
+      id: '/_authenticated/dashboard/access'
+      path: '/access'
+      fullPath: '/dashboard/access'
+      preLoaderRoute: typeof AuthenticatedDashboardAccessRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
     }
     '/_authenticated/dashboard/accounting': {
@@ -2178,6 +2198,7 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedDashboardRouteChildren {
   AuthenticatedDashboardAcademyRoute: typeof AuthenticatedDashboardAcademyRoute
+  AuthenticatedDashboardAccessRoute: typeof AuthenticatedDashboardAccessRoute
   AuthenticatedDashboardAccountingRoute: typeof AuthenticatedDashboardAccountingRoute
   AuthenticatedDashboardAdminRoute: typeof AuthenticatedDashboardAdminRoute
   AuthenticatedDashboardAgentsRoute: typeof AuthenticatedDashboardAgentsRoute
@@ -2241,6 +2262,7 @@ interface AuthenticatedDashboardRouteChildren {
 const AuthenticatedDashboardRouteChildren: AuthenticatedDashboardRouteChildren =
   {
     AuthenticatedDashboardAcademyRoute: AuthenticatedDashboardAcademyRoute,
+    AuthenticatedDashboardAccessRoute: AuthenticatedDashboardAccessRoute,
     AuthenticatedDashboardAccountingRoute:
       AuthenticatedDashboardAccountingRoute,
     AuthenticatedDashboardAdminRoute: AuthenticatedDashboardAdminRoute,

@@ -94,3 +94,16 @@ export function isLiveEntitlement(environment: string, status: string, periodEnd
 export function hasIncludedCrmSubscription(rows: readonly { product_area: string; environment: string; status: string; current_period_end: string | null | undefined }[], now = Date.now()): boolean {
   return rows.some((row) => row.product_area === "crm" && isLiveEntitlement(row.environment, row.status, row.current_period_end, now));
 }
+
+export interface MeasurementGrantRow { kind: string; scope: readonly string[] | null; revoked_at: string | null }
+
+/** Why a company can (or cannot) use included measurements/estimates. Owner-internal grants are separate from paid subscriptions and never imply revenue. */
+export function measurementAccess(
+  entitlements: Parameters<typeof hasIncludedCrmSubscription>[0],
+  grants: readonly MeasurementGrantRow[],
+  now = Date.now(),
+): { allowed: boolean; basis: "subscription" | "owner_internal" | "none" } {
+  if (hasIncludedCrmSubscription(entitlements, now)) return { allowed: true, basis: "subscription" };
+  if (grants.some((g) => g.kind === "owner_internal" && !g.revoked_at && (g.scope ?? []).includes("measurements"))) return { allowed: true, basis: "owner_internal" };
+  return { allowed: false, basis: "none" };
+}

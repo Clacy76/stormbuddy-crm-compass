@@ -1,0 +1,115 @@
+import { createServerFn } from "@tanstack/react-start";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { imageryRightsFromFlags } from "@/lib/imagery-rights";
+import { hasIncludedCrmSubscription } from "@/lib/billing-bridge";
+import { inviteState, measurementBlocker, nearMissEmail, norm } from "@/lib/access-matrix";
+
+async function requireSuper(context: { supabase: { rpc: (fn: "is_super_admin") => PromiseLike<{ data: unknown }> } }) {
+  const { data } = await context.supabase.rpc("is_super_admin");
+  if (data !== true) throw new Error("Access & Connections is limited to platform super-admins.");
+}
+
+/** Owner-only access inventory. Returns no passwords, hashes, tokens, invite codes or key values. */
+export const getAccessMatrix = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await requireSuper(context);
+    const { supabaseAdmin: a } = await import("@/integrations/supabase/client.server");
+    const [usersRes, members, companies, platform, pInv, cInv, reqs, ents, grants, sandboxes, supplier, qxo, mail, phones, agents, intKeys] = await Promise.all([
+      a.auth.admin.listUsers({ perPage: 500 }),
+      a.from("company_members").select("user_id, company_id, role"),
+      a.from("companies").select("id, name"),
+      a.from("platform_roles").select("user_id, role, is_owner"),
+      a.from("platform_admin_invites").select("email, role, expires_at, accepted_at, revoked_at, created_at"),
+      a.from("company_invites").select("email, role, company_id, expires_at, used_at, revoked_at, delivery_status"),
+      a.from("crm_access_requests").select("email, company_name, status, created_at"),
+      a.from("billing_entitlements").select("company_id, product_area, environment, status, current_period_end"),
+      a.from("measurement_access_grants").select("id, company_id, kind, scope, reason, granted_by, granted_at, revoked_at"),
+      a.from("sandbox_users").select("user_id"),
+      a.from("supplier_connections").select("company_id", { count: "exact", head: true }),
+      a.from("qxo_connections").select("id", { count: "exact", head: true }),
+      a.from("app_user_connections").select("id", { count: "exact", head: true }),
+      a.from("phone_numbers").select("id", { count: "exact", head: true }),
+      a.from("phone_agents").select("id", { count: "exact", head: true }),
+      a.from("integration_keys").select("id", { count: "exact", head: true }),
+    ]);
+    if (usersRes.error) throw new Error("Could not list sign-in accounts.");
+    const coName = new Map((companies.data ?? []).map((c) => [c.id, c.name]));
+    const sandboxIds = new Set((await a.from("companies").select("id").eq("is_sandbox", true)).data?.map((c) => c.id) ?? []);
+    const roles = [...new Set((members.data ?? []).map((m) => m.role))];
+    const leadEdit = new Map<string, boolean>();
+    for (const r of roles) {
+      const { data } = await a.rpc("default_scope", { _role: r, _area: "leads", _action: "edit" });
+      leadEdit.set(r, Boolean(data) && data !== "none");
+    }
+    const providerKey = Boolean(process.env["LOVABLE_API_KEY"] && process.env["GOOGLE_MAPS_API_KEY"]);
+    const now = Date.now();
+    const users = usersRes.data.users.map((u) => {
+      const mine = (members.data ?? []).filter((m) => m.user_id === u.id);
+      return {
+        id: u.id, email: norm(u.email),
+        providers: (u.app_metadata?.["providers"] as string[] | undefined) ?? [],
+        confirmed: Boolean(u.email_confirmed_at), lastSignIn: u.last_sign_in_at ?? null,
+        platform: (platform.data ?? []).filter((p) => p.user_id === u.id).map((p) => p.role + (p.is_owner ? " (owner)" : "")),
+        demoWorkspace: (sandboxes.data ?? []).some((s) => s.user_id === u.id),
+        companies: mine.map((m) => {
+          const e = (ents.data ?? []).filter((x) => x.company_id === m.company_id);
+          const g = (grants.data ?? []).filter((x) => x.company_id === m.company_id && !x.revoked_at);
+          return { companyId: m.company_id, name: coName.get(m.company_id) ?? "Unknown", role: m.role,
+            measurement: measurementBlocker({ isMember: true, canEditLeads: leadEdit.get(m.role) ?? false, isSandbox: sandboxIds.has(m.company_id),
+              hasSubscription: hasIncludedCrmSubscription(e, now), hasOwnerGrant: g.length > 0, providerKeyConfigured: providerKey }) };
+        }),
+      };
+    });
+    const known = users.map((u) => u.email);
+    const invites = [
+      ...(pInv.data ?? []).map((i) => ({ type: "platform admin", email: norm(i.email), role: i.role, company: null as string | null, state: inviteState(i, now), expires: i.expires_at })),
+      ...(cInv.data ?? []).filter((i) => i.email).map((i) => ({ type: "company", email: norm(i.email), role: i.role, company: coName.get(i.company_id) ?? null, state: inviteState(i, now), expires: i.expires_at })),
+    ].map((i) => ({ ...i, hasAccount: known.includes(i.email), nearMiss: known.includes(i.email) ? null : nearMissEmail(i.email, known) }));
+    const env = (k: string) => Boolean(process.env[k]);
+    const rights = imageryRightsFromFlags(process.env as Record<string, string | undefined>);
+    const providers = [
+      { name: "Address measurement (Google Solar via connector)", scope: "platform", status: providerKey ? "configured, untested here" : "missing" },
+      { name: "Google Solar general-roofing use rights", scope: "platform", status: rights.googleSolarUseReviewed ? "owner-verified" : "unverified" },
+      { name: "Google satellite tracing rights", scope: "platform", status: rights.googleTracing ? "owner-verified" : "paused (unverified)" },
+      { name: "Licensed ortho imagery provider", scope: "platform", status: "not connected" },
+      { name: "QXO / ABC / SRS supplier connections", scope: "company", status: `${(supplier.count ?? 0) + (qxo.count ?? 0)} connected` },
+      { name: "App email (own domain)", scope: "platform", status: env("LOVABLE_API_KEY") ? "configured" : "missing" },
+      { name: "Personal Gmail/Outlook mailboxes", scope: "user", status: `${mail.count ?? 0} connected; Gmail OAuth pending Google verification` },
+      { name: "Stripe", scope: "platform", status: env("STRIPE_LIVE_API_KEY") ? "live key present" : env("STRIPE_SANDBOX_API_KEY") ? "test mode only" : "missing" },
+      { name: "Billing bridge secret", scope: "platform", status: env("BILLING_BRIDGE_SECRET") ? "configured" : "missing" },
+      { name: "Stormy AI", scope: "platform", status: env("LOVABLE_API_KEY") ? "configured" : "missing" },
+      { name: "Jackie / phone agents (Twilio)", scope: "company", status: `${env("TWILIO_API_KEY") ? "key present" : "no key"}; ${phones.count ?? 0} numbers, ${agents.count ?? 0} agents` },
+      { name: "Buddy Scope intake keys", scope: "company", status: `${intKeys.count ?? 0} issued` },
+    ];
+    return {
+      users, invites, requests: reqs.data ?? [],
+      grants: (grants.data ?? []).map((g) => ({ ...g, company: coName.get(g.company_id) ?? "Unknown" })),
+      paidCompanies: (ents.data ?? []).filter((e) => hasIncludedCrmSubscription([e], now)).length,
+      providers,
+    };
+  });
+
+export const revokeMeasurementGrant = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { grantId: string; reason: string }) => {
+    if (!/^[0-9a-f-]{36}$/i.test(d.grantId)) throw new Error("Invalid grant");
+    return { grantId: d.grantId, reason: String(d.reason ?? "").slice(0, 300) };
+  })
+  .handler(async ({ data, context }) => {
+    const { error } = await context.supabase.rpc("revoke_owner_internal_measurement", { _grant: data.grantId, _reason: data.reason });
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+export const grantMeasurementAccess = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { companyId: string; reason: string }) => {
+    if (!/^[0-9a-f-]{36}$/i.test(d.companyId)) throw new Error("Invalid company");
+    return { companyId: d.companyId, reason: String(d.reason ?? "").slice(0, 300) };
+  })
+  .handler(async ({ data, context }) => {
+    const { data: id, error } = await context.supabase.rpc("grant_owner_internal_measurement", { _company: data.companyId, _reason: data.reason });
+    if (error) throw new Error(error.message);
+    return { id };
+  });

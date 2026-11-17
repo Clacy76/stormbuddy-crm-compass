@@ -83,6 +83,7 @@ const businessTools: DashboardNavItem[] = [
 const settingsItems: DashboardNavItem[] = [
   { to: "/dashboard/integrations", label: "Integrations", icon: Puzzle },
   { to: "/dashboard/audit", label: "User audit log", icon: UserCog },
+  { to: "/dashboard/access", label: "Access & Connections", icon: ShieldCheck },
   { to: "/dashboard/admin", label: "Settings", icon: Settings },
 ];
 

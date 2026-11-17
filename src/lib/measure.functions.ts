@@ -7,7 +7,7 @@ import { imageryTraceError, visualSourceSnapshot, type ImageryReferenceMetadata,
 import { GOOGLE_TRACING_RIGHTS_MESSAGE, imageryRightsFromFlags } from "@/lib/imagery-rights";
 import type { Json } from "@/integrations/supabase/types";
 import { measurementProviderError } from "@/lib/measure-errors";
-import { hasIncludedCrmSubscription } from "@/lib/billing-bridge";
+import { measurementAccess } from "@/lib/billing-bridge";
 
 async function googleRequestError(response: Response, operation: string): Promise<Error> {
   const body = await response.text();
@@ -49,8 +49,10 @@ export const measureRoof = createServerFn({ method: "POST" })
       .from("billing_entitlements")
       .select("product_area, environment, status, current_period_end")
       .eq("company_id", data.companyId);
-    if (entitlementError) throw new Error("We couldn't verify this company's subscription. No measurement provider request was made.");
-    if (!hasIncludedCrmSubscription(entitlements ?? [])) {
+    const { data: grants, error: grantError } = await context.supabase
+      .from("measurement_access_grants").select("kind, scope, revoked_at").eq("company_id", data.companyId).is("revoked_at", null);
+    if (entitlementError || grantError) throw new Error("We couldn't verify this company's subscription. No measurement provider request was made.");
+    if (!measurementAccess(entitlements ?? [], grants ?? []).allowed) {
       throw new Error("Measurements and estimates are included with an active StormBuddy CRM subscription. This company has no verified active CRM subscription. No charge, BuddyScope checkout or provider request was created.");
     }
 
