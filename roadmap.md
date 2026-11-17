@@ -1,5 +1,10 @@
 # Storm Buddy optimization roadmap
 
+## Day-mode contrast and Stripe readiness follow-up — Nov 17, 2026, 14:29 UTC
+
+- [x] Reproduce the actual Day mode toggle at Curtis's current 998×675 viewport; the published contrast fix keeps Search/company text light in Modern and Workbench on preview and production. No further code defect reproduced; approved palette and textures unchanged.
+- [x] Trace StormBuddy's actual Stripe go-live state and code/configuration blockers. Runtime correctly resolves the test environment and 2/2 configuration tests pass; live remains blocked at claim_account=in_progress with later steps locked. DealerIQ billing/credentials remain separate. Owner must claim/connect StormBuddy's Stripe account (an existing account may be linked), complete go-live and install the Lovable app; automated keys/readiness follow. No charges or cross-project credential copying.
+
 ## Toolbar contrast hotfix and live release — Nov 17, 2026
 
 - [x] Scope legible light foreground/placeholder/icon styles to the actual purple Search pages and company-selector controls in Modern/Workbench and light/dark themes; preserve Create, textures and layout.
