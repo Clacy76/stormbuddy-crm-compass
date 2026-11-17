@@ -7,7 +7,7 @@
 - [x] Measurements, marketing drafts and First on the Door now distinguish owner-internal demo access from paid proof. Tenant, disabled-account, sandbox, provider, consent, purchase, sending, calling and publishing safeguards remain enforced; zero live CRM entitlements were created.
 - [x] Added a 15-tool permitted/connected/tested checklist to My Login & Access, plus preferred internal-company selection and a direct switch. It reports actual saved-measurement evidence and current connection gaps without secrets.
 - [x] Passed 883/883 tests across 114 files, typecheck/build and rollback marketing grant/revocation/cross-tenant checks with no retained runs. Signed-in preview checks opened 13 major tool pages with no subscription denials or browser errors; mobile has no horizontal overflow. No provider measurement, AI draft, communication, order, call, purchase or charge was run.
-- [ ] Publish and repeat signed-in production readiness/tool smoke checks.
+- [x] Published commit `8587377`. Production My Login & Access shows all three owner grants and 15 readiness rows; signed-in production checks opened the same 13 major tool pages with no subscription denials or browser errors, and mobile has no horizontal overflow. Basic security scan found no issues. Three grant audit records exist; no live CRM entitlement was created.
 
 ## Verified login and company-access consolidation — Nov 17, 2026
 
