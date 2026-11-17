@@ -257,6 +257,11 @@ const openPage = tool({
   inputSchema: z.object({ page: z.enum(APP_PAGES) }),
 });
 
+const openEstimate = tool({
+  description: "Open the same guided estimate checklist for an authorized lead. Call findLead first; never mark complete, enter guessed facts or create a proposal.",
+  inputSchema: z.object({ leadId: z.string().describe("Authorized lead id returned by findLead"), address: z.string().optional().describe("Address for confirmation only") }),
+});
+
 const addAppointment = tool({
   description: "Put an appointment on the calendar — inspections, follow-ups, meetings, deliveries. Use whenever the roofer asks to schedule, book or set something.",
   inputSchema: z.object({
@@ -512,7 +517,7 @@ const completeTask = tool({
 });
 
 /** Every tool Stormy has. The set actually offered is filtered by the user's permissions. */
-const allTools = (auth: ChatAuth): Record<string, unknown> => ({ checkHail, stormSummary, listLeads, addLead, addJob, openPage, openLeadReport, openLead, updateLead, addLeadNote, measureRoofForLead, addAppointment, rescheduleAppointment, createProposal, handoffToMacy, macyStatus, startMacyAnalysis, recordPayroll, addTask, completeTask, gatherProposalFacts: makeGatherProposalFacts(auth), ...makeReadTools(auth) });
+const allTools = (auth: ChatAuth): Record<string, unknown> => ({ checkHail, stormSummary, listLeads, addLead, addJob, openPage, openEstimate, openLeadReport, openLead, updateLead, addLeadNote, measureRoofForLead, addAppointment, rescheduleAppointment, createProposal, handoffToMacy, macyStatus, startMacyAnalysis, recordPayroll, addTask, completeTask, gatherProposalFacts: makeGatherProposalFacts(auth), ...makeReadTools(auth) });
 
 /** Asks the database (as the user) which skill permissions they hold, then keeps only those tools. */
 export async function permittedTools(auth: ChatAuth): Promise<Set<string>> {
@@ -568,7 +573,7 @@ What you can do, and when to do it:
 - Training / "how do I" -> call trainingPaths and give the links; never claim to know their course progress.
 - "Pull / show measurements" or "pull a health report" -> if no address was given, ask "What's the address?" Then call openLeadReport. If no lead matches, say so and offer to create the lead.
 - "Show me / open / take me to" something -> call openPage with the matching page.
-- An estimate, quote or bid -> call openPage for /dashboard/estimates. The separate draft editor handles measured quantities, material/labor pricing, waste, markup, tax, saving and reopening. Never call createProposal for an estimate request; the person explicitly chooses Create Proposal from Estimate later.
+- An estimate, quote or bid for a lead -> call findLead, then openEstimate with that lead id. The same guided checklist opens with authorized lead data and saved progress. Ask only for missing facts; never invent measurements, damage, prices, tax, coverage or warranty. Never call createProposal, complete an estimate or claim review: a person must explicitly complete the server-checked estimate and separately choose Create Proposal from Completed Estimate.
 - A proposal -> call gatherProposalFacts with the address first. Use the lead's customer name and contact info, its saved photos (and any chat photos), Buddy Scope measurements, and the hail history (impact dates, sizes at the roof) in the proposal. Only ask for photos if there are no saved photos AND none attached in the chat. Then call createProposal, passing leadId from gatherProposalFacts, with a proposal the homeowner would actually read: what is wrong, what you will install, materials and warranty, price, and the next step. Leave the price as a clearly marked placeholder if the roofer never gave you one.
 
 Rules:

@@ -16,7 +16,7 @@ describe("Stormy routing", () => {
   it("estimate requests never expose proposal creation as the estimate action", () => {
     const estimate = STORMY_SKILLS.find((skill) => skill.id === "estimates")!;
     const proposal = STORMY_SKILLS.find((skill) => skill.id === "proposals")!;
-    expect(estimate.tools).toEqual(["openPage"]);
+    expect(estimate.tools).toEqual(["findLead", "openEstimate"]);
     expect(estimate.tools).not.toContain("createProposal");
     expect(proposal.keywords).not.toContain("estimate");
   });

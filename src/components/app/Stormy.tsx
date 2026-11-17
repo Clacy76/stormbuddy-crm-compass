@@ -290,6 +290,15 @@ function EnabledStormy() {
         return;
       }
 
+      if (toolCall.toolName === "openEstimate") {
+        const leadId = text((input as { leadId?: string }).leadId);
+        const lead = crmRef.current.leads.find((item) => item.id === leadId);
+        if (!lead) { done({ ok: false, reason: "That lead is not available in your current access." }); return; }
+        navigate({ to: "/dashboard/estimates", search: { new: true, lead: lead.id } });
+        done({ ok: true, opened: "guided_estimate", leadId: lead.id, customer: lead.name, address: lead.address, note: "The shared checklist is open with authorized lead data. Ask only for missing facts; a person must save, explicitly complete review, and separately choose proposal conversion." });
+        return;
+      }
+
       if (toolCall.toolName === "openPage") {
         navigate({ to: text(input.page) as "/dashboard" });
         done({ ok: true, opened: text(input.page) });

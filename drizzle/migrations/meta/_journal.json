@@ -848,6 +848,13 @@
       "when": 1794934409897,
       "tag": "0120_enforce_estimate_lead_scope",
       "breakpoints": true
+    },
+    {
+      "idx": 121,
+      "version": "7",
+      "when": 1794935351549,
+      "tag": "0121_guided_estimate_completion",
+      "breakpoints": true
     }
   ]
 }

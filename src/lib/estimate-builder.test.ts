@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { estimateTotals, newEstimateDetails, proposalDetailsFromEstimate, proposalTransferMatches } from "./estimate-builder";
+import { estimateCanComplete, estimateChecklist, estimateTotals, newEstimateDetails, proposalDetailsFromEstimate, proposalTransferMatches } from "./estimate-builder";
 import { totals as proposalTotals } from "./proposal-builder";
 
 describe("draft estimate builder", () => {
@@ -44,6 +44,46 @@ describe("draft estimate builder", () => {
     expect(proposal.items.some((item) => item.desc === "Estimate markup (18%)")).toBe(true);
     expect(proposalTransferMatches(estimate)).toBe(true);
     expect(proposal.intro).not.toContain(estimate.notes);
+  });
+
+  it("keeps a new draft incomplete while preserving its exact checklist progress", () => {
+    const estimate = newEstimateDetails("roof_replacement");
+    estimate.currentStep = 4;
+    expect(estimateCanComplete(estimate)).toBe(false);
+    expect(estimate.currentStep).toBe(4);
+    expect(estimateChecklist(estimate).find((step) => step.id === "measurements")?.missing).toContain("Choose saved measurements, manual verified entry, or N/A.");
+  });
+
+  it("allows contextual N/A, optional photos and manual verified measurements without invented data", () => {
+    const estimate = newEstimateDetails("custom");
+    estimate.scope = { ...estimate.scope, trade: "other", workScope: "Customer-requested exterior repair; site verification noted." };
+    estimate.measurement = { mode: "manual", confirmed: true, source: "On-site tape measure", measuredAt: "2026-11-17", naReason: "" };
+    estimate.items = [{ desc: "Reviewed repair", qty: 1, unit: "job", materialPrice: 0, laborPrice: 100 }];
+    estimate.materials = { mode: "na", naReason: "Customer supplied the remaining matching material." };
+    estimate.costs = { tearOff: { status: "na", note: "" }, disposal: { status: "included", note: "Included in reviewed repair line" }, access: { status: "na", note: "" }, permits: { status: "na", note: "" }, other: { status: "na", note: "" } };
+    estimate.tax = { mode: "na", note: "Customer confirmed exempt; documentation to be checked before proposal." };
+    estimate.assumptions = "No coverage, warranty eligibility or unseen damage assumed.";
+    expect(estimate.photos.mode).toBe("optional");
+    expect(estimateCanComplete(estimate)).toBe(true);
+    expect(estimateTotals(estimate).total).toBe(100);
+  });
+
+  it("requires insurance context and unavailable-photo explanations only when selected", () => {
+    const estimate = newEstimateDetails("roof_repair");
+    estimate.scope.projectType = "insurance";
+    estimate.photos.mode = "unavailable";
+    const messages = estimateChecklist(estimate).flatMap((step) => step.missing);
+    expect(messages).toContain("Enter the claim reference or explain why it is unavailable.");
+    expect(messages).toContain("Explain why applicable photos are unavailable.");
+    estimate.scope.insuranceNote = "Customer has not supplied the claim reference.";
+    estimate.photos.note = "Customer will provide photos before the proposal.";
+    expect(estimateChecklist(estimate).flatMap((step) => step.missing)).not.toContain("Enter the claim reference or explain why it is unavailable.");
+  });
+
+  it("requires an explicit explanation for a legitimate zero total", () => {
+    const estimate = newEstimateDetails("custom");
+    estimate.zeroTotalReason = "No-charge goodwill inspection requested by the owner.";
+    expect(estimateChecklist(estimate).find((step) => step.id === "pricing")?.missing).not.toContain("Explain the legitimate zero total or enter reviewed prices.");
   });
 
   it("caps discounts at subtotal and preserves fractional-quantity transfer rounding", () => {

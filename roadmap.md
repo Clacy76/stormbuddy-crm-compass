@@ -1,5 +1,12 @@
 # Storm Buddy optimization roadmap
 
+## Guided estimate checklist and server completion — Nov 17, 2026, 17:04 UTC
+
+- [ ] Convert the saved estimate editor into a mobile-usable guided checklist with contextual required/N/A steps, exact draft progress resume, missing-item guidance and explicit final review.
+- [ ] Enforce completed status, applicable measurements/scope/cost/pricing checks, human review and completed-estimate-only proposal conversion on the server, including Stormy/manual bypass attempts.
+- [ ] Route Stormy estimate requests to the same lead-linked checklist without silently finalizing, sending, signing, invoicing or charging; preserve authorized saved measurements and totals transfer.
+- [ ] Test completeness, contextual N/A, persistence/resume, authorization, server bypass and totals transfer with isolated fixtures; publish under standing authorization and report production evidence and limitations.
+
 ## True estimate workflow — Nov 17, 2026, 16:46 UTC
 
 - [x] Traced every Create Estimate entry, selector continuation and builder. Root cause: shortcuts opened the Proposals list and the only builder saved a proposal with signature lines; no separate estimate record, draft reopen or transfer existed.

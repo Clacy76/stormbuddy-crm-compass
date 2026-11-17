@@ -8,7 +8,7 @@ import { useCrm } from "@/components/app/CrmContext";
 import { usePerms } from "@/lib/dash-role";
 import { useCompany } from "@/lib/company";
 import { supabase } from "@/integrations/supabase/client";
-import { estimateToPlainText, estimateTotals, proposalDetailsFromEstimate, proposalTransferMatches, type EstimateDetails } from "@/lib/estimate-builder";
+import { estimateCanComplete, estimateToPlainText, estimateTotals, normalizeEstimateDetails, proposalDetailsFromEstimate, proposalTransferMatches, type EstimateDetails } from "@/lib/estimate-builder";
 import { usd } from "@/lib/demo-data";
 import { normalizeAddress } from "@/lib/field-intake";
 import { Badge } from "@/components/ui/badge";
@@ -17,10 +17,10 @@ import { Input } from "@/components/ui/input";
 
 export const Route = createFileRoute("/_authenticated/dashboard/estimates")({
   head: () => ({ meta: [
-    { title: "Draft Estimates · StormBuddy" },
-    { name: "description", content: "Build, save and reopen lead-linked estimates, then explicitly create a proposal with the same items and totals." },
-    { property: "og:title", content: "Draft Estimates · StormBuddy" },
-    { property: "og:description", content: "Lead-linked roof and exterior estimates inside StormBuddy CRM." },
+    { title: "Guided Estimates · StormBuddy" },
+    { name: "description", content: "Complete a guided lead-linked estimate checklist, save and resume drafts, review totals, then explicitly create a proposal." },
+    { property: "og:title", content: "Guided Estimates · StormBuddy" },
+    { property: "og:description", content: "Guided roof and exterior estimates with server-checked completion inside StormBuddy CRM." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
   ] }),
@@ -51,12 +51,13 @@ function EstimatesPage() {
     queryFn: async () => {
       const { data, error } = await supabase.from("estimates").select("*").eq("company_id", companyId).order("updated_at", { ascending: false });
       if (error) throw new Error(error.message);
-      return (data ?? []).map((row) => ({ ...row, details: row.details as unknown as EstimateDetails })) as EstimateRecord[];
+      return (data ?? []).map((row) => ({ ...row, details: normalizeEstimateDetails(row.details as unknown as EstimateDetails) })) as EstimateRecord[];
     },
   });
 
   const createProposal = useMutation({
     mutationFn: async (estimate: EstimateRecord) => {
+      if (estimate.status !== "completed" || !estimateCanComplete(estimate.details)) throw new Error("Open the estimate, resolve every applicable checklist item and explicitly complete the human review first.");
       if (!proposalTransferMatches(estimate.details)) throw new Error("Estimate totals could not be preserved. Reopen and review the draft first.");
       const lead = leads.find((item) => item.id === estimate.lead_rec_id);
       if (!lead) throw new Error("The linked lead is not available in your current access.");
@@ -107,7 +108,7 @@ function EstimatesPage() {
         void queryClient.invalidateQueries({ queryKey: ["estimates", companyId] });
         void navigate({ search: { open: saved.id }, replace: false });
       }} />
-      {selectedEstimate && <section className="rounded-lg border border-border bg-card p-4"><h2 className="font-display font-bold">Next step is optional</h2><p className="mt-1 text-sm text-muted-foreground">Create a customer proposal only when the draft is ready. This preserves the estimate items and totals; it does not send, sign, invoice or charge anything.</p><Button className="mt-3" disabled={!canCreate || createProposal.isPending} onClick={() => createProposal.mutate(selectedEstimate)}><FilePlus2 className="h-4 w-4" />{createProposal.isPending ? "Creating proposal…" : "Create Proposal from Estimate"}</Button></section>}
+      {selectedEstimate && <section className="rounded-lg border border-border bg-card p-4"><h2 className="font-display font-bold">Next step is optional</h2><p className="mt-1 text-sm text-muted-foreground">{selectedEstimate.status === "completed" ? "The reviewed estimate is complete. Create a customer proposal only when you choose; items and totals transfer without sending, signing, invoicing or charging." : "Drafts cannot become proposals. Finish every applicable checklist item and the explicit human review first."}</p><Button className="mt-3" disabled={!canCreate || createProposal.isPending || selectedEstimate.status !== "completed" || !estimateCanComplete(selectedEstimate.details)} onClick={() => createProposal.mutate(selectedEstimate)}><FilePlus2 className="h-4 w-4" />{createProposal.isPending ? "Creating proposal…" : "Create Proposal from Completed Estimate"}</Button></section>}
     </> : creating ? <section className="rounded-lg border border-border bg-card p-4">
       <h2 className="font-display text-lg font-bold">Pick a lead for the estimate</h2><p className="mt-1 text-sm text-muted-foreground">The estimate builder opens immediately with this customer and property.</p>
       <div className="relative mt-4 max-w-xl"><Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" /><Input aria-label="Search leads for estimate" className="pl-9" placeholder="Search lead name, address or rep…" value={selectorQuery} onChange={(event) => setSelectorQuery(event.target.value)} /></div>
@@ -122,7 +123,7 @@ function EstimatesPage() {
       <ul className="flex flex-col gap-3">{estimates.map((estimate) => {
         const lead = leads.find((item) => item.id === estimate.lead_rec_id);
         const total = estimateTotals(estimate.details).total;
-        return <li key={estimate.id} className="rounded-lg border border-border bg-card p-4"><div className="flex flex-wrap items-start justify-between gap-3"><div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><p className="font-display text-base font-bold text-ink">{estimate.title}</p><Badge variant="outline">Draft estimate</Badge></div><p className="mt-1 text-sm font-medium">{lead?.name ?? "Linked lead"} · {lead?.address ?? "Lead details unavailable"}</p><p className="mt-1 text-xs text-muted-foreground">Updated {new Date(estimate.updated_at).toLocaleString()}{estimate.job_rec_id ? ` · Job ${estimate.job_rec_id}` : ""}</p></div><p className="font-display text-xl font-bold">{usd(total)}</p></div><div className="mt-3 flex flex-wrap gap-2"><Button variant="outline" size="sm" asChild><Link to="/dashboard/estimates" search={{ open: estimate.id }}><Pencil className="h-4 w-4" />Reopen / edit draft</Link></Button><Button size="sm" disabled={!canCreate || createProposal.isPending} onClick={() => createProposal.mutate(estimate)}><FilePlus2 className="h-4 w-4" />Create Proposal from Estimate</Button></div></li>;
+        return <li key={estimate.id} className="rounded-lg border border-border bg-card p-4"><div className="flex flex-wrap items-start justify-between gap-3"><div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><p className="font-display text-base font-bold text-ink">{estimate.title}</p><Badge variant="outline">{estimate.status === "completed" ? "Completed · reviewed" : "Draft estimate"}</Badge></div><p className="mt-1 text-sm font-medium">{lead?.name ?? "Linked lead"} · {lead?.address ?? "Lead details unavailable"}</p><p className="mt-1 text-xs text-muted-foreground">Updated {new Date(estimate.updated_at).toLocaleString()}{estimate.job_rec_id ? ` · Job ${estimate.job_rec_id}` : ""}</p></div><p className="font-display text-xl font-bold">{usd(total)}</p></div><div className="mt-3 flex flex-wrap gap-2"><Button variant="outline" size="sm" asChild><Link to="/dashboard/estimates" search={{ open: estimate.id }}><Pencil className="h-4 w-4" />{estimate.status === "completed" ? "Review / revise" : "Resume checklist"}</Link></Button><Button size="sm" disabled={!canCreate || createProposal.isPending || estimate.status !== "completed" || !estimateCanComplete(estimate.details)} onClick={() => createProposal.mutate(estimate)}><FilePlus2 className="h-4 w-4" />{estimate.status === "completed" ? "Create Proposal from Estimate" : "Complete review before proposal"}</Button></div></li>;
       })}</ul>
     </>}
   </div>;

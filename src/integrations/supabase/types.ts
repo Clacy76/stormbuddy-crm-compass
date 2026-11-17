@@ -1966,6 +1966,9 @@ export type Database = {
           id: string
           job_rec_id: string | null
           lead_rec_id: string
+          review_note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
           status: string
           title: string
           updated_at: string
@@ -1978,6 +1981,9 @@ export type Database = {
           id?: string
           job_rec_id?: string | null
           lead_rec_id: string
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
           status?: string
           title?: string
           updated_at?: string
@@ -1990,6 +1996,9 @@ export type Database = {
           id?: string
           job_rec_id?: string | null
           lead_rec_id?: string
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
           status?: string
           title?: string
           updated_at?: string
@@ -7399,6 +7408,30 @@ export type Database = {
         Args: { p_company_id?: string; p_event_id: string }
         Returns: undefined
       }
+      complete_estimate: {
+        Args: { p_estimate: string; p_review_note: string }
+        Returns: {
+          company_id: string
+          created_at: string
+          created_by: string
+          details: Json
+          id: string
+          job_rec_id: string | null
+          lead_rec_id: string
+          review_note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          title: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "estimates"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       complete_qxo_enrollment: { Args: never; Returns: string }
       configure_partner_code: {
         Args: {
@@ -7594,6 +7627,7 @@ export type Database = {
         Args: { _company: string; _lead: string }
         Returns: string
       }
+      estimate_completeness: { Args: { d: Json }; Returns: string[] }
       fail_billing_event: {
         Args: { p_error: string; p_event_id: string }
         Returns: undefined
