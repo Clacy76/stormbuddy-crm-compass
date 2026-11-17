@@ -85,7 +85,7 @@ Created private `company-branding` bucket with a 2 MB file limit. All new public
 
 ## J. Required owner/next steps
 
-1. In Google project `372332830839`, the OAuth client owner must add the exact intended Gmail accounts as approved testers while the app is in Testing, or complete Google verification; then connect one authorized test mailbox and perform a reviewed send.
+1. In Google project `372332830839`, the OAuth client owner must add the exact intended Gmail accounts as approved testers while the app is in Testing, or complete Google verification; then connect one authorized test mailbox and perform a reviewed send. Secure setup: `https://console.cloud.google.com/auth/audience?project=372332830839`. The app's active `notify.stormbuddy.co` sender remains the legitimate path for team invitations and signing notifications, not personal customer mailbox sending.
 2. Connect the Stripe test-environment account, complete Stripe business/bank/security onboarding, install the Lovable app on the live account, allow automated key provisioning/readiness to finish, and explicitly approve live billing. No live checkout works before those steps.
 3. Configure the billing bridge in both Stormbuddy 2.0 and the CRM, implement the verified sender, and pass a sandbox end-to-end test. Real live CRM entitlement events are required before provider measurements; no entitlement rows exist now.
 4. Exercise proposal email and branded invoice preview with authorized test records, and test one private logo upload in an isolated company. The sender domain is Active, but one reviewed invitation test is still needed to verify provider acceptance/delivery.
