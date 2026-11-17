@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { customerProgress, customerStages, defaultRoadmap, normalizeRoadmap, setCurrent } from "./roadmap";
+import { completeCurrentStage, customerProgress, customerStages, defaultRoadmap, normalizeRoadmap, roadmapStatusText, setCurrent } from "./roadmap";
 
 describe("customer roadmap", () => {
   it("has the 11 HarborShield stages", () => {
@@ -24,5 +24,17 @@ describe("customer roadmap", () => {
   });
   it("fills missing stages in old saved roadmaps", () => {
     expect(normalizeRoadmap([{ id: "qc", label: "x", status: "done", visible: false }])).toHaveLength(11);
+  });
+  it("completes the first open step and advances the customer to the next", () => {
+    const next = completeCurrentStage(defaultRoadmap(), "2026-11-17");
+    expect(next[0]).toMatchObject({ id: "inspection_scheduled", status: "done", date: "2026-11-17" });
+    expect(next[1]).toMatchObject({ id: "inspection_completed", status: "current" });
+    expect(roadmapStatusText(next)).toBe("Project update: “Inspection scheduled” is complete. Next step: Inspection completed.");
+  });
+  it("finishes the roadmap without inventing another step", () => {
+    const final = defaultRoadmap().map((stage, index) => ({ ...stage, status: index < 10 ? "done" as const : "current" as const }));
+    const done = completeCurrentStage(final, "2026-11-17");
+    expect(done.every((stage) => stage.status === "done")).toBe(true);
+    expect(roadmapStatusText(done)).toContain("closed out");
   });
 });

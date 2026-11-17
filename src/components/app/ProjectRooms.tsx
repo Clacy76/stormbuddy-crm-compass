@@ -110,15 +110,20 @@ export function ProjectRooms({ companyId, leadId, myName, canEdit }: { companyId
     const { data, error } = await supabase.rpc("invite_to_room", { _room: sel, _email: inv.email, _name: inv.name, _role: inv.role });
     if (error || !data) { toast.error(error?.message ?? "Couldn't invite"); return; }
     const url = `${window.location.origin}/join/${data}?room=1`;
-    setLink(url); await navigator.clipboard?.writeText(url).catch(() => {});
-    toast.success("Invite link copied — it only works for that email");
+    setLink(url);
+    let copied = false;
+    try { await navigator.clipboard.writeText(url); copied = true; } catch { /* Show the link for manual copying. */ }
+    toast.success(copied ? "Invitation link created and copied — no email was sent" : "Invitation link created — copy it below; no email was sent");
     setInv({ email: "", name: "", role: inv.role }); void loadMembers();
   };
 
   const remove = async (m: Member) => {
-    await supabase.from("room_members").update({ revoked_at: new Date().toISOString() }).eq("id", m.id);
-    await supabase.from("access_audit").insert({ company_id: companyId, lead_rec_id: leadId, actor: (await supabase.auth.getUser()).data.user?.id ?? null, action: "room_member_removed", detail: `${m.role} ${m.email}` });
-    toast.success(`${m.display_name || m.email} removed`); void loadMembers();
+    const { error } = await supabase.from("room_members").update({ revoked_at: new Date().toISOString() }).eq("id", m.id);
+    if (error) { toast.error(`Participant was not removed: ${error.message}`); return; }
+    const { error: auditError } = await supabase.from("access_audit").insert({ company_id: companyId, lead_rec_id: leadId, actor: (await supabase.auth.getUser()).data.user?.id ?? null, action: "room_member_removed", detail: `${m.role} ${m.email}` });
+    if (auditError) toast.warning("Participant removed, but the audit entry could not be saved");
+    else toast.success(`${m.display_name || m.email} removed`);
+    void loadMembers();
   };
 
   return (
@@ -166,7 +171,7 @@ export function ProjectRooms({ companyId, leadId, myName, canEdit }: { companyId
             <Input aria-label="Participant email" className="w-52" type="email" placeholder="email" value={inv.email} onChange={(e) => setInv({ ...inv, email: e.target.value })} />
             <Input aria-label="Participant name" className="w-40" placeholder="name" value={inv.name} onChange={(e) => setInv({ ...inv, name: e.target.value })} />
             <select aria-label="Participant role" className="rounded-md border border-input bg-background px-2 text-sm" value={inv.role} onChange={(e) => setInv({ ...inv, role: e.target.value })}>{ROLES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
-            <Button size="sm" onClick={invite} disabled={!inv.email.includes("@")}><UserPlus />Invite</Button>
+            <Button size="sm" onClick={invite} disabled={!inv.email.includes("@")}><UserPlus />Create invitation link</Button>
           </div>
         )}
         {link && <p className="break-all rounded bg-muted p-2 text-xs">{link}</p>}

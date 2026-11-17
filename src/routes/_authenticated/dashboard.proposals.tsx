@@ -1,8 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { ArrowLeft, Eye, FileText, Plus, Printer, Trash2 } from "lucide-react";
+import { ArrowLeft, Eye, FileText, Mail, Plus, Printer, Trash2 } from "lucide-react";
 import { ProposalDocument, printProposal } from "@/components/app/ProposalBuilder";
+import { LeadEmail } from "@/components/app/PersonalMail";
 import type { ProposalDetails } from "@/lib/proposal-builder";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -32,6 +33,7 @@ type Proposal = {
   body: string;
   photos: unknown;
   details: ProposalDetails | null;
+  lead_rec_id: string | null;
   created_at: string;
 };
 
@@ -39,10 +41,11 @@ const photoNames = (p: Proposal) => (Array.isArray(p.photos) ? (p.photos as unkn
 
 function ProposalsPage() {
   const queryClient = useQueryClient();
-  const { active } = useCompany();
+  const { active, userId } = useCompany();
   const companyId = active.companyId;
   const { open: openParam, lead: leadParam } = Route.useSearch();
   const [open, setOpen] = useState<number | null>(openParam ?? null);
+  const [draft, setDraft] = useState<{ proposal: Proposal; key: number } | null>(null);
 
   // Arriving from a lead (?open=…) should show that proposal, not the whole list.
   useEffect(() => {
@@ -112,6 +115,10 @@ function ProposalsPage() {
               <div className="flex gap-1">
               {p.details && <Button variant="outline" size="sm" onClick={() => setOpen(open === p.id ? null : p.id)}><Eye className="h-4 w-4" />{open === p.id ? "Hide" : "View"}</Button>}
               {p.details && open === p.id && <Button variant="outline" size="sm" onClick={() => printProposal(`proposal-print-${p.id}`)}><Printer className="h-4 w-4" />Print / PDF</Button>}
+              <Button variant="outline" size="sm" onClick={() => {
+                if (!p.lead_rec_id) { toast.error("This proposal is not linked to a lead. Create a new proposal from the lead before emailing it."); return; }
+                setDraft({ proposal: p, key: Date.now() });
+              }}><Mail className="h-4 w-4" />Prepare email</Button>
               <Button variant="ghost" size="icon" onClick={() => remove.mutate(p.id)} aria-label={`Delete proposal for ${p.address}`}>
                 <Trash2 className="h-4 w-4" />
               </Button>
@@ -131,6 +138,10 @@ function ProposalsPage() {
           </li>
         ))}
       </ul>
+      {draft?.proposal.lead_rec_id && <section className="rounded-lg border border-border bg-card p-4">
+        <div className="mb-3 flex items-center justify-between gap-2"><div><h3 className="font-display font-bold">Email proposal draft</h3><p className="text-xs text-muted-foreground">Review the recipient and editable proposal text. Nothing sends until you click Send and your mail provider accepts it.</p></div><Button variant="ghost" size="sm" onClick={() => setDraft(null)}>Close</Button></div>
+        <LeadEmail key={draft.key} companyId={companyId} leadId={draft.proposal.lead_rec_id} userId={userId} initialSubject={`Proposal for ${draft.proposal.address}`} initialBody={draft.proposal.body || draft.proposal.summary || `Your proposal for ${draft.proposal.address} is ready for review.`} />
+      </section>}
     </div>
   );
 }

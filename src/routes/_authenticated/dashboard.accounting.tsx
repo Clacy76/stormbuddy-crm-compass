@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
-import { AlertTriangle, Download, Plus } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { AlertTriangle, Download, Plus, Printer, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -26,6 +26,10 @@ import { useCompany } from '@/lib/company';
 import { useCompanyRecord } from '@/lib/company-records';
 import { EMPTY_LEDGER, normalizeLedger, type Ledger } from '@/lib/stormy-finance';
 import { apAging, applyCredit, applyPayment, arAging, bookId, cashByMonth, cashCollected, invoiceBalance, invoiceCredits, invoiceNet, invoicePaid, invoiceStatus, newInvoice, r2, type Aging } from '@/lib/accounting-ledger';
+import { supabase } from '@/integrations/supabase/client';
+import { InvoiceDocument } from '@/components/app/InvoiceDocument';
+import { printProposal } from '@/components/app/ProposalBuilder';
+import { invoiceLogoFileError, invoiceLogoPath } from '@/lib/invoice-branding';
 
 export const Route = createFileRoute("/_authenticated/dashboard/accounting")({
   head: () => demoPageMeta("Accounting", "Company finances, workforce obligations and job profitability in one place."),
@@ -68,7 +72,7 @@ function AccountingPage() {
 }
 
 function Books({ role, payroll }: { role: Role; payroll: boolean }) {
-  const { active } = useCompany();
+  const { active, userId } = useCompany();
   const companyId = active.companyId;
   const [rawLedger, setLedgerRaw, booksLoaded] = useCompanyRecord<Ledger>("books", EMPTY_LEDGER);
   // Nothing is changed until the saved books have loaded, so an edit can never overwrite them with a blank copy.
@@ -76,6 +80,10 @@ function Books({ role, payroll }: { role: Role; payroll: boolean }) {
   const [tab, setTab] = useState("overview");
   const [period, setPeriod] = useState<Period>("month");
   const [invForm, setInvForm] = useState({ client: "", date: TODAY, due: TODAY, amount: "", jobId: "none" });
+  const [logoUrl, setLogoUrl] = useState("");
+  const [logoName, setLogoName] = useState("");
+  const [brandingBusy, setBrandingBusy] = useState(false);
+  const [previewInvoiceId, setPreviewInvoiceId] = useState<string | null>(null);
   const ledger = useMemo(() => normalizeLedger(rawLedger), [rawLedger]);
   const lens = <K extends keyof Ledger>(k: K) => (v: Ledger[K] | ((prev: Ledger[K]) => Ledger[K])) =>
     setLedger((prev) => { const l = normalizeLedger(prev); return { ...l, [k]: typeof v === "function" ? (v as (p: Ledger[K]) => Ledger[K])(l[k]) : v }; });
@@ -85,6 +93,37 @@ function Books({ role, payroll }: { role: Role; payroll: boolean }) {
   const [receipts, setReceipts] = useState<Record<string, string>>({});
   const [form, setForm] = useState({ date: TODAY, category: "Materials" as ExpenseCategory, projectId: "none", description: "", amount: "" });
 
+  useEffect(() => {
+    let alive = true;
+    setLogoUrl(""); setLogoName(""); setPreviewInvoiceId(null);
+    void (async () => {
+      const { data, error } = await supabase.from("company_branding").select("logo_path,logo_name").eq("company_id", companyId).maybeSingle();
+      if (!alive || error || !data?.logo_path) return;
+      const { data: signed, error: signError } = await supabase.storage.from("company-branding").createSignedUrl(data.logo_path, 3600);
+      if (!alive || signError) return;
+      setLogoUrl(signed.signedUrl); setLogoName(data.logo_name ?? "Company logo");
+    })();
+    return () => { alive = false; };
+  }, [companyId]);
+
+  const uploadLogo = async (file: File) => {
+    const invalid = invoiceLogoFileError(file);
+    if (invalid) { toast.error(invalid); return; }
+    setBrandingBusy(true);
+    const path = invoiceLogoPath(companyId, file.type, Date.now());
+    const { error: uploadError } = await supabase.storage.from("company-branding").upload(path, file, { contentType: file.type, upsert: false });
+    if (uploadError) { setBrandingBusy(false); toast.error(`Logo was not uploaded: ${uploadError.message}`); return; }
+    const { error: saveError } = await supabase.from("company_branding").upsert({ company_id: companyId, logo_path: path, logo_name: file.name, updated_by: userId, updated_at: new Date().toISOString() });
+    if (saveError) {
+      await supabase.storage.from("company-branding").remove([path]);
+      setBrandingBusy(false); toast.error(`Logo was not saved: ${saveError.message}`); return;
+    }
+    const { data: signed, error: signError } = await supabase.storage.from("company-branding").createSignedUrl(path, 3600);
+    setBrandingBusy(false);
+    if (signError) { toast.error(`Logo saved, but its preview could not be loaded: ${signError.message}`); return; }
+    setLogoUrl(signed.signedUrl); setLogoName(file.name);
+    toast.success("Company logo saved for invoices");
+  };
 
   const [from, to] = periodRange(period);
   const inPeriod = <T extends { date: string }>(rows: T[]) => rows.filter((r) => r.date >= from && r.date <= to);
@@ -535,6 +574,11 @@ function Books({ role, payroll }: { role: Role; payroll: boolean }) {
               <section className="rounded-lg border border-border bg-card p-4">
                 <p className="font-display text-sm font-bold text-ink">Accounts receivable & collections</p>
                 <p className="text-xs text-muted-foreground">Invoices, partial payments, refunds and credits</p>
+                {canApprove(role) && <div className="mt-3 flex flex-wrap items-center gap-3 rounded-md border border-border p-3">
+                  {logoUrl && <img src={logoUrl} alt="Company invoice logo" className="h-10 max-w-32 object-contain" />}
+                  <div className="min-w-0 flex-1"><p className="text-xs font-medium">Invoice branding</p><p className="truncate text-xs text-muted-foreground">{logoName || "Upload a PNG, JPEG, or WebP logo (2 MB maximum)."}</p></div>
+                  <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-input px-3 py-2 text-xs font-medium hover:bg-muted"><Upload className="h-3.5 w-3.5" />{brandingBusy ? "Saving…" : "Upload company logo"}<input aria-label="Upload company invoice logo" type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" disabled={brandingBusy} onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadLogo(file); event.target.value = ""; }} /></label>
+                </div>}
                 {canApprove(role) && <div className="mt-3 grid gap-2 sm:grid-cols-5">
                   <Input aria-label="Customer" placeholder="Customer" value={invForm.client} onChange={(e) => setInvForm({ ...invForm, client: e.target.value })} className="sm:col-span-2" />
                   <Input aria-label="Amount" inputMode="decimal" placeholder="Amount" value={invForm.amount} onChange={(e) => setInvForm({ ...invForm, amount: e.target.value })} />
@@ -571,6 +615,7 @@ function Books({ role, payroll }: { role: Role; payroll: boolean }) {
                             {canApprove(role) && invoiceBalance(i) > 0 && <Button size="sm" variant="outline" onClick={() => invoiceMove(i, "payment")}>Payment</Button>}
                             {canApprove(role) && invoiceBalance(i) > 0 && <Button size="sm" variant="ghost" onClick={() => invoiceMove(i, "credit")}>Credit</Button>}
                             {canApprove(role) && invoicePaid(i) > 0 && <Button size="sm" variant="ghost" onClick={() => invoiceMove(i, "refund")}>Refund</Button>}
+                            <Button size="sm" variant="outline" onClick={() => setPreviewInvoiceId(previewInvoiceId === i.id ? null : i.id)}>{previewInvoiceId === i.id ? "Hide" : "View invoice"}</Button>
                           </span>
                         </TableCell>
                       </TableRow>
@@ -578,6 +623,11 @@ function Books({ role, payroll }: { role: Role; payroll: boolean }) {
                     {!invoices.length && <TableRow><TableCell colSpan={8} className="text-sm text-muted-foreground">No invoices recorded yet.</TableCell></TableRow>}
                   </TableBody>
                 </Table>
+                {previewInvoiceId && (() => {
+                  const invoice = invoices.find((item) => item.id === previewInvoiceId);
+                  if (!invoice) return <p role="alert" className="mt-3 text-sm text-destructive">That invoice is no longer in the saved ledger.</p>;
+                  return <div className="mt-4 space-y-3"><div className="flex justify-end"><Button size="sm" variant="outline" onClick={() => printProposal(`invoice-print-${invoice.id}`)}><Printer className="h-4 w-4" />Print / PDF</Button></div><div id={`invoice-print-${invoice.id}`}><InvoiceDocument invoice={invoice} company={active.name} logoUrl={logoUrl || undefined} today={TODAY} /></div></div>;
+                })()}
               </section>
 
               <section className="rounded-lg border border-border bg-card p-4">

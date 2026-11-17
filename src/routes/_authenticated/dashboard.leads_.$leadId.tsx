@@ -144,7 +144,7 @@ function LeadWorkspace() {
   const jobType: JobType = lead.jobType ?? "retail";
   const facts: WorkspaceFacts = {
     hasAppointment: appts.length > 0, hasHealthReport: reports.length > 0,
-    hasMeasurements: uploads.some((u) => Object.keys(u.measurements).length > 0), hasProposal: proposals.length > 0,
+    hasMeasurements: !!roofM || uploads.some((u) => Object.keys(u.measurements).length > 0), hasProposal: proposals.length > 0,
     docSent: docs.some((d) => d.status !== "draft"), docSigned: docs.some((d) => d.status === "signed"),
     docProblem: docs.some((d) => d.status === "expired" || d.status === "voided"), claimFiled: !!lead.claimFiled,
     job: job ? { stage: job.stage, crew: job.crew } : null,

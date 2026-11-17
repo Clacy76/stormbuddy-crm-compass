@@ -12,7 +12,7 @@ import { authorizedInviteDestination, emailMagicLinkRequest, googleOAuthRedirect
 import { requestAuthorizedInviteLink } from "@/lib/auth-invites.functions";
 import { signedInDestination } from "@/lib/platform-admin";
 
-type AuthMode = "signin" | "recovery" | "email";
+type AuthMode = "signin" | "recovery" | "email" | "request";
 
 export const Route = createFileRoute("/auth")({
   validateSearch: (s: Record<string, unknown>): { redirect?: string } => (typeof s["redirect"] === "string" ? { redirect: s["redirect"] } : {}),
@@ -116,7 +116,9 @@ function AuthPage() {
     ? "Set up or reset the password on an existing account."
     : mode === "email"
       ? invite ? "Verify the exact email attached to your invitation." : "Use a one-time sign-in link for an existing account."
-      : "Sign in with Google or your email and password.";
+      : mode === "request"
+        ? "Verify your identity, then request company access. Approval is required before the CRM opens."
+        : "Sign in with Google or your email and password.";
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-muted/40 px-4 py-6">
@@ -133,14 +135,14 @@ function AuthPage() {
           </div>
         ) : (
           <>
-          {mode === "signin" && <>
+          {(mode === "signin" || mode === "request") && <>
             <Button type="button" variant="outline" className="google-sign-in-button mt-5 w-full gap-2.5 text-sm font-medium" disabled={oauthBusy} onClick={() => void signInWithGoogle()}>
               <svg aria-hidden="true" className="h-[18px] w-[18px] shrink-0" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29.75-.75 2.03-2.4 2.91l-.22 3.56h3.68c2.23-2.05 3.48-5.07 3.48-8.71z"/><path fill="#34A853" d="M12 24c3.24 0 5.96-1.08 7.94-2.91l-3.88-3.01c-1.07.72-2.45 1.16-4.06 1.16-3.13 0-5.78-2.11-6.73-4.96l-3.8 2.94C3.26 21.3 7.31 24 12 24z"/><path fill="#FBBC05" d="M5.26 14.04c-.25-.8-.39-1.65-.39-2.54s.14-1.74.39-2.54l-3.8-2.94C.52 7.66 0 9.76 0 12s.52 4.34 1.46 5.98l3.8-2.94z"/><path fill="#EA4335" d="M12 4.75c1.77 0 2.96.77 3.64 1.41l2.75-2.75C16.82 1.18 14.37 0 12 0 7.31 0 3.26 2.69 1.46 6.02l3.8 2.94C6.22 6.86 8.87 4.75 12 4.75z"/></svg>
-              {oauthBusy ? "Opening Google…" : "Sign in with Google"}
+              {oauthBusy ? "Opening Google…" : mode === "request" ? "Continue with Google" : "Sign in with Google"}
             </Button>
-            <div className="my-3 flex items-center gap-3 text-xs text-muted-foreground"><span className="h-px flex-1 bg-border" /><span>or use email</span><span className="h-px flex-1 bg-border" /></div>
+            {mode === "signin" ? <div className="my-3 flex items-center gap-3 text-xs text-muted-foreground"><span className="h-px flex-1 bg-border" /><span>or use email</span><span className="h-px flex-1 bg-border" /></div> : <p className="mt-3 rounded-md bg-muted p-3 text-xs text-muted-foreground">After Google verifies your email, you can request access for a new company or join with a company invitation. No role or company membership is granted automatically.</p>}
           </>}
-          <form className="mt-5 grid gap-3" onSubmit={submit}>
+          {mode !== "request" && <form className="mt-5 grid gap-3" onSubmit={submit}>
             <div>
               <Label htmlFor="em">Email</Label>
               <Input id="em" type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} required />
@@ -153,11 +155,13 @@ function AuthPage() {
               </div>
             </div>}
             <Button className="w-full" type="submit" disabled={busy}>{busy ? mode === "signin" ? "Signing in…" : "Sending…" : mode === "recovery" ? "Send password setup link" : mode === "email" ? invite ? "Send invitation setup link" : "Email me a secure sign-in link" : "Sign in"}</Button>
-          </form>
+          </form>}
           </>
         )}
         {!sent && inviteMessage && <p role="alert" className="mt-3 rounded-md bg-destructive/10 p-3 text-sm text-destructive">{inviteMessage}</p>}
-        {!sent && mode !== "recovery" && <div className="mt-4 text-center text-xs">
+        {!sent && mode === "signin" && <div className="mt-4 text-center text-sm"><button type="button" className="font-medium text-ink-primary underline" onClick={() => switchMode("request")}>Create New Account</button><p className="mt-1 text-xs text-muted-foreground">Request verified access — no unverified CRM signup.</p></div>}
+        {!sent && mode === "request" && <div className="mt-4 text-center text-xs"><button type="button" className="text-muted-foreground underline" onClick={() => switchMode("signin")}>Back to sign in</button></div>}
+        {!sent && mode !== "recovery" && mode !== "request" && <div className="mt-4 text-center text-xs">
           <button type="button" className="text-muted-foreground underline" onClick={() => switchMode(mode === "email" ? "signin" : "email")}>{mode === "email" ? "Back to email and password" : invite ? "First time? Use your invitation setup link" : "Use a one-time email link instead"}</button>
         </div>}
         {!sent && mode === "recovery" && <div className="mt-4 text-xs"><button type="button" className="text-ink-primary underline" onClick={() => switchMode("signin")}>Back to sign in</button></div>}

@@ -10,7 +10,7 @@ import "leaflet/dist/leaflet.css";
 import type { HailCell } from "@/lib/mrms";
 import { formatLocalDateTime, formatMagnitude, formatReportDateTime, validLatLng, type StormReport, type WeatherAlert } from "@/lib/noaa";
 import { alertIsExpired } from "@/lib/storm-sources";
-import { parseRadarCatalog, radarIsStale, radarLocalLabel, radarTileUrl, radarUtcLabel, RADAR_MAX_NATIVE_ZOOM, RAINVIEWER_CATALOG_URL, type RadarCatalog } from "@/lib/radar";
+import { parseRadarCatalog, radarIsStale, radarLocalLabel, radarTileUrl, radarUtcLabel, RADAR_AUTOPLAY_DEFAULT, RADAR_MAX_NATIVE_ZOOM, RAINVIEWER_CATALOG_URL, type RadarCatalog } from "@/lib/radar";
 
 export interface MapPin { id: string; name: string; address: string; lat: number; lng: number; marker: string; markerClass: string; hit?: { report: StormReport; miles: number } | undefined; /** Glyph for a pin that isn't a lead, e.g. a checked address. */ icon?: string | undefined; /** Replaces the "Monitored · no hail nearby" tooltip line. */ statusText?: string | undefined; /** Sales rep who picked this home, plus their color and initials chip. */ rep?: string | undefined; repColor?: string | undefined; repInitials?: string | undefined }
 export interface StormMapFocus { lat: number; lng: number; zoom: number; key: number; bounds?: [number,number][]; eventId?: string; source?: "radar" | "spotter" | "simulated" | "nws"; title?: string; detail?: string }
@@ -72,7 +72,6 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
   const [radarTileError, setRadarTileError] = useState<string | null>(null);
   const [frameIndex, setFrameIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
-  const autoplayChecked = useRef(false);
   const frames = useMemo(() => catalog?.frames ?? [], [catalog]);
   const frame = frames[Math.min(frameIndex, Math.max(0, frames.length - 1))] ?? frames[frames.length - 1];
 
@@ -99,7 +98,7 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
       const bases: Record<BaseName, Layer> = {
         Terrain: L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, attribution: "© Esri World Topo" + data }),
         Light: L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, attribution: "© Esri World Street Map" + data }),
-        Street: L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 18, attribution: "© OpenStreetMap contributors" + data }),
+        Street: L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxNativeZoom: 18, maxZoom: 19, attribution: "© OpenStreetMap contributors" + data }),
         "Satellite + labels": L.layerGroup([
           L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, attribution: "Imagery © Esri, Maxar, Earthstar" + data }),
           L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19 }),
@@ -179,10 +178,9 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
   useEffect(() => {
     if (!frames.length) { setFrameIndex(0); return; }
     setFrameIndex(frames.length - 1);
-    if (!autoplayChecked.current) {
-      autoplayChecked.current = true;
-      setPlaying(!focusRef.current && !window.matchMedia("(prefers-reduced-motion: reduce)").matches && frames.length > 1);
-    }
+    // Catalog refreshes must not restart animation or override a user's playback choice.
+    if (focusRef.current || window.matchMedia("(prefers-reduced-motion: reduce)").matches || frames.length < 2) setPlaying(false);
+    else setPlaying((current) => current || RADAR_AUTOPLAY_DEFAULT);
   }, [catalog, frames.length]);
 
   useEffect(() => {
@@ -205,12 +203,14 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
   useEffect(() => {
     if (!bundle || !catalog || !frame) return;
     if (!radarRef.current) {
+      let tileFailed = false;
       radarRef.current = bundle.L.tileLayer(radarTileUrl(catalog.host, frame), {
         opacity: RADAR_OPACITY, zIndex: 320, maxNativeZoom: RADAR_MAX_NATIVE_ZOOM, maxZoom: 19, className: "radar-vivid",
         attribution: 'Radar © <a href="https://www.rainviewer.com/" target="_blank" rel="noopener noreferrer">RainViewer</a>',
       });
-      radarRef.current.on("tileerror", () => setRadarTileError("Some precipitation radar tiles did not load; blank tiles are not a no-storm result."));
-      radarRef.current.on("load", () => setRadarTileError(null));
+      radarRef.current.on("loading", () => { tileFailed = false; });
+      radarRef.current.on("tileerror", () => { tileFailed = true; setRadarTileError("Some precipitation radar tiles did not load; blank tiles are not a no-storm result."); });
+      radarRef.current.on("load", () => { if (!tileFailed) setRadarTileError(null); });
     } else radarRef.current.setUrl(radarTileUrl(catalog.host, frame));
   }, [bundle, catalog, frame?.path]);
 

@@ -1,0 +1,87 @@
+# StormBuddy 13-issue repair — A–J Development Report
+
+Date: November 17, 2026  
+Scope: preview UI plus authorized Lovable Cloud authorization/storage changes. No production publication.
+
+## A. Changes delivered
+
+1. **Map canvas / zoom:** Radar now starts paused so visible tiles are not continuously replaced before the next frame loads. Catalog refreshes preserve manual playback unless focus/reduced-motion rules pause it. Street tiles overzoom safely at map zoom 19; radar remains capped at native zoom 7. Tile error state clears only after a successful load.
+2. **Gmail/customer email:** Send failures remain visible instead of disappearing as brief pop-ups. Gmail must return a message receipt before StormBuddy reports provider acceptance. CRM-copy save failure is reported separately, with a duplicate-send warning. Connection checks request only the profile, never mailbox contents. Provider 400/401/403/429/5xx responses now have actionable safe messages; token refresh remains gateway-managed.
+3. **Create New Account:** Added the owner-confirmed **Request verified access** path. It uses Google identity verification, then the existing company request/invitation screen. It does not expose open self-registration or grant a company/platform role.
+4. **Payments:** Missing/malformed keys no longer look payable. The UI states that Stripe sandbox connection and billing approval are incomplete and blocks checkout on unapproved origins. No live billing was enabled.
+5. **Create Estimate / Buddy Scope charges:** Main Create Estimate entries stay inside StormBuddy proposals/measurements. Real-company Buddy Scope navigation is internal; the standalone frame remains only for isolated partner sandboxes. Native saved roof reports count as completed measurement work. Job addresses open a matching lead's measurement workspace or the internal selector.
+6. **Generate Proposal email:** Linked proposals now offer **Prepare email**, opening an editable in-CRM draft. Nothing sends automatically. Stormy now validates and saves the same-company lead association when creating proposals.
+7. **Invoice logo / customization:** Added private per-company logo storage (PNG/JPEG/WebP, 2 MB maximum), durable branding metadata, signed preview URLs, and a real invoice document with saved billed/credit/payment/balance figures and Print/PDF.
+8. **Chat:** Inbox summaries now use per-room latest messages/unread counts instead of a capped company-wide scan. Rooms load the latest 500 messages with Load earlier messages; read markers consistently use `room_reads`. Empty rooms say “No messages yet,” and load/send failures are visible.
+9. **Chat invitations:** Repaired exact-email guest acceptance against the existing member guard. Same-guest retry is idempotent; used invitations cannot transfer. Link copying now reports accurately and explicitly says no email was sent. Participant removal checks database/audit outcomes.
+10. **Team invitations:** Existing owner/admin invitation and delivery-status workflow retained. Company switches clear stale results and ignore out-of-order responses. No invitations were created or sent during testing.
+11. **Team roles:** Existing Administrator/Manager/Salesperson company-role controls retained. Team administration now requires fixed owner/admin roles, not an overrideable admin permission. Only eligible company members can be team managers; salespeople are rejected, and manager assignment never changes company roles.
+12. **Customer email:** Uses the repaired personal Gmail/Outlook connection and lead/proposal composers. No sent success is shown without provider acceptance.
+13. **Customer Progress:** Replaced disconnected display-only milestone/sharing state with the actual `project_roadmaps` data used by customer portals. Saves await database acceptance; visibility and customer previews share the same stages. Post update uses project chat and clearly states portal/email/SMS delivery. Disconnected bulk document/invoice/appointment switches were removed.
+
+## B. Existing systems reused
+
+- Native measurement engine, saved reports, proposal builder, personal mail connector, and lead/job records.
+- Existing room invitations, hashed tokens, expiry, exact-email binding, revocation, and audit.
+- Existing roadmap/customer portal, team invitation server functions, permissions, and accounting ledger.
+- Existing Stripe checkout and go-live controls; no replacement payment flow.
+
+## C. Database and storage
+
+Applied migrations:
+
+- `0111_repair_room_acceptance_and_team_guards.sql` — lead-scoped room staff/admin access, exact guest acceptance transition, message/room company consistency, fixed team administration and manager eligibility.
+- `0112_add_scoped_room_inbox_summary.sql` — authorized per-room latest-message/unread summaries.
+- `0113_add_company_invoice_branding.sql` — tenant-scoped branding metadata and private storage policies.
+- `0114_scope_customer_portal_to_lead_access.sql` — lead-scoped roadmaps, homeowner links, shared items, and portal invitations.
+
+Created private `company-branding` bucket with a 2 MB file limit. All new public tables have explicit grants and RLS. No financial history, ambiguous records, users, roles, or memberships were deleted or changed.
+
+## D. Integrations and external status
+
+- **Gmail:** No Gmail/Outlook connection is saved for any CRM user, so live provider sending/token refresh could not be tested. The separate Gmail App User Connector remains subject to Google's Testing/approved-tester or verification requirements; the owning Google project/client identified previously must be changed by its owner. No bypass was attempted.
+- **Team invitation email:** Existing sender acceptance/delivery status remains visible. Historical sender-domain failures still require the documented DNS repair where shown. No invitation email was sent.
+- **Stripe:** Go-live remains incomplete: the first sandbox account-connection step is `in_progress`, with later steps disabled. Live payments remain off.
+- **Measurements:** Existing Google measurement provider remains in-CRM; actionable server-key/quota/address errors were added. No new provider measurement or purchase was made.
+
+## E. Verification performed
+
+- **71/71 focused tests passed** across measurement routing/errors, email receipts/errors, radar, invoice branding, payments configuration, roadmap rules, authenticated entry, team invitations, and communications.
+- Final preview build: **build OK** (latest observed entry 14:02:45 UTC).
+- Rolled-back live database checks passed: exact-email guest acceptance, safe same-guest retry, invitation transfer rejection, accepted-room inbox visibility, cross-company message rejection, and salesperson team-manager rejection. Read-back confirmed **0 QA rooms, 0 QA teams, 0 QA messages** retained.
+- Signed-in browser: map started paused, three zoom-in actions produced no unsupported-zoom text or page error; chat, Team & Access, Customer Progress, Email, Proposals, Accounting, and registration screens loaded with **0 page errors and 0 same-origin HTTP errors**.
+- Browser confirmed the new verified-access screen has Continue with Google and no open password-signup form.
+- Browser confirmed the logo uploader and empty accounting state. Main Create Estimate was previously observed on the internal Proposals page with no BuddyScope frame.
+
+## F. Quality-control result
+
+**PASS for the implemented rules and tested preview paths.** Authorization was tightened rather than bypassed. No success is claimed for real email delivery, payment acceptance, invitation delivery, or record-dependent previews that were not exercised.
+
+## G. Remaining limits / unverified behavior
+
+- This account had **0 saved proposals and 0 invoices**, so Prepare email and branded invoice preview/print could not be exercised against a record. The uploader was visible, but no real logo was uploaded because an isolated branding fixture was not available.
+- No real mailbox connection, provider send, token refresh, or inbox access was tested.
+- No real team/room invitation or customer message was sent; those paths were tested with rolled-back database fixtures and read-only UI checks.
+- Direct legacy `/dashboard/buddyscope` capture remained on its account-access loading screen at the capture timeout; no BuddyScope frame appeared. Main internal Create Estimate navigation was verified separately.
+- Saved-measurement report/PDF controls remain record-dependent and were not retested in this account.
+
+## H. Risks and safeguards
+
+- Room/portal access now follows each lead's own/assigned/team/company scope. This may intentionally remove access previously granted by company-wide room policies.
+- Invoice logos are private signed assets, not public URLs. Signed preview URLs expire; saved branding persists.
+- Proposal email is a draft containing editable proposal text, not an automatic PDF attachment or delivery guarantee.
+- Accounting remains operational bookkeeping, not a double-entry general ledger.
+
+## I. Deployment and access state
+
+- **Owner/access:** no owner, platform administrator, company role, or membership grant changed. Existing access remains as it was; nothing is newly PENDING from this repair.
+- **Preview:** repaired UI is available in the current preview.
+- **Backend:** migrations 0111–0114 and the private bucket are applied to the project's Lovable Cloud instance.
+- **Production:** not published or deployed by this work. No emails, invitations, orders, charges, provider purchases, or real customer messages were sent.
+
+## J. Required owner/next steps
+
+1. In the Gmail connector's owning Google project, add the exact intended Gmail accounts as approved testers while the OAuth app is in Testing, or complete Google verification; then connect one authorized test mailbox and perform a reviewed send.
+2. Complete Stripe sandbox account connection and later billing approval in Lovable Payments before expecting checkout. Live billing still requires explicit owner approval.
+3. Exercise proposal email and branded invoice preview with authorized test records, and test one private logo upload in an isolated company.
+4. Review preview changes and explicitly approve publication before the repaired UI reaches the live site.

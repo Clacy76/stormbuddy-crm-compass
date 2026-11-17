@@ -138,14 +138,14 @@ type Row = { id: string; user_id: string; connector_id: string; provider_message
 const readFile = (f: File) => new Promise<MailAttachment>((res, rej) => { const r = new FileReader(); r.onload = () => res({ name: f.name, type: f.type, base64: String(r.result).split(",")[1] ?? "" }); r.onerror = () => rej(r.error); r.readAsDataURL(f); });
 
 /** Lead email panel: compose/reply from connected address, list private + shared conversations. */
-export function LeadEmail({ companyId, leadId, leadEmail, userId }: { companyId: string; leadId: string; leadEmail?: string | undefined; userId?: string | undefined }) {
+export function LeadEmail({ companyId, leadId, leadEmail, userId, initialSubject = "", initialBody = "" }: { companyId: string; leadId: string; leadEmail?: string | undefined; userId?: string | undefined; initialSubject?: string; initialBody?: string }) {
   const qc = useQueryClient();
   const { data: status } = useMailStatus();
   const connected = status?.providers.filter((p) => p.connected && !p.reconnectRequired) ?? [];
   const [from, setFrom] = useState<MailConnector | "">("");
   const [to, setTo] = useState(leadEmail ?? "");
-  const [subject, setSubject] = useState("");
-  const [text, setText] = useState("");
+  const [subject, setSubject] = useState(initialSubject);
+  const [text, setText] = useState(initialBody);
   const [files, setFiles] = useState<File[]>([]);
   const [share, setShare] = useState(true);
   const [reply, setReply] = useState<Row | null>(null);
@@ -169,7 +169,7 @@ export function LeadEmail({ companyId, leadId, leadEmail, userId }: { companyId:
     try {
       const attachments = await Promise.all(files.map(readFile));
       const result = await sendMail({ data: { connector: from, companyId, leadId, share, to: to.split(/[,;]/), subject, text, attachments, replyToProviderId: reply?.connector_id === from ? reply.provider_message_id : null, threadId: reply?.connector_id === from ? reply.provider_thread_id : null } });
-      if (result.saved) toast.success("Email accepted by your mail provider and saved to this lead");
+      if (result.saved) toast.success("Email accepted by your mail provider and saved in StormBuddy");
       else toast.warning("Your mail provider accepted the email, but StormBuddy could not save its CRM copy. Check Sent before retrying so you do not send a duplicate.");
       setText(""); setFiles([]); setReply(null); setSubject("");
       await load();

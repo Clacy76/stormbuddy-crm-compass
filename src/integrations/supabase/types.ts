@@ -749,6 +749,41 @@ export type Database = {
         }
         Relationships: []
       }
+      company_branding: {
+        Row: {
+          company_id: string
+          created_at: string
+          logo_name: string | null
+          logo_path: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          logo_name?: string | null
+          logo_path?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          logo_name?: string | null
+          logo_path?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "company_branding_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: true
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       company_invites: {
         Row: {
           code: string
@@ -7706,6 +7741,20 @@ export type Database = {
       revoke_company_invite: { Args: { _code: string }; Returns: undefined }
       revoke_platform_invite: { Args: { _id: string }; Returns: undefined }
       room_admin: { Args: { _room: string }; Returns: boolean }
+      room_inbox: {
+        Args: { _company: string }
+        Returns: {
+          last_at: string
+          last_attachment: string
+          last_body: string
+          room_id: string
+          unread_count: number
+        }[]
+      }
+      room_lead_allowed: {
+        Args: { _action: string; _company: string; _lead: string }
+        Returns: boolean
+      }
       room_staff: { Args: { _room: string }; Returns: boolean }
       rotate_partner_code: { Args: { _partner: string }; Returns: string }
       row_allowed: {

@@ -778,6 +778,34 @@
       "when": 1794859987147,
       "tag": "0110_mail_message_company_copies",
       "breakpoints": true
+    },
+    {
+      "idx": 111,
+      "version": "7",
+      "when": 1794923475956,
+      "tag": "0111_repair_room_acceptance_and_team_guards",
+      "breakpoints": true
+    },
+    {
+      "idx": 112,
+      "version": "7",
+      "when": 1794923519822,
+      "tag": "0112_add_scoped_room_inbox_summary",
+      "breakpoints": true
+    },
+    {
+      "idx": 113,
+      "version": "7",
+      "when": 1794923675605,
+      "tag": "0113_add_company_invoice_branding",
+      "breakpoints": true
+    },
+    {
+      "idx": 114,
+      "version": "7",
+      "when": 1794923830776,
+      "tag": "0114_scope_customer_portal_to_lead_access",
+      "breakpoints": true
     }
   ]
 }

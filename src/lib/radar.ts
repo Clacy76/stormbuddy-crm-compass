@@ -8,6 +8,8 @@ export const RADAR_FRAME_LIMIT = 13;
 export const RADAR_STALE_MINUTES = 25;
 /** Current provider limit; higher requests return a HTTP-200 "Zoom Level Not Supported" image. */
 export const RADAR_MAX_NATIVE_ZOOM = 7;
+/** Manual playback avoids replacing visible frames continuously before uncached tiles finish. */
+export const RADAR_AUTOPLAY_DEFAULT = false;
 
 function validHost(value: unknown): value is string {
   if (typeof value !== "string") return false;

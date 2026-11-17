@@ -43,6 +43,27 @@ export function setCurrent(stages: RoadmapStage[], id: string, today = new Date(
   });
 }
 
+/** Complete the current (or first open) stage and move the next open stage to current. */
+export function completeCurrentStage(stages: RoadmapStage[], today = new Date().toISOString().slice(0, 10)): RoadmapStage[] {
+  const current = stages.findIndex((s) => s.status === "current");
+  const firstOpen = stages.findIndex((s) => s.status !== "done" && s.status !== "skipped");
+  const index = current >= 0 ? current : firstOpen;
+  if (index < 0) return stages;
+  const next = stages.findIndex((s, i) => i > index && s.status !== "skipped");
+  const nextId = next >= 0 ? stages[next]?.id : undefined;
+  if (nextId) return setCurrent(stages, nextId, today);
+  return stages.map((s, i) => i === index ? { ...s, status: "done", date: s.date ?? today } : s);
+}
+
+/** Customer-safe wording from saved roadmap stages; money and internal notes are never included. */
+export function roadmapStatusText(stages: RoadmapStage[]): string {
+  const visible = customerStages(stages);
+  const done = [...visible].reverse().find((s) => s.status === "done");
+  if (!done) return "";
+  const next = visible.find((s) => s.status === "current" || s.status === "upcoming");
+  return next ? `Project update: “${done.label}” is complete. Next step: ${next.label}.` : `Project update: “${done.label}” is complete. Your project is closed out — thank you!`;
+}
+
 /** What the homeowner sees: only visible, non-skipped stages. */
 export function customerStages(stages: RoadmapStage[]): RoadmapStage[] {
   return stages.filter((s) => s.visible && s.status !== "skipped");

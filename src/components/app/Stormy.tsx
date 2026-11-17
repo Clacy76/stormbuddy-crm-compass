@@ -397,6 +397,7 @@ function EnabledStormy() {
           const { data: ph } = await supabase.from("lead_photos").select("name").eq("company_id", companyId).eq("lead_rec_id", leadId).limit(60);
           saved = (ph ?? []).map((p) => p.name || "Photo");
         }
+        const { data: linkedLead } = leadId ? await supabase.from("crm_records").select("rec_id").eq("company_id", companyId).eq("kind", "leads").eq("rec_id", leadId).maybeSingle() : { data: null };
         const photos = mergePhotoNames(photosIn(messagesRef.current), saved);
         if (!photos.length) {
           done({ ok: false, reason: "No photos on this lead or in the chat yet. Ask the roofer to add pictures of the roof and the damage, then try again." });
@@ -404,7 +405,7 @@ function EnabledStormy() {
         }
         const { data, error: saveError } = await supabase
           .from("proposals")
-          .insert({ company_id: companyId, address: text(input.address), customer: text(input.customer), summary: text(input.summary), body: text(input.body), photos })
+          .insert({ company_id: companyId, address: text(input.address), customer: text(input.customer), lead_rec_id: linkedLead?.rec_id ?? null, summary: text(input.summary), body: text(input.body), photos })
           .select("id")
           .single();
         if (saveError) {

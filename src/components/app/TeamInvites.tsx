@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { Copy, Mail, RefreshCw, UserPlus, X } from "lucide-react";
@@ -27,13 +27,22 @@ export function TeamInvites({ showMembers = true }: { showMembers?: boolean }) {
   const [role, setRole] = useState<DashRole>("sales");
   const [busy, setBusy] = useState("");
   const [latest, setLatest] = useState<InviteResult | null>(null);
+  const requestGeneration = useRef(0);
 
   const load = useCallback(async () => {
+    const generation = ++requestGeneration.current;
     setLoadError("");
-    try { setData(await loadFn({ data: { companyId: active.companyId } })); }
-    catch (error) { setLoadError(error instanceof Error ? error.message : "Could not load the team"); }
+    try {
+      const result = await loadFn({ data: { companyId: active.companyId } });
+      if (generation === requestGeneration.current) setData(result);
+    } catch (error) {
+      if (generation === requestGeneration.current) setLoadError(error instanceof Error ? error.message : "Could not load the team");
+    }
   }, [active.companyId, loadFn]);
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    setData(null); setLatest(null); setEmail(""); setLoadError("");
+    void load();
+  }, [load]);
 
   const run = async (kind: "create" | "resend", code?: string) => {
     setBusy(kind + (code ?? ""));

@@ -1,11 +1,24 @@
 # Storm Buddy optimization roadmap
 
+## Thirteen-issue CRM repair — Nov 17, 2026
+
+- [x] 1. Map canvas blinking / unsupported zoom: paused default playback, safe street overzoom and tile-load error handling verified in preview with no page errors or unsupported-zoom text.
+- [x] 2 + 6 + 12. Gmail connection, proposal email and customer email: send receipts/errors, editable proposal drafts and profile-only connection checks repaired. LIVE PROVIDER ACCEPTANCE BLOCKED: no saved Gmail/Outlook connection and Google tester/verification restrictions; no send attempted.
+- [x] 3. New-customer registration: confirmed Request verified access implemented with Google identity verification and existing company approval/invitation flow; no arbitrary CRM signup. Actual Google account authentication not attempted.
+- [x] 4. Live payments: accurate disabled/unconfigured states and origin guard. EXTERNAL BLOCKER: Stripe sandbox account connection remains in progress and live billing remains off.
+- [x] 5. Buddy Scope charges / Create Estimate: main entries remain in-CRM; native measurements/proposals used without subscriber checkout. Saved-report/PDF controls remain record-dependent and untested in this account.
+- [x] 7. Invoice branding: durable private company logo upload, signed previews and real invoice Print/PDF implemented. RECORD-DEPENDENT CHECK OPEN: account had no invoice and no isolated logo fixture was uploaded.
+- [x] 8 + 9. Chat and participant invitations: latest history, per-room unread summaries, consistent reads and exact-email guest acceptance repaired; rolled-back acceptance/transfer/tenant checks passed. No real invitation/message sent.
+- [x] 10 + 11. Team invitations and Administrator/Manager/Salesperson roles: existing authorized invitation/role workflows retained; stale company state fixed and team manager eligibility/owner-admin guards enforced. No real grants or emails.
+- [x] 13. Customer Progress: actual project_roadmaps/customer portal persistence, preview and project-chat updates reconnected; disconnected sharing switches removed. No real customer update posted.
+- [x] Run 71 focused tests, clean build, rolled-back DB checks and signed-in browser checks; A–J report saved at docs/thirteen-issue-crm-repair-2026-11-17.md. No production deployment.
+
 ## Urgent in-CRM measurement and email repair — Nov 17, 2026
 
-- [ ] Reproduce and trace measurement navigation, backend/report persistence and email compose/send/runtime errors without mailbox reads or real sends.
-- [ ] Keep lead/job measurement, report viewing/downloading and saving inside Storm Buddy; remove unintended BuddyScope navigation and expose real backend failures.
-- [ ] Repair actual Gmail/email code defects while preserving provider acceptance, OAuth tester restrictions, token handling and tenant isolation.
-- [ ] Run focused tests, typecheck/build and isolated browser verification; document root causes, remaining external blockers and unverified live-provider behavior. No roles, memberships, real emails, mailbox content access or deployment.
+- [x] Reproduced and traced measurement navigation, backend/report persistence and email compose/send/runtime errors without mailbox reads or real sends.
+- [x] Lead/job measurement and Create Estimate use in-CRM paths with actionable backend failures; record-dependent saved report/PDF checks remain documented.
+- [x] Repaired Gmail/email receipts, persistent errors and CRM-copy outcomes while preserving provider acceptance, OAuth tester restrictions, token handling and tenant isolation.
+- [x] Focused tests, clean build, rolled-back DB checks and browser verification completed; external blockers and unverified provider behavior documented in docs/thirteen-issue-crm-repair-2026-11-17.md. No roles, memberships, real emails, mailbox content access or deployment.
 
 ## Urgent storm-map tile and event-focus repair — Nov 16, 2026
 

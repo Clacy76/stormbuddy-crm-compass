@@ -15,6 +15,9 @@ export function RoomChat({ roomId, companyId, side, myName }: { roomId: string; 
   const [me, setMe] = useState("");
   const [urls, setUrls] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingOlder, setLoadingOlder] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
 
@@ -26,7 +29,7 @@ export function RoomChat({ roomId, companyId, side, myName }: { roomId: string; 
   }, []);
 
   const markRead = useCallback(async (uid: string) => {
-    await supabase.from("room_members").update({ last_read_at: new Date().toISOString() }).eq("room_id", roomId).eq("user_id", uid).is("revoked_at", null);
+    await supabase.from("room_reads").upsert({ user_id: uid, room_id: roomId, last_read_at: new Date().toISOString() });
   }, [roomId]);
 
   useEffect(() => {
@@ -35,9 +38,12 @@ export function RoomChat({ roomId, companyId, side, myName }: { roomId: string; 
       const { data: u } = await supabase.auth.getUser();
       if (!u.user || !alive) return;
       setMe(u.user.id);
-      const { data } = await supabase.from("room_messages").select("*").eq("room_id", roomId).order("created_at").limit(500);
+      setError("");
+      const { data, error: loadError } = await supabase.from("room_messages").select("*").eq("room_id", roomId).order("created_at", { ascending: false }).limit(500);
       if (!alive) return;
-      setMsgs((data ?? []) as Msg[]); void sign((data ?? []) as Msg[]); void markRead(u.user.id);
+      if (loadError) { setError(`Messages could not be loaded: ${loadError.message}`); return; }
+      const latest = (data ?? []) as Msg[];
+      setMsgs([...latest].reverse()); setHasMore(latest.length === 500); void sign(latest); void markRead(u.user.id);
     })();
     const ch = supabase.channel(`room-${roomId}-${Math.random().toString(36).slice(2)}`)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "room_messages", filter: `room_id=eq.${roomId}` }, (p) => {
@@ -49,7 +55,21 @@ export function RoomChat({ roomId, companyId, side, myName }: { roomId: string; 
     return () => { alive = false; void supabase.removeChannel(ch); };
   }, [roomId, sign, markRead]);
 
-  useEffect(() => { endRef.current?.scrollIntoView({ block: "nearest" }); if (me) void markRead(me); }, [msgs.length, me, markRead]);
+  const latestMessageId = msgs[msgs.length - 1]?.id;
+  useEffect(() => { endRef.current?.scrollIntoView({ block: "nearest" }); if (me) void markRead(me); }, [latestMessageId, me, markRead]);
+
+  const loadOlder = async () => {
+    const oldest = msgs[0]?.created_at;
+    if (!oldest || loadingOlder) return;
+    setLoadingOlder(true);
+    const { data, error: olderError } = await supabase.from("room_messages").select("*").eq("room_id", roomId).lt("created_at", oldest).order("created_at", { ascending: false }).limit(500);
+    setLoadingOlder(false);
+    if (olderError) { setError(`Earlier messages could not be loaded: ${olderError.message}`); return; }
+    const older = (data ?? []) as Msg[];
+    setMsgs((current) => [...[...older].reverse(), ...current]);
+    setHasMore(older.length === 500);
+    void sign(older);
+  };
 
   const send = async (file?: File) => {
     if (!text.trim() && !file) return;
@@ -65,7 +85,8 @@ export function RoomChat({ roomId, companyId, side, myName }: { roomId: string; 
     }
     const { data, error } = await supabase.from("room_messages").insert({ room_id: roomId, company_id: companyId, author_id: me, author_name: myName, author_side: side, body: text.trim(), attachment_path, attachment_name }).select().single();
     setBusy(false);
-    if (error) { toast.error("Message not sent — check your connection and try again"); return; }
+    if (error) { setError(`Message not sent: ${error.message}`); toast.error("Message not sent — check the error shown and try again"); return; }
+    setError("");
     setText(""); setMsgs((p) => (p.some((x) => x.id === data.id) ? p : [...p, data as Msg])); void sign([data as Msg]);
     if (fileRef.current) fileRef.current.value = "";
   };
@@ -75,7 +96,9 @@ export function RoomChat({ roomId, companyId, side, myName }: { roomId: string; 
   return (
     <div className="flex max-h-[19rem] min-h-0 flex-col rounded-lg border border-border bg-card">
       {msgs.length > 0 && <div className="flex items-center gap-2 border-b border-border p-2"><Search className="h-4 w-4 text-muted-foreground" /><Input aria-label="Search messages" className="h-8" placeholder="Search this conversation" value={q} onChange={(e) => setQ(e.target.value)} /></div>}
+      {error && <p role="alert" className="border-b border-destructive/30 bg-destructive/5 px-3 py-2 text-xs text-destructive">{error}</p>}
       <div className="min-h-[2.75rem] flex-1 space-y-2 overflow-y-auto p-3">
+        {hasMore && !q && <Button type="button" size="sm" variant="ghost" className="w-full" disabled={loadingOlder} onClick={() => void loadOlder()}>{loadingOlder ? "Loading earlier messages…" : "Load earlier messages"}</Button>}
         {shown.length === 0 && <p className="py-1 text-center text-sm text-muted-foreground">{q ? "No matches." : "No messages yet. Say hello."}</p>}
         {shown.map((m) => {
           const mine = m.author_id === me;
