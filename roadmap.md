@@ -2,10 +2,10 @@
 
 ## Guided estimate checklist and server completion — Nov 17, 2026, 17:04 UTC
 
-- [ ] Convert the saved estimate editor into a mobile-usable guided checklist with contextual required/N/A steps, exact draft progress resume, missing-item guidance and explicit final review.
-- [ ] Enforce completed status, applicable measurements/scope/cost/pricing checks, human review and completed-estimate-only proposal conversion on the server, including Stormy/manual bypass attempts.
-- [ ] Route Stormy estimate requests to the same lead-linked checklist without silently finalizing, sending, signing, invoicing or charging; preserve authorized saved measurements and totals transfer.
-- [ ] Test completeness, contextual N/A, persistence/resume, authorization, server bypass and totals transfer with isolated fixtures; publish under standing authorization and report production evidence and limitations.
+- [x] Converted the saved estimate editor into a mobile-usable seven-step checklist with contextual required/N/A steps, exact draft progress resume, missing-item guidance and explicit final review.
+- [x] Enforced completed status, applicable measurements/scope/cost/pricing checks, human review and completed-estimate-only proposal conversion on the server; rolled-back direct/RPC/proposal bypass and revision checks passed.
+- [x] Routed Stormy estimate requests to the same lead-linked checklist without finalizing, sending, signing, invoicing or charging; preserved authorized saved measurements and totals transfer.
+- [ ] Preview sandbox save/resume/completion/$2,002 transfer passed; 850/850 tests and typecheck passed. Publish under standing authorization, repeat production smoke test, remove QA fixtures and report limitations.
 
 ## True estimate workflow — Nov 17, 2026, 16:46 UTC
 
