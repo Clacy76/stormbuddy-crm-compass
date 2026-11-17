@@ -17,7 +17,7 @@ export const CREATE_ACTIONS: { label: string; to: string }[] = [
   { label: "Add Lead", to: "/dashboard/leads" },
   { label: "Create Job", to: "/dashboard/jobs" },
   { label: "Schedule Inspection", to: "/dashboard/calendar" },
-  { label: "Create Estimate", to: "/dashboard/buddyscope" },
+  { label: "Create Estimate", to: "/dashboard/proposals" },
   { label: "Generate Proposal", to: "/dashboard/proposals" },
   { label: "Create Invoice", to: "/dashboard/accounting" },
   { label: "Add Expense", to: "/dashboard/accounting" },

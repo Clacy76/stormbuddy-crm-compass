@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { completeMailConnect, deleteSavedMailboxData, disconnectMail, getMailStatus, saveMailSignature, sendMail, setMailSharing, startMailConnect, syncMail } from "@/lib/mail.functions";
+import { checkMailConnection, completeMailConnect, deleteSavedMailboxData, disconnectMail, getMailStatus, saveMailSignature, sendMail, setMailSharing, startMailConnect, syncMail } from "@/lib/mail.functions";
 import { MAIL_LABEL, MAX_ATTACHMENT_BYTES, involvesAddress, mailConnectError, type MailAttachment, type MailConnector } from "@/lib/mail-format";
 
 const STATUS_KEY = ["mail-status"];
@@ -45,6 +45,21 @@ export function MailConnections({ companyId }: { companyId: string }) {
   const [connectError, setConnectError] = useState<{ connector: MailConnector; message: string } | null>(null);
   const [sigs, setSigs] = useState<Record<string, string>>({});
   useEffect(() => { if (data) setSigs(Object.fromEntries(data.providers.map((p) => [p.connector, p.signature]))); }, [data]);
+
+  async function check(c: MailConnector) {
+    setBusy(c);
+    setConnectError(null);
+    try {
+      const result = await checkMailConnection({ data: { connector: c } });
+      await qc.invalidateQueries({ queryKey: STATUS_KEY });
+      toast.success(`${MAIL_LABEL[c]} connection verified${result.email ? ` for ${result.email}` : ""}`);
+    } catch (e) {
+      const message = e instanceof Error ? e.message.replace(/^RECONNECT: /, "") : "The mailbox connection could not be verified.";
+      setConnectError({ connector: c, message });
+      toast.error(message);
+      await qc.invalidateQueries({ queryKey: STATUS_KEY });
+    } finally { setBusy(null); }
+  }
 
   async function connect(c: MailConnector, again: boolean) {
     const popup = window.open("", "mail-connect", "width=600,height=720");
@@ -81,6 +96,7 @@ export function MailConnections({ companyId }: { companyId: string }) {
             <span className="ml-auto flex gap-2">
               {!p.configured ? <span className="text-xs text-muted-foreground">Not set up yet by the account owner</span>
                 : <Button size="sm" disabled={busy === p.connector} onClick={() => connect(p.connector, p.connected)}>{p.connected ? "Reconnect" : p.connector === "google_mail" ? "Connect Gmail" : "Connect Outlook"}</Button>}
+              {p.connected && <Button size="sm" variant="outline" disabled={busy === p.connector} onClick={() => void check(p.connector)}>{busy === p.connector ? "Checking…" : "Check connection"}</Button>}
               {p.connected && <Button size="sm" variant="outline" disabled={busy === p.connector} onClick={async () => { setBusy(p.connector); try { await disconnectMail({ data: { connector: p.connector } }); await qc.invalidateQueries({ queryKey: STATUS_KEY }); toast.success("Disconnected. Saved mailbox copies remain until you delete them."); } catch (e) { toast.error(e instanceof Error ? e.message : "The mailbox could not be disconnected. Your saved connection was left unchanged."); } finally { setBusy(null); } }}>Disconnect</Button>}
             </span>
           </div>
@@ -134,6 +150,7 @@ export function LeadEmail({ companyId, leadId, leadEmail, userId }: { companyId:
   const [share, setShare] = useState(true);
   const [reply, setReply] = useState<Row | null>(null);
   const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState<string | null>(null);
   const [rows, setRows] = useState<Row[]>([]);
   useEffect(() => { if (!from && connected[0]) setFrom(connected[0].connector); }, [connected, from]);
 
@@ -148,16 +165,20 @@ export function LeadEmail({ companyId, leadId, leadEmail, userId }: { companyId:
     const size = files.reduce((n, f) => n + f.size, 0);
     if (size > MAX_ATTACHMENT_BYTES) { toast.error("Attachments are larger than 10 MB in total."); return; }
     setSending(true);
+    setSendError(null);
     try {
       const attachments = await Promise.all(files.map(readFile));
-      await sendMail({ data: { connector: from, companyId, leadId, share, to: to.split(/[,;]/), subject, text, attachments, replyToProviderId: reply?.connector_id === from ? reply.provider_message_id : null, threadId: reply?.connector_id === from ? reply.provider_thread_id : null } });
-      toast.success("Email sent from your mailbox");
+      const result = await sendMail({ data: { connector: from, companyId, leadId, share, to: to.split(/[,;]/), subject, text, attachments, replyToProviderId: reply?.connector_id === from ? reply.provider_message_id : null, threadId: reply?.connector_id === from ? reply.provider_thread_id : null } });
+      if (result.saved) toast.success("Email accepted by your mail provider and saved to this lead");
+      else toast.warning("Your mail provider accepted the email, but StormBuddy could not save its CRM copy. Check Sent before retrying so you do not send a duplicate.");
       setText(""); setFiles([]); setReply(null); setSubject("");
       await load();
     } catch (e) {
       const m = (e as Error).message;
+      const message = m.replace(/^RECONNECT: /, "");
+      setSendError(message);
       if (m.startsWith("RECONNECT")) await qc.invalidateQueries({ queryKey: STATUS_KEY });
-      toast.error(m.replace(/^RECONNECT: /, ""));
+      toast.error(message);
     } finally { setSending(false); }
   }
 
@@ -195,6 +216,7 @@ export function LeadEmail({ companyId, leadId, leadEmail, userId }: { companyId:
         <label className="inline-flex items-center gap-1 text-sm"><input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} />Share this conversation to the lead</label>
         <Button className="ml-auto" size="sm" disabled={sending || !to || !subject} onClick={send}><Send className="h-4 w-4" />{sending ? "Sending…" : "Send"}</Button>
       </div>
+      {sendError && <div role="alert" className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive"><p className="font-semibold">Email was not reported as sent</p><p className="mt-1">{sendError}</p><p className="mt-2 text-xs">Open Email settings to check or reconnect the mailbox. Do not retry an unconfirmed provider response until you have checked the mailbox's Sent folder.</p></div>}
       <div className="flex items-center justify-between border-t border-border pt-3">
         <p className="text-sm font-semibold">Conversations</p>
         <Button size="sm" variant="outline" onClick={refresh}><RefreshCw className="h-4 w-4" />Check for replies</Button>

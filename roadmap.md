@@ -1,5 +1,12 @@
 # Storm Buddy optimization roadmap
 
+## Urgent in-CRM measurement and email repair — Nov 17, 2026
+
+- [ ] Reproduce and trace measurement navigation, backend/report persistence and email compose/send/runtime errors without mailbox reads or real sends.
+- [ ] Keep lead/job measurement, report viewing/downloading and saving inside Storm Buddy; remove unintended BuddyScope navigation and expose real backend failures.
+- [ ] Repair actual Gmail/email code defects while preserving provider acceptance, OAuth tester restrictions, token handling and tenant isolation.
+- [ ] Run focused tests, typecheck/build and isolated browser verification; document root causes, remaining external blockers and unverified live-provider behavior. No roles, memberships, real emails, mailbox content access or deployment.
+
 ## Urgent storm-map tile and event-focus repair — Nov 16, 2026
 
 - [x] Reproduced RainViewer HTTP-200 unsupported-zoom images at z8+, capped native requests at z7 with truthful overzoom, preserved source times/stale/error states, paused focused autoplay and made resize pan-free. Live signed-in requests peaked at z7; no placeholder grid.

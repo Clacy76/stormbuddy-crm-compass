@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { buildGmailRaw, buildGraphMessage, canChangeSharing, GOOGLE_MAIL_SCOPES, isMailConnector, validateOutgoing, type MailConnector, type OutgoingMail } from "@/lib/mail-format";
+import { buildGmailRaw, buildGraphMessage, canChangeSharing, gmailSendReceipt, GOOGLE_MAIL_SCOPES, isMailConnector, mailProviderError, validateOutgoing, type MailConnector, type OutgoingMail } from "@/lib/mail-format";
 
 const GATEWAY = "https://connector-gateway.lovable.dev";
 const SCOPES: Record<MailConnector, string[]> = {
@@ -11,14 +11,20 @@ const SCOPES: Record<MailConnector, string[]> = {
 const clientKey = (c: MailConnector) => process.env[c === "google_mail" ? "GOOGLE_MAIL_APP_USER_CONNECTOR_CLIENT_API_KEY" : "MICROSOFT_OUTLOOK_APP_USER_CONNECTOR_CLIENT_API_KEY"];
 const connectorInput = (i: { connector: string }) => { if (!isMailConnector(i.connector)) throw new Error("Unknown mailbox type"); return { connector: i.connector as MailConnector }; };
 
-async function providerCall(userId: string, connector: MailConnector, path: string, init?: RequestInit) {
+async function providerCall(userId: string, connector: MailConnector, path: string, init?: RequestInit, action = "complete the mailbox request") {
   const { getConnectionKeyForUser, markReconnect } = await import("@/lib/appUserConnections.server");
   const { callAsAppUser, appUserReconnectRequired } = await import("@/integrations/lovable/appUserConnector");
   const key = await getConnectionKeyForUser(userId, connector);
-  if (!key) throw new Error("This mailbox is not connected.");
+  if (!key) throw new Error("This mailbox is not connected. Open Email settings and connect it before trying again.");
   const res = await callAsAppUser({ gatewayBaseUrl: GATEWAY, connectionAPIKey: key, connectorId: connector, path, init, requiredScopes: SCOPES[connector] });
-  if (await appUserReconnectRequired(res)) { await markReconnect(userId, connector); throw new Error("RECONNECT: Your mailbox access needs to be renewed. Click Reconnect."); }
-  if (!res.ok) { const body = await res.text(); console.error(`Mail provider ${connector} ${path} [${res.status}]: ${body}`); throw new Error(`Mail provider error [${res.status}]: ${body.slice(0, 300)}`); }
+  // The gateway refreshes expiring access tokens with the stored offline grant.
+  // Only credential_* failures require a new user consent; other 401s remain errors.
+  if (await appUserReconnectRequired(res)) { await markReconnect(userId, connector); throw new Error("RECONNECT: Your mailbox access needs to be renewed. Click Reconnect. Google Testing connections can expire after seven days; publishing and verification are external owner steps."); }
+  if (!res.ok) {
+    const body = await res.text();
+    console.error(`Mail provider ${connector} ${path} [${res.status}]: ${body.slice(0, 1000)}`);
+    throw new Error(mailProviderError(connector, res.status, body, action));
+  }
   return res;
 }
 
@@ -33,6 +39,14 @@ export const getMailStatus = createServerFn({ method: "GET" }).middleware([requi
       return { connector: c, configured: !!clientKey(c), connected: !!r, email: r?.mailbox_email ?? null, reconnectRequired: !!r?.reconnect_required, signature: sigs?.find((s) => s.connector_id === c)?.signature ?? "" };
     }),
   };
+});
+
+/** Verifies the saved grant with a profile-only request; never lists or reads mailbox messages. */
+export const checkMailConnection = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator(connectorInput).handler(async ({ data, context }) => {
+  const path = data.connector === "google_mail" ? "/gmail/v1/users/me/profile" : "/me?$select=mail,userPrincipalName";
+  const res = await providerCall(context.userId, data.connector, path, undefined, "verify the connection");
+  const profile = await res.json() as { emailAddress?: string; mail?: string; userPrincipalName?: string };
+  return { ok: true as const, email: profile.emailAddress ?? profile.mail ?? profile.userPrincipalName ?? null };
 });
 
 export const startMailConnect = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator(connectorInput).handler(async ({ data, context }) => {
@@ -115,23 +129,27 @@ export const sendMail = createServerFn({ method: "POST" }).middleware([requireSu
     if (data.connector === "google_mail") {
       const res = await providerCall(context.userId, "google_mail", "/gmail/v1/users/me/messages/send", {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ raw: buildGmailRaw(msg), ...(threadId ? { threadId } : {}) }),
-      });
-      const j = await res.json(); providerId = j.id ?? providerId; threadId = j.threadId ?? threadId;
+      }, "send the email");
+      const receipt = gmailSendReceipt(await res.json());
+      providerId = receipt.id;
+      threadId = receipt.threadId ?? threadId;
     } else if (data.replyToProviderId) {
       const g = buildGraphMessage(msg);
       await providerCall(context.userId, "microsoft_outlook", `/me/messages/${encodeURIComponent(data.replyToProviderId)}/reply`, {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message: { toRecipients: g.message.toRecipients, ccRecipients: g.message.ccRecipients, attachments: g.message.attachments }, comment: g.message.body.content }),
-      });
+      }, "send the reply");
     } else {
-      await providerCall(context.userId, "microsoft_outlook", "/me/sendMail", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(buildGraphMessage(msg)) });
+      await providerCall(context.userId, "microsoft_outlook", "/me/sendMail", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(buildGraphMessage(msg)) }, "send the email");
     }
     const share = !!data.share && !!data.leadId;
-    await context.supabase.from("mail_messages").insert({
+    const { error: saveError } = await context.supabase.from("mail_messages").insert({
       company_id: data.companyId, user_id: context.userId, connector_id: data.connector, provider_message_id: providerId, provider_thread_id: threadId,
       direction: "out", to_addrs: [...msg.to, ...(msg.cc ?? [])].join(", "), subject: msg.subject, snippet: msg.text.slice(0, 200),
       sent_at: new Date().toISOString(), lead_id: data.leadId ?? null, shared: share,
     });
-    return { ok: true, attachments: msg.attachments?.length ?? 0 };
+    if (saveError) console.error(`Provider accepted mail ${providerId}, but its CRM copy failed to save: ${saveError.message}`);
+    // Never turn an accepted send into a generic failure that encourages a duplicate retry.
+    return { ok: true as const, providerAccepted: true as const, saved: !saveError, attachments: msg.attachments?.length ?? 0 };
   });
 
 /** Pulls the user's most recent messages (headers only) into their private list. */

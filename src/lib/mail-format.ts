@@ -29,6 +29,26 @@ export function mailConnectError(connector: MailConnector, failure: unknown) {
   return "Microsoft could not connect this mailbox, and nothing was saved. Ask the account owner to check the Microsoft OAuth app and try again.";
 }
 
+/** Safe send/sync/connection-check errors. Raw gateway/provider bodies remain server-side. */
+export function mailProviderError(connector: MailConnector, status: number, body: string, action = "complete the mailbox request") {
+  const provider = connector === "google_mail" ? "Gmail" : "Outlook";
+  const detail = body.toLowerCase();
+  if (status === 400 && connector === "google_mail") return `Gmail rejected the message format (400). Check recipients and attachments, then try again. Nothing was reported as sent.`;
+  if (status === 401) return `${provider} could not ${action} (401): the connection was not authorized. Check the connection in Email settings; no success was recorded.`;
+  if (status === 403 && detail.includes("insufficient") && detail.includes("scope")) return `${provider} denied the request (403) because the grant lacks a required permission. Review the OAuth app permissions, then reconnect; no success was recorded.`;
+  if (status === 403) return `${provider} denied the request (403). For Gmail, confirm the account is an approved tester while the OAuth app is in Testing and that Gmail API access is enabled; no success was recorded.`;
+  if (status === 429) return `${provider} could not ${action} (429): its rate limit was reached. Wait before retrying; no success was recorded.`;
+  if (status >= 500) return `${provider} could not ${action} (${status}) because of a provider or connection service failure. Try again later; no success was recorded.`;
+  return `${provider} could not ${action} (${status}). Review the mailbox connection and try again; no success was recorded.`;
+}
+
+/** Gmail must return its message id before the UI may call a send accepted. */
+export function gmailSendReceipt(payload: unknown): { id: string; threadId: string | null } {
+  const body = payload && typeof payload === "object" ? payload as { id?: unknown; threadId?: unknown } : {};
+  if (typeof body.id !== "string" || !body.id) throw new Error("Gmail returned no message receipt. Delivery is unconfirmed; check Gmail Sent before retrying. No sent success was recorded in StormBuddy.");
+  return { id: body.id, threadId: typeof body.threadId === "string" && body.threadId ? body.threadId : null };
+}
+
 export interface MailAttachment { name: string; type: string; base64: string }
 export interface OutgoingMail { from?: string; to: string[]; cc?: string[]; subject: string; text: string; signature?: string; attachments?: MailAttachment[]; inReplyTo?: string }
 

@@ -1,15 +1,14 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Navigate } from "@tanstack/react-router";
 import { CheckCircle, Clock, Ruler } from "lucide-react";
 import { EmbeddedApp } from "@/components/app/EmbeddedApp";
 import { BuddyScopeSync } from "@/components/app/BuddyScopeSync";
-import { Button } from "@/components/ui/button";
 import { demoPageMeta } from "@/lib/page-meta";
 import { useCompany } from "@/lib/company";
 import { measurementSelectorSearch } from "@/lib/measure-entry";
 
 // Built-in CRM measurement stays separate from the standalone Buddy Scope product and partner-demo orders.
 export const Route = createFileRoute("/_authenticated/dashboard/buddyscope")({
-  head: () => demoPageMeta("Buddy Scope", "Open built-in CRM roof measurements or the separate standalone Buddy Scope workflow."),
+  head: () => demoPageMeta("Measurements", "Built-in CRM measurements for real companies; standalone Buddy Scope remains isolated to sandbox demonstrations."),
   validateSearch: (s: Record<string, unknown>): { address?: string } => (typeof s["address"] === "string" && s["address"] ? { address: s["address"] } : {}),
   component: BuddyscopePage,
 });
@@ -24,25 +23,9 @@ function BuddyscopePage() {
   const { address } = Route.useSearch();
   const { active } = useCompany();
 
-  if (!active.isSandbox) return (
-    <div className="flex flex-col gap-3">
-      <section className="rounded-lg border border-border bg-card p-4">
-        <h2 className="font-display text-lg font-bold text-ink">Roof measurements & estimates</h2>
-        <p className="mt-1 max-w-2xl text-sm text-muted-foreground">Use the built-in CRM workflow to choose a lead, run the authorized address measurement, review the saved report, and build a proposal. Opening this page does not order a measurement.</p>
-        <div className="mt-4 flex flex-wrap gap-2">
-          <Button asChild><Link to="/dashboard/measurements" search={measurementSelectorSearch(address)}><Ruler className="h-4 w-4" />Open CRM measurements</Link></Button>
-          <Button asChild variant="outline"><Link to="/dashboard/proposals">Open proposals</Link></Button>
-        </div>
-        {address && <p className="mt-3 text-xs text-muted-foreground">Address carried into the lead selector: <b>{address}</b>. No provider request or order has been created.</p>}
-      </section>
-      <section className="rounded-lg border border-border bg-card p-4">
-        <h2 className="font-display text-lg font-bold text-ink">Standalone Buddy Scope</h2>
-        <p className="mt-1 text-sm text-muted-foreground">The separate Buddy Scope service and phone-app intake remain below. They do not share the CRM's address-measurement action, and no standalone order is created here.</p>
-      </section>
-      <BuddyScopeSync />
-      <EmbeddedApp title="Buddy Scope" src="https://buddyscope.co" />
-    </div>
-  );
+  // Legacy CRM links land in the native lead workflow; never embed or navigate
+  // a real company into the separate Buddy Scope product.
+  if (!active.isSandbox) return <Navigate to="/dashboard/measurements" search={measurementSelectorSearch(address)} replace />;
 
   const list = address && !demoOrders.some((order) => order.address === address) ? [{ address, detail: "Preview only · not requested", status: "Preview" }, ...demoOrders] : demoOrders;
   return (

@@ -6,16 +6,12 @@ import { classifyTracedEdges, traceEdgeInputError, tracedEdgeTotals, type TraceE
 import { imageryTraceError, visualSourceSnapshot, type ImageryReferenceMetadata, type ImagerySelection, type VisualSourceSnapshot } from "@/lib/roof-imagery";
 import { GOOGLE_TRACING_RIGHTS_MESSAGE, imageryRightsFromFlags } from "@/lib/imagery-rights";
 import type { Json } from "@/integrations/supabase/types";
+import { measurementProviderError } from "@/lib/measure-errors";
 
 async function googleRequestError(response: Response, operation: string): Promise<Error> {
   const body = await response.text();
-  let reason: string | undefined;
-  try { reason = (JSON.parse(body) as { error?: { details?: { reason?: string }[] } }).error?.details?.find((d) => d.reason)?.reason; } catch { /* provider body is diagnostic only */ }
-  console.error(`${operation} failed [${response.status}]`, reason ?? body.slice(0, 300));
-  if (response.status === 403 && reason === "API_KEY_HTTP_REFERRER_BLOCKED") return new Error("The Google server key has website restrictions. Set its application restrictions to None or IP addresses; keep browser keys website-restricted.");
-  if (response.status === 403 && reason === "API_KEY_SERVICE_BLOCKED") return new Error("The Google server key does not allow this API. Enable the required Geocoding/Solar API and add it to the server key's allowed APIs.");
-  if (response.status === 403) return new Error("Google denied the measurement request. Check the server key's API and application restrictions.");
-  return new Error(`${operation} failed (${response.status}). No measurement was saved; try again after the provider recovers.`);
+  console.error(`${operation} failed [${response.status}]`, body.slice(0, 500));
+  return new Error(measurementProviderError(operation, response.status, body));
 }
 
 export const DAILY_MEASURE_LIMIT = 200;

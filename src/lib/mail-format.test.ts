@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildGmailRaw, buildGraphMessage, canChangeSharing, encodeHeader, GOOGLE_APP_USER_CALLBACK, GOOGLE_MAIL_SCOPES, involvesAddress, mailConnectError, validateOutgoing, MAX_ATTACHMENT_BYTES } from "./mail-format";
+import { buildGmailRaw, buildGraphMessage, canChangeSharing, encodeHeader, gmailSendReceipt, GOOGLE_APP_USER_CALLBACK, GOOGLE_MAIL_SCOPES, involvesAddress, mailConnectError, mailProviderError, validateOutgoing, MAX_ATTACHMENT_BYTES } from "./mail-format";
 
 const dec = (raw: string) => new TextDecoder().decode(Uint8Array.from(atob(raw.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0)));
 
@@ -39,6 +39,18 @@ describe("mail format", () => {
   it("keeps profile verification and offline-access failures honest", () => {
     expect(mailConnectError("google_mail", new Error("MAIL_PROFILE: failed"))).toContain("Nothing was saved");
     expect(mailConnectError("google_mail", new Error("The mailbox owner's settings don't allow lasting access"))).toContain("lasting access");
+  });
+  it("requires a Gmail provider receipt before reporting an accepted send", () => {
+    expect(gmailSendReceipt({ id: "gmail-1", threadId: "thread-1" })).toEqual({ id: "gmail-1", threadId: "thread-1" });
+    expect(() => gmailSendReceipt({})).toThrow(/unconfirmed/);
+    expect(() => gmailSendReceipt(null)).toThrow(/No sent success/);
+  });
+  it("turns provider send failures into safe actionable errors", () => {
+    const denied = mailProviderError("google_mail", 403, "private-provider-body");
+    expect(denied).toContain("approved tester");
+    expect(denied).toContain("no success was recorded");
+    expect(denied).not.toContain("private-provider-body");
+    expect(mailProviderError("google_mail", 429, "{}")).toContain("rate limit");
   });
   it("rejects missing or invalid recipients", () => {
     expect(() => validateOutgoing({ to: [], subject: "Hi", text: "" })).toThrow(/recipient/);

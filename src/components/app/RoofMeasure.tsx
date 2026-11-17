@@ -52,6 +52,7 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
   const [list, setList] = useState<M[]>([]);
   const [sel, setSel] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const [full, setFull] = useState(false);
   const [waste, setWaste] = useState(10);
@@ -80,7 +81,10 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
   useEffect(() => { void accessFn({ data: { companyId } }).then(setAccess).catch(() => setAccess(null)); }, [companyId, accessFn]);
   useEffect(() => {
     const q = supabase.from("roof_measurements").select("*").eq("company_id", companyId).order("created_at", { ascending: false });
-    (quick ? q.is("lead_rec_id", null) : q.eq("lead_rec_id", leadId)).then(({ data }) => setList(data ?? []));
+    (quick ? q.is("lead_rec_id", null) : q.eq("lead_rec_id", leadId)).then(({ data, error: loadError }) => {
+      if (loadError) setError(`Saved measurements could not be loaded: ${loadError.message}`);
+      else { setList(data ?? []); setError(null); }
+    });
   }, [companyId, leadId, quick]);
   const [lineRows, setLineRows] = useState<SavedRoofLinesRow[]>([]);
   const [lineStyles, setLineStyles] = useState<Record<string, "gable" | "hip">>({});
@@ -152,12 +156,16 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
 
   const go = async () => {
     setBusy(true);
+    setError(null);
     try {
       const r = await run({ data: { companyId, leadRecId: leadId ?? "", address } });
       setList((p) => [r, ...p.filter((x) => x.id !== r.id)]); setSel(r.id); setEditing(false);
       r.status === "done" ? toast.success("Roof measured · earlier reports kept in history") : toast.message(r.message ?? "No roof data");
-    } catch (e) { toast.error(e instanceof Error ? e.message : "Measurement failed"); }
-    finally { setBusy(false); }
+    } catch (e) {
+      const message = e instanceof Error ? e.message : "Measurement failed";
+      setError(message);
+      toast.error(message);
+    } finally { setBusy(false); }
   };
   goRef.current = () => { if (address && canEdit && !busy) void go(); };
   const openTrace = () => { onTraceOpen?.(); setTracing(true); };
@@ -419,6 +427,7 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
           {canEdit && <Button size="sm" variant="outline" disabled={busy || !address} onClick={() => void startOrtho()}><ImagePlus className="h-4 w-4" /> Start licensed ortho</Button>}
           {canEdit && !access?.sandbox && access && !access.googleSolarUseReviewed && <p className="w-full text-xs text-muted-foreground">{GOOGLE_SOLAR_USE_REVIEW_MESSAGE}</p>}
         </div>
+      {error && <div role="alert" className="mt-3 rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive"><p className="font-semibold">Measurement request needs attention</p><p className="mt-1">{error}</p><p className="mt-1 text-xs">No replacement report is created from a failed request. Earlier saved reports remain available.</p></div>}
       {!m && <p className="mt-2 text-sm text-muted-foreground">{quick ? "Enter an address above, then choose Measure roof or Start licensed ortho. Nothing is tied to a customer until you save a lead." : `No measurement yet for ${address || "this address"}. Choose Measure roof for the provider report or Start licensed ortho to use permitted imagery.`}</p>}
       {m && !ok && <p className="mt-2 text-sm text-muted-foreground">{m.message}</p>}
       {tracing && m && ok && (
