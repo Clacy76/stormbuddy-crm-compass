@@ -62,9 +62,11 @@ Shared-secret HMAC, same scheme as Stripe webhooks:
 - Live payments remain off in 2.0 (`crmActivationConnected: false`) until the sandbox test passes and the owner approves.
 - This CRM is not yet published with the endpoint; the production URL works only after publish.
 
-## Not enforced yet (needs owner decision)
+## Measurement entitlement (owner decision, November 17)
 
-The CRM does not currently block sign-in for companies without a live entitlement — existing companies (including the owner's) must not be locked out. If hard enforcement is wanted later, gate on `billing_entitlements` with `environment='live'` and the access rule above, with an explicit exemption list.
+The CRM does not block sign-in for companies without a live entitlement — existing companies (including the owner's) must not be locked out. New non-sandbox provider measurements now fail closed unless `billing_entitlements` contains CRM access with `environment='live'` and the access rule above. Built-in measurements and estimates create no BuddyScope checkout or separate measurement charge. Sandbox workspaces keep their labeled sample-only path. Existing saved reports remain readable; this gate does not fabricate an entitlement or mark an unpaid company paid.
+
+On November 17 the table contained no entitlement rows, so live provider measurements remain externally blocked until the verified billing sender supplies real CRM entitlements.
 
 ## Owner clarification: Core versus premium (06:24 UTC November 6)
 Storm Buddy **$249 Core** includes storm tracking, canvassing, monitored lead/customer property alerts **to the roofer** and manual follow-up. No live catalog/price was changed. First on the Door is a **separate paid opt-in add-on**, with no premium price specified here.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { billingEventSchema, hasAccess, hasPaidFirstOnDoor, isLiveEntitlement, mapProduct, seatLimit } from "./billing-bridge";
+import { billingEventSchema, hasAccess, hasIncludedCrmSubscription, hasPaidFirstOnDoor, isLiveEntitlement, mapProduct, seatLimit } from "./billing-bridge";
 
 const validEvent = {
   event_id: "evt_test_123456",
@@ -81,4 +81,16 @@ describe('paid First on the Door', () => {
   it('rejects expired paid period', () => expect(hasPaidFirstOnDoor(event, Date.parse('2026-12-06T06:24:00Z'))).toBe(false));
   it('rejects unverified payment', () => expect(hasPaidFirstOnDoor({ ...event, subscription: { ...event.subscription, first_on_door: { subscribed: true, payment_verified: false, paid_through: '2026-12-06T06:24:00Z', stripe_price_id: 'price_fixture', stripe_invoice_id: 'in_fixture' } } }, now)).toBe(false));
   it('never grants CRM automation from BuddyScope', () => expect(hasPaidFirstOnDoor({ ...event, subscription: { ...event.subscription, product_key: 'buddyscope_monthly' } }, now)).toBe(false));
+});
+
+describe("included CRM measurements", () => {
+  const now = Date.parse("2026-11-17T14:00:00Z");
+  const future = "2026-12-17T14:00:00Z";
+  const row = { product_area: "crm", environment: "live", status: "active", current_period_end: future };
+  it("includes measurements with an active live CRM subscription", () => expect(hasIncludedCrmSubscription([row], now)).toBe(true));
+  it("keeps access through a canceled subscription's paid period", () => expect(hasIncludedCrmSubscription([{ ...row, status: "canceled" }], now)).toBe(true));
+  it("does not mark a company paid when no entitlement exists", () => expect(hasIncludedCrmSubscription([], now)).toBe(false));
+  it("never accepts a sandbox entitlement as live payment", () => expect(hasIncludedCrmSubscription([{ ...row, environment: "sandbox" }], now)).toBe(false));
+  it("never accepts a BuddyScope purchase as CRM access", () => expect(hasIncludedCrmSubscription([{ ...row, product_area: "buddyscope" }], now)).toBe(false));
+  it("rejects an expired CRM subscription", () => expect(hasIncludedCrmSubscription([{ ...row, current_period_end: "2026-11-16T14:00:00Z" }], now)).toBe(false));
 });

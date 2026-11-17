@@ -7,9 +7,9 @@ Scope: preview UI plus authorized Lovable Cloud authorization/storage changes. N
 
 1. **Map canvas / zoom:** Radar now starts paused so visible tiles are not continuously replaced before the next frame loads. Catalog refreshes preserve manual playback unless focus/reduced-motion rules pause it. Street tiles overzoom safely at map zoom 19; radar remains capped at native zoom 7. Tile error state clears only after a successful load.
 2. **Gmail/customer email:** Send failures remain visible instead of disappearing as brief pop-ups. Gmail must return a message receipt before StormBuddy reports provider acceptance. CRM-copy save failure is reported separately, with a duplicate-send warning. Connection checks request only the profile, never mailbox contents. Provider 400/401/403/429/5xx responses now have actionable safe messages; token refresh remains gateway-managed.
-3. **Create New Account:** Added the owner-confirmed **Request verified access** path. It uses Google identity verification, then the existing company request/invitation screen. It does not expose open self-registration or grant a company/platform role.
-4. **Payments:** Missing/malformed keys no longer look payable. The UI states that Stripe sandbox connection and billing approval are incomplete and blocks checkout on unapproved origins. No live billing was enabled.
-5. **Create Estimate / Buddy Scope charges:** Main Create Estimate entries stay inside StormBuddy proposals/measurements. Real-company Buddy Scope navigation is internal; the standalone frame remains only for isolated partner sandboxes. Native saved roof reports count as completed measurement work. Job addresses open a matching lead's measurement workspace or the internal selector.
+3. **Create New Account:** Added the owner-confirmed **Request verified access** path. It uses Google identity verification, then the existing company request/invitation screen. Approved contractor requests use the existing authorized tenant-creation flow; customers use exact-email portal invitations. It does not expose open self-registration or grant a company/platform role.
+4. **Payments:** Missing/malformed keys no longer look payable. The UI states that Stripe sandbox connection and billing approval are incomplete and blocks checkout on unapproved origins. Readiness was re-read November 17: sandbox account connection is `in_progress`; all later steps are incomplete. No live billing was enabled.
+5. **Create Estimate / Buddy Scope charges:** Main Create Estimate entries stay inside StormBuddy proposals/measurements. Removed the remaining sandbox Marketplace links to standalone BuddyScope measurement purchase and replaced its inquiry with the internal measurement workflow. New non-sandbox provider measurements now require a verified active live CRM entitlement; BuddyScope, sandbox, missing and expired entitlements do not qualify. Native saved roof reports count as completed measurement work. Job addresses open a matching lead's measurement workspace or the internal selector.
 6. **Generate Proposal email:** Linked proposals now offer **Prepare email**, opening an editable in-CRM draft. Nothing sends automatically. Stormy now validates and saves the same-company lead association when creating proposals.
 7. **Invoice logo / customization:** Added private per-company logo storage (PNG/JPEG/WebP, 2 MB maximum), durable branding metadata, signed preview URLs, and a real invoice document with saved billed/credit/payment/balance figures and Print/PDF.
 8. **Chat:** Inbox summaries now use per-room latest messages/unread counts instead of a capped company-wide scan. Rooms load the latest 500 messages with Load earlier messages; read markers consistently use `room_reads`. Empty rooms say “No messages yet,” and load/send failures are visible.
@@ -39,19 +39,21 @@ Created private `company-branding` bucket with a 2 MB file limit. All new public
 
 ## D. Integrations and external status
 
-- **Gmail:** No Gmail/Outlook connection is saved for any CRM user, so live provider sending/token refresh could not be tested. The separate Gmail App User Connector remains subject to Google's Testing/approved-tester or verification requirements; the owning Google project/client identified previously must be changed by its owner. No bypass was attempted.
-- **Team invitation email:** Existing sender acceptance/delivery status remains visible. Historical sender-domain failures still require the documented DNS repair where shown. No invitation email was sent.
-- **Stripe:** Go-live remains incomplete: the first sandbox account-connection step is `in_progress`, with later steps disabled. Live payments remain off.
-- **Measurements:** Existing Google measurement provider remains in-CRM; actionable server-key/quota/address errors were added. No new provider measurement or purchase was made.
+- **Gmail:** No Gmail/Outlook connection is saved for any CRM user, so live provider sending/token refresh could not be tested. The linked workspace-owned Gmail App User Connector uses BYOK OAuth2 client `372332830839-9i1ej46c25g4gr79pmb1m6dd2a5t05et.apps.googleusercontent.com` (Google project `372332830839`). Its Google Cloud owner must add exact testers while in Testing or complete verification. This is not the Lovable-managed CRM sign-in client; no bypass was attempted.
+- **Team invitation email:** `notify.stormbuddy.co` now reports **Active** and ready to send; the historical DNS blocker is no longer present. Existing sender acceptance/delivery status remains visible. No invitation email was sent, so current provider acceptance and recipient delivery remain unverified.
+- **Stripe:** Go-live remains incomplete: the first sandbox account-connection step is `in_progress`, with live-account setup, live app installation, key provisioning and readiness disabled/incomplete. Live payments remain off.
+- **Measurements:** Existing Google measurement provider remains in-CRM; actionable server-key/quota/address errors were added. `billing_entitlements` returned 0 rows and `BILLING_BRIDGE_SECRET` is absent, so no company was treated as paid. New live provider measurements fail closed until verified CRM entitlements arrive; sandbox samples remain isolated. No new provider measurement or purchase was made.
 
 ## E. Verification performed
 
 - **71/71 focused tests passed** across measurement routing/errors, email receipts/errors, radar, invoice branding, payments configuration, roadmap rules, authenticated entry, team invitations, and communications.
-- Final preview build: **build OK** (latest observed entry 14:02:45 UTC).
+- Final authoritative follow-up: **58/58 tests passed** across billing access, measurement routing/errors and email formatting, including active-live inclusion, canceled paid-period access, missing/sandbox/BuddyScope/expired entitlement rejection.
+- Final preview build: **build OK** (latest observed entry 14:09:56 UTC).
 - Rolled-back live database checks passed: exact-email guest acceptance, safe same-guest retry, invitation transfer rejection, accepted-room inbox visibility, cross-company message rejection, and salesperson team-manager rejection. Read-back confirmed **0 QA rooms, 0 QA teams, 0 QA messages** retained.
 - Signed-in browser: map started paused, three zoom-in actions produced no unsupported-zoom text or page error; chat, Team & Access, Customer Progress, Email, Proposals, Accounting, and registration screens loaded with **0 page errors and 0 same-origin HTTP errors**.
 - Browser confirmed the new verified-access screen has Continue with Google and no open password-signup form.
 - Browser confirmed the logo uploader and empty accounting state. Main Create Estimate was previously observed on the internal Proposals page with no BuddyScope frame.
+- Final browser follow-up: Marketplace **Roof measurements** linked to and opened `/dashboard/measurements?q=`; the page contained **0 external links, 0 page errors and 0 same-origin HTTP errors**. No measurement was ordered.
 
 ## F. Quality-control result
 
@@ -81,7 +83,8 @@ Created private `company-branding` bucket with a 2 MB file limit. All new public
 
 ## J. Required owner/next steps
 
-1. In the Gmail connector's owning Google project, add the exact intended Gmail accounts as approved testers while the OAuth app is in Testing, or complete Google verification; then connect one authorized test mailbox and perform a reviewed send.
-2. Complete Stripe sandbox account connection and later billing approval in Lovable Payments before expecting checkout. Live billing still requires explicit owner approval.
-3. Exercise proposal email and branded invoice preview with authorized test records, and test one private logo upload in an isolated company.
-4. Review preview changes and explicitly approve publication before the repaired UI reaches the live site.
+1. In Google project `372332830839`, the OAuth client owner must add the exact intended Gmail accounts as approved testers while the app is in Testing, or complete Google verification; then connect one authorized test mailbox and perform a reviewed send.
+2. Connect the Stripe test-environment account, complete Stripe business/bank/security onboarding, install the Lovable app on the live account, allow automated key provisioning/readiness to finish, and explicitly approve live billing. No live checkout works before those steps.
+3. Configure the billing bridge in both Stormbuddy 2.0 and the CRM, implement the verified sender, and pass a sandbox end-to-end test. Real live CRM entitlement events are required before provider measurements; no entitlement rows exist now.
+4. Exercise proposal email and branded invoice preview with authorized test records, and test one private logo upload in an isolated company. The sender domain is Active, but one reviewed invitation test is still needed to verify provider acceptance/delivery.
+5. Review preview changes and explicitly approve publication before the repaired UI reaches the live site.

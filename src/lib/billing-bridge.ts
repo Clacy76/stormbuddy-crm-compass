@@ -80,3 +80,8 @@ export function hasPaidFirstOnDoor(event: BillingEvent, now = Date.now()): boole
 export function isLiveEntitlement(environment: string, status: string, periodEnd: string | null | undefined, now = Date.now()): boolean {
   return environment === "live" && hasAccess(status, periodEnd, now);
 }
+
+/** Built-in measurements are included only with verified live CRM access; BuddyScope and sandbox rows never qualify. */
+export function hasIncludedCrmSubscription(rows: readonly { product_area: string; environment: string; status: string; current_period_end: string | null | undefined }[], now = Date.now()): boolean {
+  return rows.some((row) => row.product_area === "crm" && isLiveEntitlement(row.environment, row.status, row.current_period_end, now));
+}
