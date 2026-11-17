@@ -1,6 +1,6 @@
 # Billing Bridge Contract — Stormbuddy 2.0 → StormBuddy CRM Compass
 
-Version 1 · November 6, 2026 · Status: CRM receiver built and published; signed source sender implementation inspected in Stormbuddy 2.0 commit `7dd85a90`; CRM shared secret not yet configured.
+Version 1 · November 6, 2026 · Status: signed sandbox activation verified end to end on November 17; shared secret configured without exposing its value; source live-checkout gate remains a separate release decision.
 
 ## Purpose
 
@@ -49,7 +49,7 @@ Shared-secret HMAC, same scheme as Stripe webhooks:
 - **Access rule** (mirrors 2.0's `subscriptionAccess`): `active`/`trialing`/`past_due` count while the paid period runs; `canceled` keeps access until `current_period_end`; `incomplete` never counts.
 - **Atomic company recovery**: `claim_billing_company` creates or reuses and links the company in one transaction. A retry cannot leave an unlinked duplicate tenant; repeat subscriptions for the same external company reuse its CRM tenant. Migration 0117 serializes different event IDs for the same external company with a transaction lock, so simultaneous activation events cannot create two tenants.
 - **Complete identity lookup**: migration 0117 adds the service-role-only `find_billing_user_id` lookup across the entire auth directory. The receiver re-resolves the email after a concurrent create attempt instead of depending on a 1,000-user page or creating a duplicate identity. It writes only company owner membership; no platform role is granted by the receiver.
-- **Environment isolation**: `sandbox` events provision isolated `is_sandbox` companies so the flow can be tested end to end, but `environment='sandbox'` entitlements must never count as live paid access (`isLiveEntitlement` in `src/lib/billing-bridge.ts`).
+- **Environment isolation**: `sandbox` events provision isolated `is_sandbox` companies so the flow can be tested end to end, but `environment='sandbox'` entitlements must never count as live paid access (`isLiveEntitlement` in `src/lib/billing-bridge.ts`). Migration 0118 adds a service-only, actively-claimed-event registration with `StormBuddy` / `billing_bridge` provenance; it preserves the one-sandbox-per-login guard and does not reuse supplier sandbox identities.
 - **Tenant isolation**: entitlements are readable only by members of the linked company (`is_member` RLS); `billing_events` is service-role only.
 
 ## What Stormbuddy 2.0 must implement (sender side)
@@ -59,19 +59,20 @@ Shared-secret HMAC, same scheme as Stripe webhooks:
 3. Treat any non-2xx as a failure and retry with backoff (the CRM dedupes).
 4. Set `paymentRules.crmActivationConnected` to `true` only after a sandbox end-to-end test passes.
 
-## Current blockers — refreshed 16:18 UTC November 17
+## Activation status — refreshed 16:46 UTC November 17
 
-- `BILLING_BRIDGE_SECRET` is absent in the CRM by secret-name inspection. The source project's current secret state was not inspected here. Owner action: generate one strong random value locally (for example `openssl rand -hex 32` or a password manager), then add the identical value under that exact name in **both** projects' **Project Settings → Secrets**. Never paste the value into chat, code or documentation.
-- The signed sender implementation is present in the inspected Stormbuddy 2.0 source snapshot (`7dd85a90`). Its payload uses the expected `stormbuddy_cip_monthly` product key, HMAC header, source environment, event ID and complete subscription snapshot. Verified Stripe webhook reconciliation queues deliveries; immediate delivery is best-effort and a protected retry route preserves pending deliveries. Actual source scheduling/delivery was not invoked from this CRM check.
-- The source live gate must remain off until the identical secret is present, the verified sender passes sandbox fulfillment/retry checks, and the owner deliberately enables live billing.
-- The CRM endpoint is published. A fresh November 17 production smoke test returned `503 bridge_not_configured`, so no signed activation is possible until the shared secret is configured.
-- Fresh aggregate CRM reads after the rolled-back migration 0117 checks found **0 entitlements, 0 billing events and 0 QA fixtures**. No paid access has been fabricated or granted. Actual signed sandbox end-to-end activation remains NOT VERIFIED until the shared secret is configured.
+- `BILLING_BRIDGE_SECRET` is configured in the CRM by secret-name inspection; its value was never accessed or displayed. After republication, the production receiver rejects an invalid signature with HTTP 401 instead of returning `bridge_not_configured`.
+- Genuine sandbox Stripe event `evt_1UcpKV2cBvUOSqeyPrc2HACu` reached the receiver. The first attempt failed safely because the existing sandbox membership guard required registration; it created no membership or entitlement. Migration 0118 added the narrow billing registration and the same source event completed on attempt 2.
+- Verified result: one isolated company named `Audit Test Roofing — not a customer`, one active sandbox `stormbuddy_cip_monthly` CRM entitlement with seat limit 3, and one owner membership. The existing confirmed auth account was reused (14 users before and after). Platform roles remained 3 before and after; the receiver granted no platform role.
+- Duplicate checks against the genuine event returned `duplicate` with the original company. A temporary second event for the same external company reused that tenant; all temporary check rows rolled back. Baseline-to-result deltas were exactly +1 sandbox company, +1 owner membership, +1 sandbox entitlement and +1 completed billing event.
+- Production `/auth` still presents one StormBuddy Login with no version labels or open password signup. The matched owner email is confirmed and has the expected membership; no actual Google/password sign-in was attempted.
+- The latest inspected source snapshot still has `paymentRules.crmActivationConnected=false`. The separate source task can now use this passing evidence for its authorized live-gate release. No live charge, live entitlement, customer communication or Cloudways change occurred.
 
 ## Measurement entitlement (owner decision, November 17)
 
 The CRM does not block sign-in for companies without a live entitlement — existing companies (including the owner's) must not be locked out. New non-sandbox provider measurements now fail closed unless `billing_entitlements` contains CRM access with `environment='live'` and the access rule above. Built-in measurements and estimates create no BuddyScope checkout or separate measurement charge. Sandbox workspaces keep their labeled sample-only path. Existing saved reports remain readable; this gate does not fabricate an entitlement or mark an unpaid company paid.
 
-On November 17 the table contained no entitlement rows, so live provider measurements remain externally blocked until the verified billing sender supplies real CRM entitlements.
+The verified November 17 activation created a sandbox entitlement only; live entitlement count remains 0. Live provider measurements remain externally blocked until the verified billing sender supplies real live CRM entitlements.
 
 ## Owner clarification: Core versus premium (06:24 UTC November 6)
 Storm Buddy **$249 Core** includes storm tracking, canvassing, monitored lead/customer property alerts **to the roofer** and manual follow-up. No live catalog/price was changed. First on the Door is a **separate paid opt-in add-on**, with no premium price specified here.

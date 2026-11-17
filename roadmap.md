@@ -3,9 +3,10 @@
 ## Signed sandbox billing activation — Nov 17, 2026, 16:32 UTC
 
 - [x] Confirmed `BILLING_BRIDGE_SECRET` by name only and republished the CRM under existing authorization. Production now returns HTTP 401 `Invalid signature` for an invalid caller instead of `bridge_not_configured`; no secret value was accessed.
-- [ ] Coordinate the source website's sandbox Stripe → sender → receiver activation; verify one isolated sandbox company, correct owner membership and entitlement, no platform role, no existing-customer changes, and idempotent duplicate handling.
-- [ ] Confirm the activated account can use the one production StormBuddy Login without open signup or a duplicate tenant; do not initiate live charges or send communications.
-- [ ] Publish any necessary repair, record concrete receiver/activation evidence and secure blockers, and leave Cloudways untouched.
+- [x] Coordinated the genuine sandbox Stripe event `evt_1UcpKV2cBvUOSqeyPrc2HACu`. Initial membership registration failed safely; migration 0118 added a narrow StormBuddy/billing_bridge registration, and the same event completed on attempt 2. Exactly one isolated sandbox company, one CRM entitlement and one owner membership exist; the existing confirmed login was reused, platform roles stayed at 3, and duplicate/source-company claims reuse the tenant.
+- [x] Confirmed sign-in readiness: the matched owner email is confirmed, the production StormBuddy Login remains live with no version choices or open signup, and the owner has the expected sandbox membership. No actual password/Google sign-in was attempted; no live charges or communications occurred.
+- [x] Published repair commit `dc66dfe`, ran 838/838 tests and clean builds, recorded concrete receiver/activation evidence, and left Cloudways untouched. Production rejects invalid signatures with HTTP 401.
+- [ ] Source website live-checkout gate — the separate source task may now use the passing sandbox evidence to enable and publish it; the latest inspected source still has `crmActivationConnected=false`. No live gate or charge was changed from this CRM.
 
 ## Single StormBuddy Login and paid activation continuation — Nov 17, 2026, 16:18 UTC
 
@@ -13,7 +14,7 @@
 - [x] Repair paid-signup identity/tenant continuation so signed activation reuses an existing email account and external company atomically, grants only company owner membership, and never grants default platform administration or reports payment before verified source events. Migration 0117 and the receiver remove the 1,000-user lookup limit and serialize same-company claims.
 - [x] Fresh-check `BILLING_BRIDGE_SECRET` by name only and receiver/source-contract readiness; the secret remains ABSENT in the CRM, the inspected signed sender contract matches, and production correctly returns `503 bridge_not_configured`. No charges, communications, mailbox reads or existing-user role changes occurred.
 - [x] Run focused and full checks, publish verified fixes under existing production authorization, and smoke-test the actual production login and receiver. Typecheck, build, 838/838 tests and basic security checks passed; production `/auth` shows StormBuddy Login, no version labels, verified-access continuation and zero page errors.
-- [ ] Complete actual signed sandbox HTTP activation and same-login read-back — BLOCKED on Curtis securely storing one identical strong `BILLING_BRIDGE_SECRET` in both projects' Project Settings → Secrets. Rolled-back database checks proved identity/tenant reuse and sandbox isolation with zero retained fixtures, but no signed end-to-end activation is claimed.
+- [x] Completed actual signed sandbox HTTP activation and same-login readiness read-back on November 17. The shared secret is configured; genuine event `evt_1UcpKV2cBvUOSqeyPrc2HACu` completed on retry attempt 2 after migration 0118. One sandbox company/entitlement/owner membership was verified, no duplicate user or platform role was created, and duplicate checks passed.
 
 ## Fresh production billing diagnostics — Nov 17, 2026, 15:00 UTC
 
