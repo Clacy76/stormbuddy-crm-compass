@@ -19,6 +19,7 @@
 - [x] Lead/job measurement and Create Estimate use in-CRM paths with actionable backend failures; record-dependent saved report/PDF checks remain documented.
 - [x] Repaired Gmail/email receipts, persistent errors and CRM-copy outcomes while preserving provider acceptance, OAuth tester restrictions, token handling and tenant isolation.
 - [x] Focused tests, clean build, rolled-back DB checks and browser verification completed; external blockers and unverified provider behavior documented in docs/thirteen-issue-crm-repair-2026-11-17.md. No roles, memberships, real emails, mailbox content access or deployment.
+- [x] Final review of commit 16243927bdaf9abca0da172fc81771ba544736d0: corrected Outlook-specific 403 guidance, prevented blank-address job/lead matching, and ignored stale measurement-load responses after lead/company changes. 23/23 focused tests and preview build passed; read-only browser confirmed internal Create Estimate → Proposals with zero BuddyScope frames, both mail providers Not connected, and zero page errors. Live provider send/refresh, saved-report viewing/PDF and measurement-provider behavior remain UNVERIFIED without fixtures; no emails, mailbox reads, access changes or deployment.
 
 ## Urgent storm-map tile and event-focus repair — Nov 16, 2026
 

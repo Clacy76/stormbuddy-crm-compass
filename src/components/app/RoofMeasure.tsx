@@ -80,11 +80,15 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
   const createOrtho = useServerFn(createUploadedRoofWorkspace);
   useEffect(() => { void accessFn({ data: { companyId } }).then(setAccess).catch(() => setAccess(null)); }, [companyId, accessFn]);
   useEffect(() => {
+    let alive = true;
+    setList([]); setError(null);
     const q = supabase.from("roof_measurements").select("*").eq("company_id", companyId).order("created_at", { ascending: false });
     (quick ? q.is("lead_rec_id", null) : q.eq("lead_rec_id", leadId)).then(({ data, error: loadError }) => {
+      if (!alive) return;
       if (loadError) setError(`Saved measurements could not be loaded: ${loadError.message}`);
       else { setList(data ?? []); setError(null); }
     });
+    return () => { alive = false; };
   }, [companyId, leadId, quick]);
   const [lineRows, setLineRows] = useState<SavedRoofLinesRow[]>([]);
   const [lineStyles, setLineStyles] = useState<Record<string, "gable" | "hip">>({});

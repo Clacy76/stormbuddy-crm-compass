@@ -51,6 +51,9 @@ describe("mail format", () => {
     expect(denied).toContain("no success was recorded");
     expect(denied).not.toContain("private-provider-body");
     expect(mailProviderError("google_mail", 429, "{}")).toContain("rate limit");
+    const outlookDenied = mailProviderError("microsoft_outlook", 403, "{}");
+    expect(outlookDenied).toContain("tenant admin consent");
+    expect(outlookDenied).not.toContain("approved tester");
   });
   it("rejects missing or invalid recipients", () => {
     expect(() => validateOutgoing({ to: [], subject: "Hi", text: "" })).toThrow(/recipient/);

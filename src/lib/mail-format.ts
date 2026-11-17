@@ -36,7 +36,8 @@ export function mailProviderError(connector: MailConnector, status: number, body
   if (status === 400 && connector === "google_mail") return `Gmail rejected the message format (400). Check recipients and attachments, then try again. Nothing was reported as sent.`;
   if (status === 401) return `${provider} could not ${action} (401): the connection was not authorized. Check the connection in Email settings; no success was recorded.`;
   if (status === 403 && detail.includes("insufficient") && detail.includes("scope")) return `${provider} denied the request (403) because the grant lacks a required permission. Review the OAuth app permissions, then reconnect; no success was recorded.`;
-  if (status === 403) return `${provider} denied the request (403). For Gmail, confirm the account is an approved tester while the OAuth app is in Testing and that Gmail API access is enabled; no success was recorded.`;
+  if (status === 403 && connector === "google_mail") return "Gmail denied the request (403). Confirm the account is an approved tester while the OAuth app is in Testing and that Gmail API access is enabled; no success was recorded.";
+  if (status === 403) return "Outlook denied the request (403). Review the Microsoft OAuth permissions and tenant admin consent, then reconnect; no success was recorded.";
   if (status === 429) return `${provider} could not ${action} (429): its rate limit was reached. Wait before retrying; no success was recorded.`;
   if (status >= 500) return `${provider} could not ${action} (${status}) because of a provider or connection service failure. Try again later; no success was recorded.`;
   return `${provider} could not ${action} (${status}). Review the mailbox connection and try again; no success was recorded.`;

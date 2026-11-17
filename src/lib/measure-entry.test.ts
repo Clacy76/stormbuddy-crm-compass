@@ -14,6 +14,7 @@ describe("measurement entry routes", () => {
     const leads = [{ id: "L-1", address: "2428 Windgate Dr, Fort Worth, TX" }];
     expect(jobMeasurementTarget("2428 Windgate Dr, Fort Worth, TX 76123", leads)).toEqual({ kind: "lead", leadId: "L-1" });
     expect(jobMeasurementTarget("100 Other St, Dallas, TX", leads)).toEqual({ kind: "selector", query: "100 Other St, Dallas, TX" });
+    expect(jobMeasurementTarget("", [...leads, { id: "L-blank", address: "" }])).toEqual({ kind: "selector", query: "" });
   });
 
   it("carries an optional address into the real lead selector without creating a measurement", () => {

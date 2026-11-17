@@ -12,6 +12,7 @@ export function measurementSelectorSearch(address?: string): { q: string } {
 /** Jobs reuse their matching lead workspace, where roof/exterior reports are saved. */
 export function jobMeasurementTarget(address: string, leads: readonly { id: string; address: string }[]): { kind: "lead"; leadId: string } | { kind: "selector"; query: string } {
   const street = (value: string) => normalizeAddress(value.split(",")[0] ?? value);
-  const match = leads.find((lead) => street(lead.address) === street(address));
+  const target = street(address);
+  const match = target ? leads.find((lead) => street(lead.address) === target) : undefined;
   return match ? { kind: "lead", leadId: match.id } : { kind: "selector", query: address.trim() };
 }
