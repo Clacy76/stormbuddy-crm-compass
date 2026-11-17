@@ -4,7 +4,7 @@
 
 - [x] Scope legible light foreground/placeholder/icon styles to the actual purple Search pages and company-selector controls in Modern/Workbench and light/dark themes; preserve Create, textures and layout.
 - [x] Verify control hover/focus/disabled/mobile states and contrasting dropdown menus on desktop and mobile without changing company or opening OAuth/messages. Eight desktop/mobile style-theme combinations passed at 7.15:1 contrast or higher; menus remained legible.
-- [ ] Run focused checks, publish to https://newlook.stormbuddy.co under the existing owner authorization, and smoke-test the actual production toolbar. Typecheck and preview build passed; release and production check pending.
+- [x] Run focused checks, publish to https://newlook.stormbuddy.co under the existing owner authorization, and smoke-test the actual production toolbar. Typecheck, preview build, security basic checks and 822/822 tests passed. Production desktop/mobile Search and company controls measured 9.12:1 contrast with legible menus and 0 page errors.
 
 ## Authorized production release — Nov 17, 2026
 
