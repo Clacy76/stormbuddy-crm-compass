@@ -44,8 +44,10 @@ Only clearly named isolated QA lead/job/estimate/proposal fixtures were used. Pr
 - Materials/company catalogs are not auto-priced; no price is invented. Stormy opens/guides rather than silently filling or finalizing.
 - Proposal creation remains a separate explicit action; sending/signing stays in the existing proposal/document workflow.
 
-## I. Production status
-Authorized release pending at this report's initial commit. Final live URL, browser evidence and fixture cleanup will be recorded after deployment.
+## I. Production status — LIVE and verified
+Published under Curtis's standing authorization. The first two production checks reached the prior editor while deployment propagated; the next full check passed at `https://newlook.stormbuddy.co/dashboard/estimates`.
+
+Live evidence: incomplete draft saved with proposal disabled; exact Materials-step progress resumed; all seven steps completed; explicit human review and server completion passed; mobile checklist rendered; proposal 34 preserved the exact **$2,002** total; zero page errors occurred. Final cleanup confirmed **0 QA CRM records, 0 QA estimates and 0 QA proposals**. The existing isolated billing company retained exactly one owner membership and one sandbox entitlement. No real customer data or external action was created.
 
 ## J. Owner action
 No owner setup is required for the checklist itself. Use **Create Estimate**, select a lead, save/resume freely, complete applicable items and explicitly review. Only then does **Create Proposal from Completed Estimate** become available.

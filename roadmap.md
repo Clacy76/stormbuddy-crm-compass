@@ -5,7 +5,7 @@
 - [x] Converted the saved estimate editor into a mobile-usable seven-step checklist with contextual required/N/A steps, exact draft progress resume, missing-item guidance and explicit final review.
 - [x] Enforced completed status, applicable measurements/scope/cost/pricing checks, human review and completed-estimate-only proposal conversion on the server; rolled-back direct/RPC/proposal bypass and revision checks passed.
 - [x] Routed Stormy estimate requests to the same lead-linked checklist without finalizing, sending, signing, invoicing or charging; preserved authorized saved measurements and totals transfer.
-- [ ] Preview sandbox save/resume/completion/$2,002 transfer passed; 850/850 tests and typecheck passed. Publish under standing authorization, repeat production smoke test, remove QA fixtures and report limitations.
+- [x] Preview and production sandbox save/resume/completion/$2,002 transfer passed; 850/850 tests across 111 files, typecheck, builds and basic security checks passed. Published under standing authorization and verified `https://newlook.stormbuddy.co/dashboard/estimates`; all QA fixtures removed, billing sandbox unchanged. Evidence and limitations: `docs/guided-estimate-checklist-2026-11-17.md`.
 
 ## True estimate workflow — Nov 17, 2026, 16:46 UTC
 
