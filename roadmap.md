@@ -2,17 +2,18 @@
 
 ## Single StormBuddy Login and paid activation continuation — Nov 17, 2026, 16:18 UTC
 
-- [ ] Keep one public CRM entry at `https://newlook.stormbuddy.co/auth`, with no 1.0/2.0 chooser or version labels in this project; preserve the legacy Cloudways backup untouched.
-- [ ] Repair paid-signup identity/tenant continuation so signed activation reuses an existing email account and external company atomically, grants only company owner membership, and never grants default platform administration or reports payment before verified source events.
-- [ ] Fresh-check `BILLING_BRIDGE_SECRET` by name only and receiver/source-contract readiness; verify isolated sandbox activation end to end where configuration permits, without charges, communications, mailbox reads or existing-user role changes.
-- [ ] Run focused and full checks, publish verified fixes under existing production authorization, and smoke-test the actual production login and receiver. Record any secure owner action and any activation evidence still blocked.
+- [x] Keep one public CRM entry at `https://newlook.stormbuddy.co/auth`, with no 1.0/2.0 chooser or version labels in this project; preserve the legacy Cloudways backup untouched. Production website navigation and the legacy `/contractor-login` redirect now both open this one CRM login.
+- [x] Repair paid-signup identity/tenant continuation so signed activation reuses an existing email account and external company atomically, grants only company owner membership, and never grants default platform administration or reports payment before verified source events. Migration 0117 and the receiver remove the 1,000-user lookup limit and serialize same-company claims.
+- [x] Fresh-check `BILLING_BRIDGE_SECRET` by name only and receiver/source-contract readiness; the secret remains ABSENT in the CRM, the inspected signed sender contract matches, and production correctly returns `503 bridge_not_configured`. No charges, communications, mailbox reads or existing-user role changes occurred.
+- [x] Run focused and full checks, publish verified fixes under existing production authorization, and smoke-test the actual production login and receiver. Typecheck, build, 838/838 tests and basic security checks passed; production `/auth` shows StormBuddy Login, no version labels, verified-access continuation and zero page errors.
+- [ ] Complete actual signed sandbox HTTP activation and same-login read-back — BLOCKED on Curtis securely storing one identical strong `BILLING_BRIDGE_SECRET` in both projects' Project Settings → Secrets. Rolled-back database checks proved identity/tenant reuse and sandbox isolation with zero retained fixtures, but no signed end-to-end activation is claimed.
 
 ## Fresh production billing diagnostics — Nov 17, 2026, 15:00 UTC
 
 - [x] Rechecked the live custom domain: HTTPS 200; signed-in Marketing Center loaded with checkout disabled, only Stripe's support frame, no visible payment form and zero page errors. The activation receiver returned the expected `503 bridge_not_configured`; no payment or activation was attempted.
 - [x] Rechecked native CRM Stripe go-live: `claim_account=in_progress`; live-account setup, live app installation, live-key provisioning and readiness are not started/locked. Native live Stripe is NOT connected or ready.
 - [x] Checked secret names only: `BILLING_BRIDGE_SECRET` remains absent in the CRM. Aggregate database reads found 0 total/live/sandbox entitlements, 0 billing events and 0 failed/processing events. Fresh billing/payment regression tests passed 78/78 across 5 files. No customer access changed.
-- [ ] Complete platform-subscription activation: Stormbuddy 2.0 project `1ce03976-e93b-433c-b1b0-65ca53b93c20` is being directly tasked with the verified sender. This CRM has not yet verified that task's completion. Owner must securely create one strong random `BILLING_BRIDGE_SECRET` and store the identical value in both projects' Project Settings → Secrets; never paste it into chat. Then pass sandbox fulfillment before deliberately enabling the source live gate. No live billing is claimed.
+- [ ] Complete platform-subscription activation: the signed sender implementation is now inspected in Stormbuddy 2.0 project `1ce03976-e93b-433c-b1b0-65ca53b93c20` (`7dd85a90`), but actual delivery is unverified. Owner must securely create one strong random `BILLING_BRIDGE_SECRET` and store the identical value in both projects' Project Settings → Secrets; never paste it into chat. Then pass sandbox fulfillment before deliberately enabling the source live gate. No live billing is claimed.
 
 ## StormBuddy live billing trace and authorized repair — Nov 17, 2026, 14:32 UTC
 

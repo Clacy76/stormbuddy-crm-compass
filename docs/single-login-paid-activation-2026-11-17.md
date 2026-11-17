@@ -74,4 +74,9 @@ Rollback read-back: **0 QA events, 0 QA entitlements, 0 QA companies**. Aggregat
 
 ## Production release record
 
-Pending at the initial release-candidate check.
+- Saved release: commit `20e91f2` (`Unify CRM login and harden paid activation`). The first publish continued serving the previous login; a fresh publish deployed the verified release.
+- **LIVE:** `https://newlook.stormbuddy.co/auth` returned HTTP 200 and visibly displayed **StormBuddy Login**, no 1.0/2.0 labels, one Create New Account action and zero page errors.
+- Production Create New Account opened verified access with Continue with Google, approval-required wording and no open password-signup form. No Google authentication or email was attempted.
+- **LIVE source entry:** the public website exposes **StormBuddy Login** links to `https://newlook.stormbuddy.co/auth`; `https://stormbuddy.co/contractor-login` returns a 307 redirect to that same CRM login and shows no version chooser.
+- **LIVE receiver:** an unsigned empty request returned `503 bridge_not_configured`; no activation was processed. This confirms fail-closed readiness, not signed activation.
+- Actual signed sandbox HTTP activation and same-login entitlement/membership read-back remain **BLOCKED / NOT VERIFIED** until the shared secret is stored in both projects.
