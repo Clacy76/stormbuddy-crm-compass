@@ -3,7 +3,7 @@
 // creates CRM company access from a purchase — unsigned or unpaid events change nothing.
 // Contract: docs/billing-bridge-contract.md
 import { createFileRoute } from "@tanstack/react-router";
-import { billingEventSchema, hasAccess, hasPaidFirstOnDoor, isLiveEntitlement, mapProduct, seatLimit, type BillingEvent } from "@/lib/billing-bridge";
+import { billingEventSchema, hasAccess, hasPaidFirstOnDoor, isLiveEntitlement, isStaleBillingEvent, mapProduct, seatLimit, type BillingEvent } from "@/lib/billing-bridge";
 
 async function verifySignature(req: Request, body: string): Promise<void> {
   const secret = process.env["BILLING_BRIDGE_SECRET"];
@@ -25,21 +25,40 @@ async function verifySignature(req: Request, body: string): Promise<void> {
   if (!signatures.includes(expected)) throw new Error("Invalid signature");
 }
 
-async function provision(event: BillingEvent): Promise<{ provisioned: boolean; reason?: string; companyId?: string }> {
+async function provision(
+  event: BillingEvent,
+  claimedCompanyId?: string,
+): Promise<{ provisioned: boolean; reason?: string; companyId?: string }> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const area = mapProduct(event.subscription.product_key);
+  if (area === "unknown") return { provisioned: false, reason: "unknown_product_key" };
+
+  // Reject old snapshots before creating users, companies or memberships. A retry of the
+  // same event remains eligible so a failed partial activation can finish safely.
+  const { data: current, error: currentError } = await supabaseAdmin.from("billing_entitlements")
+    .select("company_id, source_event_id, source_occurred_at")
+    .eq("external_subscription_id", event.subscription.id)
+    .eq("environment", event.environment)
+    .maybeSingle();
+  if (currentError) throw new Error(`Could not check subscription ordering: ${currentError.message}`);
+  if (current && isStaleBillingEvent(current, event)) return { provisioned: false, reason: "stale_event" };
+
+  const source = {
+    source_event_id: event.event_id,
+    source_occurred_at: event.occurred_at,
+  };
 
   // BuddyScope is a separate app: record the entitlement for audit but never create CRM access.
   if (area === "buddyscope") {
-    await supabaseAdmin.from("billing_entitlements").upsert({
+    const { error } = await supabaseAdmin.from("billing_entitlements").upsert({
       company_id: null, environment: event.environment, external_company_id: event.company.external_company_id,
       external_user_id: event.customer.external_user_id ?? null, external_customer_id: event.subscription.customer_id ?? null,
       external_subscription_id: event.subscription.id, product_key: event.subscription.product_key, product_area: "buddyscope",
-      status: event.subscription.status, owner_email: event.customer.email, updated_at: new Date().toISOString(),
+      status: event.subscription.status, owner_email: event.customer.email, updated_at: new Date().toISOString(), ...source,
     }, { onConflict: "external_subscription_id,environment" });
+    if (error) throw new Error(`Could not record BuddyScope entitlement: ${error.message}`);
     return { provisioned: false, reason: "buddyscope_is_a_separate_app" };
   }
-  if (area === "unknown") return { provisioned: false, reason: "unknown_product_key" };
 
   // Find or create the CRM auth user for the owner email. New users set their password
   // via the sign-in page's reset flow; no password is ever sent through this bridge.
@@ -54,48 +73,61 @@ async function provision(event: BillingEvent): Promise<{ provisioned: boolean; r
     userId = created.user.id;
   }
 
-  // Reuse the company already linked to this external account, else create one.
-  const { data: existing } = await supabaseAdmin.from("billing_entitlements")
-    .select("company_id").eq("external_company_id", event.company.external_company_id)
-    .eq("environment", event.environment).eq("product_area", "crm").not("company_id", "is", null).limit(1).maybeSingle();
-  let companyId = existing?.company_id as string | undefined;
-  if (!companyId) {
-    const { data: company, error } = await supabaseAdmin.from("companies")
-      .insert({ name: event.company.name, created_by: userId }).select("id").single();
-    if (error || !company) throw new Error(`Could not create company: ${error?.message ?? "unknown"}`);
-    companyId = company.id;
+  // Atomically reuse or create and link the tenant. A renewed/replaced subscription for the
+  // same external company must not create another CRM tenant.
+  let existingCompanyId = claimedCompanyId ?? current?.company_id ?? undefined;
+  if (!existingCompanyId) {
+    const { data: externalCompany, error: externalCompanyError } = await supabaseAdmin.from("billing_entitlements")
+      .select("company_id").eq("external_company_id", event.company.external_company_id)
+      .eq("environment", event.environment).eq("product_area", "crm")
+      .not("company_id", "is", null).order("updated_at", { ascending: false }).limit(1).maybeSingle();
+    if (externalCompanyError) throw new Error(`Could not resolve external company: ${externalCompanyError.message}`);
+    existingCompanyId = externalCompany?.company_id ?? undefined;
   }
+  // The same transaction preserves sandbox isolation and prevents a process failure from
+  // leaving an unlinked duplicate company.
+  const { data: claimedCompany, error: companyError } = await supabaseAdmin.rpc("claim_billing_company", {
+    p_event_id: event.event_id,
+    p_name: event.company.name,
+    p_owner_id: userId,
+    ...(existingCompanyId ? { p_existing_company_id: existingCompanyId } : {}),
+  });
+  if (companyError || !claimedCompany) throw new Error(`Could not claim company: ${companyError?.message ?? "unknown"}`);
+  const companyId = claimedCompany;
 
   // Owner membership is idempotent.
-  await supabaseAdmin.from("company_members").upsert({ company_id: companyId, user_id: userId, role: "owner" }, { onConflict: "company_id,user_id" });
+  const { error: memberError } = await supabaseAdmin.from("company_members")
+    .upsert({ company_id: companyId, user_id: userId, role: "owner" }, { onConflict: "company_id,user_id" });
+  if (memberError) throw new Error(`Could not link owner membership: ${memberError.message}`);
 
-  await supabaseAdmin.from("billing_entitlements").upsert({
+  const { error: entitlementError } = await supabaseAdmin.from("billing_entitlements").upsert({
     company_id: companyId, environment: event.environment, external_company_id: event.company.external_company_id,
     external_user_id: event.customer.external_user_id ?? null, external_customer_id: event.subscription.customer_id ?? null,
     external_subscription_id: event.subscription.id, product_key: event.subscription.product_key, product_area: "crm",
     status: event.subscription.status, seat_limit: seatLimit(event.subscription.extra_seats),
     agents: event.subscription.agents, jackie: event.subscription.jackie, billing_cycle: event.subscription.billing_cycle,
     current_period_end: event.subscription.current_period_end ?? null, owner_email: event.customer.email,
-    updated_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(), ...source,
   }, { onConflict: "external_subscription_id,environment" });
+  if (entitlementError) throw new Error(`Could not save CRM entitlement: ${entitlementError.message}`);
 
   // Only signed live proof activates the separate add-on; Jackie/Core do not.
-  if (event.environment === 'live') {
+  if (event.environment === "live") {
     const addon = event.subscription.first_on_door;
     if (addon) {
-      const { error } = await supabaseAdmin.from('first_on_door_entitlements').upsert({
+      const { error } = await supabaseAdmin.from("first_on_door_entitlements").upsert({
         company_id: companyId, subscription_reference: event.subscription.id,
-        environment: 'live', payment_verified: addon.payment_verified,
+        environment: "live", payment_verified: addon.payment_verified,
         stripe_price_id: addon.stripe_price_id, stripe_invoice_id: addon.stripe_invoice_id,
         verified_at: new Date().toISOString(), valid_until: addon.paid_through,
         active: hasPaidFirstOnDoor(event),
-        tier: addon.tier ?? 'unverified',
-      }, { onConflict: 'company_id' });
-      if (error) throw new Error('Could not record verified premium entitlement');
+        tier: addon.tier ?? "unverified",
+      }, { onConflict: "company_id" });
+      if (error) throw new Error("Could not record verified premium entitlement");
     } else {
-      const { error } = await supabaseAdmin.from('first_on_door_entitlements').update({ active: false })
-        .eq('company_id', companyId).eq('subscription_reference', event.subscription.id);
-      if (error) throw new Error('Could not revoke absent premium entitlement');
+      const { error } = await supabaseAdmin.from("first_on_door_entitlements").update({ active: false })
+        .eq("company_id", companyId).eq("subscription_reference", event.subscription.id);
+      if (error) throw new Error("Could not revoke absent premium entitlement");
     }
   }
   return { provisioned: true, companyId };
@@ -116,30 +148,49 @@ export const Route = createFileRoute("/api/public/billing/entitlement")({
           return new Response("Invalid signature", { status: 401 });
         }
 
-        const parsed = billingEventSchema.safeParse(JSON.parse(body));
+        let raw: unknown;
+        try { raw = JSON.parse(body); } catch { return Response.json({ received: false, error: "invalid_json" }, { status: 400 }); }
+        const parsed = billingEventSchema.safeParse(raw);
         if (!parsed.success) return Response.json({ received: false, error: "invalid_payload" }, { status: 400 });
         const event = parsed.data;
 
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-        // Idempotency: first writer wins; a retried event is acknowledged without reprocessing.
-        const { error: dedupeError } = await supabaseAdmin.from("billing_events").insert({
-          event_id: event.event_id, environment: event.environment, kind: event.kind, payload: event,
+        const { data: claims, error: claimError } = await supabaseAdmin.rpc("claim_billing_event", {
+          p_event_id: event.event_id,
+          p_environment: event.environment,
+          p_kind: event.kind,
+          p_payload: event,
+          p_occurred_at: event.occurred_at,
         });
-        if (dedupeError?.code === "23505") return Response.json({ received: true, duplicate: true });
-        if (dedupeError) {
-          console.error("Billing bridge dedupe failed:", dedupeError.message);
-          return Response.json({ received: false, error: "storage_error" }, { status: 500 });
+        if (claimError) {
+          console.error("Billing bridge event claim failed:", claimError.message);
+          return Response.json({ received: false, error: "event_claim_failed" }, { status: 500 });
         }
+        const claim = claims?.[0];
+        if (!claim) return Response.json({ received: false, error: "event_claim_failed" }, { status: 500 });
+        if (claim.outcome === "duplicate") return Response.json({ received: true, duplicate: true });
+        if (claim.outcome === "in_progress") return Response.json({ received: false, error: "event_in_progress" }, { status: 409 });
 
         try {
-          const result = await provision(event);
+          const result = await provision(event, claim.company_id ?? undefined);
+          const { error: completeError } = await supabaseAdmin.rpc("complete_billing_event", {
+            p_event_id: event.event_id,
+            ...(result.companyId ? { p_company_id: result.companyId } : {}),
+          });
+          if (completeError) throw new Error(`Could not complete activation event: ${completeError.message}`);
           return Response.json({
             received: true, ...result,
-            live_access: isLiveEntitlement(event.environment, event.subscription.status, event.subscription.current_period_end),
+            live_access: mapProduct(event.subscription.product_key) === "crm" && isLiveEntitlement(event.environment, event.subscription.status, event.subscription.current_period_end),
             access_now: hasAccess(event.subscription.status, event.subscription.current_period_end),
           });
         } catch (e) {
-          console.error("Billing bridge provisioning failed:", e);
+          const message = e instanceof Error ? e.message : "Unknown provisioning error";
+          const { error: failureError } = await supabaseAdmin.rpc("fail_billing_event", {
+            p_event_id: event.event_id,
+            p_error: message,
+          });
+          if (failureError) console.error("Billing bridge failure state could not be saved:", failureError.message);
+          console.error("Billing bridge provisioning failed:", message);
           return Response.json({ received: false, error: "provisioning_failed" }, { status: 500 });
         }
       },

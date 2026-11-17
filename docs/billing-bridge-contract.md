@@ -28,6 +28,7 @@ Shared-secret HMAC, same scheme as Stripe webhooks:
   "event_id": "unique-per-event id (idempotency key, e.g. Stripe event id)",
   "environment": "sandbox | live",
   "kind": "activated | updated | past_due | canceled",
+  "occurred_at": "ISO-8601 source-event time (required for replay ordering)",
   "customer": { "email": "owner@roofing.com", "name": "…", "external_user_id": "2.0 user id" },
   "company": { "name": "Top Roofing", "external_company_id": "2.0 company_accounts id" },
   "subscription": {
@@ -41,11 +42,13 @@ Shared-secret HMAC, same scheme as Stripe webhooks:
 
 ## CRM behavior
 
-- **Idempotency**: `event_id` is unique in `billing_events`; retries return `{received: true, duplicate: true}` without reprocessing.
+- **Idempotency and recovery**: `event_id` is unique in `billing_events`. Completed retries return `{received: true, duplicate: true}`; failed or abandoned processing claims may retry and recover their linked company. Concurrent active claims return `409 event_in_progress` so the sender retries later.
+- **Replay ordering**: `occurred_at` is required. Entitlements retain `source_event_id` and `source_occurred_at`; older or same-time competing snapshots are acknowledged as `stale_event` without changing users, companies, memberships or access. Same-event retries are allowed to finish partial work.
 - **Product mapping**: `stormbuddy_cip_monthly` / seat / agent / jackie keys → CRM access. `buddyscope_*` keys are recorded for audit but never create CRM access (BuddyScope is a separate app). Unknown keys are rejected.
 - **Provisioning** (CRM products only): find-or-create the auth user by email (new users set their password via the sign-in page reset flow — no password crosses the bridge), find-or-create the company by `external_company_id`, upsert the owner membership, upsert the entitlement with seat limit (1 + extra seats, max 201), agents, Jackie flag and period end.
 - **Access rule** (mirrors 2.0's `subscriptionAccess`): `active`/`trialing`/`past_due` count while the paid period runs; `canceled` keeps access until `current_period_end`; `incomplete` never counts.
-- **Environment isolation**: `sandbox` events provision accounts so the flow can be tested end to end, but `environment='sandbox'` entitlements must never count as live paid access (`isLiveEntitlement` in `src/lib/billing-bridge.ts`).
+- **Atomic company recovery**: `claim_billing_company` creates or reuses and links the company in one transaction. A retry cannot leave an unlinked duplicate tenant; repeat subscriptions for the same external company reuse its CRM tenant.
+- **Environment isolation**: `sandbox` events provision isolated `is_sandbox` companies so the flow can be tested end to end, but `environment='sandbox'` entitlements must never count as live paid access (`isLiveEntitlement` in `src/lib/billing-bridge.ts`).
 - **Tenant isolation**: entitlements are readable only by members of the linked company (`is_member` RLS); `billing_events` is service-role only.
 
 ## What Stormbuddy 2.0 must implement (sender side)
@@ -81,6 +84,6 @@ The authoritative billing sender must include this optional object inside `subsc
   "stripe_invoice_id": "actual paid invoice ID"
 }
 ```
-Example is a contract shape, not a subscription or invented catalog key. `jackie:true`, an agent purchase, Core purchase or BuddyScope product never proves First on the Door subscription. Automation requires live + active + verified paid add-on + future paid-through. Sandbox/trialing/past_due/canceled/incomplete never activate automation; Core's existing access/grace remains unchanged. Live events without the object revoke an existing add-on linked to that same subscription. Signed sender events must represent the complete current entitlement snapshot and arrive in order; the bridge does not yet reject older events or recover a failed provision after its dedup insert. Those are activation blockers, not permission to dispatch.
+Example is a contract shape, not a subscription or invented catalog key. `jackie:true`, an agent purchase, Core purchase or BuddyScope product never proves First on the Door subscription. Automation requires live + active + verified paid add-on + future paid-through. Sandbox/trialing/past_due/canceled/incomplete never activate automation; Core's existing access/grace remains unchanged. Live events without the object revoke an existing add-on linked to that same subscription. Signed sender events must represent the complete current entitlement snapshot. Migration 0115 and the updated receiver reject older/same-time competing snapshots and allow failed or abandoned processing claims to recover; same-event retries remain valid. Live sender activation still requires the shared secret, sender implementation and a passing sandbox end-to-end test.
 
 Migration 0038 adds payment evidence to the service-write-only premium record. Older records default to sandbox/unverified and cannot authorize automation. CRM gate cross-checks the live active billing row. No paid webhook, price or invoice was fabricated; sender changes must occur in Stormbuddy 2.0 project `1ce03976-e93b-433c-b1b0-65ca53b93c20`.

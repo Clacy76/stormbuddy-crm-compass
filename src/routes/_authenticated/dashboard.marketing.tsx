@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { EmbeddedCheckoutProvider, EmbeddedCheckout } from "@stripe/react-stripe-js";
 import { toast } from "sonner";
 import { Megaphone, Globe, Mail, Palette, Send, Ban, CalendarClock, CreditCard } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -12,6 +13,7 @@ import { useCompany } from "@/lib/company";
 import { WEBSITE_PACKAGES, packagePriceLabel } from "@/lib/marketing";
 import { StormyMarketingWorkspace } from "@/components/app/StormyMarketingWorkspace";
 import {isNative} from '@/lib/mobile';
+import { getStripe, getStripeEnvironment } from "@/lib/stripe";
 import {
   audiencePreview, cancelCampaign, confirmAndSendCampaign,
   getMarketingState, importContacts, quoteCampaignPrice, saveBrand, saveCampaign,
@@ -162,6 +164,7 @@ function CampaignsTab({ companyId, data, canEdit, onChanged }: { companyId: stri
   const [body, setBody] = useState("");
   const [preview, setPreview] = useState<{ count: number; excludedCounts: Record<string, number> } | null>(null);
   const [quote, setQuote] = useState<any>(null);
+  const [checkoutSecret, setCheckoutSecret] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const runPreview = async () => {
@@ -179,12 +182,14 @@ function CampaignsTab({ companyId, data, canEdit, onChanged }: { companyId: stri
     if(isNative()){toast.error('Purchases are unavailable in this mobile app.');return;}
     if (!name.trim() || !subject.trim() || !body.trim()) { toast.error("Name, subject and body are required"); return; }
     if (!preview || preview.count === 0) { toast.error("Run the audience preview first"); return; }
+    if (window.location.origin !== "https://newlook.stormbuddy.co") { toast.error("Checkout is available only on the approved StormBuddy site. No payment was started."); return; }
     setBusy(true);
     try {
+      const environment = getStripeEnvironment();
       const { id } = await saveCampaign({ data: { companyId, name, subject, body, segment, recipientCount: preview.count } });
-      const r = await startCampaignCheckout({ data: { companyId, campaignId: id, recipientCount: preview.count, env: "sandbox" } });
+      const r = await startCampaignCheckout({ data: { companyId, campaignId: id, recipientCount: preview.count, env: environment } });
       if (r.error) { toast.error(r.error); onChanged(); return; }
-      if (r.url) window.location.href = r.url;
+      if (r.clientSecret) { setCheckoutSecret(r.clientSecret); onChanged(); }
     } catch (e) { toast.error(e instanceof Error ? e.message : "Checkout failed"); }
     setBusy(false);
   };
@@ -239,7 +244,7 @@ function CampaignsTab({ companyId, data, canEdit, onChanged }: { companyId: stri
             : <span className="text-sm text-destructive">{quote.reason === "unconfigured" ? "Pricing not configured — checkout blocked" : quote.reason === "no_recipients" ? "No eligible recipients" : "Over monthly cap"}</span>)}
         </div>
         <div className="mt-3 flex flex-wrap gap-2">
-          <Button onClick={createAndCheckout} disabled={isNative() || busy || !canEdit || !quote?.ok || !data.providerConfigured}>
+          <Button onClick={createAndCheckout} disabled={isNative() || busy || !canEdit || !quote?.ok || !data.providerConfigured || !!checkoutSecret}>
             <CreditCard className="mr-1 h-4 w-4" />Review & pay for campaign credit
           </Button>
           <p className="w-full text-xs text-muted-foreground">
@@ -247,6 +252,15 @@ function CampaignsTab({ companyId, data, canEdit, onChanged }: { companyId: stri
           </p>
         </div>
       </Panel>
+
+      {checkoutSecret && (
+        <Panel title="Secure campaign payment">
+          <p className="mb-3 text-sm text-muted-foreground">Complete the embedded Stripe form. Credits activate only after a verified settled payment; no campaign is sent by checkout.</p>
+          <EmbeddedCheckoutProvider stripe={getStripe()} options={{ fetchClientSecret: async () => checkoutSecret }}>
+            <EmbeddedCheckout />
+          </EmbeddedCheckoutProvider>
+        </Panel>
+      )}
 
       <Panel title={`Campaigns (${data.campaigns.length})`}>
         {data.campaigns.length === 0 && <p className="text-sm text-muted-foreground">No campaigns yet.</p>}

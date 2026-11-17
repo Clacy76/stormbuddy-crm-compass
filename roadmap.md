@@ -1,5 +1,14 @@
 # Storm Buddy optimization roadmap
 
+## StormBuddy live billing trace and authorized repair — Nov 17, 2026, 14:32 UTC
+
+- [x] Located the exact message in Stormbuddy 2.0's platform-subscription gate (`crmActivationConnected: false`), separate from CRM Macy/marketing checkout and contractor invoice bookkeeping. Its payment tracker stores `pending_connection` and has no CRM entitlement sender; flipping the gate would collect without activating access.
+- [x] Inspected current/native Stripe environment selection, product-price mappings, embedded checkout, signed webhooks and the CRM entitlement receiver. BuddyScope was not accessible as a workspace project; DealerIQ implementations remain separate and no credentials/configuration were copied. No actual Stripe account, charge, product or live-key query was made.
+- [x] Repaired CRM billing-event retry/recovery, stale-event ordering, atomic company linking, sandbox tenant isolation, native campaign environment selection/embedded checkout, server-side order locking and settled-payment amount/mode/company/order attribution. Migration 0115–0116 applied; rolled-back database assertions passed with zero QA rows retained.
+- [x] Typecheck, latest preview build, 66 focused tests, full 837/837 suite across 110 files and basic security checks passed. Read-only Marketing Center check showed checkout disabled with provider setup required and zero page errors; no checkout was started.
+- [ ] Publish this verified CRM repair under Curtis's authorization and smoke-test https://newlook.stormbuddy.co without starting a payment.
+- [ ] Enable real Stormbuddy 2.0 platform subscription billing: BLOCKED in that separate project until its verified sender posts signed settled events to the CRM, both projects hold the same private bridge secret, sandbox fulfillment passes, and its live gate is deliberately changed there. `BILLING_BRIDGE_SECRET` is absent here and live CRM entitlements remain 0; no live billing is claimed.
+
 ## Day-mode contrast and Stripe readiness follow-up — Nov 17, 2026, 14:29 UTC
 
 - [x] Reproduce the actual Day mode toggle at Curtis's current 998×675 viewport; the published contrast fix keeps Search/company text light in Modern and Workbench on preview and production. No further code defect reproduced; approved palette and textures unchanged.

@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { billingEventSchema, hasAccess, hasIncludedCrmSubscription, hasPaidFirstOnDoor, isLiveEntitlement, mapProduct, seatLimit } from "./billing-bridge";
+import { billingEventSchema, hasAccess, hasIncludedCrmSubscription, hasPaidFirstOnDoor, isLiveEntitlement, isStaleBillingEvent, mapProduct, seatLimit } from "./billing-bridge";
 
 const validEvent = {
   event_id: "evt_test_123456",
   environment: "sandbox",
   kind: "activated",
+  occurred_at: "2026-11-17T14:32:00Z",
   customer: { email: "owner@roofing.com", name: "Roofer", external_user_id: "u_1" },
   company: { name: "Top Roofing", external_company_id: "co_1" },
   subscription: {
@@ -32,6 +33,36 @@ describe("billingEventSchema", () => {
   });
   it("rejects unknown event kinds", () => {
     expect(() => billingEventSchema.parse({ ...validEvent, kind: "refunded" })).toThrow();
+  });
+  it("requires a source timestamp for replay ordering", () => {
+    const { occurred_at: _omitted, ...withoutTimestamp } = validEvent;
+    expect(() => billingEventSchema.parse(withoutTimestamp)).toThrow();
+    expect(() => billingEventSchema.parse({ ...validEvent, occurred_at: "yesterday" })).toThrow();
+  });
+});
+
+describe("billing event ordering", () => {
+  it("rejects an older snapshot", () => expect(isStaleBillingEvent(
+    { source_event_id: "evt_new", source_occurred_at: "2026-11-17T14:33:00Z" },
+    { event_id: "evt_old", occurred_at: "2026-11-17T14:32:00Z" },
+  )).toBe(true));
+  it("rejects competing snapshots at the same timestamp", () => expect(isStaleBillingEvent(
+    { source_event_id: "evt_b", source_occurred_at: "2026-11-17T14:32:00Z" },
+    { event_id: "evt_a", occurred_at: "2026-11-17T14:32:00Z" },
+  )).toBe(true));
+  it("allows the same event to retry after a failure", () => expect(isStaleBillingEvent(
+    { source_event_id: "evt_retry", source_occurred_at: "2026-11-17T14:32:00Z" },
+    { event_id: "evt_retry", occurred_at: "2026-11-17T14:32:00Z" },
+  )).toBe(false));
+  it("accepts a newer snapshot and legacy rows without ordering metadata", () => {
+    expect(isStaleBillingEvent(
+      { source_event_id: "evt_old", source_occurred_at: "2026-11-17T14:32:00Z" },
+      { event_id: "evt_new", occurred_at: "2026-11-17T14:33:00Z" },
+    )).toBe(false);
+    expect(isStaleBillingEvent(
+      { source_event_id: null, source_occurred_at: null },
+      { event_id: "evt_new", occurred_at: "2026-11-17T14:33:00Z" },
+    )).toBe(false);
   });
 });
 

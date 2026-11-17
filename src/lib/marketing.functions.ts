@@ -217,10 +217,29 @@ export const startCampaignCheckout = createServerFn({ method: "POST" })
         : quote.reason === "no_recipients" ? "This audience has no eligible recipients." : "This campaign exceeds the monthly spending cap." };
     }
     try {
+      const { data: campaign, error: campaignError } = await ctx.supabase.from("marketing_campaigns")
+        .select("id, status, recipient_count, updated_at").eq("id", data.campaignId).eq("company_id", data.companyId).maybeSingle();
+      if (campaignError) return { error: campaignError.message };
+      if (!campaign || !["draft", "quoted"].includes(campaign.status) || campaign.recipient_count !== data.recipientCount) {
+        return { error: "Campaign audience or status changed. Preview and save the exact audience again before checkout." };
+      }
+      const { data: lockedCampaign, error: lockError } = await ctx.supabase.from("marketing_campaigns").update({
+        status: campaign.status === "draft" ? "quoted" : campaign.status,
+        price_cents: quote.priceCents,
+        updated_at: new Date().toISOString(),
+      }).eq("id", data.campaignId).eq("company_id", data.companyId).eq("status", campaign.status).eq("updated_at", campaign.updated_at).select("id").maybeSingle();
+      if (lockError) return { error: lockError.message };
+      if (!lockedCampaign) return { error: "Campaign changed during checkout. Review the latest quote before retrying." };
       const { createStripeClient, getStripeErrorMessage } = await import("./stripe.server");
       const stripe = createStripeClient(data.env);
+      const { data: auth } = await ctx.supabase.auth.getUser();
+      const { resolveOrCreateCustomer } = await import("./payments.functions");
+      const customer = await resolveOrCreateCustomer(stripe, { userId: ctx.userId, email: auth.user?.email ?? undefined });
       const session = await stripe.checkout.sessions.create({
         mode: "payment",
+        customer,
+        ui_mode: "embedded_page",
+        return_url: "https://newlook.stormbuddy.co/dashboard/marketing?checkout=complete&session_id={CHECKOUT_SESSION_ID}",
         line_items: [{
           quantity: 1,
           price_data: {
@@ -231,16 +250,16 @@ export const startCampaignCheckout = createServerFn({ method: "POST" })
         }],
         metadata: {
           kind: "marketing_credits",
+          userId: ctx.userId,
           companyId: data.companyId,
           campaignId: data.campaignId,
           recipients: String(Math.floor(data.recipientCount)),
           priceCents: String(quote.priceCents),
         },
-        success_url: "https://newlook.stormbuddy.co/dashboard/marketing?checkout=success",
-        cancel_url: "https://newlook.stormbuddy.co/dashboard/marketing?checkout=canceled",
       });
+      if (!session.client_secret) return { error: "Stripe did not return a checkout form" };
       await logEvent(ctx, data.companyId, "checkout_started", "marketing_campaigns", data.campaignId, { priceCents: quote.priceCents, env: data.env });
-      return { url: session.url, priceCents: quote.priceCents };
+      return { clientSecret: session.client_secret, priceCents: quote.priceCents };
     } catch (e) {
       const { getStripeErrorMessage } = await import("./stripe.server");
       return { error: getStripeErrorMessage(e) };

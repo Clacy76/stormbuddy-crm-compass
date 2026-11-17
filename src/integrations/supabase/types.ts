@@ -167,6 +167,8 @@ export type Database = {
           product_area: string
           product_key: string
           seat_limit: number
+          source_event_id: string | null
+          source_occurred_at: string | null
           status: string
           updated_at: string
         }
@@ -188,6 +190,8 @@ export type Database = {
           product_area?: string
           product_key: string
           seat_limit?: number
+          source_event_id?: string | null
+          source_occurred_at?: string | null
           status?: string
           updated_at?: string
         }
@@ -209,6 +213,8 @@ export type Database = {
           product_area?: string
           product_key?: string
           seat_limit?: number
+          source_event_id?: string | null
+          source_occurred_at?: string | null
           status?: string
           updated_at?: string
         }
@@ -224,30 +230,53 @@ export type Database = {
       }
       billing_events: {
         Row: {
+          attempts: number
+          company_id: string | null
           environment: string
           event_id: string
           id: string
           kind: string
+          last_error: string | null
+          occurred_at: string | null
           payload: Json
           processed_at: string
+          processing_status: string
         }
         Insert: {
+          attempts?: number
+          company_id?: string | null
           environment: string
           event_id: string
           id?: string
           kind: string
+          last_error?: string | null
+          occurred_at?: string | null
           payload: Json
           processed_at?: string
+          processing_status?: string
         }
         Update: {
+          attempts?: number
+          company_id?: string | null
           environment?: string
           event_id?: string
           id?: string
           kind?: string
+          last_error?: string | null
+          occurred_at?: string | null
           payload?: Json
           processed_at?: string
+          processing_status?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "billing_events_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       buddy_conversation: {
         Row: {
@@ -7284,8 +7313,34 @@ export type Database = {
       }
       can_support_ticket: { Args: { _ticket: string }; Returns: boolean }
       cancel_storm_response: { Args: { _response: string }; Returns: undefined }
+      claim_billing_company: {
+        Args: {
+          p_event_id: string
+          p_existing_company_id?: string
+          p_name: string
+          p_owner_id: string
+        }
+        Returns: string
+      }
+      claim_billing_event: {
+        Args: {
+          p_environment: string
+          p_event_id: string
+          p_kind: string
+          p_occurred_at: string
+          p_payload: Json
+        }
+        Returns: {
+          company_id: string
+          outcome: string
+        }[]
+      }
       claim_unclaimed: { Args: { _company: string }; Returns: Json }
       company_seat_limit: { Args: { _company: string }; Returns: number }
+      complete_billing_event: {
+        Args: { p_company_id?: string; p_event_id: string }
+        Returns: undefined
+      }
       complete_qxo_enrollment: { Args: never; Returns: string }
       configure_partner_code: {
         Args: {
@@ -7480,6 +7535,10 @@ export type Database = {
       ensure_direct_room: {
         Args: { _company: string; _lead: string }
         Returns: string
+      }
+      fail_billing_event: {
+        Args: { p_error: string; p_event_id: string }
+        Returns: undefined
       }
       flag_commission: {
         Args: { _id: string; _notes: string; _reason: string }

@@ -7,7 +7,7 @@ export const billingEventSchema = z.object({
   event_id: z.string().min(8).max(120),
   environment: z.enum(["sandbox", "live"]),
   kind: z.enum(["activated", "updated", "past_due", "canceled"]),
-  occurred_at: z.string().max(40).optional(),
+  occurred_at: z.string().datetime({ offset: true }),
   customer: z.object({
     email: z.string().email().max(200),
     name: z.string().max(200).optional(),
@@ -37,6 +37,15 @@ export const billingEventSchema = z.object({
   }),
 });
 export type BillingEvent = z.infer<typeof billingEventSchema>;
+
+/** Same-event retries may finish partial work; older or same-time competing snapshots cannot overwrite newer access. */
+export function isStaleBillingEvent(
+  existing: { source_event_id: string | null; source_occurred_at: string | null },
+  incoming: Pick<BillingEvent, "event_id" | "occurred_at">,
+): boolean {
+  if (existing.source_event_id === incoming.event_id || !existing.source_occurred_at) return false;
+  return Date.parse(incoming.occurred_at) <= Date.parse(existing.source_occurred_at);
+}
 
 export type ProductArea = "crm" | "buddyscope" | "unknown";
 

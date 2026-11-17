@@ -5,7 +5,7 @@ import { type StripeEnv, createStripeClient, getStripeErrorMessage } from "@/lib
 
 const SUPPLEMENT_PRICE_ID = "macy_supplement_once";
 
-async function resolveOrCreateCustomer(
+export async function resolveOrCreateCustomer(
   stripe: ReturnType<typeof createStripeClient>,
   options: { email?: string | undefined; userId?: string | undefined },
 ): Promise<string> {
