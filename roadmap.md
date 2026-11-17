@@ -1,5 +1,11 @@
 # Storm Buddy optimization roadmap
 
+## Toolbar contrast hotfix and live release — Nov 17, 2026
+
+- [x] Scope legible light foreground/placeholder/icon styles to the actual purple Search pages and company-selector controls in Modern/Workbench and light/dark themes; preserve Create, textures and layout.
+- [x] Verify control hover/focus/disabled/mobile states and contrasting dropdown menus on desktop and mobile without changing company or opening OAuth/messages. Eight desktop/mobile style-theme combinations passed at 7.15:1 contrast or higher; menus remained legible.
+- [ ] Run focused checks, publish to https://newlook.stormbuddy.co under the existing owner authorization, and smoke-test the actual production toolbar. Typecheck and preview build passed; release and production check pending.
+
 ## Authorized production release — Nov 17, 2026
 
 - [x] Security release check completed with no issues found. After the first publish served the prior release, a fresh publish updated https://newlook.stormbuddy.co; the new verified-registration screen is visible in production.

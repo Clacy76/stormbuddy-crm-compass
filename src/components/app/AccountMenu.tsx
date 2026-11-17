@@ -15,7 +15,7 @@ export function AccountMenu() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="outline" size="sm" aria-label="Account menu" className="max-w-56 gap-1">
+        <Button variant="outline" size="sm" aria-label="Account menu" className="crm-topbar-control max-w-56 gap-1">
           <Building2 className="h-4 w-4" /><span className="truncate">{active.name}</span><ChevronDown className="h-3.5 w-3.5" />
         </Button>
       </DropdownMenuTrigger>

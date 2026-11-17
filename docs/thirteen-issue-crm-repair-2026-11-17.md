@@ -19,6 +19,8 @@ Scope: preview UI, authorized Lovable Cloud authorization/storage changes, and t
 12. **Customer email:** Uses the repaired personal Gmail/Outlook connection and lead/proposal composers. No sent success is shown without provider acceptance.
 13. **Customer Progress:** Replaced disconnected display-only milestone/sharing state with the actual `project_roadmaps` data used by customer portals. Saves await database acceptance; visibility and customer previews share the same stages. Post update uses project chat and clearly states portal/email/SMS delivery. Disconnected bulk document/invoice/appointment switches were removed.
 
+**Follow-up toolbar contrast hotfix:** Workbench's paper-toolbar ink token was overriding the Search pages and company-selector foreground while their purple brand backgrounds remained. Added a semantic `crm-topbar-control` role to only those two controls, with light brand foreground, icon, hover/open, focus and disabled styling in both Modern/Workbench and light/dark themes. The mobile search button also has an explicit accessible label. Create, paper textures, layout, palette choices, and portaled popover/menu surfaces were not redesigned.
+
 ## B. Existing systems reused
 
 - Native measurement engine, saved reports, proposal builder, personal mail connector, and lead/job records.
@@ -56,6 +58,7 @@ Created private `company-branding` bucket with a 2 MB file limit. All new public
 - Final browser follow-up: Marketplace **Roof measurements** linked to and opened `/dashboard/measurements?q=`; the page contained **0 external links, 0 page errors and 0 same-origin HTTP errors**. No measurement was ordered.
 - Full release suite: **822/822 tests passed across 109 files**. Two voice-overage fixtures initially contradicted the authorized aggregate-round-up rule; the fixtures were corrected (60 seconds = 1 minute, 61 = 2) without changing production math or rates.
 - Production `https://newlook.stormbuddy.co`: verified the new identity-first registration screen, internal Marketplace → Measurements navigation, Storm, Chat, Customer Progress, Proposals, Team & Access, Email and Accounting/invoice upload. **0 page errors and 0 same-origin HTTP errors**. Team role options include company administrator, sales manager, sales rep, project manager, office manager and crew. Settled email state: Gmail **Not connected**, Outlook **Not set up yet by the account owner**. No send, purchase, invitation, role change or customer update was attempted.
+- Toolbar hotfix preview: signed-in Playwright checks covered Modern/Workbench × light/dark at desktop 1280×1800 and mobile 390×844 with the purple palette. Search/company normal, hover, focus and disabled states passed; measured text/background contrast was **7.15:1 or higher**. Search entered text, placeholder, result menu, company menu and menu hover were visually checked; no company switch, OAuth flow or message was opened. Typecheck and preview build passed; **0 page errors**.
 
 ## F. Quality-control result
 

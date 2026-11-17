@@ -1043,6 +1043,29 @@ html[data-style="workbench"] {
 
 }
 
+/* Purple brand-chrome controls keep light ink in both shell styles and themes.
+   Scoped to the two outlined toolbar controls; portaled menus keep popover tokens. */
+.crm-topbar .crm-topbar-control:is(button, a) {
+  --foreground: var(--navy-foreground);
+  --muted-foreground: color-mix(in oklab, var(--navy-foreground) 88%, var(--brand-navy));
+  --accent-foreground: var(--navy-foreground);
+  color: var(--navy-foreground);
+  border-color: color-mix(in oklab, var(--navy-foreground) 45%, transparent);
+}
+.crm-topbar .crm-topbar-control:is(button, a):is(:hover, [data-state="open"]) {
+  color: var(--navy-foreground);
+  background: color-mix(in oklab, var(--navy-foreground) 18%, var(--brand-navy));
+}
+.crm-topbar .crm-topbar-control:is(button, a):focus-visible {
+  color: var(--navy-foreground);
+  outline-color: var(--navy-foreground);
+}
+.crm-topbar .crm-topbar-control:is(button, a):disabled {
+  color: color-mix(in oklab, var(--navy-foreground) 76%, var(--brand-navy));
+  opacity: 1;
+}
+.crm-topbar .crm-topbar-control :is(span, svg) { color: currentColor; }
+
 /* ===== Style picker swatches (drawn from live team colors) ===== */
 .appearance-swatch { position: relative; display: inline-block; flex-shrink: 0; width: 44px; height: 32px; overflow: hidden; border-radius: 6px; border: 1px solid var(--border); background: var(--background); }
 .appearance-swatch i { position: absolute; inset: 0 auto 0 0; width: 12px; background: var(--sidebar, var(--primary)); }

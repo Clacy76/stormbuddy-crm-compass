@@ -95,7 +95,7 @@ export function GlobalSearch({ items, recent = [] }: { items: readonly NavEntry[
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button variant="outline" size="sm" className="shrink-0 gap-2 text-muted-foreground" translate="no"><Search className="h-4 w-4" /><span className="hidden md:inline">{t("Search pages…")}</span></Button>
+        <Button variant="outline" size="sm" aria-label={t("Search pages…")} className="crm-topbar-control shrink-0 gap-2" translate="no"><Search className="h-4 w-4" /><span className="hidden md:inline">{t("Search pages…")}</span></Button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-72 p-2" translate="no">
         <Input autoFocus placeholder={t("Type a page name…")} value={q} onChange={(e) => setQ(e.target.value)} className="mb-2" />
