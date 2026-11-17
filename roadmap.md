@@ -1,13 +1,19 @@
 # Storm Buddy optimization roadmap
 
+## Fresh production billing diagnostics — Nov 17, 2026, 15:00 UTC
+
+- [x] Rechecked the live custom domain: HTTPS 200; signed-in Marketing Center loaded with checkout disabled, only Stripe's support frame, no visible payment form and zero page errors. The activation receiver returned the expected `503 bridge_not_configured`; no payment or activation was attempted.
+- [x] Rechecked native CRM Stripe go-live: `claim_account=in_progress`; live-account setup, live app installation, live-key provisioning and readiness are not started/locked. Native live Stripe is NOT connected or ready.
+- [x] Checked secret names only: `BILLING_BRIDGE_SECRET` remains absent in the CRM. Aggregate database reads found 0 total/live/sandbox entitlements, 0 billing events and 0 failed/processing events. Fresh billing/payment regression tests passed 78/78 across 5 files. No customer access changed.
+- [ ] Complete platform-subscription activation: Stormbuddy 2.0 project `1ce03976-e93b-433c-b1b0-65ca53b93c20` is being directly tasked with the verified sender. This CRM has not yet verified that task's completion. Owner must securely create one strong random `BILLING_BRIDGE_SECRET` and store the identical value in both projects' Project Settings → Secrets; never paste it into chat. Then pass sandbox fulfillment before deliberately enabling the source live gate. No live billing is claimed.
+
 ## StormBuddy live billing trace and authorized repair — Nov 17, 2026, 14:32 UTC
 
-- [x] Located the exact message in Stormbuddy 2.0's platform-subscription gate (`crmActivationConnected: false`), separate from CRM Macy/marketing checkout and contractor invoice bookkeeping. Its payment tracker stores `pending_connection` and has no CRM entitlement sender; flipping the gate would collect without activating access.
+- [x] Located the exact message in Stormbuddy 2.0's platform-subscription gate (`crmActivationConnected: false`), separate from CRM Macy/marketing checkout and contractor invoice bookkeeping. Its payment tracker stored `pending_connection`; the inspected source snapshot had no CRM entitlement sender, so flipping the gate would collect without activating access.
 - [x] Inspected current/native Stripe environment selection, product-price mappings, embedded checkout, signed webhooks and the CRM entitlement receiver. BuddyScope was not accessible as a workspace project; DealerIQ implementations remain separate and no credentials/configuration were copied. No actual Stripe account, charge, product or live-key query was made.
 - [x] Repaired CRM billing-event retry/recovery, stale-event ordering, atomic company linking, sandbox tenant isolation, native campaign environment selection/embedded checkout, server-side order locking and settled-payment amount/mode/company/order attribution. Migration 0115–0116 applied; rolled-back database assertions passed with zero QA rows retained.
 - [x] Typecheck, latest preview build, 66 focused tests, full 837/837 suite across 110 files and basic security checks passed. Read-only Marketing Center check showed checkout disabled with provider setup required and zero page errors; no checkout was started.
-- [x] Published commit `55db976` and smoke-tested https://newlook.stormbuddy.co without starting a payment. Production Marketing Center loaded with checkout disabled, zero page errors and no embedded payment form; the activation endpoint returned the truthful `503 bridge_not_configured`. Four billing RPCs exist; live entitlements remain 0.
-- [ ] Enable real Stormbuddy 2.0 platform subscription billing: BLOCKED in that separate project until its verified sender posts signed settled events to the CRM, both projects hold the same private bridge secret, sandbox fulfillment passes, and its live gate is deliberately changed there. `BILLING_BRIDGE_SECRET` is absent here and live CRM entitlements remain 0; no live billing is claimed.
+- [x] Published commit `55db976` and smoke-tested https://newlook.stormbuddy.co without starting a payment. Production Marketing Center loaded with checkout disabled, zero page errors and no visible payment form; the activation endpoint returned the truthful `503 bridge_not_configured`. Four billing RPCs exist; live entitlements remain 0.
 
 ## Day-mode contrast and Stripe readiness follow-up — Nov 17, 2026, 14:29 UTC
 

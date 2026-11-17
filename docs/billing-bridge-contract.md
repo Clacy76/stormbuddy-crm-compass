@@ -1,6 +1,6 @@
 # Billing Bridge Contract — Stormbuddy 2.0 → StormBuddy CRM Compass
 
-Version 1 · November 6, 2026 · Status: CRM receiver built; sender (Stormbuddy 2.0) not yet implemented; shared secret not yet configured.
+Version 1 · November 6, 2026 · Status: CRM receiver built and published; Stormbuddy 2.0 is being directly tasked with sender implementation; CRM shared secret not yet configured.
 
 ## Purpose
 
@@ -8,7 +8,7 @@ Stormbuddy 2.0 (marketing/billing site, project `1ce03976-e93b-433c-b1b0-65ca53b
 
 ## Endpoint
 
-- Production (after publish): `https://project--57bab958-80ba-4682-a74a-cdec72e772d6.lovable.app/api/public/billing/entitlement`
+- Production (published and smoke-tested November 17): `https://newlook.stormbuddy.co/api/public/billing/entitlement`
 - Preview/testing: `https://project--57bab958-80ba-4682-a74a-cdec72e772d6-dev.lovable.app/api/public/billing/entitlement`
 - Method: `POST`, `Content-Type: application/json`
 
@@ -58,12 +58,13 @@ Shared-secret HMAC, same scheme as Stripe webhooks:
 3. Treat any non-2xx as a failure and retry with backoff (the CRM dedupes).
 4. Set `paymentRules.crmActivationConnected` to `true` only after a sandbox end-to-end test passes.
 
-## Current blockers
+## Current blockers — refreshed 15:00 UTC November 17
 
-- `BILLING_BRIDGE_SECRET` not set in either project (owner must create and paste it).
-- Stormbuddy 2.0 sender code not yet written (must be done in that project's chat).
-- Live payments remain off in 2.0 (`crmActivationConnected: false`) until the sandbox test passes and the owner approves.
-- The CRM endpoint is published. A November 17 production smoke test returned `503 bridge_not_configured`, so no activation is possible until the shared secret and verified sender are configured.
+- `BILLING_BRIDGE_SECRET` is absent in the CRM by secret-name inspection. The source project's current secret state was not inspected here. Owner action: generate one strong random value locally (for example `openssl rand -hex 32` or a password manager), then add the identical value under that exact name in **both** projects' **Project Settings → Secrets**. Never paste the value into chat, code or documentation.
+- Stormbuddy 2.0 project `1ce03976-e93b-433c-b1b0-65ca53b93c20` is being directly tasked with the verified sender. This CRM check has not verified that implementation's completion or its current live gate.
+- The source live gate must remain off until the identical secret is present, the verified sender passes sandbox fulfillment/retry checks, and the owner deliberately enables live billing.
+- The CRM endpoint is published. A fresh November 17 production smoke test returned `503 bridge_not_configured`, so no activation is possible until the shared secret and verified sender are configured.
+- Fresh aggregate CRM reads found **0 entitlements, 0 billing events, 0 failed events and 0 processing events**. No paid access has been fabricated or granted.
 
 ## Measurement entitlement (owner decision, November 17)
 
