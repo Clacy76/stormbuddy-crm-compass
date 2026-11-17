@@ -827,6 +827,13 @@
       "when": 1794932435703,
       "tag": "0117_single_login_billing_identity_and_tenant_claims",
       "breakpoints": true
+    },
+    {
+      "idx": 118,
+      "version": "7",
+      "when": 1794933633270,
+      "tag": "0118_register_verified_billing_sandbox_owner",
+      "breakpoints": true
     }
   ]
 }

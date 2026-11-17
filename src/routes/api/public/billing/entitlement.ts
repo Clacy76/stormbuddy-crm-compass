@@ -93,6 +93,17 @@ async function provision(
   if (companyError || !claimedCompany) throw new Error(`Could not claim company: ${companyError?.message ?? "unknown"}`);
   const companyId = claimedCompany;
 
+  // Sandbox companies retain their one-workspace-per-login guard. Registration is allowed
+  // only for this actively claimed, email-matching billing event; supplier sandboxes stay separate.
+  if (event.environment === "sandbox") {
+    const { error: sandboxError } = await supabaseAdmin.rpc("register_billing_sandbox_owner", {
+      p_event_id: event.event_id,
+      p_user_id: userId,
+      p_rep_name: event.customer.name ?? event.customer.email.split("@", 1)[0] ?? "Billing owner",
+    });
+    if (sandboxError) throw new Error(`Could not register sandbox owner: ${sandboxError.message}`);
+  }
+
   // Owner membership is idempotent.
   const { error: memberError } = await supabaseAdmin.from("company_members")
     .upsert({ company_id: companyId, user_id: userId, role: "owner" }, { onConflict: "company_id,user_id" });

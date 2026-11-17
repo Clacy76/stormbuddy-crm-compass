@@ -1,5 +1,12 @@
 # Storm Buddy optimization roadmap
 
+## Signed sandbox billing activation — Nov 17, 2026, 16:32 UTC
+
+- [x] Confirmed `BILLING_BRIDGE_SECRET` by name only and republished the CRM under existing authorization. Production now returns HTTP 401 `Invalid signature` for an invalid caller instead of `bridge_not_configured`; no secret value was accessed.
+- [ ] Coordinate the source website's sandbox Stripe → sender → receiver activation; verify one isolated sandbox company, correct owner membership and entitlement, no platform role, no existing-customer changes, and idempotent duplicate handling.
+- [ ] Confirm the activated account can use the one production StormBuddy Login without open signup or a duplicate tenant; do not initiate live charges or send communications.
+- [ ] Publish any necessary repair, record concrete receiver/activation evidence and secure blockers, and leave Cloudways untouched.
+
 ## Single StormBuddy Login and paid activation continuation — Nov 17, 2026, 16:18 UTC
 
 - [x] Keep one public CRM entry at `https://newlook.stormbuddy.co/auth`, with no 1.0/2.0 chooser or version labels in this project; preserve the legacy Cloudways backup untouched. Production website navigation and the legacy `/contractor-login` redirect now both open this one CRM login.

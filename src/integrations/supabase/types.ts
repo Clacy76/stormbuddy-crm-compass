@@ -7696,6 +7696,10 @@ export type Database = {
         }
         Returns: string
       }
+      register_billing_sandbox_owner: {
+        Args: { p_event_id: string; p_rep_name: string; p_user_id: string }
+        Returns: undefined
+      }
       register_monitored_property: {
         Args: { _company: string; _lead: string }
         Returns: string
