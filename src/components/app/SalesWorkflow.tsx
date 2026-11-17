@@ -9,7 +9,7 @@ import { getProductionHandoffs } from "@/lib/production.functions";
 import type { Lead } from "@/lib/demo-data";
 
 /** Lead → appointment → health report → measurements → estimate → proposal → signature → production → commission. */
-export function SalesWorkflow({ lead, hasReport, hasMeasurements, hasProposal, docSigned }: { lead: Lead; hasReport: boolean; hasMeasurements: boolean; hasProposal: boolean; docSigned: boolean }) {
+export function SalesWorkflow({ lead, hasReport, hasMeasurements, hasEstimate, hasProposal, docSigned }: { lead: Lead; hasReport: boolean; hasMeasurements: boolean; hasEstimate: boolean; hasProposal: boolean; docSigned: boolean }) {
   const { events, jobs } = useCrm();
   const { active } = useCompany();
   const listHandoffs = useServerFn(getProductionHandoffs);
@@ -29,8 +29,8 @@ export function SalesWorkflow({ lead, hasReport, hasMeasurements, hasProposal, d
     { label: "Appointment", done: hasAppt, action: <Link className="text-primary underline" to="/dashboard/calendar">Schedule</Link> },
     { label: "Health report", done: hasReport, action: <Link className="text-primary underline" to="/dashboard/health-reports" search={{ lead: lead.id }}>Create</Link> },
     { label: "Measurements", done: hasMeasurements, action: <Link className="text-primary underline" to="/dashboard/leads/$leadId" params={{ leadId: lead.id }} search={{ measurements: true }}>Roof measurement</Link> },
-    { label: "Estimate", done: hasProposal, action: <Link className="text-primary underline" to="/dashboard/proposals" search={{ lead: lead.id }}>Estimate</Link> },
-    { label: "Proposal", done: hasProposal, action: <Link className="text-primary underline" to="/dashboard/proposals">Proposals</Link> },
+    { label: "Estimate", done: hasEstimate, action: <Link className="text-primary underline" to="/dashboard/estimates" search={{ new: true, lead: lead.id }}>Estimate</Link> },
+    { label: "Proposal", done: hasProposal, action: <Link className="text-primary underline" to="/dashboard/proposals" search={{ lead: lead.id }}>Proposals</Link> },
     { label: "Signature", done: docSigned, action: <Link className="text-primary underline" to="/dashboard/agreements">Agreement</Link> },
     { label: "Production", done: productionApproved, action: job ? <Link className="text-primary underline" to="/dashboard/production">Review production handoff</Link> : perms("jobs", "create") === "none" ? <span className="text-muted-foreground">Office creates the job</span> : <span className="text-muted-foreground">Create the job below, then use Ready for Production</span> },
     { label: "Commission", done: false, action: <Link className="text-primary underline" to="/dashboard/accounting">My pay</Link> },

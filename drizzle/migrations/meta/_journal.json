@@ -834,6 +834,20 @@
       "when": 1794933633270,
       "tag": "0118_register_verified_billing_sandbox_owner",
       "breakpoints": true
+    },
+    {
+      "idx": 119,
+      "version": "7",
+      "when": 1794934138266,
+      "tag": "0119_create_draft_estimates",
+      "breakpoints": true
+    },
+    {
+      "idx": 120,
+      "version": "7",
+      "when": 1794934409897,
+      "tag": "0120_enforce_estimate_lead_scope",
+      "breakpoints": true
     }
   ]
 }

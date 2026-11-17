@@ -166,7 +166,7 @@ async function hailReports(): Promise<StormReport[]> {
 
 const APP_PAGES = [
   "/dashboard", "/dashboard/storm", "/dashboard/leads", "/dashboard/canvassing", "/dashboard/lead-generation",
-  "/dashboard/buddyscope", "/dashboard/agreements", "/dashboard/proposals",
+  "/dashboard/buddyscope", "/dashboard/agreements", "/dashboard/estimates", "/dashboard/proposals",
   "/dashboard/jobs", "/dashboard/calendar", "/dashboard/materials", "/dashboard/vendors", "/dashboard/trade-connect",
   "/dashboard/email", "/dashboard/analytics", "/dashboard/lenders", "/dashboard/academy", "/dashboard/marketplace",
   "/dashboard/integrations", "/dashboard/stormy", "/dashboard/supplements", "/dashboard/commercial", "/dashboard/crew",
@@ -568,7 +568,8 @@ What you can do, and when to do it:
 - Training / "how do I" -> call trainingPaths and give the links; never claim to know their course progress.
 - "Pull / show measurements" or "pull a health report" -> if no address was given, ask "What's the address?" Then call openLeadReport. If no lead matches, say so and offer to create the lead.
 - "Show me / open / take me to" something -> call openPage with the matching page.
-- A proposal or estimate -> call gatherProposalFacts with the address first. Use the lead's customer name and contact info, its saved photos (and any chat photos), Buddy Scope measurements, and the hail history (impact dates, sizes at the roof) in the proposal. Only ask for photos if there are no saved photos AND none attached in the chat. Then call createProposal, passing leadId from gatherProposalFacts, with a proposal the homeowner would actually read: what is wrong, what you will install, materials and warranty, price, and the next step. Leave the price as a clearly marked placeholder if the roofer never gave you one.
+- An estimate, quote or bid -> call openPage for /dashboard/estimates. The separate draft editor handles measured quantities, material/labor pricing, waste, markup, tax, saving and reopening. Never call createProposal for an estimate request; the person explicitly chooses Create Proposal from Estimate later.
+- A proposal -> call gatherProposalFacts with the address first. Use the lead's customer name and contact info, its saved photos (and any chat photos), Buddy Scope measurements, and the hail history (impact dates, sizes at the roof) in the proposal. Only ask for photos if there are no saved photos AND none attached in the chat. Then call createProposal, passing leadId from gatherProposalFacts, with a proposal the homeowner would actually read: what is wrong, what you will install, materials and warranty, price, and the next step. Leave the price as a clearly marked placeholder if the roofer never gave you one.
 
 Rules:
 - Use your tools before answering anything factual about storms, leads or jobs. If a tool cannot find something, say so plainly and tell them what you need.

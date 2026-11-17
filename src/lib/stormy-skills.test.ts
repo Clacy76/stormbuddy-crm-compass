@@ -8,9 +8,17 @@ describe("Stormy routing", () => {
   it("routes common requests to the right skill", () => {
     expect(routeIntent("Has 12 Oak St been hit by hail?")?.id).toBe("storm");
     expect(routeIntent("Write a proposal for 5 Elm")?.id).toBe("proposals");
+    expect(routeIntent("Create an estimate for 5 Elm")?.id).toBe("estimates");
     expect(routeIntent("Book an inspection Friday")?.id).toBe("appointments");
     expect(routeIntent("How many sales this month?")?.id).toBe("reports");
     expect(routeIntent("Draft an Instagram caption")?.id).toBe("social");
+  });
+  it("estimate requests never expose proposal creation as the estimate action", () => {
+    const estimate = STORMY_SKILLS.find((skill) => skill.id === "estimates")!;
+    const proposal = STORMY_SKILLS.find((skill) => skill.id === "proposals")!;
+    expect(estimate.tools).toEqual(["openPage"]);
+    expect(estimate.tools).not.toContain("createProposal");
+    expect(proposal.keywords).not.toContain("estimate");
   });
   it("sends Macy and Maisie supplement requests to Macy", () => {
     expect(routeIntent("Ask Maisie about the Smith supplement")?.id).toBe("supplements");

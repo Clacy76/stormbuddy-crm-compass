@@ -13,11 +13,11 @@ import { canSeePage, type Perms } from "@/lib/permissions";
 /** A navigation entry: a route literal plus its display label and icon. */
 export interface NavEntry { to: string; label: string; icon: React.ComponentType<{ className?: string }> }
 
-export const CREATE_ACTIONS: { label: string; to: string }[] = [
+export const CREATE_ACTIONS: { label: string; to: string; search?: { new: true } }[] = [
   { label: "Add Lead", to: "/dashboard/leads" },
   { label: "Create Job", to: "/dashboard/jobs" },
   { label: "Schedule Inspection", to: "/dashboard/calendar" },
-  { label: "Create Estimate", to: "/dashboard/proposals" },
+  { label: "Create Estimate", to: "/dashboard/estimates", search: { new: true } },
   { label: "Generate Proposal", to: "/dashboard/proposals" },
   { label: "Create Invoice", to: "/dashboard/accounting" },
   { label: "Add Expense", to: "/dashboard/accounting" },
@@ -73,7 +73,7 @@ export function CreateMenu({ perms }: { perms: Perms }) {
         <DropdownMenuSeparator />
         {actions.map((a) => (
           <DropdownMenuItem key={a.label} asChild>
-            <Link to={a.to as never}>{t(a.label)}</Link>
+            <Link to={a.to as never} search={a.search as never}>{t(a.label)}</Link>
           </DropdownMenuItem>
         ))}
       </DropdownMenuContent>

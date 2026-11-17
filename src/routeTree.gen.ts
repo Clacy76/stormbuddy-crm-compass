@@ -49,6 +49,7 @@ import { Route as AuthenticatedDashboardCommercialRouteImport } from './routes/_
 import { Route as AuthenticatedDashboardCrewsRouteImport } from './routes/_authenticated/dashboard.crews'
 import { Route as AuthenticatedDashboardCustomerProgressRouteImport } from './routes/_authenticated/dashboard.customer-progress'
 import { Route as AuthenticatedDashboardEmailRouteImport } from './routes/_authenticated/dashboard.email'
+import { Route as AuthenticatedDashboardEstimatesRouteImport } from './routes/_authenticated/dashboard.estimates'
 import { Route as AuthenticatedDashboardFirstOnTheDoorRouteImport } from './routes/_authenticated/dashboard.first-on-the-door'
 import { Route as AuthenticatedDashboardGuidesRouteImport } from './routes/_authenticated/dashboard.guides'
 import { Route as AuthenticatedDashboardHarborshieldRouteImport } from './routes/_authenticated/dashboard.harborshield'
@@ -333,6 +334,12 @@ const AuthenticatedDashboardEmailRoute =
   AuthenticatedDashboardEmailRouteImport.update({
     id: '/email',
     path: '/email',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
+const AuthenticatedDashboardEstimatesRoute =
+  AuthenticatedDashboardEstimatesRouteImport.update({
+    id: '/estimates',
+    path: '/estimates',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
 const AuthenticatedDashboardFirstOnTheDoorRoute =
@@ -761,6 +768,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/crews': typeof AuthenticatedDashboardCrewsRoute
   '/dashboard/customer-progress': typeof AuthenticatedDashboardCustomerProgressRoute
   '/dashboard/email': typeof AuthenticatedDashboardEmailRoute
+  '/dashboard/estimates': typeof AuthenticatedDashboardEstimatesRoute
   '/dashboard/first-on-the-door': typeof AuthenticatedDashboardFirstOnTheDoorRoute
   '/dashboard/guides': typeof AuthenticatedDashboardGuidesRoute
   '/dashboard/harborshield': typeof AuthenticatedDashboardHarborshieldRoute
@@ -867,6 +875,7 @@ export interface FileRoutesByTo {
   '/dashboard/crews': typeof AuthenticatedDashboardCrewsRoute
   '/dashboard/customer-progress': typeof AuthenticatedDashboardCustomerProgressRoute
   '/dashboard/email': typeof AuthenticatedDashboardEmailRoute
+  '/dashboard/estimates': typeof AuthenticatedDashboardEstimatesRoute
   '/dashboard/first-on-the-door': typeof AuthenticatedDashboardFirstOnTheDoorRoute
   '/dashboard/guides': typeof AuthenticatedDashboardGuidesRoute
   '/dashboard/harborshield': typeof AuthenticatedDashboardHarborshieldRoute
@@ -976,6 +985,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/crews': typeof AuthenticatedDashboardCrewsRoute
   '/_authenticated/dashboard/customer-progress': typeof AuthenticatedDashboardCustomerProgressRoute
   '/_authenticated/dashboard/email': typeof AuthenticatedDashboardEmailRoute
+  '/_authenticated/dashboard/estimates': typeof AuthenticatedDashboardEstimatesRoute
   '/_authenticated/dashboard/first-on-the-door': typeof AuthenticatedDashboardFirstOnTheDoorRoute
   '/_authenticated/dashboard/guides': typeof AuthenticatedDashboardGuidesRoute
   '/_authenticated/dashboard/harborshield': typeof AuthenticatedDashboardHarborshieldRoute
@@ -1085,6 +1095,7 @@ export interface FileRouteTypes {
     | '/dashboard/crews'
     | '/dashboard/customer-progress'
     | '/dashboard/email'
+    | '/dashboard/estimates'
     | '/dashboard/first-on-the-door'
     | '/dashboard/guides'
     | '/dashboard/harborshield'
@@ -1191,6 +1202,7 @@ export interface FileRouteTypes {
     | '/dashboard/crews'
     | '/dashboard/customer-progress'
     | '/dashboard/email'
+    | '/dashboard/estimates'
     | '/dashboard/first-on-the-door'
     | '/dashboard/guides'
     | '/dashboard/harborshield'
@@ -1299,6 +1311,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard/crews'
     | '/_authenticated/dashboard/customer-progress'
     | '/_authenticated/dashboard/email'
+    | '/_authenticated/dashboard/estimates'
     | '/_authenticated/dashboard/first-on-the-door'
     | '/_authenticated/dashboard/guides'
     | '/_authenticated/dashboard/harborshield'
@@ -1689,6 +1702,13 @@ declare module '@tanstack/react-router' {
       path: '/email'
       fullPath: '/dashboard/email'
       preLoaderRoute: typeof AuthenticatedDashboardEmailRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
+    '/_authenticated/dashboard/estimates': {
+      id: '/_authenticated/dashboard/estimates'
+      path: '/estimates'
+      fullPath: '/dashboard/estimates'
+      preLoaderRoute: typeof AuthenticatedDashboardEstimatesRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
     }
     '/_authenticated/dashboard/first-on-the-door': {
@@ -2174,6 +2194,7 @@ interface AuthenticatedDashboardRouteChildren {
   AuthenticatedDashboardCrewsRoute: typeof AuthenticatedDashboardCrewsRoute
   AuthenticatedDashboardCustomerProgressRoute: typeof AuthenticatedDashboardCustomerProgressRoute
   AuthenticatedDashboardEmailRoute: typeof AuthenticatedDashboardEmailRoute
+  AuthenticatedDashboardEstimatesRoute: typeof AuthenticatedDashboardEstimatesRoute
   AuthenticatedDashboardFirstOnTheDoorRoute: typeof AuthenticatedDashboardFirstOnTheDoorRoute
   AuthenticatedDashboardGuidesRoute: typeof AuthenticatedDashboardGuidesRoute
   AuthenticatedDashboardHarborshieldRoute: typeof AuthenticatedDashboardHarborshieldRoute
@@ -2243,6 +2264,7 @@ const AuthenticatedDashboardRouteChildren: AuthenticatedDashboardRouteChildren =
     AuthenticatedDashboardCustomerProgressRoute:
       AuthenticatedDashboardCustomerProgressRoute,
     AuthenticatedDashboardEmailRoute: AuthenticatedDashboardEmailRoute,
+    AuthenticatedDashboardEstimatesRoute: AuthenticatedDashboardEstimatesRoute,
     AuthenticatedDashboardFirstOnTheDoorRoute:
       AuthenticatedDashboardFirstOnTheDoorRoute,
     AuthenticatedDashboardGuidesRoute: AuthenticatedDashboardGuidesRoute,

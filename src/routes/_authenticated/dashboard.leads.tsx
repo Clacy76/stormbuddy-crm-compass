@@ -46,15 +46,16 @@ function Leads() {
   const canReassign = perms("leads", "edit") === "team" || perms("leads", "edit") === "company";
   const [selected] = useState<string | null>(null);
   const navigate = useNavigate();
-  const [linked, setLinked] = useState<{ reports: string[]; proposals: string[]; measurements: string[]; measurementAddresses: string[]; signed: string[] }>({ reports: [], proposals: [], measurements: [], measurementAddresses: [], signed: [] });
+  const [linked, setLinked] = useState<{ reports: string[]; estimates: string[]; proposals: string[]; measurements: string[]; measurementAddresses: string[]; signed: string[] }>({ reports: [], estimates: [], proposals: [], measurements: [], measurementAddresses: [], signed: [] });
   useEffect(() => {
     void Promise.all([
       supabase.from("crm_records").select("data").eq("company_id", active.companyId).eq("kind", "health_reports"),
       supabase.from("proposals").select("address").eq("company_id", active.companyId),
+      supabase.from("estimates").select("lead_rec_id").eq("company_id", active.companyId),
       supabase.from("field_uploads").select("lead_rec_id,address,measurements").eq("company_id", active.companyId),
       supabase.from("documents").select("signer_name,status").eq("company_id", active.companyId).eq("status", "signed"),
-    ]).then(([r, p, m, d]) => setLinked({
-      reports: (r.data ?? []).map((x) => (x.data as { leadId?: string }).leadId ?? ""), proposals: (p.data ?? []).map((x) => x.address),
+    ]).then(([r, p, e, m, d]) => setLinked({
+      reports: (r.data ?? []).map((x) => (x.data as { leadId?: string }).leadId ?? ""), estimates: (e.data ?? []).map((x) => x.lead_rec_id), proposals: (p.data ?? []).map((x) => x.address),
       measurements: (m.data ?? []).filter((x) => Object.keys(x.measurements ?? {}).length > 0).map((x) => x.lead_rec_id ?? ""),
       measurementAddresses: (m.data ?? []).filter((x) => Object.keys(x.measurements ?? {}).length > 0).map((x) => x.address),
       signed: (d.data ?? []).map((x) => x.signer_name),
@@ -140,7 +141,7 @@ function Leads() {
           </TableBody>
         </Table>
       </Card>
-      {sel ? <SalesWorkflow lead={sel} hasReport={linked.reports.includes(sel.id)} hasMeasurements={linked.measurements.includes(sel.id) || linked.measurementAddresses.includes(sel.address)} hasProposal={linked.proposals.some((a) => a === sel.address)} docSigned={linked.signed.includes(sel.name)} /> : <p className="text-sm text-muted-foreground">Click a lead to open its workspace.</p>}
+      {sel ? <SalesWorkflow lead={sel} hasReport={linked.reports.includes(sel.id)} hasMeasurements={linked.measurements.includes(sel.id) || linked.measurementAddresses.includes(sel.address)} hasEstimate={linked.estimates.includes(sel.id)} hasProposal={linked.proposals.some((a) => a === sel.address)} docSigned={linked.signed.includes(sel.name)} /> : <p className="text-sm text-muted-foreground">Click a lead to open its workspace.</p>}
       <p className="text-xs text-muted-foreground">Leads are saved to your company.{perms("leads") === "own" ? "You see only leads assigned to you." : perms("leads") === "team" ? "You see your team's leads." : ""}</p>
 
       <MeasurePrompt address={measure} onClose={() => setMeasure(null)} />

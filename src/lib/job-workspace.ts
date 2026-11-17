@@ -9,6 +9,7 @@ export interface WorkspaceFacts {
   hasAppointment: boolean;
   hasHealthReport: boolean;
   hasMeasurements: boolean;
+  hasEstimate?: boolean;
   hasProposal: boolean;
   docSent: boolean;
   docSigned: boolean;
@@ -24,6 +25,7 @@ const BASE: { id: string; label: string; section: Section; done: (f: WorkspaceFa
   { id: "report", label: "Health report", section: "inspection", done: (f) => f.hasHealthReport },
   { id: "measure", label: "Measurements", section: "inspection", done: (f) => f.hasMeasurements },
   { id: "claim", label: "Insurance claim", section: "sales", done: (f) => f.claimFiled, types: ["insurance"] },
+  { id: "estimate", label: "Draft estimate", section: "sales", done: (f) => !!f.hasEstimate },
   { id: "proposal", label: "Proposal", section: "sales", done: (f) => f.hasProposal },
   { id: "signature", label: "Contract signed", section: "sales", done: (f) => f.docSigned, blocked: (f) => (f.docProblem && !f.docSigned ? "Signing link expired or voided" : null) },
   { id: "materials", label: "Materials ordered", section: "production", done: (f) => (f.job?.stage ?? -1) >= 1 },
@@ -45,7 +47,7 @@ export function milestones(f: WorkspaceFacts, type: JobType = "retail"): Milesto
 
 const ACTIONS: Record<string, string> = {
   inspection: "Schedule inspection", report: "Complete health report", measure: "Get measurements",
-  claim: "File insurance claim", proposal: "Generate estimate & proposal", signature: "Request signature",
+  claim: "File insurance claim", estimate: "Create estimate", proposal: "Create proposal from estimate", signature: "Request signature",
   materials: "Order materials", crew: "Schedule crew", build: "Track install", qc: "Complete QC", invoice: "Send invoice",
 };
 

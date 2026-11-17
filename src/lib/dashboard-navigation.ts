@@ -24,6 +24,7 @@ const sales: DashboardNavGroup = {
     { to: "/dashboard/leads", label: "Leads", icon: Users },
     { to: "/dashboard/lead-generation", label: "Lead Generation", icon: Megaphone },
     { to: "/dashboard/health-reports", label: "Property Health Reports", icon: ClipboardCheck },
+    { to: "/dashboard/estimates", label: "Estimates", icon: FileText },
     { to: "/dashboard/proposals", label: "Proposals", icon: FileText },
     { to: "/dashboard/agreements", label: "Documents & Contracts", icon: FileSignature },
     { to: "/dashboard/campaigns", label: "Storm Campaigns", icon: CloudLightning },

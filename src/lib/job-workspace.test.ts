@@ -10,13 +10,18 @@ describe("job road map", () => {
   it("nothing is marked done without a record", () => {
     expect(milestones(none).every((m) => m.status !== "done")).toBe(true);
   });
+  it("a proposal does not double as a draft estimate", () => {
+    const steps = milestones({ ...none, hasAppointment: true, hasHealthReport: true, hasMeasurements: true, hasProposal: true });
+    expect(steps.find((m) => m.id === "estimate")?.status).toBe("current");
+    expect(steps.find((m) => m.id === "proposal")?.status).toBe("done");
+  });
   it("an expired signing link blocks the contract step", () => {
-    const f = { ...none, hasAppointment: true, hasHealthReport: true, hasMeasurements: true, hasProposal: true, docSent: true, docProblem: true };
+    const f = { ...none, hasAppointment: true, hasHealthReport: true, hasMeasurements: true, hasEstimate: true, hasProposal: true, docSent: true, docProblem: true };
     const sig = milestones(f).find((m) => m.id === "signature");
     expect(sig?.status).toBe("blocked");
   });
   it("a sold job with no crew is blocked at crew scheduling", () => {
-    const f = { ...none, hasAppointment: true, hasHealthReport: true, hasMeasurements: true, hasProposal: true, docSigned: true, job: { stage: 1, crew: "Unassigned" } };
+    const f = { ...none, hasAppointment: true, hasHealthReport: true, hasMeasurements: true, hasEstimate: true, hasProposal: true, docSigned: true, job: { stage: 1, crew: "Unassigned" } };
     expect(nextAction(milestones(f))?.label).toBe("Schedule crew");
     expect(milestones(f).find((m) => m.id === "crew")?.status).toBe("blocked");
   });

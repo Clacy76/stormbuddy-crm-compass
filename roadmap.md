@@ -1,5 +1,12 @@
 # Storm Buddy optimization roadmap
 
+## True estimate workflow — Nov 17, 2026, 16:46 UTC
+
+- [x] Traced every Create Estimate entry, selector continuation and builder. Root cause: shortcuts opened the Proposals list and the only builder saved a proposal with signature lines; no separate estimate record, draft reopen or transfer existed.
+- [x] Implemented tenant/role-safe draft-only estimates linked to the selected lead and matching job, supported saved roof/siding/exterior measurement references, editable material/labor quantities/units/prices, waste/markup/discount/tax/totals, and reopen/edit. No contract, invoice, payment or BuddyScope checkout is created.
+- [x] Added explicit Create Proposal from Estimate with exact item/subtotal/tax/total transfer and source linkage; internal estimate notes do not transfer to customer copy. Lead milestones and Stormy now distinguish estimates from proposals.
+- [ ] Verify isolated draft/reopen, authorization, measurement and proposal-transfer flows; run focused/full checks, publish under existing authorization, smoke-test production, and report exact capabilities and limitations. Browser sandbox flow and rolled-back authorization checks passed; full release and production checks remain. Preserve the completed signed sandbox billing activation.
+
 ## Signed sandbox billing activation — Nov 17, 2026, 16:32 UTC
 
 - [x] Confirmed `BILLING_BRIDGE_SECRET` by name only and republished the CRM under existing authorization. Production now returns HTTP 401 `Invalid signature` for an invalid caller instead of `bridge_not_configured`; no secret value was accessed.

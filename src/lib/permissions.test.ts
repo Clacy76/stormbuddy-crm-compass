@@ -10,6 +10,10 @@ describe("role permission templates", () => {
     expect(canSeePage("/dashboard/measurements", permsFor("crew", []))).toBe(false);
     expect(canSeePage("/dashboard/measurements", permsFor("sales", []))).toBe(true);
   });
+  it("estimates use proposal permissions, not lead-only or crew access", () => {
+    expect(canSeePage("/dashboard/estimates", permsFor("sales", []))).toBe(true);
+    expect(canSeePage("/dashboard/estimates", permsFor("crew", []))).toBe(false);
+  });
   it("sales reps only see their own leads and their own pay", () => {
     expect(defaultScope("sales", "leads", "view")).toBe("own");
     expect(defaultScope("sales", "commissions", "view")).toBe("own");

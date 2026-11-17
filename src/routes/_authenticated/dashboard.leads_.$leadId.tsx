@@ -26,6 +26,7 @@ import { WbBinder, WbChalk, WbClipboard, WbFileTabs, WbFolder, WbGraph, WbLedger
 import { totals } from "@/lib/proposal-builder";
 import { ProposalBuilder, ProposalDocument, printProposal } from "@/components/app/ProposalBuilder";
 import type { ProposalDetails } from "@/lib/proposal-builder";
+import type { EstimateDetails } from "@/lib/estimate-builder";
 import { ArrangeBar, ArrangeProvider, useWidgetOrder, WidgetFrame } from "@/components/app/WidgetArrange";
 import { findLeadByAddress, normalizeAddress } from "@/lib/field-intake";
 import { Badge } from "@/components/ui/badge";
@@ -81,6 +82,7 @@ function LeadWorkspace() {
   const lead = leads.find((l) => l.id === leadId) as (Lead & Note) | undefined;
   const [reports, setReports] = useState<{ id: string; date: string; condition: string; photos: string[] }[]>([]);
   const [proposals, setProposals] = useState<{ id: number; summary: string; created_at: string; customer: string; address: string; body: string; details: ProposalDetails | null }[]>([]);
+  const [estimates, setEstimates] = useState<{ id: string; title: string; updated_at: string; details: EstimateDetails }[]>([]);
   const [docs, setDocs] = useState<{ id: string; title: string; status: string; created_at: string }[]>([]);
   const [uploads, setUploads] = useState<{ id: string; source: string; photos: string[]; measurements: Record<string, unknown>; created_at: string }[]>([]);
   const [urls, setUrls] = useState<Record<string, string>>({});
@@ -109,15 +111,17 @@ function LeadWorkspace() {
     if (!lead) return;
     const c = active.companyId;
     void (async () => {
-      const [r, p, d, u] = await Promise.all([
+      const [r, p, e, d, u] = await Promise.all([
         supabase.from("crm_records").select("data").eq("company_id", c).eq("kind", "health_reports"),
         supabase.from("proposals").select("id,summary,created_at,address,customer,body,details").eq("company_id", c),
+        supabase.from("estimates").select("id,title,updated_at,details").eq("company_id", c).eq("lead_rec_id", lead.id).order("updated_at", { ascending: false }),
         supabase.from("documents").select("id,title,status,created_at,signer_name").eq("company_id", c).eq("signer_name", lead.name),
         supabase.from("field_uploads").select("id,source,photos,measurements,created_at,lead_rec_id,address").eq("company_id", c).order("created_at", { ascending: false }),
       ]);
       setReports((r.data ?? []).map((x) => x.data as { id: string; leadId: string; date: string; condition: string; photos: string[] }).filter((x) => x.leadId === lead.id));
       const same = (a: string) => !!findLeadByAddress([{ id: "x", address: lead.address }], a);
       setProposals((p.data ?? []).filter((x) => same(x.address)).map((x) => ({ ...x, details: (x.details ?? null) as ProposalDetails | null })));
+      setEstimates((e.data ?? []).map((x) => ({ ...x, details: x.details as unknown as EstimateDetails })));
       setDocs(d.data ?? []);
       const ups = (u.data ?? []).filter((x) => x.lead_rec_id === lead.id || same(x.address)) as typeof uploads;
       setUploads(ups);
@@ -144,7 +148,7 @@ function LeadWorkspace() {
   const jobType: JobType = lead.jobType ?? "retail";
   const facts: WorkspaceFacts = {
     hasAppointment: appts.length > 0, hasHealthReport: reports.length > 0,
-    hasMeasurements: !!roofM || uploads.some((u) => Object.keys(u.measurements).length > 0), hasProposal: proposals.length > 0,
+    hasMeasurements: !!roofM || uploads.some((u) => Object.keys(u.measurements).length > 0), hasEstimate: estimates.length > 0, hasProposal: proposals.length > 0,
     docSent: docs.some((d) => d.status !== "draft"), docSigned: docs.some((d) => d.status === "signed"),
     docProblem: docs.some((d) => d.status === "expired" || d.status === "voided"), claimFiled: !!lead.claimFiled,
     job: job ? { stage: job.stage, crew: job.crew } : null,
@@ -164,10 +168,11 @@ function LeadWorkspace() {
   ];
   const visible = sections.filter((x) => x.show);
   const tab = visible.some((x) => x.id === section) ? section : "overview";
-  const outstanding = [!facts.hasHealthReport && "Health report", !facts.hasProposal && "Proposal", !facts.docSigned && "Signed contract", jobType === "insurance" && !facts.claimFiled && "Insurance claim"].filter(Boolean) as string[];
+  const outstanding = [!facts.hasHealthReport && "Health report", !facts.hasEstimate && "Draft estimate", !facts.hasProposal && "Proposal", !facts.docSigned && "Signed contract", jobType === "insurance" && !facts.claimFiled && "Insurance claim"].filter(Boolean) as string[];
   const blockers = ms.filter((m) => m.status === "blocked");
   const activity = [
     ...reports.map((r) => ({ d: r.date, t: `Health report · ${r.condition}` })),
+    ...estimates.map((estimate) => ({ d: estimate.updated_at, t: `Draft estimate · ${estimate.title}` })),
     ...proposals.map((p) => ({ d: p.created_at, t: `Proposal · ${p.summary || "created"}` })),
     ...docs.map((d) => ({ d: d.created_at, t: `${d.title} · ${d.status}` })),
     ...uploads.map((u) => ({ d: u.created_at, t: `${u.photos.length} photos from Buddy Scope` })),
@@ -205,6 +210,7 @@ function LeadWorkspace() {
     const label = <>{next?.label} <ChevronRight className="h-4 w-4" /></>;
     if (id === "inspection") return <Link className={cls} to="/dashboard/calendar">{label}</Link>;
     if (id === "report") return <Link className={cls} to="/dashboard/health-reports" search={{ lead: lead.id }}>{label}</Link>;
+    if (id === "estimate") return <Link className={cls} to="/dashboard/estimates" search={{ new: true, lead: lead.id }}>{label}</Link>;
     if (id === "proposal") return <button type="button" className={cls} onClick={() => setSection("sales")}>{label}</button>;
     if (id === "measure") return <Button onClick={() => roofRef.current?.scrollIntoView({ block: "center" })}>{label}</Button>;
     if (id === "signature") return <Link className={cls} to="/dashboard/agreements">{label}</Link>;
@@ -480,10 +486,11 @@ function LeadWorkspace() {
 
       {tab === "sales" && (
         <div className="space-y-4">
-          <SalesWorkflow lead={lead} hasReport={reports.length > 0} hasMeasurements={facts.hasMeasurements} hasProposal={proposals.length > 0} docSigned={facts.docSigned} />
+          <SalesWorkflow lead={lead} hasReport={reports.length > 0} hasMeasurements={facts.hasMeasurements} hasEstimate={estimates.length > 0} hasProposal={proposals.length > 0} docSigned={facts.docSigned} />
           <div id="proposal-builder">{canEdit && <ProposalBuilder leadId={lead.id} who={{ customer: lead.name, address: lead.address, ...(lead.phone ? { phone: lead.phone } : {}), ...(lead.email ? { email: lead.email } : {}) }} onSaved={() => setTick((t) => t + 1)} />}</div>
-          <div className="grid gap-4 md:grid-cols-2">
-            <Panel icon={FileText} title="Proposals & estimates" empty="None yet" items={proposals.map((p) => <button key={p.id} type="button" onClick={() => setOpenProp(p.id)} className="text-left text-primary hover:underline">{`${new Date(p.created_at).toLocaleDateString()} · ${p.summary || "Proposal"}`}</button>)} action={<Link className="text-xs text-primary underline" to="/dashboard/proposals" search={{ lead: lead.id }}>All proposals</Link>} />
+          <div className="grid gap-4 md:grid-cols-3">
+            <Panel icon={FileText} title="Estimates" empty="None yet" items={estimates.map((estimate) => <Link key={estimate.id} className="text-left text-primary hover:underline" to="/dashboard/estimates" search={{ open: estimate.id }}>{`${new Date(estimate.updated_at).toLocaleDateString()} · ${estimate.title}`}</Link>)} action={<Link className="text-xs text-primary underline" to="/dashboard/estimates" search={{ new: true, lead: lead.id }}>Create estimate</Link>} />
+            <Panel icon={FileText} title="Proposals" empty="None yet" items={proposals.map((p) => <button key={p.id} type="button" onClick={() => setOpenProp(p.id)} className="text-left text-primary hover:underline">{`${new Date(p.created_at).toLocaleDateString()} · ${p.summary || "Proposal"}`}</button>)} action={<Link className="text-xs text-primary underline" to="/dashboard/proposals" search={{ lead: lead.id }}>All proposals</Link>} />
             <Panel icon={FileSignature} title="Contracts & signatures" empty="None sent" items={docs.map((d) => `${d.title} · ${d.status}`)} action={<Link className="text-xs text-primary underline" to="/dashboard/agreements">Documents & contracts</Link>} />
           </div>
           {jobType === "insurance" && canEdit && (
@@ -532,6 +539,7 @@ function LeadWorkspace() {
           <CollapseSection title="Job documents">
           <div className="mt-3"><JobFiles companyId={active.companyId} leadId={lead.id} canEdit={canEdit} linked={[
             ...docs.map((d) => ({ key: `d${d.id}`, title: d.title, category: "Contracts", source: "Documents & Contracts", date: d.created_at, status: d.status, href: "/dashboard/agreements" })),
+            ...estimates.map((estimate) => ({ key: `e${estimate.id}`, title: estimate.title, category: "Estimates", source: "Draft estimate", date: estimate.updated_at, to: "/dashboard/estimates", search: { open: estimate.id } })),
             ...proposals.map((p) => ({ key: `p${p.id}`, title: p.summary || "Proposal", category: "Proposals", source: "Stormy proposal", date: p.created_at, to: "/dashboard/proposals", search: { open: p.id, lead: lead.id } })),
             ...reports.map((r) => ({ key: `r${r.id}`, title: `Health report · ${r.condition}`, category: "Inspection", source: "Health reports", date: r.date, href: "/dashboard/health-reports" })),
           ]} /></div></CollapseSection>

@@ -1957,6 +1957,53 @@ export type Database = {
           },
         ]
       }
+      estimates: {
+        Row: {
+          company_id: string
+          created_at: string
+          created_by: string
+          details: Json
+          id: string
+          job_rec_id: string | null
+          lead_rec_id: string
+          status: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          created_by?: string
+          details: Json
+          id?: string
+          job_rec_id?: string | null
+          lead_rec_id: string
+          status?: string
+          title?: string
+          updated_at?: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          created_by?: string
+          details?: Json
+          id?: string
+          job_rec_id?: string | null
+          lead_rec_id?: string
+          status?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "estimates_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       exterior_measurements: {
         Row: {
           company_id: string
@@ -4605,6 +4652,7 @@ export type Database = {
           id: number
           lead_rec_id: string | null
           photos: Json
+          source_estimate_id: string | null
           summary: string
         }
         Insert: {
@@ -4618,6 +4666,7 @@ export type Database = {
           id?: never
           lead_rec_id?: string | null
           photos?: Json
+          source_estimate_id?: string | null
           summary?: string
         }
         Update: {
@@ -4631,6 +4680,7 @@ export type Database = {
           id?: never
           lead_rec_id?: string | null
           photos?: Json
+          source_estimate_id?: string | null
           summary?: string
         }
         Relationships: [
@@ -4639,6 +4689,13 @@ export type Database = {
             columns: ["company_id"]
             isOneToOne: false
             referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "proposals_source_estimate_id_fkey"
+            columns: ["source_estimate_id"]
+            isOneToOne: false
+            referencedRelation: "estimates"
             referencedColumns: ["id"]
           },
         ]
