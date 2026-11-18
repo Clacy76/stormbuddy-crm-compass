@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { RoomChat } from "@/components/app/RoomChat";
 import { PropertyMonitoring } from "@/components/app/PropertyMonitoring";
 import { customerProgress, customerStages, normalizeRoadmap, type RoadmapStage, type RoadmapUpdate } from "@/lib/roadmap";
+import { clearOpenRoomUnread, readTimeByRoom } from "@/lib/communications";
 
 export const Route = createFileRoute("/_authenticated/home")({
   head: () => ({ meta: [
@@ -48,12 +49,16 @@ function HomeDashboard() {
       // Make sure each connected project has its customer chat.
       const { data: links } = await supabase.from("homeowner_links").select("company_id,lead_rec_id").eq("homeowner_id", u.user.id).is("revoked_at", null).not("accepted_at", "is", null);
       for (const l of links ?? []) await supabase.rpc("ensure_direct_room", { _company: l.company_id, _lead: l.lead_rec_id });
-      const { data: mem } = await supabase.from("room_members").select("room_id,role,last_read_at,display_name,project_rooms(id,company_id,name,kind)").eq("user_id", u.user.id).is("revoked_at", null).not("joined_at", "is", null);
+      const [{ data: mem }, { data: reads }] = await Promise.all([
+        supabase.from("room_members").select("room_id,role,display_name,project_rooms(id,company_id,name,kind)").eq("user_id", u.user.id).is("revoked_at", null).not("joined_at", "is", null),
+        supabase.from("room_reads").select("room_id,last_read_at").eq("user_id", u.user.id),
+      ]);
+      const readTimes = readTimeByRoom(reads ?? []);
       const out = [];
       for (const m of mem ?? []) {
         const r = m.project_rooms as { id: string; company_id: string; name: string; kind: string } | null;
         if (!r) continue;
-        const { count } = await supabase.from("room_messages").select("id", { count: "exact", head: true }).eq("room_id", r.id).gt("created_at", m.last_read_at).neq("author_id", u.user.id);
+        const { count } = await supabase.from("room_messages").select("id", { count: "exact", head: true }).eq("room_id", r.id).gt("created_at", readTimes.get(r.id) ?? "1970-01-01T00:00:00.000Z").neq("author_id", u.user.id);
         out.push({ ...r, role: m.role, unread: !!count, me: m.display_name || u.user.email || "Me" });
       }
       setRooms(out);
@@ -73,7 +78,7 @@ function HomeDashboard() {
         {rooms.length > 0 && (
           <section className="rounded-xl border border-border bg-card p-5">
             <h2 className="text-lg font-bold">My messages</h2>
-            <div className="mt-2 flex flex-wrap gap-2">{rooms.map((r) => <Button key={r.id} size="sm" variant={openRoom === r.id ? "default" : "outline"} onClick={() => setOpenRoom(r.id)}>{r.kind === "direct" ? "Chat with your contractor" : r.name}{r.unread && <Badge className="ml-1">New</Badge>}</Button>)}</div>
+            <div className="mt-2 flex flex-wrap gap-2">{rooms.map((r) => <Button key={r.id} size="sm" variant={openRoom === r.id ? "default" : "outline"} onClick={() => { setOpenRoom(r.id); setRooms((current) => clearOpenRoomUnread(current, r.id)); }}>{r.kind === "direct" ? "Chat with your contractor" : r.name}{r.unread && <Badge className="ml-1">New</Badge>}</Button>)}</div>
             {(() => { const r = rooms.find((x) => x.id === openRoom); return r ? <div className="mt-3"><RoomChat key={r.id} roomId={r.id} companyId={r.company_id} side={r.role === "homeowner" ? "homeowner" : "guest"} myName={r.me} /></div> : null; })()}
           </section>
         )}
