@@ -1,5 +1,10 @@
 # Storm Buddy optimization roadmap
 
+## Proposal builder email action — Nov 18, 2026
+
+- [x] Added **Email proposal** beside Save and Print / PDF in the lead proposal builder. It saves the proposal first, then opens the existing reviewed customer-email composer with the proposal text and customer email; a PDF can be attached manually and nothing sends automatically.
+- [x] Passed typecheck, 20 focused proposal/mail tests, preview build and signed-in browser checks. A temporary proposal saved and opened the email review with no browser errors, then was deleted. This account has no connected mailbox, so provider acceptance/delivery was not tested and no email was sent.
+
 ## Internal all-tools demo readiness — Nov 17, 2026
 
 - [x] Audited internal subscription gates and provider-dependent actions for Top Of The House Professionals (`2fd64296-23c1-480c-949f-3212decc7955`). Measurements and paid marketing were the substantive subscription gates; other internal tools primarily use company roles, with separate provider/external-action gates.

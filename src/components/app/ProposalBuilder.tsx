@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { FileText, Plus, Printer, Save, Trash2, X } from "lucide-react";
+import { FileText, Mail, Plus, Printer, Save, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useCompany } from "@/lib/company";
@@ -10,6 +10,7 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { LeadEmail } from "@/components/app/PersonalMail";
 
 interface Who { customer: string; address: string; phone?: string; email?: string }
 
@@ -81,6 +82,7 @@ export function ProposalBuilder({ leadId, who, onSaved }: { leadId: string; who:
   const [d, setD] = useState<ProposalDetails | null>(null);
   const [squares, setSquares] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
+  const [emailDraft, setEmailDraft] = useState<{ key: number; subject: string; body: string } | null>(null);
   const [extra, setExtra] = useState<string[]>([]);
   useEffect(() => {
     // Latest saved siding / roof-line quantities per building, shown so prices can be filled from real measurements.
@@ -101,32 +103,43 @@ export function ProposalBuilder({ leadId, who, onSaved }: { leadId: string; who:
   const set = <K extends keyof ProposalDetails>(k: K, v: ProposalDetails[K]) => setD((x) => (x ? { ...x, [k]: v } : x));
   const setItem = (i: number, patch: Partial<ProposalDetails["items"][number]>) => setD((x) => x && { ...x, items: x.items.map((it, k) => (k === i ? { ...it, ...patch } : it)) });
 
-  const save = async () => {
+  const save = async (prepareEmail = false) => {
     if (!d) return;
     setSaving(true);
     const t = totals(d);
+    const body = toPlainText(d, usd);
     const { error } = await supabase.from("proposals").insert({
       company_id: active.companyId, created_by: userId, address: who.address, customer: who.customer, lead_rec_id: leadId,
-      summary: `${d.title} · ${usd(t.total)}`, body: toPlainText(d, usd), details: d as never,
+      summary: `${d.title} · ${usd(t.total)}`, body, details: d as never,
     });
     setSaving(false);
     if (error) { toast.error(`Could not save: ${error.message}`); return; }
-    toast.success("Proposal saved");
+    if (prepareEmail) setEmailDraft({ key: Date.now(), subject: `Proposal for ${who.address}`, body });
+    toast.success(prepareEmail ? "Proposal saved. Review the email draft below." : "Proposal saved");
     setD(null);
     onSaved?.();
   };
 
+  const emailEditor = emailDraft && <section className="rounded-lg border border-border bg-card p-4">
+    <div className="mb-3 flex items-center justify-between gap-2"><div><h3 className="font-display font-bold">Email proposal</h3><p className="text-xs text-muted-foreground">Review the recipient and proposal text, and attach a PDF if wanted. Nothing sends until you click Send and your mail provider accepts it.</p></div><Button variant="ghost" size="sm" onClick={() => setEmailDraft(null)}>Close</Button></div>
+    <LeadEmail key={emailDraft.key} companyId={active.companyId} leadId={leadId} leadEmail={who.email} userId={userId} initialSubject={emailDraft.subject} initialBody={emailDraft.body} />
+  </section>;
+
   if (!d) return (
-    <Card className="p-4">
-      <div className="flex items-center gap-2"><FileText className="h-4 w-4 text-primary" /><h3 className="font-bold">Create a proposal</h3></div>
-      <p className="mt-1 text-xs text-muted-foreground">Pick a starting scope — you'll choose a design and fill in prices next.{squares ? ` Quantities use the saved roof measurement (${squares} squares with waste).` : " Measure the roof first to fill in squares automatically."}</p>
-      {extra.length > 0 && <ul className="mt-1 list-disc pl-5 text-xs text-muted-foreground">{extra.map((t) => <li key={t}>{t}</li>)}</ul>}
-      <div className="mt-3 flex flex-wrap gap-2">{STARTERS.map((s) => <Button key={s.id} size="sm" variant="outline" onClick={() => setD(newDetails(s.id as StarterId, squares))}><Plus className="h-3.5 w-3.5" />{s.name}</Button>)}</div>
-    </Card>
+    <>
+      <Card className="p-4">
+        <div className="flex items-center gap-2"><FileText className="h-4 w-4 text-primary" /><h3 className="font-bold">Create a proposal</h3></div>
+        <p className="mt-1 text-xs text-muted-foreground">Pick a starting scope — you'll choose a design and fill in prices next.{squares ? ` Quantities use the saved roof measurement (${squares} squares with waste).` : " Measure the roof first to fill in squares automatically."}</p>
+        {extra.length > 0 && <ul className="mt-1 list-disc pl-5 text-xs text-muted-foreground">{extra.map((t) => <li key={t}>{t}</li>)}</ul>}
+        <div className="mt-3 flex flex-wrap gap-2">{STARTERS.map((s) => <Button key={s.id} size="sm" variant="outline" onClick={() => setD(newDetails(s.id as StarterId, squares))}><Plus className="h-3.5 w-3.5" />{s.name}</Button>)}</div>
+      </Card>
+      {emailEditor}
+    </>
   );
 
   const t = totals(d);
   return (
+    <>
     <Card className="space-y-4 p-4">
       <div className="flex items-center justify-between"><h3 className="font-bold">New proposal</h3><Button size="icon" variant="ghost" onClick={() => setD(null)} aria-label="Cancel proposal"><X className="h-4 w-4" /></Button></div>
       <div>
@@ -166,7 +179,8 @@ export function ProposalBuilder({ leadId, who, onSaved }: { leadId: string; who:
       </div>
       <p className="text-sm font-bold">Total {usd(t.total)}</p>
       <div className="flex flex-wrap gap-2">
-        <Button onClick={save} disabled={saving}><Save className="h-4 w-4" />{saving ? "Saving…" : "Save proposal"}</Button>
+        <Button onClick={() => void save()} disabled={saving}><Save className="h-4 w-4" />{saving ? "Saving…" : "Save proposal"}</Button>
+        <Button variant="outline" onClick={() => void save(true)} disabled={saving}><Mail className="h-4 w-4" />Email proposal</Button>
         <Button variant="outline" onClick={() => printProposal("proposal-print")}><Printer className="h-4 w-4" />Print / PDF</Button>
       </div>
       <div className="rounded-lg bg-muted/40 p-3">
@@ -174,6 +188,8 @@ export function ProposalBuilder({ leadId, who, onSaved }: { leadId: string; who:
         <div id="proposal-print"><ProposalDocument d={d} who={who} company={active.name} date={new Date().toLocaleDateString()} /></div>
       </div>
     </Card>
+    {emailEditor}
+    </>
   );
 }
 
