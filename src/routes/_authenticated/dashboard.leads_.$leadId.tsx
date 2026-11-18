@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { AlertTriangle, ArrowLeft, ArrowRight, CalendarDays, Camera, Check, ChevronDown, ChevronRight, ClipboardCheck, DollarSign, FileSignature, FileText, FolderOpen, Hammer, LayoutDashboard, Mail, Package, MapPin, MessageSquare, Pencil, Phone, Printer, ScanLine, CloudLightning, ShieldCheck } from "lucide-react";
+import { AlertTriangle, ArrowLeft, ArrowRight, CalendarDays, Camera, Check, ChevronDown, ChevronRight, ClipboardCheck, DollarSign, DraftingCompass, FileSignature, FileText, FolderOpen, Hammer, LayoutDashboard, Mail, Package, MapPin, MessageSquare, Pencil, Phone, Printer, ScanLine, CloudLightning, ShieldCheck } from "lucide-react";
 import { AppointmentEditor } from "@/components/app/AppointmentEditor";
 import type { CalendarEvent } from "@/lib/crm-demo";
 import { JobFiles } from "@/components/app/JobFiles";
@@ -369,6 +369,7 @@ function LeadWorkspace() {
             <span className="rounded-md bg-muted px-3 py-1.5 text-sm">Rep: {lead.rep}</span>
             {job && perms("jobs") !== "none" && <ProductionHandoffDialog jobId={job.id} leadId={lead.id} customer={lead.name} context={handoffContext} />}
             {perms("jobs") !== "none" && (job ? <Button asChild size="sm" variant="outline"><Link to="/dashboard/materials" search={{ job: job.id, squares: orderSquares ?? undefined }}><Package className="h-4 w-4" />Order Materials</Link></Button> : <Button size="sm" variant="outline" onClick={goMaterials}><Package className="h-4 w-4" />Order Materials</Button>)}
+            {perms("proposals") !== "none" && <Button size="sm" variant="outline" asChild><Link to="/dashboard/plan-builder" search={{ lead: lead.id }}><DraftingCompass className="h-4 w-4" />Open Plan Builder</Link></Button>}
             <Button size="sm" variant="outline" onClick={() => { setSection("sales"); window.setTimeout(() => document.getElementById("proposal-builder")?.scrollIntoView({ behavior: "smooth", block: "start" }), 120); }}><FileText className="h-4 w-4" />Proposals</Button>
           </div>
         </div>
@@ -489,7 +490,7 @@ function LeadWorkspace() {
           <SalesWorkflow lead={lead} hasReport={reports.length > 0} hasMeasurements={facts.hasMeasurements} hasEstimate={estimates.length > 0} hasProposal={proposals.length > 0} docSigned={facts.docSigned} />
           <div id="proposal-builder">{canEdit && <ProposalBuilder leadId={lead.id} who={{ customer: lead.name, address: lead.address, ...(lead.phone ? { phone: lead.phone } : {}), ...(lead.email ? { email: lead.email } : {}) }} onSaved={() => setTick((t) => t + 1)} />}</div>
           <div className="grid gap-4 md:grid-cols-3">
-            <Panel icon={FileText} title="Estimates" empty="None yet" items={estimates.map((estimate) => <Link key={estimate.id} className="text-left text-primary hover:underline" to="/dashboard/estimates" search={{ open: estimate.id }}>{`${new Date(estimate.updated_at).toLocaleDateString()} · ${estimate.title}`}</Link>)} action={<Link className="text-xs text-primary underline" to="/dashboard/estimates" search={{ new: true, lead: lead.id }}>Create estimate</Link>} />
+            <Panel icon={FileText} title="Estimates" empty="None yet" items={estimates.map((estimate) => <Link key={estimate.id} className="text-left text-primary hover:underline" to="/dashboard/estimates" search={{ open: estimate.id }}>{`${new Date(estimate.updated_at).toLocaleDateString()} · ${estimate.title}`}</Link>)} action={<span className="flex gap-2"><Link className="text-xs text-primary underline" to="/dashboard/plan-builder" search={{ lead: lead.id }}>Open Plan Builder</Link><Link className="text-xs text-primary underline" to="/dashboard/estimates" search={{ new: true, lead: lead.id }}>Create estimate</Link></span>} />
             <Panel icon={FileText} title="Proposals" empty="None yet" items={proposals.map((p) => <button key={p.id} type="button" onClick={() => setOpenProp(p.id)} className="text-left text-primary hover:underline">{`${new Date(p.created_at).toLocaleDateString()} · ${p.summary || "Proposal"}`}</button>)} action={<Link className="text-xs text-primary underline" to="/dashboard/proposals" search={{ lead: lead.id }}>All proposals</Link>} />
             <Panel icon={FileSignature} title="Contracts & signatures" empty="None sent" items={docs.map((d) => `${d.title} · ${d.status}`)} action={<Link className="text-xs text-primary underline" to="/dashboard/agreements">Documents & contracts</Link>} />
           </div>

@@ -2,7 +2,7 @@
 import { round2, toPlainText, totals as proposalTotals, type LineItem, type ProposalDetails } from "@/lib/proposal-builder";
 
 export type EstimateStarterId = "roof_replacement" | "roof_repair" | "siding_replacement" | "custom";
-export type MeasurementKind = "roof" | "siding" | "wall" | "roof_lines";
+export type MeasurementKind = "roof" | "siding" | "wall" | "roof_lines" | "plan";
 export type EstimateStepId = "scope" | "measurements" | "work" | "materials" | "labor" | "pricing" | "review";
 export type CostKind = "tearOff" | "disposal" | "access" | "permits" | "other";
 
@@ -29,6 +29,7 @@ export interface EstimateDetails {
   tax: { mode: "unset" | "applicable" | "na"; note: string };
   zeroTotalReason: string;
   assumptions: string;
+  planSource?: { planId: string; revision: number; title: string; savedAt: string; areaSqft: number; proposedWallFt: number; doors: number; windows: number; garageOpenings: number };
 }
 
 export interface EstimateStepStatus { id: EstimateStepId; label: string; missing: string[] }
@@ -58,6 +59,7 @@ export function normalizeEstimateDetails(input: EstimateDetails): EstimateDetail
     photos: { mode: old.photos?.mode ?? "optional", ids: Array.isArray(old.photos?.ids) ? old.photos.ids : [], note: text(old.photos?.note) },
     materials: { mode: old.materials?.mode ?? "items", naReason: text(old.materials?.naReason) }, labor: { mode: old.labor?.mode ?? "items", naReason: text(old.labor?.naReason) }, costs,
     tax: { mode: old.tax?.mode ?? "unset", note: text(old.tax?.note) }, zeroTotalReason: text(old.zeroTotalReason), assumptions: text(old.assumptions),
+    ...(old.planSource ? { planSource: old.planSource } : {}),
   };
 }
 

@@ -1199,6 +1199,149 @@ export type Database = {
           },
         ]
       }
+      concept_plan_files: {
+        Row: {
+          byte_size: number
+          company_id: string
+          created_at: string
+          created_by: string
+          id: string
+          mime_type: string
+          original_name: string
+          page_number: number
+          plan_id: string
+          storage_path: string
+        }
+        Insert: {
+          byte_size: number
+          company_id: string
+          created_at?: string
+          created_by: string
+          id?: string
+          mime_type: string
+          original_name: string
+          page_number?: number
+          plan_id: string
+          storage_path: string
+        }
+        Update: {
+          byte_size?: number
+          company_id?: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          mime_type?: string
+          original_name?: string
+          page_number?: number
+          plan_id?: string
+          storage_path?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "concept_plan_files_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "concept_plan_files_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "concept_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      concept_plan_revisions: {
+        Row: {
+          company_id: string
+          created_at: string
+          created_by: string
+          data: Json
+          id: string
+          plan_id: string
+          revision: number
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          created_by: string
+          data: Json
+          id?: string
+          plan_id: string
+          revision: number
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          created_by?: string
+          data?: Json
+          id?: string
+          plan_id?: string
+          revision?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "concept_plan_revisions_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "concept_plan_revisions_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "concept_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      concept_plans: {
+        Row: {
+          company_id: string
+          created_at: string
+          created_by: string
+          id: string
+          latest_revision: number
+          latest_summary: Json
+          lead_rec_id: string | null
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          created_by: string
+          id?: string
+          latest_revision?: number
+          latest_summary?: Json
+          lead_rec_id?: string | null
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          latest_revision?: number
+          latest_summary?: Json
+          lead_rec_id?: string | null
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "concept_plans_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       contractor_tax: {
         Row: {
           address: string
@@ -7717,6 +7860,18 @@ export type Database = {
         }[]
       }
       claim_unclaimed: { Args: { _company: string }; Returns: Json }
+      commit_concept_plan: {
+        Args: {
+          _base_revision: number
+          _company: string
+          _data: Json
+          _lead: string
+          _plan: string
+          _summary: Json
+          _title: string
+        }
+        Returns: Json
+      }
       company_seat_limit: { Args: { _company: string }; Returns: number }
       complete_billing_event: {
         Args: { p_company_id?: string; p_event_id: string }
@@ -7747,6 +7902,15 @@ export type Database = {
         }
       }
       complete_qxo_enrollment: { Args: never; Returns: string }
+      concept_plan_allowed: {
+        Args: {
+          _action: string
+          _company: string
+          _lead: string
+          _owner: string
+        }
+        Returns: boolean
+      }
       configure_partner_code: {
         Args: {
           _expires_at: string
@@ -8273,6 +8437,29 @@ export type Database = {
       sales_meeting_host_scope_for: {
         Args: { _company: string; _user: string }
         Returns: string
+      }
+      save_concept_plan_revision: {
+        Args: {
+          _base_revision: number
+          _data: Json
+          _plan: string
+          _summary: Json
+        }
+        Returns: {
+          company_id: string
+          created_at: string
+          created_by: string
+          data: Json
+          id: string
+          plan_id: string
+          revision: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "concept_plan_revisions"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       save_daily_plan: {
         Args: { _company: string; _payload: Json; _plan_id: string }

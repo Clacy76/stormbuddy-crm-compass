@@ -12,19 +12,20 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
+import { newEstimateFromPlan, type PlanEstimateSource } from "@/lib/plan-estimate";
 
 export interface EstimateRecord {
   id: string; company_id: string; lead_rec_id: string; job_rec_id: string | null; created_by: string; title: string;
   status: "draft" | "completed"; details: EstimateDetails; created_at: string; updated_at: string; reviewed_by?: string | null; reviewed_at?: string | null; review_note?: string | null;
 }
 interface Who { customer: string; address: string; phone?: string; email?: string }
-interface Props { leadId: string; jobId?: string | null; who: Who; estimate?: EstimateRecord; onSaved: (estimate: EstimateRecord) => void; onCancel: () => void }
+interface Props { leadId: string; jobId?: string | null; who: Who; estimate?: EstimateRecord; planSource?: PlanEstimateSource; onSaved: (estimate: EstimateRecord) => void; onCancel: () => void }
 interface MeasurementState { roofSquares: number | null; sidingSquares: number | null; refs: MeasurementReference[]; summaries: string[] }
 const emptyMeasurements: MeasurementState = { roofSquares: null, sidingSquares: null, refs: [], summaries: [] };
 const costKinds: CostKind[] = ["tearOff", "disposal", "access", "permits", "other"];
 
 /** Guided estimate checklist. Drafts save at any step; completion is an explicit server-validated action. */
-export function EstimateBuilder({ leadId, jobId, who, estimate, onSaved, onCancel }: Props) {
+export function EstimateBuilder({ leadId, jobId, who, estimate, planSource, onSaved, onCancel }: Props) {
   const { active, userId } = useCompany();
   const [d, setD] = useState<EstimateDetails | null>(estimate ? normalizeEstimateDetails(estimate.details) : null);
   const [measurements, setMeasurements] = useState<MeasurementState>(emptyMeasurements);
@@ -98,6 +99,7 @@ export function EstimateBuilder({ leadId, jobId, who, estimate, onSaved, onCance
     <Card className="space-y-4 p-4">
       <div className="flex items-start justify-between gap-3"><div><div className="flex items-center gap-2"><FileText className="h-4 w-4 text-primary" /><h3 className="font-bold">Start a guided estimate for {who.customer}</h3></div><p className="mt-1 text-sm text-muted-foreground">{who.address}</p></div><Button size="icon" variant="ghost" onClick={onCancel} aria-label="Cancel estimate"><X className="h-4 w-4" /></Button></div>
       <p className="text-sm text-muted-foreground">Choose the closest scope. The checklist will show what is required, what is optional, and exactly what remains before completion. You can save and resume at any step.</p>
+      {planSource && <div className="rounded-lg border border-primary/40 bg-primary/5 p-4"><p className="font-semibold">Review saved plan quantities</p><p className="mt-1 text-sm">{planSource.title} · immutable Plan Builder revision {planSource.revision} · saved {new Date(planSource.savedAt).toLocaleString()}</p><dl className="mt-3 grid grid-cols-2 gap-2 text-sm sm:grid-cols-4"><div><dt className="text-muted-foreground">Added area</dt><dd className="font-bold">{planSource.areaSqft} sq ft</dd></div><div><dt className="text-muted-foreground">Proposed walls</dt><dd className="font-bold">{planSource.proposedWallFt} linear ft</dd></div><div><dt className="text-muted-foreground">Doors / windows</dt><dd className="font-bold">{planSource.doors} / {planSource.windows}</dd></div><div><dt className="text-muted-foreground">Garage openings</dt><dd className="font-bold">{planSource.garageOpenings}</dd></div></dl><p className="mt-3 text-xs text-muted-foreground">Using these quantities starts a new draft only. Prices remain zero and the full guided human review is still required; no existing estimate changes.</p><Button className="mt-3" onClick={() => setD(newEstimateFromPlan(planSource))}><Plus className="h-4 w-4" />Use plan quantities in a new draft</Button></div>}
       <div className="grid gap-2 sm:grid-cols-2">{ESTIMATE_STARTERS.map((starter) => <Button key={starter.id} variant="outline" className="justify-start" onClick={() => start(starter.id)}><Plus className="h-4 w-4" />{starter.name}</Button>)}</div>
     </Card>
   );

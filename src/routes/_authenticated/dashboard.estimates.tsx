@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { ArrowLeft, ArrowRight, FilePlus2, FileText, Pencil, Plus, Search } from "lucide-react";
+import { ArrowLeft, ArrowRight, DraftingCompass, FilePlus2, FileText, Pencil, Plus, Search } from "lucide-react";
 import { toast } from "sonner";
 import { EstimateBuilder, type EstimateRecord } from "@/components/app/EstimateBuilder";
 import { useCrm } from "@/components/app/CrmContext";
@@ -13,6 +13,7 @@ import { usd } from "@/lib/demo-data";
 import { normalizeAddress } from "@/lib/field-intake";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { getConceptPlanEstimateSource } from "@/lib/concept-plan.functions";
 import { Input } from "@/components/ui/input";
 
 export const Route = createFileRoute("/_authenticated/dashboard/estimates")({
@@ -24,11 +25,13 @@ export const Route = createFileRoute("/_authenticated/dashboard/estimates")({
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
   ] }),
-  validateSearch: (search: Record<string, unknown>): { new?: boolean; lead?: string; open?: string; q?: string } => ({
+  validateSearch: (search: Record<string, unknown>): { new?: boolean; lead?: string; open?: string; q?: string; plan?: string; revision?: number } => ({
     ...(search["new"] === true || search["new"] === "true" || search["new"] === 1 || search["new"] === "1" ? { new: true } : {}),
     ...(typeof search["lead"] === "string" && search["lead"] ? { lead: search["lead"] } : {}),
     ...(typeof search["open"] === "string" && search["open"] ? { open: search["open"] } : {}),
     ...(typeof search["q"] === "string" ? { q: search["q"] } : {}),
+    ...(typeof search["plan"] === "string" && search["plan"] ? { plan: search["plan"] } : {}),
+    ...(Number(search["revision"]) > 0 ? { revision: Math.floor(Number(search["revision"])) } : {}),
   }),
   component: EstimatesPage,
 });
@@ -41,7 +44,7 @@ function EstimatesPage() {
   const perms = usePerms();
   const queryClient = useQueryClient();
   const navigate = Route.useNavigate();
-  const { new: creating, lead: leadParam, open: openParam, q = "" } = Route.useSearch();
+  const { new: creating, lead: leadParam, open: openParam, q = "", plan: planParam, revision: revisionParam } = Route.useSearch();
   const [selectorQuery, setSelectorQuery] = useState(q);
   const companyId = active.companyId;
   const canCreate = perms("proposals", "create") !== "none";
@@ -91,6 +94,11 @@ function EstimatesPage() {
   const selectedLead = selectedLeadId ? leads.find((lead) => lead.id === selectedLeadId) : undefined;
   const selectedJob = selectedLead ? jobs.find((job) => street(job.address) === street(selectedLead.address)) : undefined;
   const showBuilder = Boolean(selectedLead && (creating || selectedEstimate));
+  const planSourceQuery = useQuery({
+    queryKey: ["concept-plan-estimate", companyId, planParam, revisionParam, selectedLeadId],
+    queryFn: () => getConceptPlanEstimateSource({ data: { companyId, planId: planParam!, revision: revisionParam!, leadRecId: selectedLeadId! } }),
+    enabled: Boolean(creating && !selectedEstimate && planParam && revisionParam && selectedLeadId),
+  });
   const matches = leads.filter((lead) => `${lead.name} ${lead.address} ${lead.rep}`.toLowerCase().includes(selectorQuery.trim().toLowerCase()));
 
   const backToList = () => void navigate({ search: {}, replace: false });
@@ -102,8 +110,10 @@ function EstimatesPage() {
     </div>
 
     {showBuilder && selectedLead ? <>
-      <Button variant="ghost" size="sm" className="self-start" onClick={backToList}><ArrowLeft className="h-4 w-4" />Back to estimates</Button>
-      <EstimateBuilder key={`${selectedLead.id}:${selectedEstimate?.id ?? "new"}`} leadId={selectedLead.id} jobId={selectedEstimate?.job_rec_id ?? selectedJob?.id ?? null} who={{ customer: selectedLead.name, address: selectedLead.address }} {...(selectedEstimate ? { estimate: selectedEstimate } : {})} onCancel={backToList} onSaved={(saved) => {
+      <div className="flex flex-wrap items-center justify-between gap-2"><Button variant="ghost" size="sm" onClick={backToList}><ArrowLeft className="h-4 w-4" />Back to estimates</Button><Button variant="outline" size="sm" asChild><Link to="/dashboard/plan-builder" search={{ lead: selectedLead.id }}><DraftingCompass className="h-4 w-4" />Open Plan Builder</Link></Button></div>
+      {planSourceQuery.isLoading && <p className="rounded bg-muted/40 p-3 text-sm text-muted-foreground">Loading the saved plan revision for review…</p>}
+      {planSourceQuery.error && <p className="rounded bg-destructive/10 p-3 text-sm text-destructive">{planSourceQuery.error.message}</p>}
+      <EstimateBuilder key={`${selectedLead.id}:${selectedEstimate?.id ?? "new"}`} leadId={selectedLead.id} jobId={selectedEstimate?.job_rec_id ?? selectedJob?.id ?? null} who={{ customer: selectedLead.name, address: selectedLead.address }} {...(selectedEstimate ? { estimate: selectedEstimate } : {})} {...(planSourceQuery.data ? { planSource: planSourceQuery.data } : {})} onCancel={backToList} onSaved={(saved) => {
         queryClient.setQueryData<EstimateRecord[]>(["estimates", companyId], (current) => [saved, ...(current ?? []).filter((item) => item.id !== saved.id)]);
         void queryClient.invalidateQueries({ queryKey: ["estimates", companyId] });
         void navigate({ search: { open: saved.id }, replace: false });

@@ -1,0 +1,166 @@
+export type PlanPoint = { x: number; y: number };
+export type PlanNode = PlanPoint & { id: string };
+export type WallKind = "existing" | "proposed";
+export type PlanWall = { id: string; a: string; b: string; kind: WallKind };
+export type OpeningKind = "door" | "window" | "garage";
+export type PlanOpening = { id: string; wallId: string; offsetFt: number; lengthFt: number; kind: OpeningKind };
+export type PlanUnderlay = { fileId: string; name: string; x: number; y: number; widthFt: number; aspectRatio: number; opacity: number; calibrated: boolean };
+export type PlanDocument = {
+  nodes: PlanNode[];
+  walls: PlanWall[];
+  openings: PlanOpening[];
+  underlay: PlanUnderlay | null;
+  gridInches: number;
+  orthogonalSnap: boolean;
+};
+export type PlanFace = { nodeIds: string[]; wallIds: string[]; areaSqft: number; perimeterFt: number; hasProposed: boolean; centroid: PlanPoint };
+export type PlanSummary = {
+  addedAreaSqft: number; closedAreaCount: number; proposedWallFt: number; existingWallFt: number;
+  doors: number; windows: number; garageOpenings: number;
+};
+
+export const EMPTY_PLAN: PlanDocument = { nodes: [], walls: [], openings: [], underlay: null, gridInches: 3, orthogonalSnap: true };
+const TAU = Math.PI * 2;
+const finite = (value: unknown, fallback = 0) => Number.isFinite(Number(value)) ? Number(value) : fallback;
+const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
+const safeId = (value: unknown) => String(value ?? "").replace(/[^A-Za-z0-9_.:-]/g, "").slice(0, 100);
+export const roundInches = (feet: number, inches = 1) => Math.round(feet * 12 / inches) * inches / 12;
+export const wallLength = (wall: Pick<PlanWall, "a" | "b">, nodes: PlanNode[]) => {
+  const a = nodes.find((node) => node.id === wall.a), b = nodes.find((node) => node.id === wall.b);
+  return a && b ? Math.hypot(b.x - a.x, b.y - a.y) : 0;
+};
+export function formatFeetInches(value: number) {
+  const total = Math.max(0, Math.round(value * 12));
+  return `${Math.floor(total / 12)}'-${total % 12}"`;
+}
+export function feetInchesToFeet(feet: number, inches: number) { return Math.max(0, finite(feet)) + clamp(finite(inches), 0, 11.999) / 12; }
+
+export function snapPlanPoint(point: PlanPoint, nodes: PlanNode[], gridInches = 3, start?: PlanPoint, orthogonal = true) {
+  let next = { x: roundInches(point.x, gridInches), y: roundInches(point.y, gridInches) };
+  if (start && orthogonal) {
+    if (Math.abs(point.x - start.x) >= Math.abs(point.y - start.y)) next.y = start.y;
+    else next.x = start.x;
+  }
+  let nearest: PlanNode | undefined; let distance = 0.4;
+  for (const node of nodes) {
+    const d = Math.hypot(node.x - point.x, node.y - point.y);
+    if (d < distance) { nearest = node; distance = d; }
+  }
+  return nearest ? { x: nearest.x, y: nearest.y, nodeId: nearest.id } : { ...next, nodeId: null };
+}
+
+export function openingOnWall(opening: PlanOpening, wall: PlanWall, nodes: PlanNode[]) {
+  const a = nodes.find((node) => node.id === wall.a), b = nodes.find((node) => node.id === wall.b);
+  const length = wallLength(wall, nodes);
+  if (!a || !b || length <= 0) return null;
+  const offset = clamp(opening.offsetFt, 0, Math.max(0, length - opening.lengthFt));
+  const width = Math.min(opening.lengthFt, length - offset);
+  const ratio = (distance: number) => ({ x: a.x + (b.x - a.x) * distance / length, y: a.y + (b.y - a.y) * distance / length });
+  return { start: ratio(offset), end: ratio(offset + width), midpoint: ratio(offset + width / 2), wallLength: length };
+}
+
+export function nearestWall(point: PlanPoint, document: PlanDocument) {
+  let best: { wall: PlanWall; offsetFt: number; distance: number } | null = null;
+  for (const wall of document.walls) {
+    const a = document.nodes.find((node) => node.id === wall.a), b = document.nodes.find((node) => node.id === wall.b);
+    if (!a || !b) continue;
+    const dx = b.x - a.x, dy = b.y - a.y, length = Math.hypot(dx, dy);
+    if (!length) continue;
+    const ratio = clamp(((point.x - a.x) * dx + (point.y - a.y) * dy) / (length * length), 0, 1);
+    const projected = { x: a.x + dx * ratio, y: a.y + dy * ratio };
+    const distance = Math.hypot(point.x - projected.x, point.y - projected.y);
+    if (!best || distance < best.distance) best = { wall, offsetFt: ratio * length, distance };
+  }
+  return best;
+}
+
+/** Traces planar faces using directed half-edges. Positive faces are enclosed rooms; the outside face is negative. */
+export function closedPlanFaces(document: PlanDocument): PlanFace[] {
+  const nodes = new Map(document.nodes.map((node) => [node.id, node]));
+  const adjacency = new Map<string, { to: string; wallId: string; angle: number }[]>();
+  const add = (from: string, to: string, wallId: string) => {
+    const a = nodes.get(from), b = nodes.get(to); if (!a || !b) return;
+    const list = adjacency.get(from) ?? [];
+    list.push({ to, wallId, angle: Math.atan2(b.y - a.y, b.x - a.x) }); adjacency.set(from, list);
+  };
+  for (const wall of document.walls) { add(wall.a, wall.b, wall.id); add(wall.b, wall.a, wall.id); }
+  const visited = new Set<string>(); const faces: PlanFace[] = [];
+  for (const wall of document.walls) {
+    for (const [a, b] of [[wall.a, wall.b], [wall.b, wall.a]] as const) {
+      const startKey = `${a}>${b}`; if (visited.has(startKey)) continue;
+      let current = { a, b }; const vertexIds: string[] = [], wallIds: string[] = []; let closed = false;
+      for (let step = 0; step < document.walls.length * 2 + 2; step++) {
+        const key = `${current.a}>${current.b}`; if (visited.has(key)) break;
+        visited.add(key); vertexIds.push(current.a);
+        const edge = document.walls.find((item) => item.id === (adjacency.get(current.a)?.find((candidate) => candidate.to === current.b)?.wallId));
+        if (edge) wallIds.push(edge.id);
+        const origin = nodes.get(current.a), at = nodes.get(current.b); if (!origin || !at) break;
+        const reverseAngle = Math.atan2(origin.y - at.y, origin.x - at.x);
+        const candidates = adjacency.get(current.b) ?? [];
+        const ranked = candidates.map((candidate) => ({ candidate, delta: (reverseAngle - candidate.angle + TAU) % TAU })).sort((x, y) => x.delta - y.delta);
+        const nonReverse = ranked.filter(({ candidate }) => !(candidate.to === current.a && candidates.length > 1));
+        const next = nonReverse[0]?.candidate ?? ranked[0]?.candidate; if (!next) break;
+        current = { a: current.b, b: next.to };
+        if (`${current.a}>${current.b}` === startKey) { closed = true; break; }
+      }
+      if (!closed || vertexIds.length < 3) continue;
+      const points = vertexIds.map((id) => nodes.get(id)!).filter(Boolean);
+      let twiceArea = 0, perimeterFt = 0, cx = 0, cy = 0;
+      for (let i = 0; i < points.length; i++) {
+        const p = points[i]!, q = points[(i + 1) % points.length]!;
+        const cross = p.x * q.y - q.x * p.y; twiceArea += cross; perimeterFt += Math.hypot(q.x - p.x, q.y - p.y);
+        cx += (p.x + q.x) * cross; cy += (p.y + q.y) * cross;
+      }
+      const signedArea = twiceArea / 2;
+      if (signedArea <= 0.005) continue;
+      const divisor = 6 * signedArea;
+      faces.push({ nodeIds: vertexIds, wallIds, areaSqft: signedArea, perimeterFt, hasProposed: wallIds.some((id) => document.walls.find((wall) => wall.id === id)?.kind === "proposed"), centroid: { x: cx / divisor, y: cy / divisor } });
+    }
+  }
+  return faces;
+}
+
+export function summarizePlan(document: PlanDocument): PlanSummary {
+  const faces = closedPlanFaces(document).filter((face) => face.hasProposed);
+  let proposedWallFt = 0, existingWallFt = 0;
+  for (const wall of document.walls) {
+    const length = wallLength(wall, document.nodes);
+    if (wall.kind === "proposed") proposedWallFt += length; else existingWallFt += length;
+  }
+  return {
+    addedAreaSqft: Math.round(faces.reduce((sum, face) => sum + face.areaSqft, 0) * 100) / 100,
+    closedAreaCount: faces.length, proposedWallFt: Math.round(proposedWallFt * 100) / 100, existingWallFt: Math.round(existingWallFt * 100) / 100,
+    doors: document.openings.filter((opening) => opening.kind === "door").length,
+    windows: document.openings.filter((opening) => opening.kind === "window").length,
+    garageOpenings: document.openings.filter((opening) => opening.kind === "garage").length,
+  };
+}
+
+/** Validates and bounds untrusted revision JSON before it reaches the server or canvas. */
+export function normalizePlanDocument(input: unknown): PlanDocument {
+  const value = (input && typeof input === "object" ? input : {}) as Partial<PlanDocument>;
+  const rawNodes = Array.isArray(value.nodes) ? value.nodes.slice(0, 600) : [];
+  const nodes = rawNodes.map((node) => ({ id: safeId(node?.id), x: roundInches(clamp(finite(node?.x), -10000, 10000), 0.01), y: roundInches(clamp(finite(node?.y), -10000, 10000), 0.01) })).filter((node) => node.id);
+  const ids = new Set(nodes.map((node) => node.id));
+  const walls = (Array.isArray(value.walls) ? value.walls.slice(0, 500) : []).map((wall) => ({ id: safeId(wall?.id), a: safeId(wall?.a), b: safeId(wall?.b), kind: wall?.kind === "existing" ? "existing" as const : "proposed" as const })).filter((wall) => wall.id && ids.has(wall.a) && ids.has(wall.b) && wall.a !== wall.b && wallLength(wall, nodes) >= 1 / 12);
+  const wallIds = new Set(walls.map((wall) => wall.id));
+  const openings = (Array.isArray(value.openings) ? value.openings.slice(0, 400) : []).flatMap((opening) => {
+    const wall = walls.find((item) => item.id === safeId(opening?.wallId)); if (!wall) return [];
+    const length = wallLength(wall, nodes), width = roundInches(clamp(finite(opening?.lengthFt, 3), 1 / 12, length), 0.01);
+    const offset = roundInches(clamp(finite(opening?.offsetFt), 0, Math.max(0, length - width)), 0.01);
+    return [{ id: safeId(opening.id), wallId: wall.id, offsetFt: offset, lengthFt: width, kind: (["door", "window", "garage"] as const).includes(opening.kind) ? opening.kind : "door" as const }];
+  }).filter((opening) => opening.id && wallIds.has(opening.wallId));
+  const rawUnderlay = value.underlay;
+  const underlay = rawUnderlay && safeId(rawUnderlay.fileId) ? {
+    fileId: safeId(rawUnderlay.fileId), name: String(rawUnderlay.name ?? "Reference").slice(0, 200), x: finite(rawUnderlay.x), y: finite(rawUnderlay.y),
+    widthFt: clamp(finite(rawUnderlay.widthFt, 40), 0.1, 2000), aspectRatio: clamp(finite(rawUnderlay.aspectRatio, 1.4), 0.05, 20), opacity: clamp(finite(rawUnderlay.opacity, 0.35), 0.05, 1), calibrated: rawUnderlay.calibrated === true,
+  } : null;
+  return { nodes, walls, openings, underlay, gridInches: [1, 3, 6, 12].includes(Number(value.gridInches)) ? Number(value.gridInches) : 3, orthogonalSnap: value.orthogonalSnap !== false };
+}
+
+export function planBounds(document: PlanDocument) {
+  if (!document.nodes.length) return { minX: 0, minY: 0, maxX: 40, maxY: 30, width: 40, height: 30 };
+  const xs = document.nodes.map((node) => node.x), ys = document.nodes.map((node) => node.y);
+  const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+  return { minX, minY, maxX, maxY, width: Math.max(1, maxX - minX), height: Math.max(1, maxY - minY) };
+}

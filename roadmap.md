@@ -1,5 +1,12 @@
 # Storm Buddy optimization roadmap
 
+## Plan Builder editor/preview — Nov 18, 2026
+
+- [x] Added dashboard, selected-lead and guided-estimate entries with tenant/role authorization and responsive Modern/Workbench controls.
+- [x] Built secured concept plans, immutable atomic revisions, private image/first-page-PDF underlays with manual calibration, connected-wall/opening geometry, exact dimensions, closed-area totals, undo, persistence and scaled PDF export.
+- [x] Added explicit immutable-revision quantity handoff into a separate guided estimate draft with zero prices and no automatic changes to existing estimates.
+- [x] Verified only with isolated fictional sandbox fixtures: interactive 12 × 20 ft = 240 sq ft, opening placement, save/reopen, PDF and underlay PDF, lead/estimate entries, desktop/mobile themes, non-member and stale-revision rollback checks. Typecheck/build and 900/900 tests passed; all QA records/uploads were removed. Preview only; the branch and separate email upgrade were not published. Report: `docs/plan-builder-preview-2026-11-18.md`.
+
 ## Proposal email delivery upgrade — Nov 18, 2026
 
 - [x] Reused new/saved proposal email actions with a reviewed sender-choice composer: authorized Gmail/Outlook by default, explicit Storm Buddy delivery/fallback, real From/To/Reply-To, reconnect/setup guidance and no automatic send or sender switch.

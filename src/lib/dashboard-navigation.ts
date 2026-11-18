@@ -1,4 +1,4 @@
-import { Bot, BookOpen, Building2, CalendarDays, ClipboardCheck, CloudLightning, Contact, FileSignature, FileText, Globe, GraduationCap, Handshake, HardHat, Headset, Home, KeyRound, Landmark, LayoutDashboard, Library, Lightbulb, LineChart, Mail, MapPinned, Megaphone, MessageSquare, Package, Phone, Puzzle, ScanLine, Settings, ShieldCheck, Store, UserCog, Users, UsersRound, Wallet, Hammer } from "lucide-react";
+import { Bot, BookOpen, Building2, CalendarDays, ClipboardCheck, CloudLightning, Contact, DraftingCompass, FileSignature, FileText, Globe, GraduationCap, Handshake, HardHat, Headset, Home, KeyRound, Landmark, LayoutDashboard, Library, Lightbulb, LineChart, Mail, MapPinned, Megaphone, MessageSquare, Package, Phone, Puzzle, ScanLine, Settings, ShieldCheck, Store, UserCog, Users, UsersRound, Wallet, Hammer } from "lucide-react";
 import { canSeePage, type Perms } from "@/lib/permissions";
 import type { DashRole } from "@/lib/dashboard-layout";
 
@@ -25,6 +25,7 @@ const sales: DashboardNavGroup = {
     { to: "/dashboard/lead-generation", label: "Lead Generation", icon: Megaphone },
     { to: "/dashboard/health-reports", label: "Property Health Reports", icon: ClipboardCheck },
     { to: "/dashboard/estimates", label: "Estimates", icon: FileText },
+    { to: "/dashboard/plan-builder", label: "Plan Builder", icon: DraftingCompass },
     { to: "/dashboard/proposals", label: "Proposals", icon: FileText },
     { to: "/dashboard/agreements", label: "Documents & Contracts", icon: FileSignature },
     { to: "/dashboard/campaigns", label: "Storm Campaigns", icon: CloudLightning },
