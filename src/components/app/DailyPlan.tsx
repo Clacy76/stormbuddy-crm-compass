@@ -16,6 +16,7 @@ import { acknowledgementProgress, canEditDailyPlan, currentAcknowledgement, dail
 import { FollowupAssignments, GuidedReview, manualTerritoryIfNeeded, TerritoryAndGoals } from "@/components/app/PlanGuidedFields";
 import { TeamScorecardPanel } from "@/components/app/PlanScorecards";
 import { SalesMeetingPanel } from "@/components/app/SalesMeetings";
+import { PersonalRoutePanel } from "@/components/app/PersonalRoutePanel";
 import { useCompanyRecord } from "@/lib/company-records";
 import { normalizeTasks, type TaskList } from "@/lib/stormy-finance";
 
@@ -176,6 +177,7 @@ export function DailyPlanPage() {
     <div className="flex flex-wrap items-center justify-between gap-3"><div><h1 className="font-display text-2xl font-bold">{workspace.data?.canManage ? "Daily Team Plan" : "My plan"}</h1><p className="text-sm text-muted-foreground">{workspace.data?.canManage ? "Guide territories, follow-ups and goals, then inspect actual team activity." : "Your ordered assignments, instructions, acknowledgements and actual activity."}</p></div>{workspace.data?.canManage && !editorOpen && (workspace.data.manageScope === "company" || workspace.data.teams.length > 0) && <div className="flex flex-wrap gap-2"><Button variant="outline" onClick={() => { setEditing(null); setCreateMode("day"); setEditorOpen(true); }}><Plus className="h-4 w-4" />Create plan for the day</Button><Button onClick={() => { setEditing(null); setCreateMode("week"); setEditorOpen(true); }}><CalendarDays className="h-4 w-4" />Create plan for the week</Button></div>}</div>
     <p className="rounded-md border border-border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">Updates appear in Today's Briefing and the company notification bell. Opening marks the current version read; Got it acknowledges separately. No email is sent.</p>
     {workspace.data?.manageScope === "managed_teams" && workspace.data.teams.length === 0 && <p role="status" className="rounded-md border border-warning/30 bg-warning/10 p-3 text-sm">No team currently lists you as its manager. An owner can assign your existing manager role to a team before you publish.</p>}
+    <PersonalRoutePanel companyId={active.companyId} />
     {workspace.isPending ? <p className="rounded-lg border border-border bg-card p-6 text-sm text-muted-foreground">Loading plans…</p> : workspace.isError ? <div role="alert" className="rounded-lg border border-destructive/30 bg-card p-6"><p className="text-sm text-destructive">Daily plans could not be loaded.</p><Button className="mt-3" variant="outline" onClick={() => void workspace.refetch()}>Try again</Button></div> : workspace.data && <>
       {workspace.data.canManage && editorOpen && <PlanEditor key={editing?.id ?? createMode} companyId={active.companyId} workspace={workspace.data} editing={editing} initialMode={createMode} onDone={() => { setEditorOpen(false); setEditing(null); void reload(); }} />}
       {workspace.data.canManage && <TeamScorecardPanel companyId={active.companyId} timezone={browserTimezone} />}

@@ -7,7 +7,7 @@ import { usePerms } from "@/lib/dash-role";
 import { useMembers } from "@/lib/members";
 import { SalesWorkflow } from "@/components/app/SalesWorkflow";
 import { MeasurePrompt } from "@/components/app/MeasurePrompt";
-import { ArrowUpDown, Building2, Home, Plus, Search, Users, Phone, Trophy, FileText, Download } from "lucide-react";
+import { ArrowUpDown, Building2, ChevronDown, Home, Plus, ScanLine, Search, Users, Phone, Trophy, FileText, Download } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,12 +15,15 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useCrm } from "@/components/app/CrmContext";
 import { MetricRow } from "@/components/app/CrmUi";
 import { usd, type Lead, type LeadStatus } from "@/lib/demo-data";
 import { PROPERTY_TYPES, US_STATES, composeAddress, normalizeState, type PropertyType } from "@/lib/lead-address";
+import { ScreenshotLeadImporter } from "@/components/app/ScreenshotLeadImporter";
+import { onSharedScreenshot, type SharedScreenshot } from "@/lib/share-intake";
 
 export const Route = createFileRoute("/_authenticated/dashboard/leads")({
   head: () => ({ meta: [
@@ -39,7 +42,7 @@ const tone: Record<LeadStatus, "info" | "secondary" | "warning" | "default" | "s
 type Key = "name" | "value" | "created" | "status";
 
 function Leads() {
-  const { leads: rows, setLeads: setRows, meta, assign } = useCrm();
+  const { leads: rows, setLeads: setRows, meta, assign, adoptLead } = useCrm();
   const { active, displayName } = useCompany();
   const perms = usePerms();
   const { members } = useMembers();
@@ -66,6 +69,9 @@ function Leads() {
   const [status, setStatus] = useState("all");
   const [sort, setSort] = useState<{ k: Key; asc: boolean }>({ k: "created", asc: false });
   const [open, setOpen] = useState(false);
+  const [screenshotOpen, setScreenshotOpen] = useState(false);
+  const [sharedScreenshot, setSharedScreenshot] = useState<SharedScreenshot | null>(null);
+  useEffect(() => onSharedScreenshot((shared) => { setSharedScreenshot(shared); setScreenshotOpen(true); }), []);
   const [measure, setMeasure] = useState<string | null>(null);
   const [ptype, setPtype] = useState<PropertyType>("Residential");
   const [ptypeFilter, setPtypeFilter] = useState("all");
@@ -106,7 +112,7 @@ function Leads() {
         <Select value={status} onValueChange={setStatus}><SelectTrigger className="w-40"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All statuses</SelectItem>{statuses.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent></Select>
         <Select value={ptypeFilter} onValueChange={setPtypeFilter}><SelectTrigger className="w-40"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All property types</SelectItem>{PROPERTY_TYPES.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent></Select>
         <Button variant="outline" onClick={() => { const csv = [["ID","Name","Address","Type","Status","Value"],...view.map(r=>[r.id,r.name,r.address,r.propertyType ?? "Not set",r.status,r.value])].map(row=>row.map(v=>`"${String(v).replaceAll('"','""')}"`).join(",")).join("\n"); const url=URL.createObjectURL(new Blob([csv],{type:"text/csv"})); const a=document.createElement("a"); a.href=url;a.download="stormbuddy-leads.csv";a.click();URL.revokeObjectURL(url); }}><Download />CSV</Button>
-        <Button onClick={() => setOpen(true)}><Plus /> Add lead</Button>
+        <DropdownMenu><DropdownMenuTrigger asChild><Button><Plus /> Add lead<ChevronDown /></Button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuItem onSelect={() => setOpen(true)}><Plus />Enter manually</DropdownMenuItem><DropdownMenuItem onSelect={() => setScreenshotOpen(true)}><ScanLine />From Screenshot</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
       </div>
       <Card className="overflow-x-auto">
         <Table>
@@ -145,6 +151,7 @@ function Leads() {
       <p className="text-xs text-muted-foreground">Leads are saved to your company.{perms("leads") === "own" ? "You see only leads assigned to you." : perms("leads") === "team" ? "You see your team's leads." : ""}</p>
 
       <MeasurePrompt address={measure} onClose={() => setMeasure(null)} />
+      <ScreenshotLeadImporter companyId={active.companyId} open={screenshotOpen} onOpenChange={setScreenshotOpen} shared={sharedScreenshot} onSharedHandled={() => setSharedScreenshot(null)} onSaved={adoptLead} />
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-h-[90vh] overflow-y-auto">
           <DialogHeader><DialogTitle>Add lead</DialogTitle></DialogHeader>

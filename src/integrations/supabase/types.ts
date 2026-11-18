@@ -2119,6 +2119,65 @@ export type Database = {
           },
         ]
       }
+      daily_route_stops: {
+        Row: {
+          address: string
+          company_id: string
+          created_at: string
+          customer_name: string
+          fixed_time: string | null
+          id: string
+          is_next: boolean
+          lat: number
+          lead_rec_id: string
+          lng: number
+          position: number
+          route_date: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          address: string
+          company_id: string
+          created_at?: string
+          customer_name: string
+          fixed_time?: string | null
+          id?: string
+          is_next?: boolean
+          lat: number
+          lead_rec_id: string
+          lng: number
+          position: number
+          route_date: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          address?: string
+          company_id?: string
+          created_at?: string
+          customer_name?: string
+          fixed_time?: string | null
+          id?: string
+          is_next?: boolean
+          lat?: number
+          lead_rec_id?: string
+          lng?: number
+          position?: number
+          route_date?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "daily_route_stops_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       document_events: {
         Row: {
           actor: string
@@ -4435,6 +4494,50 @@ export type Database = {
         }
         Relationships: []
       }
+      personal_lead_reminders: {
+        Row: {
+          company_id: string
+          created_at: string
+          due_date: string
+          id: string
+          lead_rec_id: string
+          note: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          due_date: string
+          id?: string
+          lead_rec_id: string
+          note: string
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          due_date?: string
+          id?: string
+          lead_rec_id?: string
+          note?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "personal_lead_reminders_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       phone_admin_audit: {
         Row: {
           action: string
@@ -6423,6 +6526,38 @@ export type Database = {
           },
         ]
       }
+      screenshot_lead_imports: {
+        Row: {
+          company_id: string
+          created_at: string
+          import_key: string
+          lead_rec_id: string
+          user_id: string
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          import_key: string
+          lead_rec_id: string
+          user_id: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          import_key?: string
+          lead_rec_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "screenshot_lead_imports_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       shared_items: {
         Row: {
           category: string
@@ -7778,6 +7913,35 @@ export type Database = {
       accept_sandbox_invite: { Args: { _code: string }; Returns: string }
       account_consolidation_fresh: { Args: never; Returns: boolean }
       account_operational: { Args: { _company: string }; Returns: boolean }
+      add_personal_lead_reminder: {
+        Args: { _company: string; _due: string; _lead: string; _note: string }
+        Returns: {
+          company_id: string
+          created_at: string
+          due_date: string
+          id: string
+          lead_rec_id: string
+          note: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "personal_lead_reminders"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      add_personal_route_stop: {
+        Args: {
+          _company: string
+          _date: string
+          _lead: string
+          _make_next: boolean
+        }
+        Returns: Json
+      }
       apply_harborshield_callback: {
         Args: {
           _binding: string
@@ -7974,6 +8138,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      correct_imported_lead_destination: {
+        Args: { _company: string; _lead: string; _payload: Json }
+        Returns: Json
+      }
       create_company: { Args: { _name: string }; Returns: string }
       create_company_invite: {
         Args: { _code: string; _company: string; _email: string; _role: string }
@@ -8149,6 +8317,15 @@ export type Database = {
         Returns: boolean
       }
       import_crm_bundle: { Args: { _company: string }; Returns: undefined }
+      import_screenshot_lead: {
+        Args: {
+          _company: string
+          _payload: Json
+          _request: string
+          _resolution: Json
+        }
+        Returns: Json
+      }
       in_room: { Args: { _room: string }; Returns: boolean }
       invite_to_room: {
         Args: { _email: string; _name: string; _role: string; _room: string }
@@ -8609,6 +8786,31 @@ export type Database = {
       set_partner_code_status: {
         Args: { _max: number; _partner: string; _status: string }
         Returns: undefined
+      }
+      set_personal_route_next: {
+        Args: { _company: string; _stop: string }
+        Returns: {
+          address: string
+          company_id: string
+          created_at: string
+          customer_name: string
+          fixed_time: string | null
+          id: string
+          is_next: boolean
+          lat: number
+          lead_rec_id: string
+          lng: number
+          position: number
+          route_date: string
+          updated_at: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "daily_route_stops"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       set_platform_control: {
         Args: {

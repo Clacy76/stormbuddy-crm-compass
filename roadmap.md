@@ -1,5 +1,11 @@
 # Storm Buddy optimization roadmap
 
+## Screenshot-to-lead and personal route workflow — Nov 18, 2026
+
+- [x] Add mobile-friendly Add Lead → From Screenshot with reviewed AI extraction, private handling, partial-lead support, explicit duplicate resolution and idempotent tenant-scoped creation.
+- [x] Add verified-address routing to the current user's daily route, fixed-appointment-safe next-stop ordering, follow-up reminders, Google Maps/Waze navigation and confirmed Stormy voice handoff for the latest imported lead.
+- [x] Implement Android image-share intake plus browser file/paste fallback; iOS has no share extension. Migrations 0129–0131 are applied. Typecheck, preview build, 910/910 tests and rollback synthetic tenant/duplicate/idempotency/route/reminder/correction checks passed. Real AI OCR and mapped lead save passed with a fictional screenshot; embedded instruction text remained data and granted no access. Android compilation is blocked by missing Java in the sandbox; native install, voice navigation and the final route panel browser journey remain unverified. All QA fixtures were removed and nothing was published. Report: `docs/screenshot-to-lead-route-2026-11-18.md`.
+
 ## Website-ready authentic CRM captures — Nov 18, 2026
 
 - [x] Captured the actual local-preview Workbench Storm Intelligence & Canvassing map using only the authorized **Audit Test Roofing — not a customer** fictional sandbox: Satellite + labels, 11 CRM house-pin elements, open layers, past-radar timeline and visible source attribution. No production records or access changes.

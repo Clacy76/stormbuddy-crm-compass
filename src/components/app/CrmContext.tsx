@@ -22,6 +22,8 @@ interface CrmState {
   assign: (kind: CrmKind, id: string, change: Partial<RecordMeta>) => Promise<boolean>;
   /** Persist one record before a workflow announces success; the debounced saver skips it afterward. */
   saveRecord: (kind: CrmKind, id: string, value: unknown) => Promise<boolean>;
+  /** Adopt a lead already committed by an authenticated server workflow without inserting it twice. */
+  adoptLead: (lead: Lead) => void;
   loaded: boolean;
 }
 const Context = createContext<CrmState | null>(null);
@@ -143,6 +145,12 @@ export function CrmProvider({ children }: { children: ReactNode }) {
     return true;
   }, [companyId, loaded]);
 
+  const adoptLead = useCallback((lead: Lead) => {
+    saved.current.leads[lead.id] = JSON.stringify(lead);
+    setMeta((current) => ({ ...current, [`leads:${lead.id}`]: current[`leads:${lead.id}`] ?? { owner_id: userId, assignees: [] } }));
+    setLeads((current) => current.some((item) => item.id === lead.id) ? current.map((item) => item.id === lead.id ? lead : item) : [lead, ...current]);
+  }, [userId]);
+
   const assign = useCallback(async (kind: CrmKind, id: string, change: Partial<RecordMeta>) => {
     const { error, data } = await supabase.from("crm_records").update(change).eq("company_id", companyId).eq("kind", kind).eq("rec_id", id).select("rec_id");
     if (error || !data?.length) { toast.error("You can't reassign this record."); return false; }
@@ -150,7 +158,7 @@ export function CrmProvider({ children }: { children: ReactNode }) {
     return true;
   }, [companyId]);
 
-  return <Context.Provider value={{ leads, setLeads, jobs, setJobs, clients, setClients, events, setEvents, vendors, setVendors, threads, setThreads, meta, assign, saveRecord, loaded }}>{children}</Context.Provider>;
+  return <Context.Provider value={{ leads, setLeads, jobs, setJobs, clients, setClients, events, setEvents, vendors, setVendors, threads, setThreads, meta, assign, saveRecord, adoptLead, loaded }}>{children}</Context.Provider>;
 }
 export function useCrm() {
   const state = useContext(Context);

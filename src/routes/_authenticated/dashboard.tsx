@@ -1,5 +1,5 @@
 import { StormyAvatarProvider } from "@/components/app/StormyAvatarContext";
-import { createFileRoute, Link, Outlet, useRouterState } from "@tanstack/react-router";
+import { createFileRoute, Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import { ChevronDown, ChevronRight, Star } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useDashRole, usePerms } from "@/lib/dash-role";
@@ -29,6 +29,7 @@ import { NotificationBell } from "@/components/app/NotificationBell";
 import { currentNavigationEntry, isNavigationPathActive, pinnedNavigationFirst } from "@/lib/navigation";
 import { allNavigationItems, dashboardNavigationFor, type DashboardNavGroup, type DashboardNavItem } from "@/lib/dashboard-navigation";
 import { shellText } from "@/lib/shell-i18n";
+import { installNativeScreenshotShareReceiver } from "@/lib/share-intake";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({
@@ -60,6 +61,8 @@ function DashboardNavButton({ item, label, path }: { item: DashboardNavItem; lab
 }
 
 function WorkspaceShell() {
+  const navigate = useNavigate();
+  useEffect(() => installNativeScreenshotShareReceiver(() => { void navigate({ to: "/dashboard/leads" }); }), [navigate]);
   const path = useRouterState({ select: (s) => s.location.pathname });
   const current = currentNavigationEntry(allNavigationItems, path) ?? allNavigationItems[0];
   const { lang } = useLang();

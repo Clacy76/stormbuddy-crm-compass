@@ -16,6 +16,7 @@ import type { Database, Json } from "@/integrations/supabase/types";
 import { CLIENT_HAIL_RADIUS_MILES, formatMagnitude, formatReportTime, nearestHail, parseSpcCsv, spcReportUrl, type StormReport } from "@/lib/noaa";
 import { createLovableAiGatewayRunIdFetch, getLovableAiGatewayRunId, withLovableAiGatewayRunIdHeader } from "@/lib/run-id";
 import { assertOperational } from '@/lib/operational-controls.server';
+import { navigationUrls, type DailyRouteStop } from './screenshot-lead';
 
 const MODEL = "openai/gpt-6-astra";
 const GATEWAY = "https://ai.gateway.lovable.dev/v1";
@@ -649,6 +650,18 @@ export async function handleChat(request: Request, auth: ChatAuth) {
   );
 }
 
+async function latestImportedNavigation(auth: ChatAuth) {
+  const client = db(auth.token);
+  const { data: receipt, error: receiptError } = await client.from("screenshot_lead_imports").select("lead_rec_id,created_at").eq("company_id", auth.companyId).eq("user_id", auth.userId).order("created_at", { ascending: false }).limit(1).maybeSingle();
+  if (receiptError) return { ok: false as const, reason: "Latest screenshot import could not be checked" };
+  if (!receipt) return { ok: false as const, reason: "No screenshot-imported lead was found for this user" };
+  const { data: stop, error: stopError } = await client.from("daily_route_stops").select("*").eq("company_id", auth.companyId).eq("user_id", auth.userId).eq("lead_rec_id", receipt.lead_rec_id).order("route_date", { ascending: false }).limit(1).maybeSingle();
+  if (stopError) return { ok: false as const, reason: "The imported lead's route could not be checked" };
+  if (!stop) return { ok: false as const, reason: "Add the latest imported lead to your personal route before navigating" };
+  const route = stop as DailyRouteStop;
+  return { ok: true as const, stop: route, destination: route.address, customer: route.customer_name, urls: navigationUrls(route) };
+}
+
 /** Read-only Stormy tools the voice call may use, filtered by the user's permissions. Writes stay in the text chat's Confirm card. */
 export const VOICE_TOOL_NAMES = ["checkHail", "stormSummary", "jobSummaries", "pipelineQuestion", "businessReport", "calendarAvailability", "trainingPaths", "stormResponsePlan", "listLeads", "findLead", "hailHistory", "operationsLookup", "marketingWorkspace"] as const;
 export async function voiceTools(auth: ChatAuth, emit?: (event: object) => void) {
@@ -683,6 +696,36 @@ export async function voiceTools(auth: ChatAuth, emit?: (event: object) => void)
         void auditTools(auth, ["leadForm:" + action]);
         emit({ type: "app.leadForm", action, fields });
         return { ok: true, action, shownOnScreen: true };
+      },
+    };
+  }
+  if (emit && allowed.has("prepareImportedLeadNavigation")) {
+    out["prepareImportedLeadNavigation"] = {
+      description: "Read the current user's most recent screenshot-imported lead and its saved personal-route destination. Emits a preview only. Read the exact destination back and ask for confirmation before using confirmImportedLeadNavigation.",
+      schema: z.object({}),
+      run: async () => {
+        const latest = await latestImportedNavigation(auth);
+        if (!latest.ok) return latest;
+        const token = crypto.randomUUID();
+        emit({ type: "app.navigationPreview", token, destination: latest.destination, customer: latest.customer, ...latest.urls });
+        void auditTools(auth, ["prepareImportedLeadNavigation"]);
+        return { ok: true, token, destination: latest.destination, customer: latest.customer, providers: ["google", "waze"], confirmationRequired: true };
+      },
+    };
+  }
+  if (emit && allowed.has("confirmImportedLeadNavigation")) {
+    const schema = z.object({ token: z.string().uuid(), destination: z.string().min(1).max(300), provider: z.enum(["google", "waze"]) });
+    out["confirmImportedLeadNavigation"] = {
+      description: "Open the previously previewed latest-imported-lead destination only after the user clearly confirms. Requires the unchanged preview token and exact destination.",
+      schema,
+      run: async (input) => {
+        const confirmed = schema.parse(input);
+        const latest = await latestImportedNavigation(auth);
+        if (!latest.ok) return latest;
+        if (latest.destination !== confirmed.destination) return { ok: false, reason: "Destination changed; prepare a fresh preview and read it back again" };
+        void auditTools(auth, ["confirmImportedLeadNavigation"]);
+        emit({ type: "app.navigate", token: confirmed.token, provider: confirmed.provider, destination: latest.destination });
+        return { ok: true, provider: confirmed.provider, destination: latest.destination, navigationRequested: true };
       },
     };
   }

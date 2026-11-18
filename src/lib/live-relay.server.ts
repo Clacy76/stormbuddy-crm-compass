@@ -7,7 +7,6 @@ import {
   type LiveEvent,
   type LiveModel,
   type ResponsesInputItem,
-  type ResponsesRequest,
   type ResponsesResponse,
 } from "@lovable.dev/ai-gateway";
 import { asSchema } from "ai";
@@ -17,7 +16,7 @@ import { authorizeChat, voiceTools, STORMY_VOICE_SYSTEM, type ChatAuth } from ".
 export type LiveConfig = {
   key: string;
   liveModel: LiveModel;
-  backendModel: ResponsesRequest["model"];
+  backendModel: "openai/gpt-6-astra";
   openingInstructions?: string;
 };
 
@@ -107,7 +106,7 @@ Backend tools: Read this company's real leads, jobs, pipeline counts, business n
 Delegate to the backend when: The user asks anything factual about their storms, leads, jobs, customers, calendar, numbers or training, or a correction changes a question already being worked on.
 Do not delegate to the backend when: Greeting, small talk, clarifying the question, or repeating a still-current answer. Wait for the backend result before presenting its answer.
 Never invent customer details, prices, storm results or numbers. Creating a lead by voice IS supported: delegate to the backend, which opens the Add lead form on screen and fills it as the person answers. Otherwise in this voice call you cannot change, book, send, order, pay or submit anything; for those say the person can type the request in the Stormy chat, where they confirm it, or open the right page.
-Supplements belong to Macy Supplements on the Supplements page.`;
+Supplements belong to Macy Supplements on the Supplements page. For hands-free navigation to the current user's latest imported screenshot lead, use prepareImportedLeadNavigation, read back the exact saved destination, and ask whether to navigate. Only after a clear yes use confirmImportedLeadNavigation with the preview token and exact destination. Never open navigation without that confirmation, and never ask the person to handle a screenshot while driving.`;
 
 type VoiceTools = Awaited<ReturnType<typeof voiceTools>>;
 
@@ -137,7 +136,7 @@ async function answerQuestion(
           "\n\nYou are answering for Stormy's live voice call. Transcripts may be incomplete or corrected; use the latest correction. " +
           "Continue from completed tool results; do not repeat completed actions. Use tools before any factual answer. " +
           "Reply in at most 120 words of plain spoken text: no markdown, links, tables or lists. " +
-          "Creating a lead: the person may have no hands, so do it all by voice with the leadForm tool. Call leadForm action open right away, then ask one short question at a time: name, street address, city, state, then ZIP, residential or commercial, lead source and estimated value (they may skip the last four). After each answer call leadForm action fill with everything known so far so it appears on screen. Use what they already said; a full address gives street, city, state and ZIP. Never invent a value. When done, read every field back and ask 'Should I save it?'. Call leadForm action save only after a clear yes; on no, ask what to change. Other than leads, only read tools are available here; for booking, changing, sending or ordering, tell them to type it in the Stormy chat to confirm, or open the page.\n\n" +
+          "Creating a lead: the person may have no hands, so do it all by voice with the leadForm tool. Call leadForm action open right away, then ask one short question at a time: name, street address, city, state, then ZIP, residential or commercial, lead source and estimated value (they may skip the last four). After each answer call leadForm action fill with everything known so far so it appears on screen. Use what they already said; a full address gives street, city, state and ZIP. Never invent a value. When done, read every field back and ask 'Should I save it?'. Call leadForm action save only after a clear yes; on no, ask what to change. Other than leads, only read tools are available here; for booking, changing, sending or ordering, tell them to type it in the Stormy chat to confirm, or open the page. Navigation exception: for the latest imported screenshot lead, call prepareImportedLeadNavigation, read its exact destination aloud, and ask for confirmation. Call confirmImportedLeadNavigation only after a clear yes, with the unchanged token, destination and chosen provider. Never require screenshot handling while driving.\n\n" +
           (langNote ? langNote + "\n\n" : "") + "Skills for this user:\n" + stormy.skills,
         ...(!["openai/chat-latest"].includes(config.backendModel)
           ? {
