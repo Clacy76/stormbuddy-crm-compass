@@ -1,5 +1,11 @@
 # Storm Buddy optimization roadmap
 
+## Website-ready authentic CRM captures — Nov 18, 2026
+
+- [x] Captured the actual local-preview Workbench Storm Intelligence & Canvassing map using only the authorized **Audit Test Roofing — not a customer** fictional sandbox: Satellite + labels, 11 CRM house-pin elements, open layers, past-radar timeline and visible source attribution. No production records or access changes.
+- [x] Captured matched 1920 × 1100 Modern and Workbench Command Center screens for Explore the Platform; both light-theme captures passed visual inspection with no horizontal overflow or browser page errors.
+- [x] Exported four original PNGs, four optimized WebPs, `manifest.json`, transfer instructions and an integrity-checked ZIP under `/mnt/documents/stormbuddy-website-captures/` and `/mnt/documents/stormbuddy-website-captures.zip`. The website project must import the package in its own chat; neither project was published. Report: `docs/website-capture-handoff-2026-11-18.md`.
+
 ## Plan Builder editor/preview — Nov 18, 2026
 
 - [x] Added dashboard, selected-lead and guided-estimate entries with tenant/role authorization and responsive Modern/Workbench controls.
