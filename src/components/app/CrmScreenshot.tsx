@@ -25,11 +25,12 @@ export function CrmScreenshot({ path, children }: { path: string; children: Reac
   const shot = shots[path.replace(/\/$/, "") || "/dashboard"];
   const [demo, setDemo] = useState(true);
   const { active } = useCompany();
-  if (!shot) return <>{children}</>;
+  // Partner sandboxes never show the old reference captures: they predate 2.0 and may contain real customer details.
+  if (!shot || active.isSandbox) return <>{children}</>;
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-muted-foreground"><strong className="text-foreground">{shot.label}</strong> · {demo ? (active.isSandbox ? "Interactive partner sandbox with fictional records" : "Live company screen with saved records") : "Reference screenshot · layout may differ from your saved data"}</p>
+        <p className="text-sm text-muted-foreground"><strong className="text-foreground">{shot.label}</strong> · {demo ? "Live company screen with saved records" : "Reference screenshot · layout may differ from your saved data"}</p>
         <div className="flex gap-1">
           <Button size="sm" variant={demo ? "outline" : "default"} onClick={() => setDemo(false)}><Camera />View screenshot</Button>
           <Button size="sm" variant={demo ? "default" : "outline"} onClick={() => setDemo(true)}><MousePointerClick />Live dashboard</Button>
