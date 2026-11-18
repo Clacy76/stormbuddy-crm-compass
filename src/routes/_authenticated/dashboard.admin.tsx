@@ -10,6 +10,7 @@ import { AppearanceSettings } from "@/components/app/AppearanceSettings";
 import { StormyAvatarPicker } from "@/components/app/StormyAvatarPicker";
 import { StormyVoicePicker } from "@/components/app/StormyVoicePicker";
 import { TeamInvites } from "@/components/app/TeamInvites";
+import { ProposalReplyToSettings } from "@/components/app/ProposalReplyToSettings";
 import { useCompany } from "@/lib/company";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -60,6 +61,7 @@ function Admin() {
           {isOwner ? <Button disabled={saving || !brand.trim() || brand.trim() === active.name} onClick={() => void saveBrand()}>{saving ? "Saving…" : "Save company name"}</Button> : <p className="text-xs text-muted-foreground">Only a company owner can change the company name.</p>}
         </CardContent>
       </Card>
+      <ProposalReplyToSettings />
       <Card className="lg:col-span-2">
         <CardHeader><CardTitle>Team & seats</CardTitle><p className="text-xs text-muted-foreground">{active.isSandbox ? "Sandbox teammates join this same isolated workspace. Any valid email domain is accepted; no paid seats are used." : "Live company members, pending invitations and synced billing entitlements."}</p></CardHeader>
         <CardContent><TeamInvites /></CardContent>

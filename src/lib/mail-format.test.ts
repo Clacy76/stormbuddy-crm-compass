@@ -71,15 +71,17 @@ describe("mail format", () => {
     expect(encodeHeader("Plain")).toBe("Plain");
   });
   it("builds Gmail multipart with attachment and reply headers", () => {
-    const out = dec(buildGmailRaw({ to: ["a@b.co"], subject: "Quote", text: "See attached", signature: "Curtis", attachments: [{ name: "quote.pdf", type: "application/pdf", base64: "JVBERi0=" }], inReplyTo: "<m1@x>" }, "BND"));
+    const out = dec(buildGmailRaw({ to: ["a@b.co"], replyTo: "office@company.com", subject: "Quote", text: "See attached", signature: "Curtis", attachments: [{ name: "quote.pdf", type: "application/pdf", base64: "JVBERi0=" }], inReplyTo: "<m1@x>" }, "BND"));
     expect(out).toContain('multipart/mixed; boundary="BND"');
+    expect(out).toContain("Reply-To: office@company.com");
     expect(out).toContain('filename="quote.pdf"');
     expect(out).toContain("In-Reply-To: <m1@x>");
     expect(out).toContain("--BND--");
   });
   it("builds Graph payload with signature and attachment", () => {
-    const g = buildGraphMessage({ to: ["a@b.co"], subject: "S", text: "Body", signature: "Sig", attachments: [{ name: "a.png", type: "image/png", base64: "AA==" }] });
+    const g = buildGraphMessage({ to: ["a@b.co"], replyTo: "office@company.com", subject: "S", text: "Body", signature: "Sig", attachments: [{ name: "a.png", type: "image/png", base64: "AA==" }] });
     expect(g.message.body.content).toBe("Body\n\n-- \nSig");
+    expect(g.message.replyToRecipients?.[0]?.emailAddress.address).toBe("office@company.com");
     expect(g.message.attachments[0]?.contentBytes).toBe("AA==");
   });
   it("matches customer address in from/to only", () => {

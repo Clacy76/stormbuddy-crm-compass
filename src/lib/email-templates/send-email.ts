@@ -23,6 +23,8 @@ export interface SendTemplateEmailOptions {
   /** Dedupes retries of the same logical send; defaults to a random UUID (no dedupe). */
   idempotencyKey?: string
   replyTo?: string
+  /** Contractor display name; the verified sender domain/address remains unchanged. */
+  fromName?: string
 }
 
 /**
@@ -57,6 +59,8 @@ export async function sendTemplateEmail(
   }
 
   const templateData = options.templateData ?? {}
+  const fromName = (options.fromName || SITE_NAME).replace(/[\r\n"\\]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 150)
+  if (!fromName) throw new Error('A sender display name is required')
   const element = React.createElement(template.component, templateData)
   const html = await render(element)
   const text = await render(element, { plainText: true })
@@ -69,7 +73,7 @@ export async function sendTemplateEmail(
     await sendLovableEmail(
       {
         to: recipient,
-        from: { name: SITE_NAME, address: `noreply@${FROM_DOMAIN}` },
+        from: { name: fromName, address: `noreply@${FROM_DOMAIN}` },
         sender_domain: SENDER_DOMAIN,
         subject,
         html,

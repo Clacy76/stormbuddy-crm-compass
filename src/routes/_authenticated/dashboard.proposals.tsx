@@ -140,7 +140,7 @@ function ProposalsPage() {
       </ul>
       {draft?.proposal.lead_rec_id && <section className="rounded-lg border border-border bg-card p-4">
         <div className="mb-3 flex items-center justify-between gap-2"><div><h3 className="font-display font-bold">Email proposal draft</h3><p className="text-xs text-muted-foreground">Review the recipient and editable proposal text. Nothing sends until you click Send and your mail provider accepts it.</p></div><Button variant="ghost" size="sm" onClick={() => setDraft(null)}>Close</Button></div>
-        <LeadEmail key={draft.key} companyId={companyId} leadId={draft.proposal.lead_rec_id} userId={userId} initialSubject={`Proposal for ${draft.proposal.address}`} initialBody={draft.proposal.body || draft.proposal.summary || `Your proposal for ${draft.proposal.address} is ready for review.`} />
+        <LeadEmail key={draft.key} companyId={companyId} leadId={draft.proposal.lead_rec_id} userId={userId} proposalId={draft.proposal.id} initialSubject={`Proposal for ${draft.proposal.address}`} initialBody={draft.proposal.body || draft.proposal.summary || `Your proposal for ${draft.proposal.address} is ready for review.`} />
       </section>}
     </div>
   );

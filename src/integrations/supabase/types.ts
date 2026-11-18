@@ -1085,6 +1085,38 @@ export type Database = {
           },
         ]
       }
+      company_proposal_settings: {
+        Row: {
+          company_id: string
+          reply_to: string | null
+          reply_to_verified_at: string | null
+          reply_to_verified_by: string | null
+          updated_at: string
+        }
+        Insert: {
+          company_id: string
+          reply_to?: string | null
+          reply_to_verified_at?: string | null
+          reply_to_verified_by?: string | null
+          updated_at?: string
+        }
+        Update: {
+          company_id?: string
+          reply_to?: string | null
+          reply_to_verified_at?: string | null
+          reply_to_verified_by?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "company_proposal_settings_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: true
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       company_records: {
         Row: {
           company_id: string
@@ -4845,6 +4877,87 @@ export type Database = {
           },
         ]
       }
+      proposal_email_deliveries: {
+        Row: {
+          actual_sender: string
+          company_id: string
+          completed_at: string | null
+          connector_id: string | null
+          content_hash: string | null
+          created_at: string
+          delivery_mode: string
+          error_message: string | null
+          id: string
+          idempotency_key: string
+          lead_rec_id: string
+          outcome: string
+          proposal_id: number
+          provider_message_id: string | null
+          provider_outcome: string
+          recipient: string
+          reply_to: string | null
+          subject: string
+          user_id: string
+        }
+        Insert: {
+          actual_sender: string
+          company_id: string
+          completed_at?: string | null
+          connector_id?: string | null
+          content_hash?: string | null
+          created_at?: string
+          delivery_mode: string
+          error_message?: string | null
+          id?: string
+          idempotency_key: string
+          lead_rec_id: string
+          outcome?: string
+          proposal_id: number
+          provider_message_id?: string | null
+          provider_outcome?: string
+          recipient: string
+          reply_to?: string | null
+          subject: string
+          user_id: string
+        }
+        Update: {
+          actual_sender?: string
+          company_id?: string
+          completed_at?: string | null
+          connector_id?: string | null
+          content_hash?: string | null
+          created_at?: string
+          delivery_mode?: string
+          error_message?: string | null
+          id?: string
+          idempotency_key?: string
+          lead_rec_id?: string
+          outcome?: string
+          proposal_id?: number
+          provider_message_id?: string | null
+          provider_outcome?: string
+          recipient?: string
+          reply_to?: string | null
+          subject?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "proposal_email_deliveries_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "proposal_email_deliveries_proposal_id_fkey"
+            columns: ["proposal_id"]
+            isOneToOne: false
+            referencedRelation: "proposals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       proposals: {
         Row: {
           address: string
@@ -8297,6 +8410,10 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      set_company_proposal_reply_to: {
+        Args: { _company: string; _email: string }
+        Returns: Json
       }
       set_global_platform_control: {
         Args: { _control: string; _enabled: boolean; _reason: string }

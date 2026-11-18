@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { checkMailConnection, completeMailConnect, deleteSavedMailboxData, disconnectMail, getMailStatus, saveMailSignature, sendMail, setMailSharing, startMailConnect, syncMail } from "@/lib/mail.functions";
 import { MAIL_LABEL, MAX_ATTACHMENT_BYTES, involvesAddress, mailConnectError, type MailAttachment, type MailConnector } from "@/lib/mail-format";
+import { ProposalEmailComposer } from "./ProposalEmailComposer";
 
 const STATUS_KEY = ["mail-status"];
 export function useMailStatus() {
@@ -138,7 +139,7 @@ type Row = { id: string; user_id: string; connector_id: string; provider_message
 const readFile = (f: File) => new Promise<MailAttachment>((res, rej) => { const r = new FileReader(); r.onload = () => res({ name: f.name, type: f.type, base64: String(r.result).split(",")[1] ?? "" }); r.onerror = () => rej(r.error); r.readAsDataURL(f); });
 
 /** Lead email panel: compose/reply from connected address, list private + shared conversations. */
-export function LeadEmail({ companyId, leadId, leadEmail, userId, initialSubject = "", initialBody = "" }: { companyId: string; leadId: string; leadEmail?: string | undefined; userId?: string | undefined; initialSubject?: string; initialBody?: string }) {
+export function LeadEmail({ companyId, leadId, leadEmail, userId, initialSubject = "", initialBody = "", proposalId }: { companyId: string; leadId: string; leadEmail?: string | undefined; userId?: string | undefined; initialSubject?: string; initialBody?: string; proposalId?: number }) {
   const qc = useQueryClient();
   const { data: status } = useMailStatus();
   const connected = status?.providers.filter((p) => p.connected && !p.reconnectRequired) ?? [];
@@ -193,6 +194,7 @@ export function LeadEmail({ companyId, leadId, leadEmail, userId, initialSubject
   }
 
   if (!status) return null;
+  if (proposalId) return <ProposalEmailComposer companyId={companyId} proposalId={proposalId} leadId={leadId} leadEmail={leadEmail} initialSubject={initialSubject} initialBody={initialBody} />;
   if (!connected.length) return <div className="text-sm text-muted-foreground">
     {status.providers.some((p) => p.reconnectRequired) ? "Your mailbox access needs to be renewed. " : "Connect your Gmail or Outlook to email this customer from your own address. "}
     <Link to="/dashboard/email" className="wbk-link underline">Open email settings</Link>
@@ -231,7 +233,7 @@ export function LeadEmail({ companyId, leadId, leadEmail, userId, initialSubject
           </div>
           <p className="mt-1 text-xs text-muted-foreground">{m.direction === "in" ? m.from_addr : `To ${m.to_addrs}`} — {m.snippet}</p>
           {m.user_id === userId && <div className="mt-1 flex gap-3 text-xs">
-            <button className="underline" onClick={() => { setReply(m); setFrom(m.connector_id as MailConnector); setSubject(m.subject?.startsWith("Re:") ? m.subject : `Re: ${m.subject ?? ""}`); }}>Reply</button>
+            {m.connector_id !== "stormbuddy" && <button className="underline" onClick={() => { setReply(m); setFrom(m.connector_id as MailConnector); setSubject(m.subject?.startsWith("Re:") ? m.subject : `Re: ${m.subject ?? ""}`); }}>Reply</button>}
             <button className="underline" onClick={() => toggleShare(m)}>{m.shared ? "Make private" : "Share to CRM"}</button>
           </div>}
         </li>)}

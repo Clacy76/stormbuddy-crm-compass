@@ -11,19 +11,23 @@ const SCOPES: Record<MailConnector, string[]> = {
 const clientKey = (c: MailConnector) => process.env[c === "google_mail" ? "GOOGLE_MAIL_APP_USER_CONNECTOR_CLIENT_API_KEY" : "MICROSOFT_OUTLOOK_APP_USER_CONNECTOR_CLIENT_API_KEY"];
 const connectorInput = (i: { connector: string }) => { if (!isMailConnector(i.connector)) throw new Error("Unknown mailbox type"); return { connector: i.connector as MailConnector }; };
 
-async function providerCall(userId: string, connector: MailConnector, path: string, init?: RequestInit, action = "complete the mailbox request") {
+export class MailProviderRequestError extends Error {
+  constructor(message: string, public readonly providerStatus: number | null, public readonly code?: string) { super(message); this.name = "MailProviderRequestError"; }
+}
+
+export async function providerCall(userId: string, connector: MailConnector, path: string, init?: RequestInit, action = "complete the mailbox request") {
   const { getConnectionKeyForUser, markReconnect } = await import("@/lib/appUserConnections.server");
   const { callAsAppUser, appUserReconnectRequired } = await import("@/integrations/lovable/appUserConnector");
   const key = await getConnectionKeyForUser(userId, connector);
-  if (!key) throw new Error("This mailbox is not connected. Open Email settings and connect it before trying again.");
+  if (!key) throw new MailProviderRequestError("This mailbox is not connected. Open Email settings and connect it, or explicitly choose Storm Buddy delivery.", 412, "mailbox_disconnected");
   const res = await callAsAppUser({ gatewayBaseUrl: GATEWAY, connectionAPIKey: key, connectorId: connector, path, init, requiredScopes: SCOPES[connector] });
   // The gateway refreshes expiring access tokens with the stored offline grant.
   // Only credential_* failures require a new user consent; other 401s remain errors.
-  if (await appUserReconnectRequired(res)) { await markReconnect(userId, connector); throw new Error("RECONNECT: Your mailbox access needs to be renewed. Click Reconnect. Google Testing connections can expire after seven days; publishing and verification are external owner steps."); }
+  if (await appUserReconnectRequired(res)) { await markReconnect(userId, connector); throw new MailProviderRequestError("RECONNECT: Your mailbox access needs to be renewed. Click Reconnect, or explicitly choose Storm Buddy delivery.", 401, "reconnect"); }
   if (!res.ok) {
     const body = await res.text();
     console.error(`Mail provider ${connector} ${path} [${res.status}]: ${body.slice(0, 1000)}`);
-    throw new Error(mailProviderError(connector, res.status, body, action));
+    throw new MailProviderRequestError(mailProviderError(connector, res.status, body, action), res.status);
   }
   return res;
 }

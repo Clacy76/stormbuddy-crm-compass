@@ -51,7 +51,7 @@ export function gmailSendReceipt(payload: unknown): { id: string; threadId: stri
 }
 
 export interface MailAttachment { name: string; type: string; base64: string }
-export interface OutgoingMail { from?: string; to: string[]; cc?: string[]; subject: string; text: string; signature?: string; attachments?: MailAttachment[]; inReplyTo?: string }
+export interface OutgoingMail { from?: string; replyTo?: string; to: string[]; cc?: string[]; subject: string; text: string; signature?: string; attachments?: MailAttachment[]; inReplyTo?: string }
 
 const EMAIL_RE = /^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;"]+$/;
 export const isEmail = (s: string) => EMAIL_RE.test(s.trim());
@@ -93,6 +93,7 @@ export function buildGmailRaw(m: OutgoingMail, boundary = `sb_${Math.random().to
     ...(m.from ? [`From: ${m.from}`] : []),
     `To: ${m.to.join(", ")}`,
     ...(m.cc?.length ? [`Cc: ${m.cc.join(", ")}`] : []),
+    ...(m.replyTo ? [`Reply-To: ${m.replyTo}`] : []),
     `Subject: ${encodeHeader(m.subject)}`,
     ...(m.inReplyTo ? [`In-Reply-To: ${m.inReplyTo}`, `References: ${m.inReplyTo}`] : []),
     "MIME-Version: 1.0",
@@ -116,12 +117,15 @@ export function buildGmailRaw(m: OutgoingMail, boundary = `sb_${Math.random().to
 /** Microsoft Graph sendMail payload. */
 export function buildGraphMessage(m: OutgoingMail) {
   const rcpt = (a: string) => ({ emailAddress: { address: a } });
+  const sender = m.from?.match(/^(.+) <([^>]+)>$/);
   return {
     message: {
+      ...(sender?.[1] && sender[2] ? { from: { emailAddress: { name: sender[1].replace(/^"|"$/g, ""), address: sender[2] } } } : {}),
       subject: m.subject,
       body: { contentType: "Text", content: bodyWithSignature(m.text, m.signature) },
       toRecipients: m.to.map(rcpt),
       ccRecipients: (m.cc ?? []).map(rcpt),
+      ...(m.replyTo ? { replyToRecipients: [rcpt(m.replyTo)] } : {}),
       attachments: (m.attachments ?? []).map((a) => ({ "@odata.type": "#microsoft.graph.fileAttachment", name: safeName(a.name), contentType: a.type || "application/octet-stream", contentBytes: a.base64 })),
     },
     saveToSentItems: true,

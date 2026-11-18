@@ -82,7 +82,7 @@ export function ProposalBuilder({ leadId, who, onSaved }: { leadId: string; who:
   const [d, setD] = useState<ProposalDetails | null>(null);
   const [squares, setSquares] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
-  const [emailDraft, setEmailDraft] = useState<{ key: number; subject: string; body: string } | null>(null);
+  const [emailDraft, setEmailDraft] = useState<{ key: number; proposalId: number; subject: string; body: string } | null>(null);
   const [extra, setExtra] = useState<string[]>([]);
   useEffect(() => {
     // Latest saved siding / roof-line quantities per building, shown so prices can be filled from real measurements.
@@ -108,13 +108,13 @@ export function ProposalBuilder({ leadId, who, onSaved }: { leadId: string; who:
     setSaving(true);
     const t = totals(d);
     const body = toPlainText(d, usd);
-    const { error } = await supabase.from("proposals").insert({
+    const { data: savedProposal, error } = await supabase.from("proposals").insert({
       company_id: active.companyId, created_by: userId, address: who.address, customer: who.customer, lead_rec_id: leadId,
       summary: `${d.title} · ${usd(t.total)}`, body, details: d as never,
-    });
+    }).select("id").single();
     setSaving(false);
-    if (error) { toast.error(`Could not save: ${error.message}`); return; }
-    if (prepareEmail) setEmailDraft({ key: Date.now(), subject: `Proposal for ${who.address}`, body });
+    if (error || !savedProposal) { toast.error(`Could not save: ${error?.message ?? "No saved proposal was returned"}`); return; }
+    if (prepareEmail) setEmailDraft({ key: Date.now(), proposalId: savedProposal.id, subject: `Proposal for ${who.address}`, body });
     toast.success(prepareEmail ? "Proposal saved. Review the email draft below." : "Proposal saved");
     setD(null);
     onSaved?.();
@@ -122,7 +122,7 @@ export function ProposalBuilder({ leadId, who, onSaved }: { leadId: string; who:
 
   const emailEditor = emailDraft && <section className="rounded-lg border border-border bg-card p-4">
     <div className="mb-3 flex items-center justify-between gap-2"><div><h3 className="font-display font-bold">Email proposal</h3><p className="text-xs text-muted-foreground">Review the recipient and proposal text, and attach a PDF if wanted. Nothing sends until you click Send and your mail provider accepts it.</p></div><Button variant="ghost" size="sm" onClick={() => setEmailDraft(null)}>Close</Button></div>
-    <LeadEmail key={emailDraft.key} companyId={active.companyId} leadId={leadId} leadEmail={who.email} userId={userId} initialSubject={emailDraft.subject} initialBody={emailDraft.body} />
+    <LeadEmail key={emailDraft.key} companyId={active.companyId} leadId={leadId} leadEmail={who.email} userId={userId} proposalId={emailDraft.proposalId} initialSubject={emailDraft.subject} initialBody={emailDraft.body} />
   </section>;
 
   if (!d) return (

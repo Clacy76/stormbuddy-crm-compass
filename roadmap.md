@@ -1,5 +1,12 @@
 # Storm Buddy optimization roadmap
 
+## Proposal email delivery upgrade — Nov 18, 2026
+
+- [x] Reused new/saved proposal email actions with a reviewed sender-choice composer: authorized Gmail/Outlook by default, explicit Storm Buddy delivery/fallback, real From/To/Reply-To, reconnect/setup guidance and no automatic send or sender switch.
+- [x] Added server-side tenant/permission/sandbox checks, verified sender identity and Reply-To resolution, provider receipts/outcomes, tenant delivery history, access audit and optional lead activity copies. Storm Buddy attachments fail closed; suppression and unconfirmed outcomes never display success.
+- [x] Added owner-only Reply-To verification against the confirmed sign-in address, exact-content fingerprints and database uniqueness preventing repeat/double submissions and fresh-key retries after ambiguous timeouts. Definitive mailbox failures alone permit explicit fallback.
+- [x] Passed typecheck, preview build, 890/890 tests across 115 files, signed-in desktop/mobile missing-connection/setup UI checks, and rollback database checks for Reply-To authorization, audit-write denial and duplicate prevention. No test rows remained, no real email/mailbox read occurred, and no publication was made. Real provider acceptance/delivery remains unverified. Report: `docs/proposal-email-delivery-upgrade-2026-11-18.md`.
+
 ## Proposal builder email action — Nov 18, 2026
 
 - [x] Added **Email proposal** beside Save and Print / PDF in the lead proposal builder. It saves the proposal first, then opens the existing reviewed customer-email composer with the proposal text and customer email; a PDF can be attached manually and nothing sends automatically.
