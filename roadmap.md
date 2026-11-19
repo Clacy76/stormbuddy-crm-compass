@@ -1,5 +1,10 @@
 # Storm Buddy optimization roadmap
 
+## Workbench Add Lead and Create Job visible fiber textures — Nov 19, 2026
+
+- [x] Added distinct localized macro material imagery for woven indigo bookcloth and coarse burnt-orange canvas; applied it at visible 200px texture scale to the faces, flap and stitched pockets, with natural wear, dimensional shadows, clean labels, intact bow and stacked cards.
+- [x] Inspected normal-scale desktop/mobile screenshots beside Plan Builder's leather. Desktop keyboard and mobile click destinations passed, with no page errors or horizontal overflow; typecheck and preview build passed. Kept preview-only without unrelated publication.
+
 ## Workbench Add Lead and Create Job material refinement — Nov 19, 2026
 
 - [x] Refined only these two Workbench tiles: Create Job gained a dimensional flap, recognizable tan two-loop cord bow and brass eyelets; Add Lead became a muted-indigo pocket notebook with layered prospect cards, copper detail and embossed person-plus artwork. Preserved Plan Builder, Modern, routes, sizing and keyboard/mobile behavior.
