@@ -17,7 +17,7 @@ This was an operational source, server, database and browser audit, not a provid
 
 **Production before this correction:** LIVE AT `9673bdc2d92e518568f4094dfd39eb66535335f4`, verified from the production HTML `data-commit-sha` and deployment response at `https://newlook.stormbuddy.co/dashboard`. Platform publish metadata reports 2026-11-19 15:44:34 UTC with no unpublished changes. This supersedes the historical `c4e7ee1` baseline. All 23 commits between that baseline and `9673bdc` were reviewed and were already live: ABC/QXO/SRS supplier work requested in the supplier investigations; seven explicitly requested/approved Workbench artwork revisions; Arturo mail guidance; Teams/Zoom live-pathway work; the full diagnostic; and owner-only crew/vendor governance. The SRS-titled `a830b99` changed only the roadmap. No further blanket approval is needed for those routine, already requested changes, and they are not being bundled again.
 
-**Release candidate:** only the company-owner diagnostic-scope correction and its tests/documentation are pending. The existing owner-only crew/vendor database policy remains unchanged. No provider call, external meeting, order, email, access grant or destructive change is part of this release.
+**Production after this correction:** LIVE AT `5495a8872af6ced8e402ff1c33725abebc2a0d79`, verified from production HTML after publishing at 2026-11-19 16:15:44 UTC. The live System Status read returned the v3 runtime marker and Production environment; production sales-preview mobile navigation hid the company-settings diagnostic while retaining Curtis's separate verified platform link. Zero browser errors or failed same-origin requests occurred. The existing owner-only crew/vendor database policy remains unchanged. No provider call, external meeting, order, email, access grant or destructive change was part of this release.
 
 Preview diagnostic (owner sign-in required):
 `https://id-preview--57bab958-80ba-4682-a74a-cdec72e772d6.lovable.app/dashboard/access`
@@ -130,6 +130,7 @@ The following existing public destinations also returned HTTP 200 to safe read-o
 - HarborShield has no outbound dispatcher/monitoring loop; Renquest SSO is not implemented.
 - NOAA live/day tile replacement is not atomic and remains exposed to stale-worker/obsolete-tile races. A transactional replacement migration was not introduced because destructive derived-data replacement needs explicit owner approval.
 - Wrong-method API behavior on the published runtime remains unverified; development HTML fallbacks were not counted as healthy endpoints.
+- Release dependency audit: pre-existing advisories remain in framework/tooling dependencies, including high-severity Zod, JS-YAML and source-map-js findings and moderate Seroval findings. This scoped correction changed no dependencies; a reviewed framework dependency upgrade remains separate maintenance. Application and database basic security checks completed with no findings.
 
 ## G. Release evidence and reviewed scope
 
@@ -143,7 +144,7 @@ Verification for this correction: 37 focused authorization/navigation tests and 
 
 ## H. Prioritized consolidated owner checklist
 
-1. **Release:** production already runs reviewed `9673bdc`; publish only the scoped company-owner diagnostic correction after its clean release checks. No earlier Workbench or supplier/email/meeting commit is pending.
+1. **Release:** COMPLETE. Production runs scoped correction `5495a8872af6ced8e402ff1c33725abebc2a0d79`; no earlier Workbench or supplier/email/meeting commit was bundled.
 2. **Zoom:** [create the General OAuth app](https://marketplace.zoom.us/develop/create) with `user:read:user` and `meeting:write:meeting`; register `https://newlook.stormbuddy.co/api/oauth/meetings/return`; save `ZOOM_CLIENT_ID` and `ZOOM_CLIENT_SECRET` in Project Settings → Secrets. Then a host must connect and authorize a real meeting test explicitly.
 3. **Teams:** [open Lovable Connectors](https://lovable.dev/connectors?workspace=e62d6a48115008351407), register/link the Teams client with offline access, `User.Read` and `OnlineMeetings.ReadWrite`; Microsoft tenant admin consent may be required. Outlook mail permission is not enough.
 4. **Arturo:** after release, use **Email → Connect Outlook** for `arturo@tothshield.com`. No current Gmail/Outlook/Teams/Zoom connection exists for Arturo. Google’s Testing audience remains a separate Google-app issue.
@@ -167,4 +168,4 @@ Verification for this correction: 37 focused authorization/navigation tests and 
 
 ## J. Final statement
 
-The CRM now has one honest owner diagnostic instead of scattered assumptions. It shows what code exists in the current runtime, what is configured, which accounts/companies are actually connected, what historical/current evidence exists, and who must do what next. It does not claim exhaustive provider end-to-end success, non-owner role acceptance, valid-token completion or production deployment.
+The CRM now has one honest owner diagnostic instead of scattered assumptions. It shows what code exists in the current runtime, what is configured, which accounts/companies are actually connected, what historical/current evidence exists, and who must do what next. Platform super-admins retain global evidence; company owners receive only owned-company and team evidence. Production deployment and global production rendering are verified. The report still does not claim exhaustive provider end-to-end success, a separate non-super-admin company-owner browser session, valid-token completion or dependency-upgrade acceptance.
