@@ -1,6 +1,24 @@
 # QXO 2.0 UAT verification — November 19, 2026
 
-## Current result at 05:42 UTC
+## Recovered public client follow-up — 06:20 UTC
+
+### Observed provider result
+
+A single safe, unauthenticated GET was sent to the configured UAT authorization endpoint using the recovered **public** client ID, `response_type=code`, exactly `openid offline_access`, the canonical callback `https://newlook.stormbuddy.co/api/public/suppliers/callback`, and a fresh high-entropy state plus S256 PKCE challenge. The state and verifier remained in process memory only; no full authorization URL, state, challenge, verifier, cookie or response body was logged.
+
+QXO returned **HTTP 400** with a QXO HTML page displaying **“Client not found.”** There was no form, username/email field, password field, consent screen or redirect. This is a provider rejection **before login**, not evidence of an invalid callback and not a successful login handoff. Client validation failed before redirect validation, so callback acceptance remains unverified in this attempt.
+
+**Configuration recommendation:** do **not** save this recovered ID as `QXO_CLIENT_ID_UAT`. Alex/QXO needs to identify the enabled UAT public client, or enable this client in the UAT realm `https://identity-uat.qxo.digital/realms/becnus` and associate the exact canonical callback. Saving the rejected ID would reproduce the same provider error.
+
+### Runtime configuration and safety
+
+- `QXO_API_SITE_ID` is present in secure project configuration and visible to the **preview** server. The signed-in preview now reports only `QXO_CLIENT_ID_UAT` missing.
+- The **live** server still reports both `QXO_CLIENT_ID_UAT` and `QXO_API_SITE_ID` missing. No publish occurred after Curtis saved the site ID, so this follows the established preview-versus-published propagation behavior.
+- No credential was saved or changed programmatically. No production authorization test was made.
+- No login, consent, redirect follow-up, callback invocation, authorization-code exchange, token request, account read, order, webhook, email, Cloudways action or provider account change occurred.
+- No application code, ABC integration, weather code, database row or OAuth-state row was changed. Documentation and the roadmap record this follow-up only.
+
+## Initial result at 05:42 UTC (superseded by the follow-up above)
 
 | Stage | Status | Evidence |
 |---|---|---|
@@ -102,4 +120,4 @@ Live path checked: `https://newlook.stormbuddy.co/dashboard/materials?supplier=Q
 
 ## J. One exact next user step
 
-In **Project Settings → Secrets**, add the existing QXO UAT application's values under exactly **`QXO_CLIENT_ID_UAT`** and **`QXO_API_SITE_ID`**. Do not paste them in chat and do not add a QXO client secret. Preview receives newly saved values immediately; live receives them only at a later authorized publish. After the preview handoff is verified, the official user connection path is **Dashboard → Material Order → QXO → UAT → Connect supplier**, retaining the exact canonical callback above. No publish is requested by this task.
+Ask Alex/QXO to provide the enabled UAT public client ID, or enable the recovered client in the UAT realm and associate the exact canonical callback, because the safe authorization GET returned **HTTP 400 — Client not found** before login. Do **not** save the rejected recovered ID as `QXO_CLIENT_ID_UAT`. `QXO_API_SITE_ID` is already saved and visible to preview; live will receive it only at a later separately authorized publish. No QXO client secret is needed.
