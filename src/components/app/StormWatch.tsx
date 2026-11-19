@@ -63,7 +63,8 @@ export function StormWatchProvider({ children }: { children: ReactNode }) {
   const pending = useRef(new Set<string>());
   useEffect(() => {
     for (const l of leads) {
-      if (l.lat != null || pending.current.has(l.id)) continue;
+      // Imported leads awaiting address review keep no pin until corrected (no city-level guesses).
+      if (l.lat != null || l.geocode?.status === "needs_review" || pending.current.has(l.id)) continue;
       pending.current.add(l.id);
       void geocode({ data: { address: l.address } }).then((g) => {
         if (!g) { toast.error(`Couldn't find ${l.address} on the map, so it isn't being watched.`); return; }

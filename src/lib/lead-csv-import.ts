@@ -26,20 +26,27 @@ export function parseCsv(text: string): { rows: string[][]; error?: string } {
   return { rows: rows.filter((r) => r.some((v) => v.trim() !== "")) };
 }
 
-export type ImportField = "externalId" | "name" | "address" | "street" | "city" | "state" | "zip" | "type" | "status" | "value";
+export type ImportField = "externalId" | "name" | "address" | "street" | "city" | "state" | "zip" | "unit" | "firstName" | "lastName" | "phone" | "email" | "closeDate" | "type" | "status" | "value";
 export const IMPORT_FIELDS: { key: ImportField; label: string }[] = [
   { key: "externalId", label: "External ID" }, { key: "name", label: "Name" }, { key: "address", label: "Full address" },
-  { key: "street", label: "Street" }, { key: "city", label: "City" }, { key: "state", label: "State" }, { key: "zip", label: "ZIP / postal" },
+  { key: "street", label: "Street" }, { key: "city", label: "City" }, { key: "state", label: "State" }, { key: "zip", label: "ZIP / postal" }, { key: "unit", label: "Suite / apt" },
+  { key: "firstName", label: "First name" }, { key: "lastName", label: "Last name" }, { key: "phone", label: "Phone" }, { key: "email", label: "Email" }, { key: "closeDate", label: "Close date" },
   { key: "type", label: "Property type" }, { key: "status", label: "Status" }, { key: "value", label: "Value" },
 ];
 const ALIASES: Record<ImportField, string[]> = {
   externalId: ["id", "externalid", "leadid", "customerid", "recordid", "clientid", "mls", "mlsid", "listingid"],
-  name: ["name", "fullname", "customer", "customername", "client", "clientname", "owner", "ownername", "homeowner", "contact", "contactname"],
+  name: ["buyerfull", "buyerfullname", "buyername", "name", "fullname", "customer", "customername", "client", "clientname", "owner", "ownername", "homeowner", "contact", "contactname"],
   address: ["address", "fulladdress", "propertyaddress", "location", "siteaddress", "mailingaddress"],
   street: ["street", "streetaddress", "address1", "addressline1", "line1"],
   city: ["city", "town"],
   state: ["state", "st", "province", "region"],
   zip: ["zip", "zipcode", "postal", "postalcode", "postcode"],
+  unit: ["suiteaptnumber", "unit", "apt", "aptnumber", "suite", "unitnumber", "address2", "addressline2"],
+  firstName: ["buyerfirst", "buyerfirstname", "firstname", "first"],
+  lastName: ["buyerlast", "buyerlastname", "lastname", "last"],
+  phone: ["buyerphone", "phone", "phonenumber", "mobile", "cell", "customerphone"],
+  email: ["buyeremail", "email", "emailaddress", "customeremail"],
+  closeDate: ["closedate", "closingdate", "dateclosed", "solddate"],
   type: ["type", "propertytype", "category"],
   status: ["status", "stage", "leadstatus"],
   value: ["value", "amount", "estvalue", "estimatedvalue", "price", "dealvalue", "jobvalue"],
@@ -57,6 +64,18 @@ export function guessMapping(header: string[]): Mapping {
   }
   return m;
 }
+
+/** Report exports put metadata above the real header (e.g. Excel row 4); pick the first of the top rows that looks like a header. */
+export function findHeaderRow(grid: string[][]): number {
+  for (let i = 0; i < Math.min(grid.length, 20); i++) {
+    const m = guessMapping(grid[i]!);
+    const hits = Object.values(m).filter((v) => v >= 0).length;
+    if (hits >= 2 && (m.name >= 0 || m.firstName >= 0 || m.address >= 0 || m.street >= 0)) return i;
+  }
+  return 0;
+}
+/** US ZIPs stored as numbers lose leading zeros (01234 → 1234); restore them. */
+export function normalizeZip(z: string) { const t = z.trim(); return /^\d{3,4}$/.test(t) ? t.padStart(5, "0") : /^\d{5}-?\d{0,4}$/.test(t) ? t : t; }
 
 const STATUS: Record<string, LeadStatus> = { new: "New", open: "New", contacted: "Contacted", inspection: "Inspection", inspected: "Inspection", proposal: "Proposal", quoted: "Proposal", won: "Won", sold: "Won", closed: "Won", lost: "Lost", dead: "Lost" };
 export function mapStatus(raw: string): LeadStatus | null { return STATUS[norm(raw)] ?? null; }
@@ -84,16 +103,19 @@ export function buildPreview(grid: string[][], mapping: Mapping, opts: { source:
   const headerLine = opts.headerLine ?? 1;
   const byId = new Set(opts.existing.map((l) => l.id));
   const byExt = new Set(opts.existing.filter((l) => l.externalId).map((l) => `${(l.importSource ?? l.source).toLowerCase()}|${l.externalId!.toLowerCase()}`));
-  const byAddrName = new Set(opts.existing.map((l) => `${normalizeAddressKey(l.address)}|${l.name.trim().toLowerCase()}`));
+  const byAddrName = new Set(opts.existing.map((l) => `${normalizeAddressKey(l.address)}|${normalizeAddressKey(l.unit ?? "")}|${l.name.trim().toLowerCase()}`));
   const seen = new Set<string>();
   const cell = (r: string[], f: ImportField) => (mapping[f] >= 0 ? (r[mapping[f]] ?? "").trim() : "");
   return grid.slice(1).map((r, i) => {
     const line = headerLine + 1 + i;
     const reasons: string[] = [], notes: string[] = [];
-    const name = cell(r, "name"), externalId = cell(r, "externalId");
+    const name = cell(r, "name") || [cell(r, "firstName"), cell(r, "lastName")].filter(Boolean).join(" "), externalId = cell(r, "externalId");
+    const unit = cell(r, "unit"), phone = cell(r, "phone"), email = cell(r, "email"), closeDate = cell(r, "closeDate");
     let address = cell(r, "address");
-    const parts = address ? splitAddress(address) : { street: cell(r, "street"), city: cell(r, "city"), state: normalizeState(cell(r, "state")), zip: cell(r, "zip") };
-    if (!address) address = composeAddress(parts);
+    // An "address" column next to separate city/state/zip columns is just the street line.
+    const split = mapping.city >= 0 || mapping.state >= 0 || mapping.zip >= 0;
+    const parts = address && !split ? splitAddress(address) : { street: cell(r, "street") || address, city: cell(r, "city"), state: normalizeState(cell(r, "state")), zip: normalizeZip(cell(r, "zip")) };
+    if (split || !address) address = parts.street ? composeAddress(parts) : "";
     if (!name) reasons.push("Name is empty");
     if (!address) reasons.push("Address is empty");
     const rawStatus = cell(r, "status"), rawType = cell(r, "type"), rawValue = cell(r, "value");
@@ -105,17 +127,18 @@ export function buildPreview(grid: string[][], mapping: Mapping, opts: { source:
     if (value === null) notes.push(`Value “${rawValue}” isn't a number — saved as 0`);
     if (reasons.length) return { line, state: "invalid" as const, reasons, notes };
     const extKey = externalId ? `${opts.source.toLowerCase()}|${externalId.toLowerCase()}` : "";
-    const id = externalId ? importedLeadId(opts.source, externalId) : `IMP-${slug(opts.source)}-${normalizeAddressKey(address).slice(0, 30)}-${slug(name).slice(0, 12)}`;
-    const anKey = `${normalizeAddressKey(address)}|${name.toLowerCase()}`;
+    const unitKey = normalizeAddressKey(unit);
+    const id = externalId ? importedLeadId(opts.source, externalId) : `IMP-${slug(opts.source)}-${normalizeAddressKey(address).slice(0, 30)}${unitKey ? `-u${unitKey.slice(0, 8)}` : ""}-${slug(name).slice(0, 12)}`;
+    const anKey = `${normalizeAddressKey(address)}|${unitKey}|${name.trim().toLowerCase()}`;
     const dupKey = extKey || anKey;
     if (seen.has(dupKey)) return { line, state: "duplicate" as const, reasons: ["Repeated earlier in this file"], notes };
     seen.add(dupKey);
     if ((extKey && byExt.has(extKey)) || byId.has(id)) return { line, state: "duplicate" as const, reasons: [`Already in CRM (${opts.source} ID ${externalId || "match"}) — existing record left unchanged`], notes };
-    if (byAddrName.has(anKey)) return { line, state: "duplicate" as const, reasons: ["Same name and address already in CRM — existing record left unchanged"], notes };
+    if (byAddrName.has(anKey)) return { line, state: "duplicate" as const, reasons: ["Same buyer, address and unit already in CRM — existing record left unchanged"], notes };
     const lead: Lead = {
       id, name, address, ...(parts.city ? { city: parts.city } : {}), ...(parts.state ? { state: parts.state } : {}), ...(parts.zip ? { zip: parts.zip } : {}),
       ...(ptype ? { propertyType: ptype } : {}), source: opts.source, status: status ?? "New", value: value ?? 0,
-      rep: opts.rep, created: opts.today, ...(externalId ? { externalId } : {}), importSource: opts.source, importBatch: opts.batch,
+      rep: opts.rep, created: opts.today, ...(unit ? { unit } : {}), ...(phone ? { phone } : {}), ...(email ? { email } : {}), ...(closeDate ? { closeDate } : {}), ...(externalId ? { externalId } : {}), importSource: opts.source, importBatch: opts.batch,
       importRaw: { type: rawType, status: rawStatus, value: rawValue },
     };
     return { line, state: "ready" as const, reasons, notes, lead };

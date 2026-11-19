@@ -23,3 +23,4 @@
 - Books math (invoices with dated payments/refunds/credits, aging, invoiced vs collected, paid vs owed) is pure in accounting-ledger.ts with tests; built-in sample CRM rows are hidden from live companies by exact id+identity match in crm-seed-filter.ts and excluded from the save snapshot so they're never deleted automatically. Why: totals from saved records only, no fake data, no unapproved deletion.
 
 - Lead CSV import: pure parse/mapping/dedupe rules in src/lib/lead-csv-import.ts (tests); imported leads are ordinary crm_records leads with stable ids IMP-<source>-<externalId>, existing matches skipped never overwritten, and only street-level geocodes get lat/lng (others keep geocode.needs_review). Why: duplicate-safe reuploads and no guessed pins.
+- Lead imports also read .xls/.xlsx via SheetJS (CDN tarball, maintained) in lead-workbook.ts; header row auto-detected; no-ID rows dedupe on address+unit+buyer. StormWatch skips needs_review leads so no guessed pins.

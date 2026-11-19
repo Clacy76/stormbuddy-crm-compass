@@ -25,6 +25,11 @@ export interface Lead {
   externalId?: string;
   importSource?: string;
   importBatch?: string;
+  /** Buyer contact and unit from imported lists (agent columns are never used here). */
+  phone?: string;
+  email?: string;
+  unit?: string;
+  closeDate?: string;
   importRaw?: { type: string; status: string; value: string };
   /** Address lookup result for map pins; needs_review leads never get a guessed pin. */
   geocode?: { status: "matched" | "needs_review"; reason?: string; precision?: string; checkedAt: string };

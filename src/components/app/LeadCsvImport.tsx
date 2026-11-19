@@ -13,7 +13,7 @@ import { useCompany } from "@/lib/company";
 import { usePerms } from "@/lib/dash-role";
 import { geocodeAddress } from "@/lib/geocode.functions";
 import type { Lead } from "@/lib/demo-data";
-import { IMPORT_FIELDS, MAX_IMPORT_ROWS, buildPreview, geocodeOutcome, guessMapping, parseCsv, summarize, type ImportField, type Mapping } from "@/lib/lead-csv-import";
+import { IMPORT_FIELDS, MAX_IMPORT_ROWS, buildPreview, geocodeOutcome, findHeaderRow, guessMapping, parseCsv, summarize, type ImportField, type Mapping } from "@/lib/lead-csv-import";
 
 const SOURCES = ["Century 21", "Realtor list", "Door knock", "Referral", "Website"];
 type Result = { imported: number; pinned: number; review: number; duplicate: number; invalid: number; failed: number; batch: string };
@@ -44,10 +44,11 @@ export function LeadCsvImport({ open, onOpenChange }: { open: boolean; onOpenCha
   const [busy, setBusy] = useState<{ done: number; total: number } | null>(null);
   const [result, setResult] = useState<Result | null>(null);
   const [batch] = useState(() => `B-${Date.now()}`);
+  const [headerLine, setHeaderLine] = useState(1);
 
   const preview = useMemo(() => (mapping && grid.length > 1 && source.trim()
-    ? buildPreview(grid, mapping, { source: source.trim(), existing: leads, rep: displayName || "You", batch, today: new Date().toISOString().slice(0, 10) })
-    : []), [grid, mapping, source, leads, displayName, batch]);
+    ? buildPreview(grid, mapping, { source: source.trim(), existing: leads, rep: displayName || "You", batch, today: new Date().toISOString().slice(0, 10), headerLine })
+    : []), [grid, mapping, source, leads, displayName, batch, headerLine]);
   const counts = summarize(preview);
   const hasAddress = mapping && (mapping.address >= 0 || mapping.street >= 0);
 
@@ -55,8 +56,15 @@ export function LeadCsvImport({ open, onOpenChange }: { open: boolean; onOpenCha
   const onFile = async (file: File | undefined) => {
     reset(); if (!file) return;
     if (file.size > 5_000_000) { setError("File is larger than 5 MB. Split it into smaller files."); return; }
-    const { rows, error: e } = parseCsv(await file.text());
+    const isBook = /\.xlsx?$/i.test(file.name);
+    const { rows: all, error: e } = isBook
+      ? (await import("@/lib/lead-workbook")).readWorkbookGrid(new Uint8Array(await file.arrayBuffer()))
+      : parseCsv(await file.text());
     if (e) { setError(e); return; }
+    const h = findHeaderRow(all);
+    // CSV parsing drops blank lines, so only workbook row numbers are exact Excel rows.
+    const rows = all.slice(h).filter((r, i) => i === 0 || r.some((v) => v.trim() !== ""));
+    setHeaderLine(h + 1);
     if (rows.length < 2) { setError("No data rows found under the header row."); return; }
     if (rows.length - 1 > MAX_IMPORT_ROWS) { setError(`This file has ${rows.length - 1} rows; import up to ${MAX_IMPORT_ROWS} at a time.`); return; }
     setFileName(file.name); setGrid(rows); setMapping(guessMapping(rows[0]!));
@@ -84,8 +92,8 @@ export function LeadCsvImport({ open, onOpenChange }: { open: boolean; onOpenCha
     <Dialog open={open} onOpenChange={(v) => { if (!busy) { onOpenChange(v); if (!v) reset(); } }}>
       <DialogContent className="max-h-[90vh] max-w-4xl overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2"><FileUp className="h-5 w-5" />Import leads from CSV</DialogTitle>
-          <DialogDescription>Columns like ID, Name, Address, Type, Status, Value — or separate street, city, state and ZIP. Nothing is sent to customers.{active.isSandbox ? " This is your training sandbox; imported leads stay in it." : ""}</DialogDescription>
+          <DialogTitle className="flex items-center gap-2"><FileUp className="h-5 w-5" />Import leads from CSV or Excel</DialogTitle>
+          <DialogDescription>Storm Buddy CSV exports or Century 21 Excel reports (.xls/.xlsx); report title rows above the header are skipped. Agent columns are ignored. Nothing is sent to customers.{active.isSandbox ? " This is your training sandbox; imported leads stay in it." : ""}</DialogDescription>
         </DialogHeader>
         {!canCreate ? <p className="rounded-md border border-border bg-muted p-3 text-sm">Your role can't add leads in this company. Ask the company owner for lead create access.</p> : result ? (
           <div className="space-y-3 text-sm">
@@ -102,12 +110,12 @@ export function LeadCsvImport({ open, onOpenChange }: { open: boolean; onOpenCha
         ) : (
           <div className="space-y-4 text-sm">
             <div className="grid gap-3 sm:grid-cols-2">
-              <div><Label htmlFor="csv-file">CSV file</Label><Input id="csv-file" type="file" accept=".csv,text/csv" onChange={(e) => void onFile(e.target.files?.[0])} /></div>
+              <div><Label htmlFor="csv-file">CSV or Excel file (.csv, .xls, .xlsx)</Label><Input id="csv-file" type="file" accept=".csv,text/csv,.xls,.xlsx,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={(e) => void onFile(e.target.files?.[0])} /></div>
               <div><Label htmlFor="csv-source">Source</Label><Input id="csv-source" list="csv-sources" value={source} onChange={(e) => setSource(e.target.value)} /><datalist id="csv-sources">{SOURCES.map((s) => <option key={s} value={s} />)}</datalist></div>
             </div>
             {error && <p role="alert" className="text-destructive">{error}</p>}
             {mapping && grid[0] && <>
-              <p className="text-xs text-muted-foreground">{fileName} · {grid.length - 1} rows. Check which column feeds each field.</p>
+              <p className="text-xs text-muted-foreground">{fileName} · header on row {headerLine} · {grid.length - 1} rows. Check which column feeds each field.</p>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
                 {IMPORT_FIELDS.map((f) => <label key={f.key} className="text-xs font-semibold">{f.label}
                   <select aria-label={`Column for ${f.label}`} className="mt-1 h-8 w-full rounded-md border border-input bg-background px-1 text-xs font-normal" value={mapping[f.key]} onChange={(e) => setMapping({ ...mapping, [f.key as ImportField]: Number(e.target.value) })}>
