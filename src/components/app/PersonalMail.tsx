@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Mail, Paperclip, RefreshCw, Send, Share2, Lock } from "lucide-react";
@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { checkMailConnection, completeMailConnect, deleteSavedMailboxData, disconnectMail, getMailStatus, saveMailSignature, sendMail, setMailSharing, startMailConnect, syncMail } from "@/lib/mail.functions";
 import { MAIL_LABEL, MAX_ATTACHMENT_BYTES, involvesAddress, mailConnectError, type MailAttachment, type MailConnector } from "@/lib/mail-format";
+import { openMailOAuthWindow } from "@/lib/mail-oauth-window";
 import { ProposalEmailComposer } from "./ProposalEmailComposer";
 
 const STATUS_KEY = ["mail-status"];
@@ -43,7 +44,8 @@ export function MailConnections({ companyId }: { companyId: string }) {
   const qc = useQueryClient();
   const { data, isLoading } = useMailStatus();
   const [busy, setBusy] = useState<string | null>(null);
-  const [connectError, setConnectError] = useState<{ connector: MailConnector; message: string } | null>(null);
+  const [connectError, setConnectError] = useState<{ connector: MailConnector; message: string; popupBlocked?: boolean } | null>(null);
+  const oauthAttempt = useRef<MailConnector | null>(null);
   const [sigs, setSigs] = useState<Record<string, string>>({});
   useEffect(() => { if (data) setSigs(Object.fromEntries(data.providers.map((p) => [p.connector, p.signature]))); }, [data]);
 
@@ -63,10 +65,23 @@ export function MailConnections({ companyId }: { companyId: string }) {
   }
 
   async function connect(c: MailConnector, again: boolean) {
-    const popup = window.open("", "mail-connect", "width=600,height=720");
-    if (!popup) { toast.error("Your browser blocked the sign-in window. Allow pop-ups and try again."); return; }
+    if (oauthAttempt.current) {
+      toast.info("A mailbox connection is already in progress. Finish or close its window before starting another.");
+      return;
+    }
+    oauthAttempt.current = c;
     setBusy(c);
     setConnectError(null);
+    // Open synchronously inside the click, before the async authorization request.
+    const popup = openMailOAuthWindow();
+    if (!popup) {
+      const message = "Your browser blocked the secure connection window. Open Email settings in a new tab and try again; no connection was started.";
+      setConnectError({ connector: c, message, popupBlocked: true });
+      toast.error(message);
+      oauthAttempt.current = null;
+      setBusy(null);
+      return;
+    }
     try {
       const { authorizationUrl } = await startMailConnect({ data: { connector: c } });
       const done = waitForPopup(popup, c);
@@ -82,7 +97,7 @@ export function MailConnections({ companyId }: { companyId: string }) {
       setConnectError({ connector: c, message });
       toast.error(message);
     }
-    finally { setBusy(null); }
+    finally { oauthAttempt.current = null; setBusy(null); }
   }
 
   if (isLoading || !data) return <p className="text-sm text-muted-foreground">Checking your mailbox connections…</p>;
@@ -96,7 +111,7 @@ export function MailConnections({ companyId }: { companyId: string }) {
             {p.connected ? (p.reconnectRequired ? <Badge variant="destructive">Needs reconnect</Badge> : <Badge>Connected{p.email ? ` · ${p.email}` : ""}</Badge>) : <Badge variant="outline">{p.configured ? "Not connected" : "Setup required"}</Badge>}
             <span className="ml-auto flex flex-wrap items-center justify-end gap-2">
               {!p.configured && <span className="text-xs text-muted-foreground">Owner must link the existing {p.connector === "google_mail" ? "Gmail" : "Microsoft Outlook"} connector to this CRM</span>}
-              <Button size="sm" disabled={!p.configured || busy === p.connector} title={!p.configured ? "Unavailable until the account owner links the existing connector to this CRM." : undefined} onClick={() => connect(p.connector, p.connected)}>{p.connected ? "Reconnect" : p.connector === "google_mail" ? "Connect Gmail" : "Connect Outlook"}</Button>
+              <Button size="sm" disabled={!p.configured || busy !== null} title={!p.configured ? "Unavailable until the account owner links the existing connector to this CRM." : undefined} onClick={() => connect(p.connector, p.connected)}>{p.connected ? "Reconnect" : p.connector === "google_mail" ? "Connect Gmail" : "Connect Outlook"}</Button>
               {p.connected && <Button size="sm" variant="outline" disabled={busy === p.connector} onClick={() => void check(p.connector)}>{busy === p.connector ? "Checking…" : "Check connection"}</Button>}
               {p.connected && <Button size="sm" variant="outline" disabled={busy === p.connector} onClick={async () => { setBusy(p.connector); try { await disconnectMail({ data: { connector: p.connector } }); await qc.invalidateQueries({ queryKey: STATUS_KEY }); toast.success("Disconnected. Saved mailbox copies remain until you delete them."); } catch (e) { toast.error(e instanceof Error ? e.message : "The mailbox could not be disconnected. Your saved connection was left unchanged."); } finally { setBusy(null); } }}>Disconnect</Button>}
             </span>
@@ -112,7 +127,7 @@ export function MailConnections({ companyId }: { companyId: string }) {
             </AlertDialog>
             <p className="mt-1 text-xs text-muted-foreground">Separate from Disconnect. Requires confirmation and affects only your saved copies in this company.</p>
           </div>
-          {connectError?.connector === p.connector && <div role="alert" className="mt-3 rounded-md border border-warning/30 bg-warning/10 p-3 text-sm text-warning-ink"><p className="font-medium">Mailbox not connected</p><p className="mt-1">{connectError.message}</p><p className="mt-2 text-xs">{p.connector === "google_mail" ? "Do not send anyone your Google password. Reconnect only after the OAuth project owner finishes the required Google setup." : "Do not send anyone your Microsoft password or client secret. Reconnect only after the Microsoft app owner confirms the callback, delegated permissions, and supported account types."}</p></div>}
+          {connectError?.connector === p.connector && <div role="alert" className="mt-3 rounded-md border border-warning/30 bg-warning/10 p-3 text-sm text-warning-ink"><p className="font-medium">Mailbox not connected</p><p className="mt-1">{connectError.message}</p>{connectError.popupBlocked && <p className="mt-2"><a href="/dashboard/email" target="_blank" rel="noopener noreferrer" className="font-medium underline">Open Email settings in a new tab</a></p>}{!connectError.popupBlocked && <p className="mt-2 text-xs">{p.connector === "google_mail" ? "Do not send anyone your Google password. Reconnect only after the OAuth project owner finishes the required Google setup." : "Do not send anyone your Microsoft password or client secret. Reconnect only after the Microsoft app owner confirms the callback, delegated permissions, and supported account types."}</p>}</div>}
           {p.connector === "google_mail" && <details className="mt-3 rounded-md border border-border bg-muted/30 p-3 text-xs">
             <summary className="cursor-pointer font-medium">Google says “Access unavailable” or mentions verification?</summary>
             <div className="mt-2 space-y-2 text-muted-foreground">

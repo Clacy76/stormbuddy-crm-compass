@@ -1,5 +1,11 @@
 # Storm Buddy optimization roadmap
 
+## Frame-safe Gmail/Outlook OAuth launch — Nov 19, 2026
+
+- [x] Replaced the named preview window with a synchronously opened `_blank` top-level OAuth popup while preserving the same-origin one-time-code return and added a synchronous single-attempt guard/shared busy state. No CSP/provider setting was changed.
+- [x] Verified from a real iframe: exactly one `_blank` top-level Google popup on double-click, preserved state/`response_type=code`/exact connector callback, and an explicit safe new-tab link when popups are blocked. Closed before account selection/consent; zero browser page errors. Outlook shares this launcher but still awaits project linkage.
+- [x] Passed 20/20 focused tests, 933/933 full tests and a fresh preview build. No migration or production publication; unrelated accumulated work remains unpublished. Interim: open the Lovable preview in a new tab before connecting email. Report: `docs/frame-safe-mail-oauth-2026-11-19.md`.
+
 ## Outlook App User Connector linkage and visibility — Nov 19, 2026
 
 - [x] Inspected the configured Microsoft Outlook App User Connector without reading secrets: one existing multi-tenant/personal-capable client (`tenant_id: common`), offline access allowed, but `linked_to_current_project: no`. `MICROSOFT_OUTLOOK_APP_USER_CONNECTOR_CLIENT_API_KEY` is absent; the Gmail key is present. No duplicate client or tool-level connection was created.
