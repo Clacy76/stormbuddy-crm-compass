@@ -46,6 +46,11 @@ describe("Century 21 legacy workbook import", () => {
     const again = previewOf(legacyXls(ROWS), first.map((r) => r.lead!)).p;
     expect(again.map((r) => r.state)).toEqual(["duplicate", "duplicate"]);
   });
+  it("maps Century 21 property types: Single Family Detached is Residential, Vacant Land stays unset", async () => {
+    const { mapType } = await import("./lead-csv-import");
+    expect(mapType("Single Family Detached")).toBe("Residential");
+    expect(mapType("Vacant Land")).toBeNull();
+  });
   it("reads .xlsx with the same parser", () => {
     expect(previewOf(legacyXls(ROWS, "xlsx")).p[0]!.lead!.zip).toBe("01234");
   });

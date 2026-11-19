@@ -82,6 +82,7 @@ export function mapStatus(raw: string): LeadStatus | null { return STATUS[norm(r
 export function mapType(raw: string): PropertyType | null {
   const n = norm(raw);
   if (["residential", "residence", "home", "house", "singlefamily", "sfr", "condo", "townhouse", "townhome"].includes(n)) return "Residential";
+  if (/^singlefamily|^sfr|^townho|^condo|^duplex|^mobilehome|^manufactured/.test(n)) return "Residential";
   if (["commercial", "business", "retail", "office", "industrial", "multifamily"].includes(n)) return "Commercial";
   return null;
 }
