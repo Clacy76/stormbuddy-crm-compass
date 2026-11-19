@@ -6,7 +6,8 @@ import { AppointmentEditor } from "@/components/app/AppointmentEditor";
 import type { CalendarEvent } from "@/lib/crm-demo";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { UserPlus, UserCheck, Briefcase, DraftingCompass, FileText, DollarSign, Plus, Hammer, CalendarDays, ShieldCheck, ArrowRight, Sun, CloudRain, Cloud, CloudLightning, X, MapPin, Package, Send, Megaphone } from "lucide-react";
-import { lazy, Suspense, useMemo, useState } from "react";
+import { lazy, Suspense, useCallback, useMemo, useState } from "react";
+import { FileUp, MapPinned } from "lucide-react";
 import { ClientOnly } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -16,7 +17,7 @@ const StormMap = lazy(() => import("@/components/app/StormMap").then((m) => ({ d
 const skyIcon = (t: string) => /thunder/i.test(t) ? CloudLightning : /rain|shower/i.test(t) ? CloudRain : /cloud/i.test(t) ? Cloud : Sun;
 import { useCrm } from "@/components/app/CrmContext";
 import { useStormWatch } from "@/components/app/StormWatch";
-import type { MapPin as LeadPin } from "@/components/app/StormMap";
+import type { MapPin as LeadPin, StormMapFocus } from "@/components/app/StormMap";
 import { markerFor, markerClass, repColorMap, repInitials, repRoster } from "@/lib/storm-watch";
 import { jobStages, usd } from "@/lib/demo-data";
 import { layoutFor, nextActions, MAP_HEIGHT, ROLES, expandBlocks, applyOrder, moveUnit, SMALL_UNITS, UNIT_LABEL, type DashUnit, type DashBlock, type DashMode, type DashRole, type NextAction } from "@/lib/dashboard-layout";
@@ -162,6 +163,19 @@ function Overview() {
   const hailSig = hailTop ? `${hail.length}|${hailTop.location}|${hailTop.state}|${hailTop.magnitude}` : "";
   const { flash: hailFlash, dismiss: clearHailFlash } = useHailReturn(!hailLoading, hailSig);
   const repColors = useMemo(() => repColorMap(repRoster(leads)), [leads]);
+  const [importFocus, setImportFocus] = useState<StormMapFocus | null>(null);
+  const lastImport = useMemo(() => leads.map((l) => l.importBatch).filter((b): b is string => !!b).sort().at(-1) ?? null, [leads]);
+  const zoomToBatch = useCallback((batch: string) => {
+    const pts = leads.filter((l) => l.importBatch === batch && l.lat != null && l.lng != null).map((l) => [l.lat!, l.lng!] as [number, number]);
+    if (!pts.length) return;
+    setImportFocus({ lat: pts[0]![0], lng: pts[0]![1], zoom: 14, key: Date.now(), ...(pts.length > 1 ? { bounds: pts } : {}), title: "Imported leads" });
+  }, [leads]);
+  const urlBatchDone = useRef(false);
+  useEffect(() => {
+    if (urlBatchDone.current || !leads.length) return;
+    const b = new URLSearchParams(window.location.search).get("importBatch");
+    if (b) { urlBatchDone.current = true; zoomToBatch(b); }
+  }, [leads, zoomToBatch]);
   const pins = useMemo<LeadPin[]>(() => leads.filter((l) => l.lat != null && l.lng != null).map((l) => {
     const h = leadHits.find((x) => x.lead.id === l.id);
     return { id: l.id, name: l.name, address: l.address, lat: l.lat!, lng: l.lng!, marker: markerFor(l), markerClass: markerClass(markerFor(l)), hit: h ? { report: h.report, miles: h.miles } : undefined, rep: l.rep, repColor: repColors[l.rep], repInitials: repInitials(l.rep) };
@@ -192,9 +206,13 @@ function Overview() {
       {kpis.map((k, i) => <Link key={k.label} to={k.to} onClick={clearHailFlash} className={`group wb-plate${k.label === "Storm opportunities" && hailFlash ? " sb-hail-flash" : ""}`}><PlateFace tone={plateTones[i]!} label={k.label} value={k.value} sub={k.sub} icon={k.icon} extra={mode === "advanced" && (i === 0 || i === 1 || i === 3) ? <span className="hidden sm:block"><Bars tone={tones[i]!} /></span> : undefined} /></Link>)}
     </div></>,
     map: <div>
+      <div className="mb-2 flex flex-wrap items-center justify-end gap-2 text-xs">
+        {lastImport && <Button size="sm" variant="outline" onClick={() => zoomToBatch(lastImport)}><MapPinned />Zoom to last import ({leads.filter((l) => l.importBatch === lastImport && l.lat != null).length})</Button>}
+        <Button size="sm" variant="outline" asChild><Link to="/dashboard/leads" search={{ import: "1" } as never}><FileUp />Import CSV</Link></Button>
+      </div>
       <section className="relative isolate min-w-0 overflow-hidden rounded-xl">
         <ClientOnly fallback={<div className="h-[300px] rounded-lg border border-border bg-muted" />}><Suspense fallback={<div className="h-[300px] rounded-lg border border-border bg-muted" />}>
-          <StormMap reports={reports} alerts={[]} pins={pins} focus={null} home={home} liveHail={liveHail} height={MAP_HEIGHT[layout.mapSize]} onSelectPin={(p) => void navigate({ to: "/dashboard/leads/$leadId", params: { leadId: p.id } })} />
+          <StormMap reports={reports} alerts={[]} pins={pins} focus={importFocus} home={home} liveHail={liveHail} height={MAP_HEIGHT[layout.mapSize]} onSelectPin={(p) => void navigate({ to: "/dashboard/leads/$leadId", params: { leadId: p.id } })} />
         </Suspense></ClientOnly>
         {hailStatus !== "ready" ? (
           <div className="absolute left-14 top-14 z-[500] max-w-[calc(100%-5rem)] rounded-full border border-border/60 bg-card/90 px-3 py-1 text-[11px] text-muted-foreground shadow-sm backdrop-blur-sm">

@@ -7,7 +7,7 @@ import { usePerms } from "@/lib/dash-role";
 import { useMembers } from "@/lib/members";
 import { SalesWorkflow } from "@/components/app/SalesWorkflow";
 import { MeasurePrompt } from "@/components/app/MeasurePrompt";
-import { ArrowUpDown, Building2, ChevronDown, Home, Plus, ScanLine, Search, Users, Phone, Trophy, FileText, Download } from "lucide-react";
+import { ArrowUpDown, Building2, ChevronDown, Home, Plus, ScanLine, Search, Users, Phone, Trophy, FileText, Download, FileUp, MapPinOff } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -23,6 +23,7 @@ import { MetricRow } from "@/components/app/CrmUi";
 import { usd, type Lead, type LeadStatus } from "@/lib/demo-data";
 import { PROPERTY_TYPES, US_STATES, composeAddress, normalizeState, type PropertyType } from "@/lib/lead-address";
 import { ScreenshotLeadImporter } from "@/components/app/ScreenshotLeadImporter";
+import { LeadCsvImport, LeadMapReviewList } from "@/components/app/LeadCsvImport";
 import { onSharedScreenshot, type SharedScreenshot } from "@/lib/share-intake";
 
 export const Route = createFileRoute("/_authenticated/dashboard/leads")({
@@ -70,6 +71,10 @@ function Leads() {
   const [sort, setSort] = useState<{ k: Key; asc: boolean }>({ k: "created", asc: false });
   const [open, setOpen] = useState(false);
   const [screenshotOpen, setScreenshotOpen] = useState(false);
+  const [csvOpen, setCsvOpen] = useState(false);
+  const [reviewOpen, setReviewOpen] = useState(false);
+  useEffect(() => { if (new URLSearchParams(window.location.search).get("import") === "1") setCsvOpen(true); }, []);
+  const needsReview = rows.filter((r) => r.geocode?.status === "needs_review");
   const [sharedScreenshot, setSharedScreenshot] = useState<SharedScreenshot | null>(null);
   useEffect(() => onSharedScreenshot((shared) => { setSharedScreenshot(shared); setScreenshotOpen(true); }), []);
   const [measure, setMeasure] = useState<string | null>(null);
@@ -112,6 +117,8 @@ function Leads() {
         <Select value={status} onValueChange={setStatus}><SelectTrigger className="w-40"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All statuses</SelectItem>{statuses.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent></Select>
         <Select value={ptypeFilter} onValueChange={setPtypeFilter}><SelectTrigger className="w-40"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All property types</SelectItem>{PROPERTY_TYPES.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent></Select>
         <Button variant="outline" onClick={() => { const csv = [["ID","Name","Address","Type","Status","Value"],...view.map(r=>[r.id,r.name,r.address,r.propertyType ?? "Not set",r.status,r.value])].map(row=>row.map(v=>`"${String(v).replaceAll('"','""')}"`).join(",")).join("\n"); const url=URL.createObjectURL(new Blob([csv],{type:"text/csv"})); const a=document.createElement("a"); a.href=url;a.download="stormbuddy-leads.csv";a.click();URL.revokeObjectURL(url); }}><Download />CSV</Button>
+        {needsReview.length > 0 && <Button variant="outline" onClick={() => setReviewOpen(true)}><MapPinOff />Map review ({needsReview.length})</Button>}
+        <Button variant="outline" onClick={() => setCsvOpen(true)}><FileUp />Import CSV</Button>
         <DropdownMenu><DropdownMenuTrigger asChild><Button><Plus /> Add lead<ChevronDown /></Button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuItem onSelect={() => setOpen(true)}><Plus />Enter manually</DropdownMenuItem><DropdownMenuItem onSelect={() => setScreenshotOpen(true)}><ScanLine />From Screenshot</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
       </div>
       <Card className="overflow-x-auto">
@@ -194,6 +201,8 @@ function Leads() {
           <DialogFooter><Button type="submit" form="lead" variant="hero">Save lead</Button></DialogFooter>
         </DialogContent>
       </Dialog>
+      <LeadCsvImport open={csvOpen} onOpenChange={setCsvOpen} />
+      <Dialog open={reviewOpen} onOpenChange={setReviewOpen}><DialogContent className="max-h-[85vh] max-w-2xl overflow-y-auto"><DialogHeader><DialogTitle>Leads not yet on the map</DialogTitle></DialogHeader><LeadMapReviewList leads={needsReview} /></DialogContent></Dialog>
     </div>
   );
 }

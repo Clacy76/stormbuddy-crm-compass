@@ -21,6 +21,13 @@ export interface Lead {
   lng?: number;
   /** Map marker type chosen by the roofer; falls back to a type based on status. */
   marker?: MarkerType;
+  /** CSV import provenance: the source list's own ID, scoped by importSource within this company. */
+  externalId?: string;
+  importSource?: string;
+  importBatch?: string;
+  importRaw?: { type: string; status: string; value: string };
+  /** Address lookup result for map pins; needs_review leads never get a guessed pin. */
+  geocode?: { status: "matched" | "needs_review"; reason?: string; precision?: string; checkedAt: string };
 }
 export type MarkerType = "Hot" | "Warm" | "Cold" | "In progress" | "Done";
 
