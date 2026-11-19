@@ -578,3 +578,5 @@ Approved plan: .lovable/plan/storm-buddy-platform-optimization-plan-2026-11-01.m
 - [x] Browser-verified in the preview: one dropped file and four files dropped together (two merged, one wrong layout, one .txt) load the same preview the picker does, with merged counts and per-file row labels; a clicked storm-page pin moves into its own map pane above every other pin and the panel's address-change controls render with the lead link.
 - [ ] Not browser-verified: saving an address change from the pin panel, because that would edit a real lead's record.
 - [ ] Publish decision: import button and map controls are preview-only until Curtis approves a release.
+
+- [x] Draft with Stormy in Plan Builder (typed intent + deterministic one-story concept geometry, undo/save, voice) — preview only

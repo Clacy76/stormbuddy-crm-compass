@@ -48,6 +48,11 @@ export async function exportConceptPlanPdf(document: PlanDocument, metadata: Pla
     pdf.setFont("helvetica", "normal"); pdf.setFontSize(8); pdf.setTextColor(45, 55, 65);
     pdf.text(formatFeetInches(length), mx - dy / norm * 9, my - dx / norm * 9, { align: "center" });
   }
+  for (const label of document.labels ?? []) {
+    pdf.setFont("helvetica", "bold"); pdf.setFontSize(8); pdf.setTextColor(23, 44, 71); pdf.text(label.text, px(label.x), py(label.y), { align: "center" });
+    if (label.detail) { pdf.setFont("helvetica", "normal"); pdf.setFontSize(6); pdf.setTextColor(90, 90, 90); pdf.text(label.detail, px(label.x), py(label.y) + 8, { align: "center" }); }
+  }
+  if (document.concept) { pdf.setFont("helvetica", "bold"); pdf.setFontSize(9); pdf.setTextColor(170, 90, 20); pdf.text(`CONCEPT SKETCH drafted with Stormy · living ${document.concept.computedLivingSqft.toFixed(0)} sq ft · garage ${document.concept.garageSqft.toFixed(0)} sq ft (separate)`, layout.margin, 78); }
   for (const opening of document.openings) {
     const wall = document.walls.find((item) => item.id === opening.wallId); if (!wall) continue;
     const placed = openingOnWall(opening, wall, document.nodes); if (!placed) continue;

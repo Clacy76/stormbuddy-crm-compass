@@ -5,6 +5,12 @@ export type PlanWall = { id: string; a: string; b: string; kind: WallKind };
 export type OpeningKind = "door" | "window" | "garage";
 export type PlanOpening = { id: string; wallId: string; offsetFt: number; lengthFt: number; kind: OpeningKind };
 export type PlanUnderlay = { fileId: string; name: string; x: number; y: number; widthFt: number; aspectRatio: number; opacity: number; calibrated: boolean };
+export type PlanLabel = { id: string; x: number; y: number; text: string; detail: string };
+/** Provenance of a Draft-with-Stormy concept sketch (see stormy-floorplan.ts). */
+export type ConceptRoomKind = "living" | "kitchen" | "dining" | "pantry" | "laundry" | "office" | "primary_bedroom" | "bedroom" | "primary_bath" | "bath" | "half_bath" | "other";
+export type ConceptRoom = { id: string; name: string; kind: ConceptRoomKind; zone: "front" | "back"; weight: number; order: number };
+export type ConceptProgram = { version: 1; stories: 1; targetLivingSqft: number; garageCars: 0 | 1 | 2 | 3; rooms: ConceptRoom[] };
+export type PlanConcept = { source: "stormy"; program: ConceptProgram; assumptions: string[]; fingerprint: string; computedLivingSqft: number; garageSqft: number; generatedAt: string };
 export type PlanDocument = {
   nodes: PlanNode[];
   walls: PlanWall[];
@@ -12,6 +18,8 @@ export type PlanDocument = {
   underlay: PlanUnderlay | null;
   gridInches: number;
   orthogonalSnap: boolean;
+  labels?: PlanLabel[];
+  concept?: PlanConcept | null;
 };
 export type PlanFace = { nodeIds: string[]; wallIds: string[]; areaSqft: number; perimeterFt: number; hasProposed: boolean; centroid: PlanPoint };
 export type PlanSummary = {
@@ -155,7 +163,14 @@ export function normalizePlanDocument(input: unknown): PlanDocument {
     fileId: safeId(rawUnderlay.fileId), name: String(rawUnderlay.name ?? "Reference").slice(0, 200), x: finite(rawUnderlay.x), y: finite(rawUnderlay.y),
     widthFt: clamp(finite(rawUnderlay.widthFt, 40), 0.1, 2000), aspectRatio: clamp(finite(rawUnderlay.aspectRatio, 1.4), 0.05, 20), opacity: clamp(finite(rawUnderlay.opacity, 0.35), 0.05, 1), calibrated: rawUnderlay.calibrated === true,
   } : null;
-  return { nodes, walls, openings, underlay, gridInches: [1, 3, 6, 12].includes(Number(value.gridInches)) ? Number(value.gridInches) : 3, orthogonalSnap: value.orthogonalSnap !== false };
+  const labels = (Array.isArray(value.labels) ? value.labels.slice(0, 60) : []).map((label) => ({ id: safeId(label?.id), x: roundInches(clamp(finite(label?.x), -10000, 10000), 0.01), y: roundInches(clamp(finite(label?.y), -10000, 10000), 0.01), text: String(label?.text ?? "").slice(0, 60), detail: String(label?.detail ?? "").slice(0, 80) })).filter((label) => label.id && label.text);
+  const rawConcept = value.concept as Partial<PlanConcept> | null | undefined;
+  const programJson = rawConcept?.program && typeof rawConcept.program === "object" ? JSON.stringify(rawConcept.program) : "";
+  const concept: PlanConcept | null = rawConcept && rawConcept.source === "stormy" && programJson && programJson.length < 20000 ? {
+    source: "stormy", program: JSON.parse(programJson), assumptions: (Array.isArray(rawConcept.assumptions) ? rawConcept.assumptions : []).slice(0, 20).map((item) => String(item).slice(0, 240)),
+    fingerprint: String(rawConcept.fingerprint ?? "").slice(0, 40), computedLivingSqft: finite(rawConcept.computedLivingSqft), garageSqft: finite(rawConcept.garageSqft), generatedAt: String(rawConcept.generatedAt ?? "").slice(0, 40),
+  } : null;
+  return { nodes, walls, openings, underlay, labels, concept, gridInches: [1, 3, 6, 12].includes(Number(value.gridInches)) ? Number(value.gridInches) : 3, orthogonalSnap: value.orthogonalSnap !== false };
 }
 
 export function planBounds(document: PlanDocument) {
