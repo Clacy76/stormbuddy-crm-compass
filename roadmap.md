@@ -531,3 +531,5 @@ Approved plan: .lovable/plan/storm-buddy-platform-optimization-plan-2026-11-01.m
 - [x] Fix accounting totals: invoiced vs collected, paid vs owed, rounding, errors not zeros
 - [x] Tests, typecheck, browser check, report
 - [ ] Owner decision: permanently delete ~274 hidden sample rows in real companies (blocked on Curtis's approval)
+
+- [x] Arturo email setup investigation (Nov 19): clients verified, Arturo's live attempts only Connect Gmail and stop at Google; tothshield.com is GoDaddy Microsoft 365 → Connect Outlook; GoDaddy copy corrected. Report docs/arturo-email-setup-2026-11-19.md. Preview only. Open: Arturo's own provider attempt/screenshot (needs Arturo).

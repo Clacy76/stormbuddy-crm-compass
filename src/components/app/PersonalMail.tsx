@@ -116,7 +116,7 @@ export function MailConnections({ companyId }: { companyId: string }) {
               {p.connected && <Button size="sm" variant="outline" disabled={busy === p.connector} onClick={async () => { setBusy(p.connector); try { await disconnectMail({ data: { connector: p.connector } }); await qc.invalidateQueries({ queryKey: STATUS_KEY }); toast.success("Disconnected. Saved mailbox copies remain until you delete them."); } catch (e) { toast.error(e instanceof Error ? e.message : "The mailbox could not be disconnected. Your saved connection was left unchanged."); } finally { setBusy(null); } }}>Disconnect</Button>}
             </span>
           </div>
-          <p className="mt-2 text-xs text-muted-foreground">{p.connector === "google_mail" ? "Works with Gmail and Google Workspace addresses." : "Works only with mailboxes hosted by Microsoft (Microsoft 365 or Outlook.com). An address hosted elsewhere — GoDaddy, one.com, cPanel, etc. — can't connect here even if you read it in the Outlook program."}</p>
+          <p className="mt-2 text-xs text-muted-foreground">{p.connector === "google_mail" ? "Works with Gmail and Google Workspace addresses. A business address on Microsoft 365 — including Microsoft 365 bought through GoDaddy — uses Connect Outlook instead." : "Works only with mailboxes hosted by Microsoft (Microsoft 365, including Microsoft 365 bought through GoDaddy, or Outlook.com). An address hosted elsewhere — such as one.com, cPanel, Yahoo, or GoDaddy Workspace Email — can't connect here even if you read it in the Outlook program."}</p>
           <div className="mt-3 border-t pt-3">
             <AlertDialog>
               <AlertDialogTrigger asChild><Button size="sm" variant="ghost" className="h-8 px-0 text-destructive" disabled={busy === p.connector}>Delete saved mailbox data</Button></AlertDialogTrigger>
@@ -134,6 +134,7 @@ export function MailConnections({ companyId }: { companyId: string }) {
               <p>Google clearance applies to a specific OAuth client and its approved scopes. Storm Buddy's live connection uses the configured Gmail client, the secure connector callback, and Gmail read/send only.</p>
               <p>If clearance covers that exact client and those scopes, the owner should open <a className="underline" href="https://console.cloud.google.com/auth/audience" target="_blank" rel="noreferrer">Google Auth Platform → Audience</a> and confirm the same client is in <b>Production</b> and this account fits its audience. Do not submit another verification request for an already-approved configuration.</p>
               <p>If clearance covers a different client, the workspace's secure Gmail connector still needs the approved client. If the app remains in <b>Testing</b>, only its approved test users can connect.</p>
+              <p>If Google's message names <b>lovable.dev</b>, that is only the secure callback address. The block still comes from Storm Buddy's own Google app — the project that owns the client ID shown in the Google page's address — so any test user must be added there, not to a Lovable project.</p>
               <p>Storm Buddy cannot inspect Google's audience setting, approve a tester, or bypass a Google denial. Never send a Google password or client secret through chat.</p>
             </div>
           </details>}
