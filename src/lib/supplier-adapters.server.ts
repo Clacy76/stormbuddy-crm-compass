@@ -5,6 +5,7 @@ import { parsePricing, parseQxoSetup, skuQuery } from "./qxo-rules";
 import { abcPricingRequest, abcSearchRequest, parseAbcAccounts, parseAbcCatalog, parseAbcPricing, requireAbcEnvironment } from "./abc";
 import { abcRequest } from "./abc.server";
 import type { MaterialLine, SupplierEnvironment, SupplierName } from "./supplier";
+import { srsApiUrl, srsNumericPrice } from "./srs";
 
 export type SetupChoice = { id: string; name: string; accountId?: string };
 export type CatalogItem = { itemNumber: string; name: string; uoms: string[]; prices: Record<string, number>; unavailable: boolean; requiresDimensions?: boolean };
@@ -29,7 +30,7 @@ async function genericGet(companyId: string, supplier: Exclude<SupplierName, "QX
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 20_000);
     try {
-      const response = await fetch(new URL(path, base), { headers: { Authorization: `Bearer ${auth.token}`, Accept: "application/json" }, signal: ctrl.signal });
+      const response = await fetch(srsApiUrl(base, path), { headers: { Authorization: `Bearer ${auth.token}`, Accept: "application/json" }, redirect: "manual", signal: ctrl.signal });
       if (!response.ok) {
         console.error("Supplier request failed", supplier, operation, response.status);
         return empty(null, `${supplier} answered with an error (${response.status}).`);
@@ -71,7 +72,10 @@ export async function fetchSupplierSetup(companyId: string, supplier: SupplierNa
   if (!branches.ok) return empty({ accounts: [], branches: [] }, branches.message);
   const result = {
     accounts: listOf(accounts.data).map((a) => ({ id: str(a, ["accountId", "accountNumber", "account", "id"]), name: str(a, ["accountName", "name"]) })).filter((a) => a.id),
-    branches: listOf(branches.data).map((b) => ({ id: str(b, ["branchNumber", "branchId", "branch", "id"]), name: str(b, ["branchName", "name"]) })).filter((b) => b.id),
+    branches: listOf(branches.data).map((b) => {
+      const accountId = str(b, ["accountId", "accountNumber", "customerCode", "account"]);
+      return { id: str(b, ["branchNumber", "branchCode", "branchId", "branch", "id"]), name: str(b, ["branchName", "name"]), ...(accountId ? { accountId } : {}) };
+    }).filter((b) => b.id),
   };
   if (!result.accounts.length || !result.branches.length) return empty(result, `${supplier} did not return recognizable account and branch records; confirm the response mapping before saving.`);
   return { ok: true, data: result, message: null };
@@ -122,8 +126,8 @@ export async function searchSupplierCatalog(companyId: string, supplier: Supplie
   for (const row of priceRows) {
     const sku = str(row, ["itemNumber", "skuId", "sku", "productId", "id"]);
     const uom = str(row, ["uom", "unitOfMeasure", "unit"]) || "EA";
-    const price = Number(row["price"] ?? row["unitPrice"] ?? row["customerPrice"]);
-    if (sku && Number.isFinite(price) && price >= 0) (prices[sku] ??= {})[uom] = price;
+    const price = srsNumericPrice(row["price"] ?? row["unitPrice"] ?? row["customerPrice"]);
+    if (sku && price !== null) (prices[sku] ??= {})[uom] = price;
   }
   return { ok: true, data: items.map((item) => ({ ...item, prices: prices[item.itemNumber] ?? {}, unavailable: false })), message: pricing.ok ? null : "Products loaded without prices; unpriced lines remain drafts." };
 }

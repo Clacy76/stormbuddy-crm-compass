@@ -25,6 +25,7 @@ export const Route = createFileRoute("/api/public/suppliers/callback")({
       if (!isSupplier(row.supplier)) return redirect("invalid");
       const supplier = row.supplier;
       const environment = normalizeEnvironment(supplier, row.environment);
+      if (supplier === "SRS Distribution") throw new Error("SRS does not use browser OAuth callbacks");
       const server = await import("@/lib/supplier-auth.server");
       const origin = process.env["APP_ORIGIN"] ?? "https://newlook.stormbuddy.co";
       const redirectUri = supplier === "QXO" ? QXO_CALLBACK_URL : supplier === "ABC Supply" ? ABC_CALLBACK_URL : `${origin}/api/public/suppliers/callback`;

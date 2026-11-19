@@ -1,5 +1,6 @@
 // Server-only supplier OAuth/token storage. Never import this module from client code.
 import type { SupplierEnvironment, SupplierName } from "./supplier";
+import { srsApiBaseName, srsAuthenticationSettings, srsAuthenticationUrl, srsClientCredentialsPayload } from "./srs";
 import { ABC_CALLBACK_URL, ABC_OAUTH, ABC_USER_SCOPES, abcClientIdSecret, abcClientSecretSecret, requireAbcEnvironment } from "./abc";
 import {
   assertQxoCodeVerifier,
@@ -32,8 +33,7 @@ export function supplierOAuthMissing(supplier: SupplierName, environment?: Suppl
     const abcEnvironment = requireAbcEnvironment(environment ?? "sandbox");
     required.push(abcClientIdSecret(abcEnvironment), abcClientSecretSecret(abcEnvironment));
   } else {
-    const p = prefix(supplier);
-    required.push(`${p}_CLIENT_ID`, `${p}_CLIENT_SECRET`, `${p}_OAUTH_AUTHORIZE_URL`, `${p}_OAUTH_TOKEN_URL`);
+    required.push(...srsAuthenticationSettings(environment ?? "sandbox").slice(1));
   }
   return required.filter((name) => !process.env[name]);
 }
@@ -48,26 +48,26 @@ export function supplierSubmitMissing(supplier: SupplierName, environment?: Supp
 function tokenUrl(supplier: SupplierName, environment?: SupplierEnvironment): string {
   if (supplier === "QXO") return QXO_OAUTH[requireQxoOAuthEnvironment(environment)].tokenUrl;
   if (supplier === "ABC Supply") return ABC_OAUTH[requireAbcEnvironment(environment)].tokenUrl;
-  return env(`${prefix(supplier)}_OAUTH_TOKEN_URL`);
+  return srsAuthenticationUrl(env(srsApiBaseName(environment ?? "sandbox")));
 }
 
 async function tokenRequest(supplier: SupplierName, params: Record<string, string>, environment?: SupplierEnvironment): Promise<TokenResponse> {
   const p = prefix(supplier);
   const qxo = supplier === "QXO";
   const abc = supplier === "ABC Supply";
+  const srs = supplier === "SRS Distribution";
   const abcEnvironment = abc ? requireAbcEnvironment(environment) : null;
   const clientIdName = qxo ? qxoClientIdSecret(environment) : abcEnvironment ? abcClientIdSecret(abcEnvironment) : `${p}_CLIENT_ID`;
   const clientId = env(clientIdName);
-  const headers: Record<string, string> = { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" };
+  const headers: Record<string, string> = srs ? { "Content-Type": "application/json", Accept: "application/json" } : { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" };
   const form = new URLSearchParams(params);
   if (qxo) {
     // QXO is a public client: identify it in the form body and never send a secret or Basic authorization.
     form.set("client_id", clientId);
     form.delete("client_secret");
-  } else {
-    const secretName = abcEnvironment ? abcClientSecretSecret(abcEnvironment) : `${p}_CLIENT_SECRET`;
-    headers["Authorization"] = `Basic ${btoa(`${clientId}:${env(secretName)}`)}`;
-    if (abc && params["grant_type"] === "refresh_token") form.set("scope", ABC_USER_SCOPES);
+  } else if (abcEnvironment) {
+    headers["Authorization"] = `Basic ${btoa(`${clientId}:${env(abcClientSecretSecret(abcEnvironment))}`)}`;
+    if (params["grant_type"] === "refresh_token") form.set("scope", ABC_USER_SCOPES);
   }
   const ctrl = new AbortController();
   const timeout = setTimeout(() => ctrl.abort(), 20_000);
@@ -75,7 +75,8 @@ async function tokenRequest(supplier: SupplierName, params: Record<string, strin
     const response = await fetch(tokenUrl(supplier, environment), {
       method: "POST",
       headers,
-      body: form.toString(),
+      body: srs ? JSON.stringify(srsClientCredentialsPayload(clientId, env("SRS_CLIENT_SECRET"))) : form.toString(),
+      redirect: "manual",
       signal: ctrl.signal,
     });
     // Never return or log the provider body: token-error responses can contain credentials.
@@ -100,10 +101,15 @@ export async function exchangeSupplierCode(supplier: SupplierName, code: string,
     if (redirectUri !== ABC_CALLBACK_URL) throw new Error("ABC redirect URI does not match the authorization attempt");
     return tokenRequest(supplier, { grant_type: "authorization_code", code, redirect_uri: redirectUri }, environment);
   }
-  return tokenRequest(supplier, { grant_type: "authorization_code", code, redirect_uri: redirectUri });
+  throw new Error("SRS uses server-to-server client credentials, not browser authorization-code OAuth");
+}
+
+export async function authenticateSrsClientCredentials(environment: SupplierEnvironment): Promise<TokenResponse> {
+  return tokenRequest("SRS Distribution", { grant_type: "client_credentials", scope: "ALL" }, environment);
 }
 
 export async function refreshSupplierToken(supplier: SupplierName, refreshToken: string, environment?: SupplierEnvironment): Promise<TokenResponse> {
+  if (supplier === "SRS Distribution") return authenticateSrsClientCredentials(environment ?? "sandbox");
   if (supplier === "QXO") requireQxoOAuthEnvironment(environment);
   if (supplier === "ABC Supply") requireAbcEnvironment(environment);
   return tokenRequest(supplier, { grant_type: "refresh_token", refresh_token: refreshToken }, environment);
@@ -163,11 +169,11 @@ export async function validSupplierToken(companyId: string, supplier: SupplierNa
   if (cred.access_expires_at && Date.parse(cred.access_expires_at) > Date.now() + 60_000) {
     return { token: await decrypt(cred.access_token_enc), environment: conn.environment };
   }
-  if (!cred.refresh_token_enc || refreshExpired) {
+  if (supplier !== "SRS Distribution" && (!cred.refresh_token_enc || refreshExpired)) {
     await db.from("supplier_connections").update({ status: "error", submit_enabled: false, last_error: "Supplier sign-in expired; reconnect required", updated_at: new Date().toISOString() }).eq("id", conn.id);
     throw new Error("Supplier sign-in expired; reconnect required");
   }
-  const oldRefresh = await decrypt(cred.refresh_token_enc);
+  const oldRefresh = cred.refresh_token_enc ? await decrypt(cred.refresh_token_enc) : "";
   try {
     const tokens = await refreshSupplierToken(supplier, oldRefresh, conn.environment);
     await storeSupplierTokens(companyId, supplier, conn.environment, tokens, conn.company_id, oldRefresh, true);
@@ -181,6 +187,7 @@ export async function validSupplierToken(companyId: string, supplier: SupplierNa
 }
 
 export async function startSupplierOAuth(companyId: string, supplier: SupplierName, environment: SupplierEnvironment, userId: string): Promise<string> {
+  if (supplier === "SRS Distribution") throw new Error("SRS uses server-to-server client credentials, not browser OAuth");
   const missing = supplierOAuthMissing(supplier, environment);
   if (missing.length) throw new Error(`Supplier OAuth is not configured: ${missing.join(", ")}`);
   const state = randomUrlSafeToken(48);
@@ -217,13 +224,5 @@ export async function startSupplierOAuth(companyId: string, supplier: SupplierNa
     url.searchParams.set("scope", ABC_USER_SCOPES);
     return url.toString();
   }
-  const p = prefix(supplier);
-  const url = new URL(env(`${p}_OAUTH_AUTHORIZE_URL`));
-  url.searchParams.set("client_id", env(`${p}_CLIENT_ID`));
-  url.searchParams.set("response_type", "code");
-  url.searchParams.set("redirect_uri", redirectUri);
-  url.searchParams.set("state", state);
-  const scopes = process.env[`${p}_OAUTH_SCOPES`];
-  if (scopes) url.searchParams.set("scope", scopes);
-  return url.toString();
+  throw new Error("Supplier does not support browser OAuth");
 }

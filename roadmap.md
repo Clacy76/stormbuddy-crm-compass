@@ -2,9 +2,10 @@
 
 ## SRS/RoofHub 2.0 audit — Nov 19, 2026
 
-- [ ] Trace current provider-specific versus generic adapter code, official authentication/settings, endpoints/environments, account/branch/customer/UOM/catalog/pricing support and job-linked drafts; never copy legacy cross-account fallback.
-- [ ] Verify runtime configuration presence only and per-company connection/order state without exposing credentials or contacting SRS; complete safe fixes/tests and document real-read versus fixture status.
-- [ ] Preserve weather, Workbench, ABC and QXO; no orders, login/consent, webhooks, email, credential rotation/migration, Cloudways changes or publish. Return exact next secure step and commit evidence.
+- [x] Traced generic adapter versus official SIPS `client_credentials` authentication, current endpoints/settings, tenant isolation, customer/branch/job-account, UOM/catalog/pricing and templates. Confirmed no legacy admin/first-any credential fallback in 2.0.
+- [x] Verified zero SRS connections/credentials/OAuth states/orders and only `SUPPLIER_TOKEN_KEY` present. Corrected SRS to server-to-server client-credentials authentication/reauthentication without browser OAuth; added HTTPS same-origin read guards, fail-closed account–branch pairing and null-price protection.
+- [x] Added six SRS tests including a mocked JSON client-credentials token request; 11 focused and 952 full tests plus typecheck passed. Signed-in preview shows exact missing `SRS_CLIENT_ID`, `SRS_CLIENT_SECRET`, `SRS_API_BASE_SANDBOX` with actions disabled. Fictional standard job-linked unpriced draft saved/listed/reopened with zero RoofHub requests; all QA rows removed and read back at zero.
+- [x] Documented remaining customer-validation/job-account/UOM/template/read gaps and exact source-only Cloudways command in `docs/srs-roofhub-audit-2026-11-19.md`. Preserved weather, Workbench, ABC and QXO; no provider calls, orders, login/consent, webhooks, email, credential rotation/migration, Cloudways changes or publish.
 
 ## Approved Workbench satchel, drafting portfolio and open cabinet — Nov 19, 2026
 

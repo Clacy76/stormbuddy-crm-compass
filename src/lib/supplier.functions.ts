@@ -3,7 +3,8 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { DEMO_QXO_CATALOG } from "./sandbox-rules";
 import { defaultEnvironment, environmentLabel, normalizeEnvironment, SUPPLIERS, type MaterialLine, type SupplierEnvironment, type SupplierName } from "./supplier";
-import { supplierOAuthMissing, supplierSubmitMissing, startSupplierOAuth, validSupplierToken } from "./supplier-auth.server";
+import { authenticateSrsClientCredentials, supplierOAuthMissing, supplierSubmitMissing, startSupplierOAuth, storeSupplierTokens, validSupplierToken } from "./supplier-auth.server";
+import { branchMatchesAccount } from "./srs";
 import { fetchSupplierSetup, searchSupplierCatalog } from "./supplier-adapters.server";
 
 // The named imports above intentionally contain only client-safe types/rules; server adapters execute inside handlers.
@@ -65,6 +66,11 @@ export const supplierConnect = createServerFn({ method: "POST" }).middleware([re
     await realCompany(ctx, data.companyId);
     requireEnvironment(data.supplier, data.environment);
     const environment = normalizeEnvironment(data.supplier, data.environment);
+    if (data.supplier === "SRS Distribution") {
+      const tokens = await authenticateSrsClientCredentials(environment);
+      await storeSupplierTokens(data.companyId, data.supplier, environment, tokens, ctx.userId);
+      return { url: null };
+    }
     const url = await startSupplierOAuth(data.companyId, data.supplier, environment, ctx.userId);
     return { url };
   });
@@ -90,7 +96,7 @@ export const supplierSaveSelection = createServerFn({ method: "POST" }).middlewa
     const result = await fetchSupplierSetup(data.companyId, data.supplier, data.environment);
     if (!result.ok) throw new Error(result.message);
     const account = result.data.accounts.find((a) => a.id === data.accountId);
-    const branch = result.data.branches.find((b) => b.id === data.branchId && (!b.accountId || b.accountId === data.accountId));
+    const branch = result.data.branches.find((b) => b.id === data.branchId && branchMatchesAccount(data.supplier, b.accountId, data.accountId));
     if (!account || !branch) throw new Error("That account or branch was not returned together for this verified supplier identity");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const now = new Date().toISOString();

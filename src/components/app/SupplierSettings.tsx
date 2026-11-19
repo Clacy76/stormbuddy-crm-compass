@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { supplierChoices, supplierConnect, supplierDisconnect, supplierSaveSelection, supplierSetSubmit, type supplierStatus } from "@/lib/supplier.functions";
+import { branchMatchesAccount } from "@/lib/srs";
 
 export type SupplierStatusRow = Awaited<ReturnType<typeof supplierStatus>>["rows"][number];
 type Choice = { id: string; name: string; accountId?: string };
@@ -24,7 +25,7 @@ export function SupplierSettings({ companyId, row, onRefresh }: { companyId: str
   const [branchId, setBranchId] = useState(row.branchId);
   const [productionConfirmed, setProductionConfirmed] = useState(false);
   const [busy, setBusy] = useState("");
-  const availableBranches = branches.filter((branch) => !branch.accountId || branch.accountId === accountId);
+  const availableBranches = branches.filter((branch) => branchMatchesAccount(row.supplier, branch.accountId, accountId));
   useEffect(() => { setEnvironment(row.environment); setAccountId(row.accountId); setBranchId(row.branchId); setAccounts([]); setBranches([]); setProductionConfirmed(false); }, [row.supplier, row.environment, row.accountId, row.branchId]);
 
   const run = async (key: string, work: () => Promise<void>) => {
@@ -39,7 +40,7 @@ export function SupplierSettings({ companyId, row, onRefresh }: { companyId: str
     if (!result.ok) throw new Error(result.message ?? "Supplier setup could not be loaded");
     if (!result.accounts.some((a) => a.id === accountId)) setAccountId(result.accounts[0]?.id ?? "");
     const nextAccount = result.accounts.some((a) => a.id === accountId) ? accountId : result.accounts[0]?.id ?? "";
-    if (!result.branches.some((b) => b.id === branchId && (!b.accountId || b.accountId === nextAccount))) setBranchId(result.branches.find((b) => !b.accountId || b.accountId === nextAccount)?.id ?? "");
+    if (!result.branches.some((b) => b.id === branchId && branchMatchesAccount(row.supplier, b.accountId, nextAccount))) setBranchId(result.branches.find((b) => branchMatchesAccount(row.supplier, b.accountId, nextAccount))?.id ?? "");
   });
 
   return <details className="rounded-xl border border-border bg-card p-4" open={!row.verified}>
@@ -48,14 +49,15 @@ export function SupplierSettings({ companyId, row, onRefresh }: { companyId: str
       {row.simulated ? <p className="rounded-md border border-dashed border-primary bg-primary/5 p-3 text-xs">Training only. Accounts, branches, products, prices and submissions are simulated; no supplier is contacted.</p> : <>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div><Label htmlFor="supplier-environment">Environment</Label><select id="supplier-environment" className="h-9 w-full rounded-md border border-input bg-background px-2" value={environment} disabled={!row.canManage || !!busy} onChange={(e) => { setEnvironment(e.target.value as typeof environment); setAccounts([]); setBranches([]); }}><option value={row.supplier === "QXO" ? "uat" : "sandbox"}>{row.supplier === "QXO" ? "UAT" : row.supplier === "SRS Distribution" ? "Hypercare / sandbox" : "Sandbox"}</option><option value="production">Production</option></select></div>
-          <div className="flex items-end"><Button type="button" variant="outline" disabled={!row.canManage || !row.configured || !!busy} onClick={() => run("connect", async () => { const result = await connect$({ data: { companyId, supplier: row.supplier, environment } }); window.location.assign(result.url); })}>{busy === "connect" ? <Loader2 className="animate-spin" /> : <Link2 />}{row.authReady ? "Reconnect supplier" : "Connect supplier"}</Button></div>
+          <div className="flex items-end"><Button type="button" variant="outline" disabled={!row.canManage || !row.configured || !!busy} onClick={() => run("connect", async () => { const result = await connect$({ data: { companyId, supplier: row.supplier, environment } }); if (result.url) window.location.assign(result.url); else toast.success("SRS server authentication succeeded. Customer and branch verification is still required."); })}>{busy === "connect" ? <Loader2 className="animate-spin" /> : <Link2 />}{row.supplier === "SRS Distribution" ? (row.authReady ? "Reauthenticate server" : "Authenticate server") : row.authReady ? "Reconnect supplier" : "Connect supplier"}</Button></div>
           <div className="flex items-end"><Button type="button" variant="outline" disabled={!row.canManage || !row.authReady || !!busy} onClick={loadChoices}>{busy === "choices" ? <Loader2 className="animate-spin" /> : <RefreshCw />}Load verified accounts</Button></div>
           {row.status !== "disconnected" && <div className="flex items-end"><Button type="button" variant="ghost" disabled={!row.canManage || !!busy} onClick={() => { if (window.confirm(`Disconnect ${row.supplier} and remove its stored sign-in? Saved orders remain.`)) void run("disconnect", async () => { await disconnect$({ data: { companyId, supplier: row.supplier } }); toast.success("Supplier disconnected; saved orders preserved"); }); }}><Link2Off />Disconnect</Button></div>}
         </div>
+        {row.supplier === "SRS Distribution" && <p className="text-xs text-muted-foreground">SRS uses server-to-server client credentials. No browser supplier sign-in, consent screen, or legacy token is used.</p>}
         {!row.configured && <p className="rounded-md border border-warning/40 bg-warning/10 p-3 text-xs">Server setup is incomplete: {row.missing.join(", ")}. Credentials are never entered in this browser.</p>}
         {row.lastError && <p className="text-xs text-destructive">{row.lastError}</p>}
         {accounts.length > 0 && branches.length > 0 && <div className="grid gap-3 rounded-lg border border-border p-3 sm:grid-cols-2 lg:grid-cols-3">
-          <div><Label htmlFor="supplier-account">Verified account</Label><select id="supplier-account" className="h-9 w-full rounded-md border border-input bg-background px-2" value={accountId} onChange={(e) => { const next = e.target.value; setAccountId(next); if (!availableBranches.some((b) => b.id === branchId && (!b.accountId || b.accountId === next))) setBranchId(branches.find((b) => !b.accountId || b.accountId === next)?.id ?? ""); }}>{accounts.map((a) => <option key={a.id} value={a.id}>{a.id} · {a.name}</option>)}</select></div>
+          <div><Label htmlFor="supplier-account">Verified account</Label><select id="supplier-account" className="h-9 w-full rounded-md border border-input bg-background px-2" value={accountId} onChange={(e) => { const next = e.target.value; setAccountId(next); if (!availableBranches.some((b) => b.id === branchId && branchMatchesAccount(row.supplier, b.accountId, next))) setBranchId(branches.find((b) => branchMatchesAccount(row.supplier, b.accountId, next))?.id ?? ""); }}>{accounts.map((a) => <option key={a.id} value={a.id}>{a.id} · {a.name}</option>)}</select></div>
           <div><Label htmlFor="supplier-branch">Verified branch</Label><select id="supplier-branch" className="h-9 w-full rounded-md border border-input bg-background px-2" value={branchId} onChange={(e) => setBranchId(e.target.value)}>{availableBranches.map((b) => <option key={`${b.accountId ?? "all"}-${b.id}`} value={b.id}>{b.id} · {b.name}</option>)}</select></div>
           <div className="flex items-end"><Button type="button" disabled={!accountId || !branchId || !!busy} onClick={() => run("save", async () => { const result = await save$({ data: { companyId, supplier: row.supplier, environment, accountId, branchId } }); toast.success(result.message); })}>{busy === "save" ? <Loader2 className="animate-spin" /> : <CheckCircle2 />}Verify & save selection</Button></div>
         </div>}
