@@ -13,7 +13,7 @@ import { alertIsExpired } from "@/lib/storm-sources";
 import { parseRadarCatalog, radarIsStale, radarLocalLabel, radarTileUrl, radarUtcLabel, RADAR_AUTOPLAY_DEFAULT, RADAR_MAX_NATIVE_ZOOM, RAINVIEWER_CATALOG_URL, type RadarCatalog } from "@/lib/radar";
 
 export interface MapPin { id: string; name: string; address: string; lat: number; lng: number; marker: string; markerClass: string; hit?: { report: StormReport; miles: number } | undefined; /** Glyph for a pin that isn't a lead, e.g. a checked address. */ icon?: string | undefined; /** Replaces the "Monitored · no hail nearby" tooltip line. */ statusText?: string | undefined; /** Sales rep who picked this home, plus their color and initials chip. */ rep?: string | undefined; repColor?: string | undefined; repInitials?: string | undefined }
-export interface StormMapFocus { lat: number; lng: number; zoom: number; key: number; bounds?: [number,number][]; eventId?: string; source?: "radar" | "spotter" | "simulated" | "nws"; title?: string; detail?: string }
+export interface StormMapFocus { lat: number; lng: number; zoom: number; key: number; bounds?: [number,number][]; eventId?: string; source?: "radar" | "spotter" | "simulated" | "mixed" | "nws"; title?: string; detail?: string }
 
 type Leaflet = typeof import("leaflet");
 type BaseName = "Terrain" | "Light" | "Street" | "Satellite + labels" | "Dark";
@@ -184,7 +184,11 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
   }, [catalog, frames.length]);
 
   useEffect(() => {
-    if (focus) setPlaying(false);
+    if (!focus) return;
+    setPlaying(false);
+    if (focus.source === "radar" || focus.source === "mixed") setShowHail(true);
+    if (focus.source === "spotter" || focus.source === "simulated" || focus.source === "mixed") setShowReports(true);
+    if (focus.source === "nws") setShowWarnings(true);
   }, [focus?.key]);
 
   useEffect(() => {
@@ -317,7 +321,7 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
   }, [bundle, pins, home?.lat, home?.lng, home?.address, showPins]);
 
   useEffect(() => {
-    if (!home || fittedRef.current || !bundle) return;
+    if (!home || fittedRef.current || !bundle || focusRef.current) return;
     viewRef.current = { center: [home.lat, home.lng], zoom: 9 };
     fittedRef.current = true;
     bundle.map.setView([home.lat, home.lng], 9, { animate: false });
@@ -328,6 +332,8 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
     fittedRef.current = true;
     viewRef.current = { center: [focus.lat, focus.lng], zoom: focus.zoom };
     const bounds = focus.bounds?.filter((p) => validLatLng(p[0], p[1]));
+    bundle.map.stop();
+    bundle.map.invalidateSize({ pan: false, animate: false });
     if (bounds?.length) { fittedFocusRef.current = focus; bundle.map.fitBounds(bounds, { padding: [40,40], maxZoom: 12, animate: false }); }
     else bundle.map.setView([focus.lat, focus.lng], focus.zoom, { animate: false });
   }, [bundle, focus]);
@@ -338,7 +344,12 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
     layer.clearLayers();
     if (!focus || !validLatLng(focus.lat, focus.lng)) { layer.remove(); return; }
     const css = getComputedStyle(map.getContainer());
-    if (!focus.bounds?.length) L.circleMarker([focus.lat, focus.lng], { radius: 13, color: css.getPropertyValue("--card").trim(), weight: 3, fillColor: css.getPropertyValue("--primary").trim(), fillOpacity: 0.22, interactive: false }).addTo(layer);
+    const bounds = focus.bounds?.filter((point) => validLatLng(point[0], point[1]));
+    if (bounds?.length && (focus.source === "radar" || focus.source === "mixed")) {
+      const outline = L.rectangle(bounds, { color: css.getPropertyValue("--primary").trim(), weight: 3, fill: false, dashArray: "8 6", interactive: false });
+      outline.bindTooltip(focus.source === "mixed" ? "Overview camera bounds · report points and bounding boxes are not damage footprints" : "Selected radar detection bounds · not a storm track or damage footprint");
+      outline.addTo(layer);
+    } else if (!bounds?.length) L.circleMarker([focus.lat, focus.lng], { radius: 13, color: css.getPropertyValue("--card").trim(), weight: 3, fillColor: css.getPropertyValue("--primary").trim(), fillOpacity: 0.22, interactive: false }).addTo(layer);
     layer.addTo(map);
   }, [bundle, focus, themeVersion]);
 
@@ -348,7 +359,7 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
   const stale = viewingLatest && radarIsStale(latestFrame, clock);
   const historical = !!frame && !viewingLatest;
 
-  return <div className="sb-weather-map relative w-full overflow-hidden rounded-lg border border-border bg-muted" style={{ height }}>
+  return <div className="sb-weather-map relative w-full overflow-hidden rounded-lg border border-border bg-muted" style={{ height }} data-selected-event={focus?.eventId ?? ""} data-selected-source={focus?.source ?? ""}>
     <div ref={element} className="absolute inset-0" aria-label="Weather map with precipitation radar, NOAA hail estimates, observed reports and NWS warnings" />
 
     <div className="absolute left-14 top-3 z-[600] flex max-w-[calc(100%-8rem)] items-start gap-2">

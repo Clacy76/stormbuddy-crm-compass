@@ -1,5 +1,12 @@
 # Storm Buddy optimization roadmap
 
+## Dashboard hail-area navigation and multi-area selection — Nov 19, 2026
+
+- [x] Inspected the real dashboard/storm feed, stable event identity, filters, late map initialization and camera behavior without production writes. Diagnostic company center: Washington, DC; NOAA MRMS showed 12 fresh cells at source time Nov 18, 23:30 UTC with zero stale tiles. SPC had zero today hail rows and one yesterday Florida report outside the 250-mile company area. The existing production aggregate click fitted its event and remained stable; multi-area selection was missing.
+- [x] Repaired dashboard-to-map selection, actual radar-bounds/report-point focus, event time/day/layer preservation, reselection and default-recenter guards. Added deterministic adjacent-cell areas and an all-area camera overview without treating points or bounds as damage footprints.
+- [x] Added the clickable Hail Affected Areas list with factual labels/time/size and loading/empty/stale/unavailable states. Verified individual and seven-area overview selection, real SPC point/reselection, Modern/Workbench and desktop/mobile without overflow or browser errors. Radar city labels are not guessed; coordinates/cell counts are shown.
+- [x] Passed typecheck, preview builds and 924/924 full tests. No migration, production writes or publication occurred; this patch is preview-only to avoid bundling unrelated accumulated changes. Report: `docs/hail-area-navigation-2026-11-19.md`.
+
 ## Live Gmail clearance and streamlined outbound email — Nov 19, 2026
 
 - [x] Traced the live Dashboard → Email → Connect Gmail authorization URL before consent: configured client `372332830839-9i1ej46c25g4gr79pmb1m6dd2a5t05et.apps.googleusercontent.com`, exact connector-gateway callback, offline code flow and only `gmail.readonly` + `gmail.send`; no old-client/callback/scope mismatch was found. Google's Production/audience and clearance coverage are not exposed by connector metadata, so no settings were changed or guessed.

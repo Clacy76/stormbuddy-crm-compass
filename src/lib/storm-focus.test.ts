@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decodeStormFocusBounds, parseStormFocusSearch, stormAlertMapFocus, stormFocusSearch } from "./storm-focus";
+import { decodeStormFocusBounds, parseStormFocusSearch, stormAlertMapFocus, stormFocusSearch, stormQueryMapFocus, stormReportMapFocus } from "./storm-focus";
 import type { StormReport } from "./noaa";
 
 const report: StormReport = {
@@ -39,5 +39,31 @@ describe("storm event deep links", () => {
     expect(focus).toMatchObject({ lat: 36.95, lng: -121.95, key: 42, eventId: "nws-fixture", source: "nws", bounds: polygon });
     expect(focus?.detail).toContain("official geometry bounds");
     expect(stormAlertMapFocus({ id: "empty", event: "Warning", headline: "", areaDesc: "", expires: "", polygons: [] }, 1)).toBeNull();
+  });
+
+  it("selects the exact report point and explicitly avoids inferring a footprint", () => {
+    const focus = stormReportMapFocus(report, 42);
+    expect(focus).toMatchObject({ key: 42, source: "spotter", lat: report.lat, lng: report.lng });
+    expect(focus.eventId).toContain("spotter:hail:1845:36.97410:-122.03080");
+    expect(focus.bounds).toBeUndefined();
+    expect(focus.detail).toContain("Fixed-size report point");
+    expect(focus.detail).toContain("no affected-area polygon inferred");
+  });
+
+  it("reselecting the same event creates a new camera request without changing its identity", () => {
+    const query = stormFocusSearch(report);
+    const first = stormQueryMapFocus(query, 1);
+    const second = stormQueryMapFocus(query, 2);
+    expect(second.key).toBe(2);
+    expect(second.eventId).toBe(first.eventId);
+    expect(second.title).toBe(first.title);
+  });
+
+  it("labels mixed overviews as camera bounds, not storm damage geometry", () => {
+    const query = { lat: 39.5, lng: -78.5, zoom: 12, source: "mixed" as const, event: "overview-fixture", bounds: "39,-80,40,-77", at: report.observedAt! };
+    expect(parseStormFocusSearch(query)).toMatchObject({ source: "mixed", event: "overview-fixture" });
+    const focus = stormQueryMapFocus(query, 7);
+    expect(focus.detail).toContain("Overview camera bounds");
+    expect(focus.detail).toContain("not damage footprints");
   });
 });

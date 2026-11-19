@@ -5,6 +5,7 @@ import { largestHailNear } from "@/lib/hail-cells";
 import { milesBetween } from "@/lib/noaa";
 import { HAIL_BANDS_MILES } from "@/lib/hail-calibrate";
 import { mrmsDayBands } from "@/lib/hail-history";
+import { COMPANY_AREA_MILES } from "@/lib/storm-activity";
 
 /** Radar hail estimated within this distance of a home is flagged as "near" it (a radar estimate, not a confirmed roof hit). */
 export const AT_HOME_MILES = 0.5;
@@ -42,7 +43,7 @@ export const getLiveHail = createServerFn({ method: "POST" })
   })
   .handler(async ({ data, context }) => {
     const keys = new Map<string, { lat: number; lon: number }>();
-    for (const t of tilesAround(data.center.lat, data.center.lng, 250)) keys.set(`${t.lat},${t.lon}`, t);
+    for (const t of tilesAround(data.center.lat, data.center.lng, COMPANY_AREA_MILES)) keys.set(`${t.lat},${t.lon}`, t);
     for (const p of data.points) for (const t of tilesAround(p.lat, p.lng, AT_HOME_MILES)) keys.set(`${t.lat},${t.lon}`, t);
     const lats = [...new Set([...keys.values()].map((k) => k.lat))];
     const lons = [...new Set([...keys.values()].map((k) => k.lon))];
@@ -64,7 +65,7 @@ export const getLiveHail = createServerFn({ method: "POST" })
     // Map layer: full-resolution 0.01° cells (no thinning, which widened paths by up to 3x).
     const mapCells: HailCell[] = [];
     let truncated = false;
-    for (const t of tilesAround(data.center.lat, data.center.lng, 250)) for (const c of byTile.get(`${t.lat},${t.lon}`) ?? []) {
+    for (const t of tilesAround(data.center.lat, data.center.lng, COMPANY_AREA_MILES)) for (const c of byTile.get(`${t.lat},${t.lon}`) ?? []) {
       if (mapCells.length >= MAP_CELL_CAP) { truncated = true; break; }
       mapCells.push(c);
     }

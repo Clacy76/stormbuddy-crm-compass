@@ -28,7 +28,7 @@ import { PinSpotlight } from "@/components/app/PinSpotlight";
 import { LiveStormChasers } from "@/components/app/LiveStormChasers";
 import { OfficialStormFeed } from "@/components/app/OfficialStormFeed";
 import { convectiveDay, filterOfficialReports, filterOfficialAlerts, US_STATES } from "@/lib/storm-sources";
-import { decodeStormFocusBounds, parseStormFocusSearch, stormAlertMapFocus } from "@/lib/storm-focus";
+import { parseStormFocusSearch, stormAlertMapFocus, stormQueryMapFocus, stormReportMapFocus, stormReportEventId } from "@/lib/storm-focus";
 
 const StormMap = lazy(() => import("@/components/app/StormMap").then((m) => ({ default: m.StormMap })));
 
@@ -132,7 +132,6 @@ function Storm() {
   const windowLabel = day === "today" ? "today and yesterday" : day === "yesterday" ? "yesterday and today" : `${day}, plus today and yesterday`;
 
   const { address: linkedAddress, lat: linkedLat, lng: linkedLng, zoom: linkedZoom, day: linkedDay, source: linkedSource, event: linkedEvent, kind: linkedKind, at: linkedAt, title: linkedTitle, bounds: linkedBoundsValue } = Route.useSearch();
-  const linkedBounds = decodeStormFocusBounds(linkedBoundsValue);
   const linkedRan = useRef<string | null>(null);
   useEffect(() => {
     if (!linkedAddress || linkedRan.current === linkedAddress) return;
@@ -143,22 +142,35 @@ function Storm() {
   }, [linkedAddress]);
 
   // Preserve the selected source event through validation, filters, lazy map readiness and reload.
-  const focusRan = useRef<string | null>(null);
   const scrolledFocus = useRef<number | null>(null);
   const mapSection=useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (linkedLat == null || linkedLng == null) return;
-    const k = JSON.stringify([linkedLat, linkedLng, linkedZoom, linkedDay, linkedSource, linkedEvent, linkedAt, linkedBounds]);
-    if (focusRan.current === k) return;
-    focusRan.current = k;
     if (linkedDay) setDay(linkedDay);
     setStateFilter("");
     setMinHail(0);
     if (linkedKind) setShow((current) => ({ ...current, [linkedKind]: true }));
-    const sourceLabel = linkedSource === "radar" ? "NOAA MRMS rolling 24-hour maximum estimate · not a spotter report or verified damage" : linkedSource === "simulated" ? "SIMULATED TEST · not a real storm" : "NOAA SPC preliminary ground report";
-    const detail = [sourceLabel, linkedAt ? `Source time ${formatLocalDateTime(linkedAt)}` : "Source time unavailable", linkedBounds && linkedSource === "radar" ? "Fitted to the supplied radar detection bounds; no storm track or damage footprint inferred." : null].filter(Boolean).join(" · ");
-    setFocus({ lat: linkedLat, lng: linkedLng, zoom: linkedZoom ?? 12, key: Date.now(), ...(linkedBounds ? { bounds: linkedBounds } : {}), ...(linkedTitle ? { title: linkedTitle } : {}), detail, eventId: linkedEvent ?? `point:${linkedLat}:${linkedLng}:${linkedAt ?? ""}`, ...(linkedSource ? { source: linkedSource } : {}) });
-  }, [linkedLat, linkedLng, linkedZoom, linkedDay, linkedSource, linkedEvent, linkedKind, linkedAt, linkedTitle, linkedBounds]);
+    setFocus(stormQueryMapFocus({
+      lat: linkedLat,
+      lng: linkedLng,
+      ...(linkedZoom != null ? { zoom: linkedZoom } : {}),
+      ...(linkedDay ? { day: linkedDay } : {}),
+      ...(linkedSource ? { source: linkedSource } : {}),
+      ...(linkedEvent ? { event: linkedEvent } : {}),
+      ...(linkedKind ? { kind: linkedKind } : {}),
+      ...(linkedAt ? { at: linkedAt } : {}),
+      ...(linkedTitle ? { title: linkedTitle } : {}),
+      ...(linkedBoundsValue ? { bounds: linkedBoundsValue } : {}),
+    }, Date.now()));
+  }, [linkedLat, linkedLng, linkedZoom, linkedDay, linkedSource, linkedEvent, linkedKind, linkedAt, linkedTitle, linkedBoundsValue]);
+
+  const selectReport = (report: StormReport) => {
+    if (report.day) setDay(report.day);
+    setStateFilter("");
+    setMinHail(0);
+    setShow((current) => ({ ...current, [report.kind]: true }));
+    setFocus(stormReportMapFocus(report, Date.now()));
+  };
 
   useEffect(() => {
     if (!mapReady || !focus?.eventId || scrolledFocus.current === focus.key) return;
@@ -240,7 +252,7 @@ function Storm() {
       </div>}
 
       {(reportsQ.data?.error || alertsQ.data?.error) && <p className="rounded-md border border-border bg-muted p-3 text-sm">{reportsQ.data?.error} {alertsQ.data?.error}</p>}
-      <OfficialStormFeed reports={officialReports} alerts={alerts} reportError={reportsQ.data?.error ?? null} alertError={alertsQ.data?.error ?? null} loading={reportsQ.isLoading || alertsQ.isLoading} checkedAt={Math.min(reportsQ.dataUpdatedAt, alertsQ.dataUpdatedAt)} day={convectiveDay(day)} onGo={(lat, lng) => {go(lat, lng, 12);mapSection.current?.scrollIntoView({block:'start'});}} onLocateAlert={a=>{const next=stormAlertMapFocus(a,Date.now());if(!next)return;setFocus(next);mapSection.current?.scrollIntoView({block:'start'});}} />
+      <OfficialStormFeed reports={officialReports} alerts={alerts} reportError={reportsQ.data?.error ?? null} alertError={alertsQ.data?.error ?? null} loading={reportsQ.isLoading || alertsQ.isLoading} checkedAt={Math.min(reportsQ.dataUpdatedAt, alertsQ.dataUpdatedAt)} day={convectiveDay(day)} onGo={selectReport} onLocateAlert={a=>{const next=stormAlertMapFocus(a,Date.now());if(!next)return;setFocus(next);mapSection.current?.scrollIntoView({block:'start'});}} />
 
       <div ref={mapSection} className="scroll-mt-16 grid gap-4 lg:h-[calc(100vh-6rem)] lg:min-h-[560px] lg:grid-cols-[1fr_320px]">
         <div className="min-w-0 h-[520px] lg:sticky lg:top-2 lg:h-full lg:self-start"><ClientOnly fallback={<div className="h-[520px] rounded-lg border border-border bg-muted" />}>
@@ -349,7 +361,7 @@ function Storm() {
             <CardContent className="space-y-2 text-sm">
               <p className="text-xs text-muted-foreground">Watching {leadPins.length} lead {leadPins.length === 1 ? "address" : "addresses"}{unmapped > 0 ? ` · ${unmapped} still being located` : ""}. Reports within {CLIENT_HAIL_RADIUS_MILES} miles flag follow-up; they do not confirm roof damage.</p>
               {hits.length === 0 ? <p className="text-muted-foreground">No leads near reports for this day.</p> : hits.map(({ lead, report, miles }) => (
-                <Button variant="outline" key={lead.id} className="block h-auto w-full whitespace-normal rounded-md border border-destructive/40 bg-destructive/5 p-2 text-left hover:bg-destructive/10" onClick={() => go(report.lat, report.lng, 12)}>
+                <Button variant="outline" key={lead.id} className="block h-auto w-full whitespace-normal rounded-md border border-destructive/40 bg-destructive/5 p-2 text-left hover:bg-destructive/10" onClick={() => selectReport(report)}>
                   <strong>{lead.name}</strong>
                   <div className="text-xs text-muted-foreground">{formatMagnitude(report)} · {miles.toFixed(1)} mi away{report.location === "Simulated storm" ? " · simulated" : ""}</div>
                 </Button>
@@ -362,8 +374,8 @@ function Storm() {
             </CardContent></Card>
           <Card><CardHeader><CardTitle className="flex items-center gap-2 text-base"><CloudHail className="h-5 w-5 text-ink-primary" />Largest hail</CardTitle></CardHeader>
             <CardContent className="space-y-1 text-sm">
-              {reportsQ.isLoading ? <p className="text-muted-foreground">Loading NOAA reports…</p> : largest.length === 0 ? <p className="text-muted-foreground">No hail reported for this day.</p> : largest.map((r, i) => (
-                <button key={i} className="flex w-full justify-between gap-2 rounded px-1 py-1 text-left hover:bg-muted" onClick={() => go(r.lat, r.lng)}>
+              {reportsQ.isLoading ? <p className="text-muted-foreground">Loading NOAA reports…</p> : largest.length === 0 ? <p className="text-muted-foreground">No hail reported for this day.</p> : largest.map((r) => (
+                <button key={stormReportEventId(r)} className="flex w-full justify-between gap-2 rounded px-1 py-1 text-left hover:bg-muted" onClick={() => selectReport(r)}>
                   <span>{r.location === "Simulated storm" ? "SIMULATED TEST · not a real storm" : `${r.location}, ${r.state}`}</span><span className="shrink-0 font-semibold">{formatMagnitude(r).replace(" hail", "")} · {formatReportDateTime(r)}</span>
                 </button>
               ))}

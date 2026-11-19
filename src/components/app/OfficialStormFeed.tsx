@@ -7,7 +7,7 @@ const timestamp = (value?: string | null) => value && Number.isFinite(Date.parse
 
 export function OfficialStormFeed({ reports, alerts, reportError, alertError, loading, checkedAt, day, onGo,onLocateAlert }: {
   reports: StormReport[]; alerts: WeatherAlert[]; reportError?: string | null; alertError?: string | null;
-  loading: boolean; checkedAt: number; day: string; onGo: (lat: number, lng: number) => void;
+  loading: boolean; checkedAt: number; day: string; onGo: (report: StormReport) => void;
   onLocateAlert?: (alert:WeatherAlert)=>void;
 }) {
   return <section className="min-w-0 border-t border-border py-4" aria-label="Official storm feed">
@@ -33,7 +33,7 @@ export function OfficialStormFeed({ reports, alerts, reportError, alertError, lo
         {reportError ? <p role="status" className="text-sm text-warning-ink">{reportError}</p> : loading ? <p className="text-sm text-muted-foreground">Loading official reports…</p> : reports.length === 0 ? <p className="text-sm text-muted-foreground">No official reports match these filters; reports may arrive later.</p> : <div className="max-h-80 divide-y divide-border overflow-y-auto">
           {reports.map((r, i) => <article key={`${r.kind}-${r.lat}-${r.lng}-${r.time}-${i}`} className="flex items-start justify-between gap-3 py-3 text-sm">
             <div className="min-w-0"><strong>{formatMagnitude(r)}</strong><p>{r.location}, {r.county} County, {r.state}</p><p className="text-xs text-muted-foreground">Observed {timestamp(r.observedAt)} · NOAA SPC</p><p className="mt-1 text-xs text-muted-foreground">{r.comments}</p></div>
-            <Button size="icon" variant="outline" aria-label={`Locate report near ${r.location}`} onClick={() => onGo(r.lat, r.lng)}><MapPin /></Button>
+            <Button size="icon" variant="outline" aria-label={`Locate report near ${r.location}`} onClick={() => onGo(r)}><MapPin /></Button>
           </article>)}
         </div>}
       </TabsContent>

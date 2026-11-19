@@ -1,7 +1,7 @@
 import { cellBounds } from "@/lib/hail-cells";
 import { formatLocalDateTime, formatMagnitude, validLatLng, type ReportKind, type StormReport, type WeatherAlert } from "@/lib/noaa";
 
-export type StormFocusSource = "radar" | "spotter" | "simulated";
+export type StormFocusSource = "radar" | "spotter" | "simulated" | "mixed";
 export type StormFocusBounds = [[number, number], [number, number]];
 
 export interface StormFocusQuery {
@@ -60,6 +60,41 @@ export function stormFocusSearch(report: StormReport): StormFocusQuery {
   };
 }
 
+/** Build the same selected-event map state for deep links and in-page report lists. */
+export function stormQueryMapFocus(query: Partial<StormFocusQuery> & { lat: number; lng: number }, key: number) {
+  const bounds = decodeStormFocusBounds(query.bounds);
+  const sourceLabel = query.source === "radar"
+    ? "NOAA MRMS rolling 24-hour maximum estimate · not a spotter report or verified damage"
+    : query.source === "simulated"
+      ? "SIMULATED TEST · not a real storm"
+      : query.source === "mixed"
+        ? "Mixed hail overview · each area retains its own source; points and estimates remain distinct"
+        : "NOAA SPC preliminary ground report";
+  const geometry = query.source === "mixed" && bounds
+    ? "Overview camera bounds fit the supplied report points and radar detection bounds; points and bounding boxes are not damage footprints."
+    : bounds && query.source === "radar"
+      ? "Fitted to the supplied radar detection bounds; no storm track or damage footprint inferred."
+      : !bounds
+        ? "Fixed-size report point; no affected-area polygon inferred."
+        : null;
+  const detail = [sourceLabel, query.at ? `Source time ${formatLocalDateTime(query.at)}` : "Source time unavailable", geometry].filter(Boolean).join(" · ");
+  return {
+    lat: query.lat,
+    lng: query.lng,
+    zoom: query.zoom ?? 12,
+    key,
+    ...(bounds ? { bounds } : {}),
+    title: query.title ?? "Selected storm report",
+    detail,
+    eventId: query.event ?? `point:${query.lat}:${query.lng}:${query.at ?? ""}`,
+    ...(query.source ? { source: query.source } : {}),
+  };
+}
+
+export function stormReportMapFocus(report: StormReport, key: number) {
+  return stormQueryMapFocus(stormFocusSearch(report), key);
+}
+
 /** Fit only official NWS geometry and make the selected warning's source/expiry explicit. */
 export function stormAlertMapFocus(alert: WeatherAlert, key: number) {
   const bounds = alert.polygons.flat().filter((point) => validLatLng(point[0], point[1]));
@@ -96,7 +131,7 @@ export function parseStormFocusSearch(search: Record<string, unknown> | StormFoc
     lng,
     zoom: Number.isFinite(rawZoom) ? Math.max(3, Math.min(18, rawZoom)) : 12,
     ...(day ? { day } : {}),
-    ...(source === "radar" || source === "spotter" || source === "simulated" ? { source } : {}),
+    ...(source === "radar" || source === "spotter" || source === "simulated" || source === "mixed" ? { source } : {}),
     ...(event ? { event } : {}),
     ...(kind === "hail" || kind === "wind" || kind === "tornado" ? { kind } : {}),
     ...(at ? { at } : {}),
