@@ -1,3 +1,5 @@
+import { tradeScope } from "./plan-trades";
+import { TRADE_LABEL } from "./plan-trades-model";
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { normalizePlanDocument, summarizePlan, type PlanDocument } from "./concept-plan";
@@ -92,9 +94,10 @@ export const getConceptPlanEstimateSource = createServerFn({ method: "POST" }).m
       context.supabase.from("concept_plan_revisions").select("revision,data,created_at").eq("company_id", data.companyId).eq("plan_id", data.planId).eq("revision", data.revision).maybeSingle(),
     ]);
     if (!plan || !revision || plan.lead_rec_id !== data.leadRecId) throw new Error("This saved plan revision is not available for the selected lead");
-    const summary = summarizePlan(normalizePlanDocument(revision.data));
+    const planDoc = normalizePlanDocument(revision.data), summary = summarizePlan(planDoc);
+    const trades = tradeScope(planDoc).map((t) => ({ trade: t.trade, label: TRADE_LABEL[t.trade], counts: t.counts, routeCount: t.routeCount, status: t.status }));
     if (!(summary.addedAreaSqft > 0)) throw new Error("Close the proposed plan area and save that revision before using its quantities");
-    return { planId: plan.id, revision: revision.revision, title: plan.title, savedAt: revision.created_at, areaSqft: summary.addedAreaSqft, proposedWallFt: summary.proposedWallFt, doors: summary.doors, windows: summary.windows, garageOpenings: summary.garageOpenings };
+    return { planId: plan.id, revision: revision.revision, title: plan.title, savedAt: revision.created_at, areaSqft: summary.addedAreaSqft, proposedWallFt: summary.proposedWallFt, doors: summary.doors, windows: summary.windows, garageOpenings: summary.garageOpenings, ...(trades.length ? { trades } : {}) };
   });
 
 function bytesMatchMime(bytes: Uint8Array, mime: string) {

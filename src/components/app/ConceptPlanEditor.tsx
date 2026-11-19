@@ -16,6 +16,9 @@ import { OpeningInspector, WallInspector } from "./PlanInspectors";
 import { StormyPlanDraft } from "./StormyPlanDraft";
 import { PlanViews } from "./PlanViews";
 import { PhotoConceptPanel } from "./PhotoConceptPanel";
+import { TradeCoordinationPanel, TradeOverlay, type TradeSelection, type TradeTool } from "./TradeCoordination";
+import { itemPosition, placeAt, tradeChecks, tradesOf } from "@/lib/plan-trades";
+import { emptyTrades, type PlanTrades } from "@/lib/plan-trades-model";
 
 const uid = (prefix: string) => `${prefix}-${crypto.randomUUID()}`;
 type Tool = "select" | "wall" | "door" | "window" | "garage" | "calibrate";
@@ -52,7 +55,7 @@ async function referenceView(url: string, mime: string): Promise<UnderlayView> {
 }
 
 export function ConceptPlanEditor({ planId, leadId, onCreated }: { planId?: string; leadId?: string; onCreated: (planId: string) => void }) {
-  const { active } = useCompany(), { leads, loaded: leadsLoaded } = useCrm(), perms = usePerms();
+  const { active, displayName, email } = useCompany(), { leads, loaded: leadsLoaded } = useCrm(), perms = usePerms();
   const companyId = active.companyId;
   const [meta, setMeta] = useState<Meta>({ id: planId ?? null, title: "Untitled concept plan", leadRecId: leadId ?? null, latestRevision: 0, updatedAt: null });
   const [doc, setDoc] = useState<PlanDocument>(EMPTY_PLAN); const [history, setHistory] = useState<PlanDocument[]>([]);
@@ -63,6 +66,10 @@ export function ConceptPlanEditor({ planId, leadId, onCreated }: { planId?: stri
   const [underlay, setUnderlay] = useState<UnderlayView | null>(null); const [underlayBusy, setUnderlayBusy] = useState(false);
   const [calibration, setCalibration] = useState<PlanPoint[]>([]); const [calibrationFeet, setCalibrationFeet] = useState(10);
   const [pdfScale, setPdfScale] = useState<PdfScale>(4); const [exporting, setExporting] = useState(false);
+  const [tradeMode, setTradeMode] = useState<"item" | "route" | "beam" | null>(null); const [tradeTool, setTradeTool] = useState<TradeTool>({ trade: "plumbing", kind: "sink" });
+  const [routeDraft, setRouteDraft] = useState<{ fromId: string; waypoints: PlanPoint[] } | null>(null); const [beamStart, setBeamStart] = useState<PlanPoint | null>(null);
+  const [tradeSel, setTradeSel] = useState<TradeSelection>(null); const [dragTrade, setDragTrade] = useState<{ kind: "item"; id: string } | { kind: "wp"; id: string; index: number } | null>(null);
+  const tradeIssues = useMemo(() => tradeChecks(doc), [doc]);
   const svgRef = useRef<SVGSVGElement>(null); const counter = useRef(0);
   const canEdit = perms("proposals", "edit") !== "none";
   const selectedLead = meta.leadRecId ? leads.find((lead) => lead.id === meta.leadRecId) : undefined;
@@ -71,10 +78,27 @@ export function ConceptPlanEditor({ planId, leadId, onCreated }: { planId?: stri
   const selectedOpening = selection?.type === "opening" ? doc.openings.find((opening) => opening.id === selection.id) : undefined;
   const openingWall = selectedOpening ? doc.walls.find((wall) => wall.id === selectedOpening.wallId) : undefined;
 
+  // Read the latest document from a ref so the history push happens once (updater functions may run twice in development).
+  const docRef = useRef(doc); docRef.current = doc;
   const commit = useCallback((next: PlanDocument | ((current: PlanDocument) => PlanDocument)) => {
-    setDoc((current) => { const value = typeof next === "function" ? next(current) : next; setHistory((items) => [...items.slice(-49), current]); return normalizePlanDocument(value); });
-    setDirty(true);
+    const current = docRef.current, value = normalizePlanDocument(typeof next === "function" ? next(current) : next);
+    docRef.current = value; setHistory((items) => [...items.slice(-49), current]); setDoc(value); setDirty(true);
   }, []);
+  const commitTrades = useCallback((fn: (t: PlanTrades, d: PlanDocument) => PlanTrades, note?: string) => {
+    commit((current) => ({ ...current, trades: fn(current.trades ?? emptyTrades(), current) })); if (note) toast.success(`${note} — Undo reverses it in one step. Save to keep it.`);
+  }, [commit]);
+  const tradeItemDown = (id: string, event: React.PointerEvent) => {
+    setTradeSel({ type: "item", id }); setSelection(null); if (!canEdit) return;
+    if (tradeMode === "route") {
+      if (!routeDraft) { setRouteDraft({ fromId: id, waypoints: [] }); return; }
+      if (id === routeDraft.fromId) return;
+      const draft = routeDraft, trade = tradeTool.trade;
+      commitTrades((t, d) => { const from = t.items.find((i) => i.id === draft.fromId), to = t.items.find((i) => i.id === id); if (!from || !to) return t; return { ...t, routes: [...t.routes, { id: uid("TR"), trade, fromId: from.id, toId: to.id, waypoints: draft.waypoints.map((w) => ({ x: Math.round(w.x * 100) / 100, y: Math.round(w.y * 100) / 100 })), ends: { from: itemPosition(d, from), to: itemPosition(d, to) }, label: "", source: "manual" }] }; }, "Route drawn");
+      setRouteDraft(null); return;
+    }
+    if (tradeMode) return;
+    setHistory((items) => [...items.slice(-49), doc]); setDragTrade({ kind: "item", id }); (event.currentTarget as Element).setPointerCapture?.(event.pointerId);
+  };
   const loadUnderlay = useCallback(async (fileId: string, plan: string, existing: PlanUnderlay | null) => {
     setUnderlayBusy(true);
     try {
@@ -120,6 +144,10 @@ export function ConceptPlanEditor({ planId, leadId, onCreated }: { planId?: stri
   };
   const canvasDown = (event: React.PointerEvent<SVGSVGElement>) => {
     if (event.button !== 0 || !canEdit || dragNode) return; const point = pointFromEvent(event); if (!point) return;
+    if (tradeMode === "item") { const at = placeAt(doc, point), item = { id: uid("TI"), trade: tradeTool.trade, kind: tradeTool.kind, ...at, label: "", source: "manual" as const }; commitTrades((t) => ({ ...t, visible: { ...t.visible, [item.trade]: true }, items: [...t.items, item] })); setTradeSel({ type: "item", id: item.id }); return; }
+    if (tradeMode === "route") { if (routeDraft) setRouteDraft({ ...routeDraft, waypoints: [...routeDraft.waypoints, point] }); else toast.error("Click a symbol to start the route"); return; }
+    if (tradeMode === "beam") { if (!beamStart) { setBeamStart(point); return; } const a = beamStart; commitTrades((t) => ({ ...t, beams: [...t.beams, { id: uid("TB"), a: { x: Math.round(a.x * 100) / 100, y: Math.round(a.y * 100) / 100 }, b: { x: Math.round(point.x * 100) / 100, y: Math.round(point.y * 100) / 100 }, label: `Beam ${tradesOf(doc).beams.length + 1}` }] }), "Modeled beam added"); setBeamStart(null); return; }
+    setTradeSel(null);
     if (tool === "wall") { addWallPoint(point); return; }
     if (["door", "window", "garage"].includes(tool)) {
       const nearest = nearestWall(point, doc); if (!nearest || nearest.distance > 0.75) { toast.error("Click closer to a wall to attach the opening"); return; }
@@ -137,6 +165,13 @@ export function ConceptPlanEditor({ planId, leadId, onCreated }: { planId?: stri
     const nearest = nearestWall(point, doc); setSelection(nearest && nearest.distance < 0.5 ? { type: "wall", id: nearest.wall.id } : null);
   };
   const canvasMove = (event: React.PointerEvent<SVGSVGElement>) => {
+    if (dragTrade) {
+      const point = pointFromEvent(event); if (!point) return;
+      setDoc((current) => { const t = current.trades; if (!t) return current;
+        if (dragTrade.kind === "item") return { ...current, trades: { ...t, items: t.items.map((i) => i.id === dragTrade.id ? { ...i, ...placeAt(current, point) } : i) } };
+        return { ...current, trades: { ...t, routes: t.routes.map((r) => r.id === dragTrade.id ? { ...r, waypoints: r.waypoints.map((w, k) => k === dragTrade.index ? { x: Math.round(point.x * 4) / 4, y: Math.round(point.y * 4) / 4 } : w) } : r) } }; });
+      setDirty(true); return;
+    }
     if (!dragNode) return; const point = pointFromEvent(event); if (!point) return;
     const snapped = snapPlanPoint(point, doc.nodes.filter((node) => node.id !== dragNode), doc.gridInches);
     setDoc((current) => ({ ...current, nodes: current.nodes.map((node) => node.id === dragNode ? { ...node, x: snapped.x, y: snapped.y } : node) })); setDirty(true);
@@ -215,7 +250,7 @@ export function ConceptPlanEditor({ planId, leadId, onCreated }: { planId?: stri
 
     <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_300px]">
       <Card className="min-w-0 overflow-hidden"><div className="flex flex-wrap gap-1 border-b border-border p-2">
-        <Button size="sm" variant={tool === "select" ? "default" : "outline"} onClick={() => { setTool("select"); setDrawingFrom(null); }}>Select / edit</Button>
+        <Button size="sm" variant={tool === "select" ? "default" : "outline"} onClick={() => { setTool("select"); setDrawingFrom(null); setTradeMode(null); }}>Select / edit</Button>
         <Button size="sm" variant={tool === "wall" ? "default" : "outline"} onClick={() => setTool("wall")}><SquareDashed className="h-4 w-4" />Draw walls</Button>
         <Button size="sm" variant={tool === "door" ? "default" : "outline"} onClick={() => setTool("door")}><DoorOpen className="h-4 w-4" />Door</Button>
         <Button size="sm" variant={tool === "window" ? "default" : "outline"} onClick={() => setTool("window")}>Window</Button>
@@ -230,7 +265,7 @@ export function ConceptPlanEditor({ planId, leadId, onCreated }: { planId?: stri
         <span className="ml-auto text-muted-foreground">Click connected points · click the first point to close · drag shared endpoints in Select</span>
       </div>
       <div className="h-[560px] max-h-[68vh] min-h-[420px] bg-muted/20 sm:h-[640px]">
-        <svg ref={svgRef} aria-label="Plan drawing canvas" className="h-full w-full touch-none select-none" viewBox={`${view.minX} ${-view.minY - view.height} ${view.width} ${view.height}`} onPointerDown={canvasDown} onPointerMove={canvasMove} onPointerUp={() => setDragNode(null)} onPointerCancel={() => setDragNode(null)}>
+        <svg ref={svgRef} aria-label="Plan drawing canvas" className="h-full w-full touch-none select-none" viewBox={`${view.minX} ${-view.minY - view.height} ${view.width} ${view.height}`} onPointerDown={canvasDown} onPointerMove={canvasMove} onPointerUp={() => { setDragNode(null); setDragTrade(null); }} onPointerCancel={() => { setDragNode(null); setDragTrade(null); }}>
           <rect x={view.minX} y={-view.minY - view.height} width={view.width} height={view.height} fill="var(--card)" />
           {doc.underlay && underlay && <image href={underlay.dataUrl} x={doc.underlay.x} y={-doc.underlay.y - doc.underlay.widthFt / doc.underlay.aspectRatio} width={doc.underlay.widthFt} height={doc.underlay.widthFt / doc.underlay.aspectRatio} opacity={doc.underlay.opacity} preserveAspectRatio="none" />}
           {grid.map((line, index) => <line key={index} x1={line.x1} y1={-line.y1} x2={line.x2} y2={-line.y2} stroke="var(--border)" strokeWidth={line.major ? 0.06 : 0.025} opacity={line.major ? 0.75 : 0.4} />)}
@@ -243,11 +278,14 @@ export function ConceptPlanEditor({ planId, leadId, onCreated }: { planId?: stri
           {!doc.labels?.length && faces.filter((face) => face.hasProposed).map((face, index) => <g key={`area-${index}`} pointerEvents="none"><text x={face.centroid.x} y={-face.centroid.y} textAnchor="middle" fontSize={0.85} fontWeight="700" fill="var(--foreground)">{face.areaSqft.toFixed(2)} sq ft</text><text x={face.centroid.x} y={-face.centroid.y - 0.85} textAnchor="middle" fontSize={0.45} fill="var(--muted-foreground)">ADDED AREA</text></g>)}
           {tool === "select" && doc.nodes.map((node) => <circle key={node.id} cx={node.x} cy={-node.y} r={0.32} fill="var(--card)" stroke="var(--primary)" strokeWidth={0.12} className="cursor-move" onPointerDown={(event) => { event.stopPropagation(); if (!canEdit) return; setHistory((items) => [...items.slice(-49), doc]); setDragNode(node.id); setSelection({ type: "node", id: node.id }); event.currentTarget.setPointerCapture(event.pointerId); }}><title>Drag shared endpoint; connected walls stay attached</title></circle>)}
           {drawingFrom && <text x={doc.nodes.find((node) => node.id === drawingFrom)?.x ?? 0} y={-(doc.nodes.find((node) => node.id === drawingFrom)?.y ?? 0) + 1} fontSize={0.5} fill="var(--primary)">DRAWING FROM HERE</text>}
+          <TradeOverlay doc={doc} selection={tradeSel} editable={canEdit && !tradeMode} issues={tradeIssues} onSelect={(s) => { setTradeSel(s); setSelection(null); }} onItemDown={tradeItemDown} onWaypointDown={(id, index, event) => { if (!canEdit) return; setHistory((items) => [...items.slice(-49), doc]); setDragTrade({ kind: "wp", id, index }); (event.currentTarget as Element).setPointerCapture?.(event.pointerId); }} />
+          {routeDraft && (() => { const from = tradesOf(doc).items.find((i) => i.id === routeDraft.fromId); if (!from) return null; const pts = [itemPosition(doc, from), ...routeDraft.waypoints]; return <polyline points={pts.map((q) => `${q.x},${-q.y}`).join(" ")} fill="none" stroke="var(--ring)" strokeWidth={0.12} strokeDasharray="0.3 0.2" pointerEvents="none" />; })()}
+          {beamStart && <circle cx={beamStart.x} cy={-beamStart.y} r={0.3} fill="var(--muted-foreground)" pointerEvents="none" />}
           {calibration.map((point, index) => <circle key={index} cx={point.x} cy={-point.y} r={0.35} fill="var(--destructive)" />)}
         </svg>
       </div><div className="grid grid-cols-2 gap-2 border-t border-border p-3 text-center sm:grid-cols-5"><div><p className="text-xs text-muted-foreground">Closed added area</p><p className="font-display text-xl font-bold" aria-live="polite">{summary.addedAreaSqft.toFixed(2)} sq ft</p></div><div><p className="text-xs text-muted-foreground">Closed areas</p><p className="font-semibold">{summary.closedAreaCount}</p></div><div><p className="text-xs text-muted-foreground">Proposed walls</p><p className="font-semibold">{summary.proposedWallFt.toFixed(2)} ft</p></div><div><p className="text-xs text-muted-foreground">Existing walls</p><p className="font-semibold">{summary.existingWallFt.toFixed(2)} ft</p></div><div><p className="text-xs text-muted-foreground">Openings</p><p className="font-semibold">{summary.doors + summary.windows + summary.garageOpenings}</p></div></div>{doc.concept && <p className="border-t border-border bg-warning/10 px-3 py-2 text-xs text-warning-ink" aria-label="Concept sketch summary">Concept sketch · computed living area {doc.concept.computedLivingSqft.toLocaleString()} sq ft vs target {Number(doc.concept.program.targetLivingSqft).toLocaleString()} sq ft · garage {doc.concept.garageSqft ? `${doc.concept.garageSqft} sq ft, counted separately` : "none"} · the closed-area total above includes the garage.</p>}<PlanViews doc={doc} /></Card>
 
-      <div className="space-y-4"><Card className="p-4"><StormyPlanDraft companyId={companyId} planId={meta.id} leadRecId={meta.leadRecId} doc={doc} canEdit={canEdit} onApply={(next, note) => { commit(next); setView(fitView(next)); setSelection(null); setDrawingFrom(null); setChainStart(null); toast.success(`${note} — Undo reverses it in one step. Save to keep it.`); }} /></Card><Card className="p-4"><PhotoConceptPanel companyId={companyId} planId={meta.id} doc={doc} canEdit={canEdit} onApply={(next, note) => { commit(next); setView(fitView(next)); setSelection(null); setDrawingFrom(null); setChainStart(null); toast.success(`${note} — Undo reverses it in one step. Save to keep it.`); }} /></Card><Card className="p-4">{selectedWall ? <WallInspector key={`${selectedWall.id}-${wallLength(selectedWall, doc.nodes)}`} wall={selectedWall} nodes={doc.nodes} onApply={(length, kind) => { const a = doc.nodes.find((node) => node.id === selectedWall.a), b = doc.nodes.find((node) => node.id === selectedWall.b); if (!a || !b) return; const current = wallLength(selectedWall, doc.nodes); const ratio = length / current; commit((document) => ({ ...document, nodes: document.nodes.map((node) => node.id === b.id ? { ...node, x: a.x + (b.x - a.x) * ratio, y: a.y + (b.y - a.y) * ratio } : node), walls: document.walls.map((wall) => wall.id === selectedWall.id ? { ...wall, kind } : wall) })); }} /> : selectedOpening && openingWall ? <OpeningInspector key={`${selectedOpening.id}-${selectedOpening.offsetFt}-${selectedOpening.lengthFt}`} opening={selectedOpening} wall={openingWall} nodes={doc.nodes} onApply={(offset, length, kind, style) => commit((document) => ({ ...document, openings: document.openings.map((opening) => opening.id === selectedOpening.id ? { ...opening, offsetFt: offset, lengthFt: length, kind, ...(kind === "window" ? { style } : {}) } : opening) }))} /> : <div><p className="font-semibold">Plan tools</p><p className="mt-1 text-sm text-muted-foreground">Select a wall or opening for exact feet/inches. Existing walls are dashed; proposed walls are solid. Openings stay attached when shared endpoints move.</p></div>}</Card>
+      <div className="space-y-4"><Card className="p-4"><StormyPlanDraft companyId={companyId} planId={meta.id} leadRecId={meta.leadRecId} doc={doc} canEdit={canEdit} onApply={(next, note) => { commit(next); setView(fitView(next)); setSelection(null); setDrawingFrom(null); setChainStart(null); toast.success(`${note} — Undo reverses it in one step. Save to keep it.`); }} /></Card><Card className="p-4"><TradeCoordinationPanel doc={doc} canEdit={canEdit} companyId={companyId} planId={meta.id} leadRecId={meta.leadRecId} title={meta.title} latestRevision={meta.latestRevision} dirty={dirty} reviewer={displayName || email} mode={tradeMode} setMode={(m) => { setTradeMode(m); setRouteDraft(null); setBeamStart(null); if (m) { setTool("select"); setDrawingFrom(null); } }} tool={tradeTool} setTool={setTradeTool} routeDraft={routeDraft ? { fromId: routeDraft.fromId, waypoints: routeDraft.waypoints.length } : null} onFinishRoute={() => setRouteDraft(null)} onCancelRoute={() => setRouteDraft(null)} selection={tradeSel} setSelection={setTradeSel} commitTrades={commitTrades} /></Card><Card className="p-4"><PhotoConceptPanel companyId={companyId} planId={meta.id} doc={doc} canEdit={canEdit} onApply={(next, note) => { commit(next); setView(fitView(next)); setSelection(null); setDrawingFrom(null); setChainStart(null); toast.success(`${note} — Undo reverses it in one step. Save to keep it.`); }} /></Card><Card className="p-4">{selectedWall ? <WallInspector key={`${selectedWall.id}-${wallLength(selectedWall, doc.nodes)}`} wall={selectedWall} nodes={doc.nodes} onApply={(length, kind) => { const a = doc.nodes.find((node) => node.id === selectedWall.a), b = doc.nodes.find((node) => node.id === selectedWall.b); if (!a || !b) return; const current = wallLength(selectedWall, doc.nodes); const ratio = length / current; commit((document) => ({ ...document, nodes: document.nodes.map((node) => node.id === b.id ? { ...node, x: a.x + (b.x - a.x) * ratio, y: a.y + (b.y - a.y) * ratio } : node), walls: document.walls.map((wall) => wall.id === selectedWall.id ? { ...wall, kind } : wall) })); }} /> : selectedOpening && openingWall ? <OpeningInspector key={`${selectedOpening.id}-${selectedOpening.offsetFt}-${selectedOpening.lengthFt}`} opening={selectedOpening} wall={openingWall} nodes={doc.nodes} onApply={(offset, length, kind, style) => commit((document) => ({ ...document, openings: document.openings.map((opening) => opening.id === selectedOpening.id ? { ...opening, offsetFt: offset, lengthFt: length, kind, ...(kind === "window" ? { style } : {}) } : opening) }))} /> : <div><p className="font-semibold">Plan tools</p><p className="mt-1 text-sm text-muted-foreground">Select a wall or opening for exact feet/inches. Existing walls are dashed; proposed walls are solid. Openings stay attached when shared endpoints move.</p></div>}</Card>
         <Card className="space-y-3 p-4"><div className="flex items-center gap-2"><ImagePlus className="h-4 w-4" /><h2 className="font-semibold">Reference underlay</h2></div><p className="text-xs text-muted-foreground">PNG, JPEG, WebP or first PDF page · private to authorized plan users · maximum 8 MB.</p><input aria-label="Reference image or PDF" type="file" accept="image/png,image/jpeg,image/webp,application/pdf" disabled={!meta.id || dirty || underlayBusy || !canEdit} onChange={(event) => { void upload(event.target.files?.[0]); event.target.value = ""; }} className="w-full text-xs" />{underlayBusy && <p className="text-xs text-muted-foreground">Rendering private reference…</p>}{doc.underlay && <><p className="text-xs">{doc.underlay.name} · {doc.underlay.calibrated ? "Manually calibrated" : "Not calibrated"}</p><label className="block text-xs">Opacity <input aria-label="Underlay opacity" className="w-full" type="range" min="0.05" max="1" step="0.05" value={doc.underlay.opacity} onChange={(event) => commit((current) => ({ ...current, underlay: current.underlay ? { ...current.underlay, opacity: Number(event.target.value) } : null }))} /></label><Button size="sm" variant={tool === "calibrate" ? "default" : "outline"} onClick={() => { setTool("calibrate"); setCalibration([]); }}><Ruler className="h-4 w-4" />Calibrate scale</Button>{tool === "calibrate" && <div className="space-y-2 rounded bg-muted/40 p-2 text-xs"><p>Click two points on the reference ({calibration.length}/2), then enter their real distance.</p><Label htmlFor="calibration-distance">Known distance (feet)</Label><Input id="calibration-distance" type="number" min="0.01" step="any" value={calibrationFeet} onChange={(event) => setCalibrationFeet(Number(event.target.value))} /><Button size="sm" disabled={calibration.length !== 2} onClick={applyCalibration}>Apply calibration</Button></div>}</>}</Card>
         <Card className="space-y-3 p-4"><h2 className="font-semibold">Revision history</h2>{meta.id ? <select aria-label="Open plan revision" className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm" value={viewingRevision ?? meta.latestRevision} onChange={(event) => void openRevision(Number(event.target.value))}>{revisions.map((revision) => <option key={revision.revision} value={revision.revision}>Revision {revision.revision} · {new Date(revision.created_at).toLocaleString()}</option>)}</select> : <p className="text-sm text-muted-foreground">Save the blank plan to create revision 1.</p>}<p className="text-xs text-muted-foreground">Revisions are immutable. Saving an older copy creates a new revision and never changes its source.</p></Card>
         <Card className="space-y-3 p-4"><h2 className="font-semibold">Scaled PDF & estimate</h2><Label htmlFor="pdf-scale">Page scale · US Letter landscape</Label><select id="pdf-scale" className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm" value={pdfScale} onChange={(event) => setPdfScale(Number(event.target.value) as PdfScale)}>{([2, 4, 8, 16] as const).map((scale) => <option key={scale} value={scale}>{scaleLabel(scale)}</option>)}</select><Button className="w-full" disabled={!meta.id || dirty || exporting || !doc.walls.length} onClick={() => void exportPdf()}><ArrowDownToLine className="h-4 w-4" />{exporting ? "Building PDF…" : "Export scaled PDF"}</Button>{meta.leadRecId && meta.latestRevision > 0 ? <Button className="w-full" variant="outline" asChild disabled={dirty || !(summary.addedAreaSqft > 0)}><Link to="/dashboard/estimates" search={{ new: true, lead: meta.leadRecId, plan: meta.id!, revision: meta.latestRevision }}><FilePlus2 className="h-4 w-4" />Review quantities for draft estimate</Link></Button> : <p className="text-xs text-muted-foreground">Associate an authorized lead and save a closed area to review quantities in a draft estimate.</p>}{dirty && <p className="text-xs text-warning-ink">Save the current revision before PDF export or estimate handoff.</p>}</Card>

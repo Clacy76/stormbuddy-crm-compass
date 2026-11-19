@@ -3,6 +3,8 @@ import { newEstimateDetails, type EstimateDetails } from "./estimate-builder";
 export type PlanEstimateSource = {
   planId: string; revision: number; title: string; savedAt: string; areaSqft: number; proposedWallFt: number;
   doors: number; windows: number; garageOpenings: number;
+  /** Draft trade coordination counts from the same saved revision (conceptual; counts only). */
+  trades?: { trade: string; label: string; counts: { label: string; qty: number }[]; routeCount: number; status: string }[];
 };
 
 /** Creates a new draft only after the user reviews and clicks; never mutates an existing estimate. */
@@ -18,6 +20,7 @@ export function newEstimateFromPlan(source: PlanEstimateSource): EstimateDetails
       ...(source.doors ? [item("Door openings — concept plan", source.doors, "opening")] : []),
       ...(source.windows ? [item("Window openings — concept plan", source.windows, "opening")] : []),
       ...(source.garageOpenings ? [item("Garage openings — concept plan", source.garageOpenings, "opening")] : []),
+      ...(source.trades ?? []).flatMap((t) => t.counts.map((c) => item(`${t.label}: ${c.label} — coordination draft (review ${t.status}); scope by licensed trade`, c.qty, "each"))),
     ],
     measurementRefs: [{ id: `${source.planId}:revision-${source.revision}`, kind: "plan", label: `${source.title} · Plan Builder revision ${source.revision}`, createdAt: source.savedAt, quantity: source.areaSqft, unit: "sq ft" }],
     planSource: source,

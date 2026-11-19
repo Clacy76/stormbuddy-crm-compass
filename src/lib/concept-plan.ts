@@ -1,3 +1,4 @@
+import { normalizeTrades, type PlanTrades } from "./plan-trades-model";
 import type { PlanAddition } from "./photo-addition";
 export type PlanPoint = { x: number; y: number };
 export type PlanNode = PlanPoint & { id: string };
@@ -29,6 +30,8 @@ export type PlanDocument = {
   front?: PlanEdge | null;
   /** Photo-to-concept additions (confirmed dimensions, geometry ids, posts, photo refs). */
   additions?: PlanAddition[];
+  /** Residential trade coordination layers (conceptual; optional so older revisions load unchanged). */
+  trades?: PlanTrades;
 };
 export type PlanFace = { nodeIds: string[]; wallIds: string[]; areaSqft: number; perimeterFt: number; hasProposed: boolean; centroid: PlanPoint };
 export type PlanSummary = {
@@ -184,7 +187,8 @@ export function normalizePlanDocument(input: unknown): PlanDocument {
   } : null;
   const front = (["bottom", "right", "top", "left"] as const).find((edge) => edge === value.front) ?? null;
   const additions = normalizeAdditions(value.additions, wallIds, new Set(openings.map((o) => o.id)), ids);
-  return { nodes, walls, openings, underlay, labels, concept, front, additions, gridInches: [1, 3, 6, 12].includes(Number(value.gridInches)) ? Number(value.gridInches) : 3, orthogonalSnap: value.orthogonalSnap !== false };
+  const trades = normalizeTrades(value.trades);
+  return { nodes, walls, openings, underlay, labels, concept, front, additions, ...(trades ? { trades } : {}), gridInches: [1, 3, 6, 12].includes(Number(value.gridInches)) ? Number(value.gridInches) : 3, orthogonalSnap: value.orthogonalSnap !== false };
 }
 
 export function planBounds(document: PlanDocument) {
