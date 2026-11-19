@@ -1,5 +1,10 @@
 # Storm Buddy optimization roadmap
 
+## Workbench Add Lead filing cabinet — Nov 19, 2026
+
+- [x] Replaced only Add Lead's notebook with a miniature slate-indigo powder-coated metal filing cabinet, three staggered tabbed manila folders, two cream papers, dimensional sheet-metal rim and recessed pull; preserved live labels, route, 144px desktop tile sizing, keyboard access and mobile layout. Removed the superseded notebook-only texture.
+- [x] Verified Create Job retains its canvas texture and bow. Inspected normal-scale desktop/mobile screenshots; desktop keyboard and mobile click navigation passed with no page errors or horizontal overflow. Typecheck and preview build passed; committed preview-only without publication.
+
 ## Workbench Add Lead and Create Job visible fiber textures — Nov 19, 2026
 
 - [x] Added distinct localized macro material imagery for woven indigo bookcloth and coarse burnt-orange canvas; applied it at visible 200px texture scale to the faces, flap and stitched pockets, with natural wear, dimensional shadows, clean labels, intact bow and stacked cards.

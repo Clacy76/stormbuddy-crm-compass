@@ -14,14 +14,14 @@ const GLYPH: Record<ToolKind, () => ReactNode> = { lead: Person, job: Hardhat, e
 export function ToolFace({ kind, label, hint }: { kind: ToolKind; label: string; hint: string }) {
   const G = GLYPH[kind];
   return <>
-    {kind === "lead" && <><span aria-hidden="true" className="wb-lead-cards"><i /><i /><i /></span><span aria-hidden="true" className="wb-lead-copper" /></>}
+    {kind === "lead" && <span aria-hidden="true" className="wb-lead-files"><i /><i /><b /><b /><i /></span>}
     {kind === "job" && <><span aria-hidden="true" className="wb-job-order"><b>WORK ORDER</b></span><span aria-hidden="true" className="wb-job-flap" /><span aria-hidden="true" className="wb-job-bow"><Bowstring /></span><span aria-hidden="true" className="wb-job-eyelets"><i /><i /></span><span aria-hidden="true" className="wb-job-snaps"><i /><i /></span></>}
     {kind === "estimate" && <span aria-hidden="true" className="wb-clip" />}
     {kind === "plan" && <><span aria-hidden="true" className="wb-plan-pencil"><i /></span><span aria-hidden="true" className="wb-plan-closure" /></>}
     {kind === "measure" && <span aria-hidden="true" className="wb-scale">{Array.from({ length: 12 }, (_, i) => <b key={i}>{i + 1}</b>)}</span>}
     <span className="wb-face">
       {kind === "measure" && <span aria-hidden="true" className="wb-hole" />}
-      {kind === "plan" ? <span aria-hidden="true" className="wb-plan-paper"><span className="wb-plan-tape" /><G /></span> : <G />}
+      {kind === "lead" ? <span aria-hidden="true" className="wb-lead-pull"><i /></span> : kind === "plan" ? <span aria-hidden="true" className="wb-plan-paper"><span className="wb-plan-tape" /><G /></span> : <G />}
       {kind !== "plan" && <span aria-hidden="true" className="wb-divider" />}
       <span className="min-w-0"><span className="wb-label">{label}</span><span className="wb-hint">{hint}</span></span>
     </span>
