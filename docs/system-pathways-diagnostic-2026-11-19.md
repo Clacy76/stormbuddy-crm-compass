@@ -8,14 +8,16 @@ This was an operational source, server, database and browser audit, not a provid
 - **29 provider/integration and authorization paths** are now inventoried on the owner-only **System Status & Connections** page at `/dashboard/access`, including the new company-owner crew/vendor governance path.
 - **87 browser page checks passed** across **80 unique paths**: 48 canonical navigation checks plus 39 additional real-company, compatibility, super-admin, auth and invalid-token checks (seven real-company paths were repeated intentionally). Zero console errors, page errors or failed same-origin requests were observed in those checks.
 - Modern, Workbench and 390px mobile diagnostics were exercised. The mobile layout has no document-level horizontal overflow; wide evidence tables intentionally scroll inside their own containers.
-- **129 test files / 985 tests passed**. Latest preview build/typecheck signal: **build OK**. These are not external-provider acceptance tests.
+- **130 test files / 992 tests passed**. Latest preview build/typecheck signal: **build OK**. These are not external-provider acceptance tests.
 - The owner-only crew/vendor update added 10 passing Modern/Workbench/mobile screenshot checks across owner, sales, sales-manager, PM, office and admin display previews, with zero browser errors or mutations. A separate rollback-only database rehearsal exercised forged direct requests as those roles and an outsider; all expected denials, owner success, approved-only fields and tenant isolation passed, and cleanup counts returned to zero.
 - No orders, emails, invitations, external meetings/events, consent, credential rotation, payments, refunds, access grants or destructive changes occurred.
 - Existing sandbox records remained at 29 CRM records, zero company records, zero mail messages, zero documents and zero daily plans. The real company remained at 44 CRM records with the same latest update timestamp (2026-11-17 14:15:15.672 UTC). No synthetic QA cleanup was needed.
 
-**Owner access:** IMPLEMENTED in preview for the verified platform super-admin, not assigned to company owners or ordinary admins. Server authorization still uses `is_super_admin`; no UI role choice grants access.
+**Owner access:** CORRECTED in the current preview. Platform super-admins retain the global inventory; an actual `company_members.role = owner` membership now authorizes a company-owner view. Every private owner query is filtered to owned company IDs and their team user IDs before it runs. Platform admin invitations/roles and Renquest records are not queried for company owners. Other users' mail/meeting states are limited to members of owned companies; meeting and company connection rows are limited to those companies. Non-owners and outsiders fail closed, no role is granted, and owner-internal grant revocation remains platform-only.
 
-**Production:** APP NOT PUBLISHED; SHARED DATABASE POLICY APPLIED. The owner-identified production app baseline is `c4e7ee1`. Migration `0134_owner_only_crew_vendor_management` is applied to the shared backend, so existing production data is already protected and stale non-owner production buttons fail closed. The published front-end can still show those old controls until the reviewed app release. There were 22 app commits after that baseline before this owner-only repair, including seven Workbench artwork commits and supplier/email/meeting changes previously kept preview-only. Publishing this repair would also publish those unrelated changes. The ready app revision is the final commit titled **Enforce owner-only crew and vendor management**; the exact SHA is reported with the delivery. A comprehensive release review is required rather than silently bundling that work.
+**Production before this correction:** LIVE AT `9673bdc2d92e518568f4094dfd39eb66535335f4`, verified from the production HTML `data-commit-sha` and deployment response at `https://newlook.stormbuddy.co/dashboard`. Platform publish metadata reports 2026-11-19 15:44:34 UTC with no unpublished changes. This supersedes the historical `c4e7ee1` baseline. All 23 commits between that baseline and `9673bdc` were reviewed and were already live: ABC/QXO/SRS supplier work requested in the supplier investigations; seven explicitly requested/approved Workbench artwork revisions; Arturo mail guidance; Teams/Zoom live-pathway work; the full diagnostic; and owner-only crew/vendor governance. The SRS-titled `a830b99` changed only the roadmap. No further blanket approval is needed for those routine, already requested changes, and they are not being bundled again.
+
+**Release candidate:** only the company-owner diagnostic-scope correction and its tests/documentation are pending. The existing owner-only crew/vendor database policy remains unchanged. No provider call, external meeting, order, email, access grant or destructive change is part of this release.
 
 Preview diagnostic (owner sign-in required):
 `https://id-preview--57bab958-80ba-4682-a74a-cdec72e772d6.lovable.app/dashboard/access`
@@ -129,17 +131,19 @@ The following existing public destinations also returned HTTP 200 to safe read-o
 - NOAA live/day tile replacement is not atomic and remains exposed to stale-worker/obsolete-tile races. A transactional replacement migration was not introduced because destructive derived-data replacement needs explicit owner approval.
 - Wrong-method API behavior on the published runtime remains unverified; development HTML fallbacks were not counted as healthy endpoints.
 
-## G. Release evidence and unpublished scope
+## G. Release evidence and reviewed scope
 
-The exact pre-existing range after owner-identified production `c4e7ee1` was:
+Production deployment metadata identifies `9673bdc2d92e518568f4094dfd39eb66535335f4`, not `c4e7ee1`, as the live source revision before this follow-up. The reviewed historical range was:
 
-`db6317b`, `ba433e4`, `f67ce6a`, `48d2fbc`, `64976f6`, `b43bc2c`, `846df69`, `a772209`, `1362ad8`, `f066e22`, `505f340`, `b143a69`, `e7ff49e`, `a830b99`, `4b7bce6`, `9f0c2a8`, `e1cb66d`, `b3ca2d0`, `1b6b457`, `352e177`, `e3514fb`.
+`db6317b`, `ba433e4`, `f67ce6a`, `48d2fbc`, `64976f6`, `b43bc2c`, `846df69`, `a772209`, `1362ad8`, `f066e22`, `505f340`, `b143a69`, `e7ff49e`, `a830b99`, `4b7bce6`, `9f0c2a8`, `e1cb66d`, `b3ca2d0`, `1b6b457`, `352e177`, `e3514fb`, `5270d3a`, `9673bdc`.
 
-This includes ABC callback repairs and evidence, QXO parsing/UAT evidence, seven Workbench artwork revisions, a job-description change, SRS audit, Arturo mail guidance, and Teams/Zoom implementation. The diagnostic and owner-only crew/vendor repair add two further ready revisions. Tests cover the whole current tree, but tests do not establish owner approval to deploy those earlier preview-only presentation changes. **No publish occurred.**
+Categories: supplier callback/auth/parser and evidence; explicitly requested Workbench mockups and refinements; one roadmap-only SRS task update; Microsoft 365/Gmail guidance; Teams/Zoom account pathways; system diagnostics; owner-only crew/vendor authorization. Every category traces to an explicit owner request in this project, and production already contains all of it. The only new release scope is the owner-access correction described above.
+
+Verification for this correction: 37 focused authorization/navigation tests and the full 130-file/992-test suite passed; typecheck and preview build are clean. Seven new scope tests cover global super-admin, multi-company owner, non-owner, outsider, membership-read failure, pre-query company/user filters and suppression of platform-private reads. Signed-in Modern, Workbench and 390px mobile global-diagnostic checks passed with the v3 runtime marker, no console/page errors and no document overflow. A separate non-super-admin company-owner browser account was not available, so real company-owner UI acceptance remains unverified; the authorization and query-scope tests are the evidence for that path.
 
 ## H. Prioritized consolidated owner checklist
 
-1. **Release:** review the 21 pre-existing commits above plus the new diagnostic revision. Authorize a comprehensive release only if the Workbench and supplier/email/meeting changes are all intended for production. Until then use the preview diagnostic URL above.
+1. **Release:** production already runs reviewed `9673bdc`; publish only the scoped company-owner diagnostic correction after its clean release checks. No earlier Workbench or supplier/email/meeting commit is pending.
 2. **Zoom:** [create the General OAuth app](https://marketplace.zoom.us/develop/create) with `user:read:user` and `meeting:write:meeting`; register `https://newlook.stormbuddy.co/api/oauth/meetings/return`; save `ZOOM_CLIENT_ID` and `ZOOM_CLIENT_SECRET` in Project Settings → Secrets. Then a host must connect and authorize a real meeting test explicitly.
 3. **Teams:** [open Lovable Connectors](https://lovable.dev/connectors?workspace=e62d6a48115008351407), register/link the Teams client with offline access, `User.Read` and `OnlineMeetings.ReadWrite`; Microsoft tenant admin consent may be required. Outlook mail permission is not enough.
 4. **Arturo:** after release, use **Email → Connect Outlook** for `arturo@tothshield.com`. No current Gmail/Outlook/Teams/Zoom connection exists for Arturo. Google’s Testing audience remains a separate Google-app issue.
@@ -154,7 +158,7 @@ This includes ABC callback repairs and evidence, QXO parsing/UAT evidence, seven
 - Browser route results: 48/48 clean canonical paths; 39/39 additional checks.
 - Diagnostic runtime: 29 pathways, zero failed inventory reads.
 - Provider state: one Gmail and one Outlook connected account; zero Teams/Zoom/supplier/QBO connections; Arturo has no saved mail/meeting connection.
-- Full regression: 129 files, 985 tests passed; focused owner/staff matrix: 51 tests passed.
+- Full regression: 130 files, 992 tests passed; focused owner/staff matrix: 51 tests passed; focused diagnostic-scope/navigation run: 37 tests passed.
 - Owner-only authorization: rollback-only direct-policy rehearsal passed; zero QA companies, crews or CRM records remained afterward. Browser role/layout matrix: 10 screenshots, zero errors and zero mutations. Database linter findings for the two new authenticated security-definer lookups are intentional: one is used only by policies and the other internally filters tenant, role, approval and private fields; anonymous execution is revoked.
 - Source check: `git diff --check` clean; 110 route registrations; zero content routes missing head metadata.
 - External public availability: Academy, Lender Market, Trade Connect, HarborShield and Buddy Scope returned HTTP 200.

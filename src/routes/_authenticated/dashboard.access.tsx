@@ -38,16 +38,17 @@ function AccessPage() {
   }, [load, loadSystem]);
   useEffect(refresh, [refresh]);
 
-  if (error) return <div className="p-6"><PageHead title="System Status & Connections" sub="Platform super-admin access" /><p className="text-destructive mt-4">{error}</p></div>;
+  if (error) return <div className="p-6"><PageHead title="System Status & Connections" sub="Platform super-admin or company-owner access" /><p className="text-destructive mt-4">{error}</p></div>;
   if (!m || !system) return <div className="p-6 text-muted-foreground">Loading real system and access diagnostics…</div>;
   const gaps = m.invites.filter((i) => i.state === "pending" && !i.hasAccount);
+  const global = system.scope.kind === "platform";
 
   return (
     <div className="space-y-6 p-4 md:p-6">
-      <PageHead title="System Status & Connections" sub="One owner-only inventory of real routes, provider setup, user connections, test evidence and this running deployment. No passwords, tokens, keys or private mailbox content are shown." />
+      <PageHead title="System Status & Connections" sub={global ? "Global platform inventory of real routes, provider setup, user connections, test evidence and this running deployment. No passwords, tokens, keys or private mailbox content are shown." : "Company-owner inventory limited to companies you own and their team members. No passwords, tokens, keys, other companies or private mailbox content are shown."} />
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Kpi label="Sign-in accounts" value={String(m.users.length)} />
-        <Kpi label="Companies with paid CRM subscription" value={String(m.paidCompanies)} />
+        <Kpi label={global ? "Sign-in accounts" : "Team sign-in accounts"} value={String(m.users.length)} />
+        <Kpi label={global ? "Companies with paid CRM subscription" : "Owned companies with paid CRM subscription"} value={String(m.paidCompanies)} />
         <Kpi label="Active owner-internal grants" value={String(m.grants.filter((g) => !g.revoked_at).length)} note="Not subscriptions" />
         <Kpi label="Pending invites without an account" value={String(gaps.length)} />
       </div>
@@ -91,7 +92,7 @@ function AccessPage() {
               <TableCell>{g.company}</TableCell><TableCell>{(g.scope ?? []).join(", ")}</TableCell>
               <TableCell className="max-w-md text-xs">{g.reason}</TableCell>
               <TableCell>{g.granted_at.slice(0, 10)}{g.revoked_at ? ` · revoked ${g.revoked_at.slice(0, 10)}` : ""}</TableCell>
-              <TableCell>{!g.revoked_at && <Button size="sm" variant="outline" onClick={() => {
+              <TableCell>{global && !g.revoked_at && <Button size="sm" variant="outline" onClick={() => {
                 const reason = window.prompt("Reason for revoking?") ?? ""; if (!reason) return;
                 revoke({ data: { grantId: g.id, reason } }).then(() => { toast.success("Grant revoked"); refresh(); }).catch((e: Error) => toast.error(e.message));
               }}>Revoke</Button>}</TableCell>

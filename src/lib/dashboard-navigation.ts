@@ -100,7 +100,7 @@ export function dashboardNavigationFor(role: DashRole, perms: Perms) {
     items: [analyticsItem, ...(payOnly ? [{ ...accountingItem, label: "My Pay" }] : businessCore), ...businessTools],
   };
   const settings: DashboardNavGroup = { label: "Settings & Admin", icon: Settings, items: payOnly ? [loginAccessItem] : settingsItems };
-  const visibleGroup = (group: DashboardNavGroup): DashboardNavGroup => ({ ...group, items: group.items.filter((item) => canSeePage(item.to, perms)) });
+  const visibleGroup = (group: DashboardNavGroup): DashboardNavGroup => ({ ...group, items: group.items.filter((item) => canSeePage(item.to, perms) && (item.to !== "/dashboard/access" || role === "owner")) });
   const groups = [sales, field, operations, communications, business].map(visibleGroup).filter((group) => group.items.length > 0);
   const visibleSettings = visibleGroup(settings);
   const direct = directNavigation.filter((item) => canSeePage(item.to, perms));

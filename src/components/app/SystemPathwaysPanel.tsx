@@ -95,7 +95,7 @@ export function SystemPathwaysPanel({ status, users, refreshing, onRefresh }: { 
     </details>)}
 
     <details open className="rounded-lg border border-border bg-card p-4">
-      <summary className="cursor-pointer font-display text-sm font-bold text-ink">Per-user mail & meeting connections · no mailbox content</summary>
+      <summary className="cursor-pointer font-display text-sm font-bold text-ink">{status.scope.kind === "platform" ? "Per-user" : "Owned-company team"} mail & meeting connections · no mailbox content</summary>
       <p className="mt-2 text-sm text-muted-foreground">“Connected” means a saved account whose profile was verified when connected. It does not mean a message or meeting was sent during this audit. “Not connected” is the absence of a saved account, not a provider diagnosis.</p>
       <div className="mt-3 overflow-x-auto"><Table>
         <TableHeader><TableRow><TableHead>Account</TableHead><TableHead>Gmail</TableHead><TableHead>Outlook</TableHead><TableHead>Teams</TableHead><TableHead>Zoom</TableHead></TableRow></TableHeader>

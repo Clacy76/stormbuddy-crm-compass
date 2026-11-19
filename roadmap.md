@@ -1,5 +1,12 @@
 # Storm Buddy optimization roadmap
 
+## Company-owner diagnostic scope and verified release — Nov 19, 2026
+
+- [x] Confirmed the actual live deployment from production HTML metadata: full source SHA `9673bdc2d92e518568f4094dfd39eb66535335f4`, published 2026-11-19 15:44:34 UTC. Reviewed all 23 commits from historical `c4e7ee1`: supplier, approved Workbench, email/meeting, diagnostic and owner-vendor work was already explicitly requested and is already live; it is not pending in this release.
+- [x] Replaced super-admin-only diagnostic fulfillment with shared platform-super-admin OR actual company-owner authorization. Owner queries are filtered before private reads to owned companies and their team users; platform-private Renquest/admin inventories are not queried for company owners. Non-owners and outsiders fail closed without role grants.
+- [x] Added owner/non-owner/outsider/query-isolation unit coverage and hid System Status from non-owner company navigation while retaining the separate platform-super-admin link. Restricted grant-revoke controls to the platform view.
+- [ ] Complete full regression and preview/production role/layout verification, update diagnostic evidence, commit and publish only this scoped correction under the owner's explicit live-pathways request. No provider side effects.
+
 ## Owner-only crew and vendor management — Nov 19, 2026
 
 - [x] Inspected the existing role schema, crew/vendor routes, RLS/RPCs, inline/quick-add/import paths, production assignment and Stormy/tools before editing; preserved tenant/privacy and platform-superadmin boundaries.

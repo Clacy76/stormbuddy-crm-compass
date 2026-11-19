@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { imageryRightsFromFlags } from "@/lib/imagery-rights";
+import { companyScoped, platformRead, publicDiagnosticScope, requireDiagnosticScope, userScoped } from "@/lib/diagnostic-access";
 import {
   SYSTEM_PATHWAYS_REVISION,
   connectionFromRows,
@@ -37,37 +38,39 @@ function untested(detail: string) {
   return { providerTest: "not-tested" as const, testedAt: null, testDetail: detail };
 }
 
-/** Owner-only, read-only diagnostics. No external write, consent, mailbox content or secret value is requested. */
+/** Read-only diagnostics. Company owners receive only owned-tenant/team evidence; platform super-admins retain the global inventory. */
 export const getSystemPathways = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const { data: superAdmin } = await context.supabase.rpc("is_super_admin");
-    if (superAdmin !== true) throw new Error("System Status & Connections is limited to platform super-admins.");
+    const scope = await requireDiagnosticScope(context);
     const { supabaseAdmin: a } = await import("@/integrations/supabase/client.server");
     const { supplierOAuthMissing, supplierSubmitMissing } = await import("@/lib/supplier-auth.server");
     const checkedAt = new Date().toISOString();
+    const members = await companyScoped(a.from("company_members").select("user_id,company_id"), scope);
+    if (members.error) throw new Error("System diagnostics could not verify the authorized team inventory.");
+    const memberUserIds = [...new Set((members.data ?? []).map((row) => row.user_id))];
 
     const [companies, mail, meetings, suppliers, qxo, qbo, agents, numbers, keys, uploads, measurements, hail, bindings, outbox, renquest, campaigns, credits, supplements, entitlements, documents] = await Promise.all([
-      a.from("companies").select("id,name"),
-      a.from("app_user_connections").select("user_id,connector_id,reconnect_required,created_at,updated_at"),
-      a.from("company_meeting_connections").select("company_id,host_user_id,provider,reconnect_required,created_at,updated_at"),
-      a.from("supplier_connections").select("company_id,supplier,environment,status,verified_at,last_verified_at,last_error,updated_at,submit_enabled"),
-      a.from("qxo_connections").select("company_id,environment,verified_at,updated_at"),
-      a.from("qbo_connections").select("company_id,environment,status,last_success_at,last_error,updated_at"),
-      a.from("phone_agents").select("id,company_id,status"),
-      a.from("phone_numbers").select("id,company_id,status"),
-      a.from("integration_keys").select("id,company_id,kind,revoked_at,last_used_at"),
-      a.from("field_uploads").select("company_id,created_at").order("created_at", { ascending: false }).limit(1),
-      a.from("roof_measurements").select("status,created_at").order("created_at", { ascending: false }).limit(20),
+      companyScoped(a.from("companies").select("id,name"), scope),
+      userScoped(a.from("app_user_connections").select("user_id,connector_id,reconnect_required,created_at,updated_at"), scope, memberUserIds),
+      companyScoped(a.from("company_meeting_connections").select("company_id,host_user_id,provider,reconnect_required,created_at,updated_at"), scope),
+      companyScoped(a.from("supplier_connections").select("company_id,supplier,environment,status,verified_at,last_verified_at,last_error,updated_at,submit_enabled"), scope),
+      companyScoped(a.from("qxo_connections").select("company_id,environment,verified_at,updated_at"), scope),
+      companyScoped(a.from("qbo_connections").select("company_id,environment,status,last_success_at,last_error,updated_at"), scope),
+      companyScoped(a.from("phone_agents").select("id,company_id,status"), scope),
+      companyScoped(a.from("phone_numbers").select("id,company_id,status"), scope),
+      companyScoped(a.from("integration_keys").select("id,company_id,kind,revoked_at,last_used_at"), scope),
+      companyScoped(a.from("field_uploads").select("company_id,created_at").order("created_at", { ascending: false }).limit(1), scope),
+      companyScoped(a.from("roof_measurements").select("company_id,status,created_at").order("created_at", { ascending: false }).limit(20), scope),
       a.from("hail_ingest").select("day,status,cells,updated_at").order("updated_at", { ascending: false }).limit(1),
-      a.from("harborshield_bindings").select("company_id,state,updated_at"),
-      a.from("harborshield_outbox").select("state,updated_at").order("updated_at", { ascending: false }).limit(10),
-      a.from("renquest_connection").select("key_id,handshake_ok_at,last_error,updated_at"),
-      a.from("marketing_campaigns").select("status,actual_sent,sent_at,reconciled_at").order("updated_at", { ascending: false }).limit(20),
-      a.from("campaign_credits").select("created_at,environment,status").order("created_at", { ascending: false }).limit(5),
-      a.from("supplements").select("paid_at,payment_env").not("paid_at", "is", null).order("paid_at", { ascending: false }).limit(5),
-      a.from("billing_entitlements").select("created_at,source_occurred_at,environment").order("created_at", { ascending: false }).limit(5),
-      a.from("documents").select("sent_at,signed_at").order("updated_at", { ascending: false }).limit(20),
+      companyScoped(a.from("harborshield_bindings").select("company_id,state,updated_at"), scope),
+      companyScoped(a.from("harborshield_outbox").select("company_id,state,updated_at").order("updated_at", { ascending: false }).limit(10), scope),
+      platformRead(scope, () => a.from("renquest_connection").select("key_id,handshake_ok_at,last_error,updated_at")),
+      companyScoped(a.from("marketing_campaigns").select("company_id,status,actual_sent,sent_at,reconciled_at").order("updated_at", { ascending: false }).limit(20), scope),
+      companyScoped(a.from("campaign_credits").select("company_id,created_at,environment,status").order("created_at", { ascending: false }).limit(5), scope),
+      companyScoped(a.from("supplements").select("company_id,paid_at,payment_env").not("paid_at", "is", null).order("paid_at", { ascending: false }).limit(5), scope),
+      companyScoped(a.from("billing_entitlements").select("company_id,created_at,source_occurred_at,environment").order("created_at", { ascending: false }).limit(5), scope),
+      companyScoped(a.from("documents").select("company_id,sent_at,signed_at").order("updated_at", { ascending: false }).limit(20), scope),
     ]);
 
     const readMap = { companies, mail, meetings, suppliers, qxo, qbo, agents, numbers, keys, uploads, measurements, hail, bindings, outbox, renquest, campaigns, credits, supplements, entitlements, documents };
@@ -124,7 +127,7 @@ export const getSystemPathways = createServerFn({ method: "POST" })
     add({
       ...base("crm-access", "Sign-in, approvals & tenant permissions", "Core CRM", "/dashboard/access", "Open access inventory", "Platform owner"),
       runtime: "in-runtime", providerEnvironment: "This deployment", ...noSetup("Server authorization and database inventory were checked for this page."),
-      connection: readFailed("companies") ? "unknown" : "connected", connectionDetail: `${companies.data?.length ?? 0} companies readable by this authorized diagnostic. Role restrictions remain enforced.`,
+      connection: readFailed("companies") ? "unknown" : "connected", connectionDetail: `${companies.data?.length ?? 0} ${scope.global ? "companies" : "owned companies"} readable by this authorized diagnostic. Role restrictions remain enforced.`,
       providerTest: readFailed("companies") ? "unknown" : "checked", testedAt: checkedAt,
       testDetail: readFailed("companies") ? "The company inventory query failed; no health conclusion is drawn." : "Authenticated owner authorization and a real database read succeeded on this refresh.",
       nextAction: "Review pending invitations and per-user states below. No access is granted by this diagnostic.", lastError: null,
@@ -323,17 +326,19 @@ export const getSystemPathways = createServerFn({ method: "POST" })
       nextAction: "Verify the production portal identity, URL and signing contract before enabling delivery. Keep monitoring consent, quiet hours and budget gates.", lastError: null,
     });
 
-    const renquestRows = renquest.data ?? [];
-    const renquestSetup = setupState(["RENQUEST_KEY_ID", "RENQUEST_KEY_SECRET", "RENQUEST_HUB"]);
-    const handshakeAt = latestTimestamp(renquestRows.map((row) => row.handshake_ok_at));
-    add({
-      ...base("renquest", "Renquest Command Center connector", "Portals & cross-site", "/super-admin", "Open Super Admin", "Platform owner + Renquest hub"),
-      runtime: "in-runtime", providerEnvironment: "Signed, revocable app-specific commands; no SSO", ...renquestSetup,
-      connection: connectionFromRows(readFailed("renquest"), renquestRows.filter((row) => row.handshake_ok_at)),
-      connectionDetail: `${renquestRows.length} connector record${renquestRows.length === 1 ? "" : "s"}; unrestricted impersonation and blanket keys are not used.`,
-      ...historicalTest(handshakeAt, "A connector handshake timestamp is recorded. No remote access or command was issued by this audit."),
-      nextAction: "Use only verified app/tenant identities and narrow audited commands; SSO remains not implemented.", lastError: safeDiagnosticError(renquestRows.map((row) => row.last_error).find(Boolean)),
-    });
+    if (scope.global) {
+      const renquestRows = renquest.data ?? [];
+      const renquestSetup = setupState(["RENQUEST_KEY_ID", "RENQUEST_KEY_SECRET", "RENQUEST_HUB"]);
+      const handshakeAt = latestTimestamp(renquestRows.map((row) => row.handshake_ok_at));
+      add({
+        ...base("renquest", "Renquest Command Center connector", "Portals & cross-site", "/super-admin", "Open Super Admin", "Platform owner + Renquest hub"),
+        runtime: "in-runtime", providerEnvironment: "Signed, revocable app-specific commands; no SSO", ...renquestSetup,
+        connection: connectionFromRows(readFailed("renquest"), renquestRows.filter((row) => row.handshake_ok_at)),
+        connectionDetail: `${renquestRows.length} connector record${renquestRows.length === 1 ? "" : "s"}; unrestricted impersonation and blanket keys are not used.`,
+        ...historicalTest(handshakeAt, "A connector handshake timestamp is recorded. No remote access or command was issued by this audit."),
+        nextAction: "Use only verified app/tenant identities and narrow audited commands; SSO remains not implemented.", lastError: safeDiagnosticError(renquestRows.map((row) => row.last_error).find(Boolean)),
+      });
+    }
 
     const marketingSetup = setupState(["MARKETING_EMAIL_API_KEY", "MARKETING_WEBHOOK_SECRET"]);
     const marketingAt = latestTimestamp((campaigns.data ?? []).filter((row) => (row.actual_sent ?? 0) > 0).flatMap((row) => [row.reconciled_at, row.sent_at]));
@@ -394,6 +399,7 @@ export const getSystemPathways = createServerFn({ method: "POST" })
     }
 
     return {
+      scope: publicDiagnosticScope(scope),
       revision: SYSTEM_PATHWAYS_REVISION,
       checkedAt,
       routeCoverage: { registeredRoutes: 110, dashboardRoutes: 63, navigationDestinations: 48, apiRoutes: 22 },
