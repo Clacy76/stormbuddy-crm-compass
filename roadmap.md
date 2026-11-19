@@ -1,5 +1,11 @@
 # Storm Buddy optimization roadmap
 
+## Focused Hail/Wind weather modes — Nov 19, 2026
+
+- [x] Added Hail-only/Wind-only weather layers from dashboard events, affected-area rows/overviews, report lists and top/map-layer controls; unrelated precipitation, report kinds and warnings hide while basemaps, labels and CRM geography remain independent.
+- [x] Added Show All Weather with exact prior-checkbox restoration, validated history/deep links and precipitation autoplay/timeline/tile suppression during focused modes. Fixed a reproduced Back-state mismatch and preserved historical report dates.
+- [x] Verified Hail → real NOAA wind report → Show All in Modern and Workbench, custom layer restoration, Satellite + labels, CRM pins, Back/Forward and zero late-load radar tiles/page errors. Passed typecheck and 929/929 full tests. Preview-only commit; no migration, production writes or publication. Report: `docs/focused-hail-wind-weather-2026-11-19.md`.
+
 ## Dashboard hail-area navigation and multi-area selection — Nov 19, 2026
 
 - [x] Inspected the real dashboard/storm feed, stable event identity, filters, late map initialization and camera behavior without production writes. Diagnostic company center: Washington, DC; NOAA MRMS showed 12 fresh cells at source time Nov 18, 23:30 UTC with zero stale tiles. SPC had zero today hail rows and one yesterday Florida report outside the 250-mile company area. The existing production aggregate click fitted its event and remained stable; multi-area selection was missing.

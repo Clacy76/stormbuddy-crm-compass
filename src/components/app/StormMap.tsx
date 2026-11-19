@@ -11,9 +11,10 @@ import type { HailCell } from "@/lib/mrms";
 import { formatLocalDateTime, formatMagnitude, formatReportDateTime, validLatLng, type StormReport, type WeatherAlert } from "@/lib/noaa";
 import { alertIsExpired } from "@/lib/storm-sources";
 import { parseRadarCatalog, radarIsStale, radarLocalLabel, radarTileUrl, radarUtcLabel, RADAR_AUTOPLAY_DEFAULT, RADAR_MAX_NATIVE_ZOOM, RAINVIEWER_CATALOG_URL, type RadarCatalog } from "@/lib/radar";
+import { reportsForWeatherMode, weatherLayerVisibility, type WeatherFocusMode } from "@/lib/storm-weather";
 
 export interface MapPin { id: string; name: string; address: string; lat: number; lng: number; marker: string; markerClass: string; hit?: { report: StormReport; miles: number } | undefined; /** Glyph for a pin that isn't a lead, e.g. a checked address. */ icon?: string | undefined; /** Replaces the "Monitored · no hail nearby" tooltip line. */ statusText?: string | undefined; /** Sales rep who picked this home, plus their color and initials chip. */ rep?: string | undefined; repColor?: string | undefined; repInitials?: string | undefined }
-export interface StormMapFocus { lat: number; lng: number; zoom: number; key: number; bounds?: [number,number][]; eventId?: string; source?: "radar" | "spotter" | "simulated" | "mixed" | "nws"; title?: string; detail?: string }
+export interface StormMapFocus { lat: number; lng: number; zoom: number; key: number; bounds?: [number,number][]; eventId?: string; source?: "radar" | "spotter" | "simulated" | "mixed" | "nws"; weatherMode?: WeatherFocusMode; title?: string; detail?: string }
 
 type Leaflet = typeof import("leaflet");
 type BaseName = "Terrain" | "Light" | "Street" | "Satellite + labels" | "Dark";
@@ -32,7 +33,7 @@ const BASE_NAMES: BaseName[] = ["Terrain", "Light", "Street", "Satellite + label
 const RADAR_OPACITY = 0.82;
 
 /** Shared Storm Center / Command Center weather map. Leaflet and provider catalogs load only after hydration. */
-export function StormMap({ reports, alerts, pins, focus, home, height = 520, onPick, onSelectPin, onReady, onClearFocus, liveHail = [] }: { onPick?: (lat: number, lng: number) => void; onSelectPin?: (pin: MapPin) => void; onReady?: () => void; onClearFocus?: () => void; liveHail?: HailCell[]; reports: StormReport[]; alerts: WeatherAlert[]; pins: MapPin[]; focus: StormMapFocus | null; home?: { lat: number; lng: number; address: string }; height?: number | string }) {
+export function StormMap({ reports, alerts, pins, focus, home, height = 520, onPick, onSelectPin, onReady, onClearFocus, onWeatherModeChange, liveHail = [], weatherMode = "all" }: { onPick?: (lat: number, lng: number) => void; onSelectPin?: (pin: MapPin) => void; onReady?: () => void; onClearFocus?: () => void; onWeatherModeChange?: (mode: WeatherFocusMode) => void; liveHail?: HailCell[]; reports: StormReport[]; alerts: WeatherAlert[]; pins: MapPin[]; focus: StormMapFocus | null; home?: { lat: number; lng: number; address: string }; height?: number | string; weatherMode?: WeatherFocusMode }) {
   const element = useRef<HTMLDivElement>(null);
   const [bundle, setBundle] = useState<MapBundle | null>(null);
   const radarRef = useRef<TileLayer | null>(null);
@@ -51,6 +52,10 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
   const hoverLookupRef = useRef<(lat: number, lng: number) => number>(() => 0);
   const fittedRef = useRef(false);
   const focusRef = useRef(focus); focusRef.current = focus;
+  const weatherModeRef = useRef(weatherMode); weatherModeRef.current = weatherMode;
+  const layerVisibility = weatherLayerVisibility(weatherMode, { precipitation: showPrecip, hailEstimates: showHail, reports: showReports, warnings: showWarnings });
+  const visibleReports = useMemo(() => reportsForWeatherMode(reports, weatherMode), [reports, weatherMode]);
+  const visibleAlerts = useMemo(() => weatherMode === "all" ? alerts : [], [alerts, weatherMode]);
   const fittedFocusRef = useRef<unknown>(null);
   const pickRef = useRef(onPick); pickRef.current = onPick;
   const selectRef = useRef(onSelectPin); selectRef.current = onSelectPin;
@@ -179,17 +184,13 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
     if (!frames.length) { setFrameIndex(0); return; }
     setFrameIndex(frames.length - 1);
     // Catalog refreshes must not restart animation or override a user's playback choice.
-    if (focusRef.current || window.matchMedia("(prefers-reduced-motion: reduce)").matches || frames.length < 2) setPlaying(false);
+    if (focusRef.current || weatherModeRef.current !== "all" || window.matchMedia("(prefers-reduced-motion: reduce)").matches || frames.length < 2) setPlaying(false);
     else setPlaying((current) => current || RADAR_AUTOPLAY_DEFAULT);
   }, [catalog, frames.length]);
 
   useEffect(() => {
-    if (!focus) return;
-    setPlaying(false);
-    if (focus.source === "radar" || focus.source === "mixed") setShowHail(true);
-    if (focus.source === "spotter" || focus.source === "simulated" || focus.source === "mixed") setShowReports(true);
-    if (focus.source === "nws") setShowWarnings(true);
-  }, [focus?.key]);
+    if (focus || weatherMode !== "all") setPlaying(false);
+  }, [focus?.key, weatherMode]);
 
   useEffect(() => {
     if (!playing || frames.length < 2) return;
@@ -222,8 +223,8 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
     const layer = radarRef.current;
     if (!bundle || !layer) return;
     layer.setOpacity(RADAR_OPACITY);
-    if (showPrecip && frame) layer.addTo(bundle.map); else layer.remove();
-  }, [bundle, showPrecip, frame?.path]);
+    if (layerVisibility.precipitation && frame) layer.addTo(bundle.map); else layer.remove();
+  }, [bundle, layerVisibility.precipitation, frame?.path]);
 
   useEffect(() => {
     if (!bundle) return;
@@ -232,10 +233,10 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
     const renderer = L.canvas({ pane: "hail", padding: 0.25 });
     const css = getComputedStyle(map.getContainer());
     for (const run of cellRuns(visibleHail)) L.rectangle(run.bounds, { renderer, stroke: false, fillColor: css.getPropertyValue(`--hail-${run.band}`).trim(), fillOpacity: 1, interactive: false, pane: "hail" }).addTo(hail);
-    hoverLookupRef.current = cellLookup(visibleHail);
-    if (showHail) hail.addTo(map); else hail.remove();
+    hoverLookupRef.current = layerVisibility.hailEstimates ? cellLookup(visibleHail) : () => 0;
+    if (layerVisibility.hailEstimates) hail.addTo(map); else hail.remove();
     setHoverHail(0);
-  }, [bundle, visibleHail, showHail, themeVersion]);
+  }, [bundle, visibleHail, layerVisibility.hailEstimates, themeVersion]);
 
   useEffect(() => {
     if (!bundle) return;
@@ -243,7 +244,7 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
     warnings.clearLayers();
     const css = getComputedStyle(map.getContainer());
     const token = (name: string) => css.getPropertyValue(name).trim();
-    for (const a of alerts) {
+    for (const a of visibleAlerts) {
       if (alertIsExpired(a, clock)) continue;
       const c = a.event.includes("Tornado") ? token("--destructive") : a.event.includes("Flood") ? token("--success") : token("--primary");
       a.polygons.forEach((outer, i) => {
@@ -256,8 +257,8 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
         L.polygon([outer, ...holes], { color: c, weight: 3, fillOpacity: 0.16, dashArray: a.event.includes("Watch") ? "7 6" : undefined }).bindTooltip(tip).addTo(warnings);
       });
     }
-    if (showWarnings) warnings.addTo(map); else warnings.remove();
-  }, [bundle, alerts, showWarnings, clock, themeVersion]);
+    if (layerVisibility.warnings) warnings.addTo(map); else warnings.remove();
+  }, [bundle, visibleAlerts, layerVisibility.warnings, clock, themeVersion]);
 
   useEffect(() => {
     if (!bundle) return;
@@ -266,7 +267,7 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
     const css = getComputedStyle(map.getContainer());
     const token = (name: string) => css.getPropertyValue(name).trim();
     const color = { hail: token("--warning"), wind: token("--primary"), tornado: token("--destructive") };
-    for (const r of reports) {
+    for (const r of visibleReports) {
       if (!validLatLng(r.lat, r.lng)) continue;
       const tip = document.createElement("div");
       const size = document.createElement("strong"); size.textContent = formatMagnitude(r);
@@ -277,8 +278,8 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
       if (r.observedAt) { const local = document.createElement("div"); local.textContent = `Local: ${formatLocalDateTime(r.observedAt)}`; tip.appendChild(local); }
       L.circleMarker([r.lat, r.lng], { radius: 7, color: token("--card"), fillColor: color[r.kind], fillOpacity: 1, weight: 2 }).bindTooltip(tip).addTo(group);
     }
-    if (showReports) group.addTo(map); else group.remove();
-  }, [bundle, reports, showReports, themeVersion]);
+    if (layerVisibility.reports) group.addTo(map); else group.remove();
+  }, [bundle, visibleReports, layerVisibility.reports, themeVersion]);
 
   useEffect(() => {
     if (!bundle) return;
@@ -353,30 +354,30 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
     layer.addTo(map);
   }, [bundle, focus, themeVersion]);
 
-  const statusMessages = [radarError, radarTileError, hailError].filter(Boolean) as string[];
+  const statusMessages = [...(layerVisibility.precipitation ? [radarError, radarTileError] : []), ...(layerVisibility.hailEstimates ? [hailError] : [])].filter(Boolean) as string[];
   const latestFrame = frames[frames.length - 1];
   const viewingLatest = !!frame && frame.time === latestFrame?.time;
   const stale = viewingLatest && radarIsStale(latestFrame, clock);
   const historical = !!frame && !viewingLatest;
 
-  return <div className="sb-weather-map relative w-full overflow-hidden rounded-lg border border-border bg-muted" style={{ height }} data-selected-event={focus?.eventId ?? ""} data-selected-source={focus?.source ?? ""}>
+  return <div className="sb-weather-map relative w-full overflow-hidden rounded-lg border border-border bg-muted" style={{ height }} data-selected-event={focus?.eventId ?? ""} data-selected-source={focus?.source ?? ""} data-weather-mode={weatherMode} data-precipitation-layer={layerVisibility.precipitation ? "visible" : "hidden"} data-hail-layer={layerVisibility.hailEstimates ? "visible" : "hidden"} data-report-layer={layerVisibility.reports ? weatherMode : "hidden"} data-warning-layer={layerVisibility.warnings ? "visible" : "hidden"} data-crm-layer={showPins ? "visible" : "hidden"}>
     <div ref={element} className="absolute inset-0" aria-label="Weather map with precipitation radar, NOAA hail estimates, observed reports and NWS warnings" />
 
     <div className="absolute left-14 top-3 z-[600] flex max-w-[calc(100%-8rem)] items-start gap-2">
-      <button type="button" className={`sb-map-control flex h-9 items-center gap-1.5 px-2.5 text-xs font-semibold ${visibleHail.length ? "sb-hail-flash" : ""}`} onClick={() => { setKeyOpen((v) => !v); setLayersOpen(false); }} aria-expanded={keyOpen} aria-label="Weather map key and source freshness">
+      <button type="button" className={`sb-map-control flex h-9 items-center gap-1.5 px-2.5 text-xs font-semibold ${layerVisibility.hailEstimates && visibleHail.length ? "sb-hail-flash" : ""}`} onClick={() => { setKeyOpen((v) => !v); setLayersOpen(false); }} aria-expanded={keyOpen} aria-label="Weather map key and source freshness">
         <CloudHail className="h-4 w-4" /><span className="hidden min-[420px]:inline">Weather key</span><span className="min-[420px]:hidden">Key</span>
       </button>
-      {hoverHail > 0 && <span className="sb-map-control flex h-9 items-center gap-1.5 whitespace-nowrap px-2.5 text-xs font-semibold"><span className="h-3 w-3 rounded-sm" style={{ background: `var(--hail-${hailBand(hoverHail)})` }} />~{hoverHail.toFixed(2)}″ MRMS estimate</span>}
+      {layerVisibility.hailEstimates && hoverHail > 0 && <span className="sb-map-control flex h-9 items-center gap-1.5 whitespace-nowrap px-2.5 text-xs font-semibold"><span className="h-3 w-3 rounded-sm" style={{ background: `var(--hail-${hailBand(hoverHail)})` }} />~{hoverHail.toFixed(2)}″ MRMS estimate</span>}
     </div>
 
     {keyOpen && <section className="sb-map-panel absolute left-14 top-14 z-[610] w-[min(25rem,calc(100%-4.5rem))] p-3 text-xs" aria-label="Weather source key">
       <div className="flex items-center justify-between gap-2"><strong>What this map shows</strong><button type="button" aria-label="Close weather key" onClick={() => setKeyOpen(false)}><X className="h-4 w-4" /></button></div>
       <div className="mt-3 space-y-3">
-        <div><div className="flex items-center justify-between gap-2 font-semibold"><span>Precipitation radar</span><span>RainViewer</span></div><div className="sb-radar-ramp mt-1 h-2.5 rounded-sm" /><p className="mt-1 text-muted-foreground">Past intensity frames only. Provider colours show precipitation, not hail size, a storm track or roof damage. Native radar tiles use zoom 7 and are safely enlarged at closer views.</p></div>
-        <div><div className="flex items-center justify-between gap-2 font-semibold"><span>24-hour maximum hail estimate</span><span>NOAA MRMS</span></div><div className="mt-1 grid grid-cols-7 gap-1">{HAIL_SCALE.map((s, i) => <div key={s.label} className="text-center"><div className="h-2.5 rounded-sm" style={{ background: `var(--hail-${i + 1})` }} /><div className="mt-0.5 text-[9px]">{s.label}</div></div>)}</div><p className="mt-1 text-muted-foreground">Raw 0.01° (~1 km) MESH cells, to 0.05″. No gap filling, inferred tracks or report-based polygons. Estimates are not observed hail paths or verified damage.</p></div>
+        {weatherMode === "all" && <div><div className="flex items-center justify-between gap-2 font-semibold"><span>Precipitation radar</span><span>RainViewer</span></div><div className="sb-radar-ramp mt-1 h-2.5 rounded-sm" /><p className="mt-1 text-muted-foreground">Past intensity frames only. Provider colours show precipitation, not hail size, a storm track or roof damage. Native radar tiles use zoom 7 and are safely enlarged at closer views.</p></div>}
+        {weatherMode !== "wind" && <div><div className="flex items-center justify-between gap-2 font-semibold"><span>24-hour maximum hail estimate</span><span>NOAA MRMS</span></div><div className="mt-1 grid grid-cols-7 gap-1">{HAIL_SCALE.map((s, i) => <div key={s.label} className="text-center"><div className="h-2.5 rounded-sm" style={{ background: `var(--hail-${i + 1})` }} /><div className="mt-0.5 text-[9px]">{s.label}</div></div>)}</div><p className="mt-1 text-muted-foreground">Raw 0.01° (~1 km) MESH cells, to 0.05″. No gap filling, inferred tracks or report-based polygons. Estimates are not observed hail paths or verified damage.</p></div>}
         <p><strong>Points:</strong> preliminary NOAA SPC ground reports with source time. Fixed-size dots are not affected areas.</p>
-        <p><strong>Outlined areas:</strong> current NWS warnings/watches; expired alerts are removed.</p>
-        <div className="rounded-md border border-border bg-muted/60 p-2"><strong>{hailValidAt ? radarPeriodLabel(hailValidAt, hailStale) : mapHail.isLoading ? "Loading NOAA MRMS hail estimates…" : hailError ? "Radar hail footprint unavailable" : "No stored MRMS hail cells in this view"}</strong><p className="mt-1 text-muted-foreground">{visibleHail.length ? `${visibleHail.length.toLocaleString()} cells in this response` : mapHail.isLoading ? "Loading viewed-area hail cells…" : hailError ? "No hail cells shown because the source is unavailable or stale." : "No stored MRMS hail cells in this view; this is not an all-clear forecast."}{hailTruncated ? " · Response capped; zoom in for the complete viewed area." : ""}</p></div>
+        {weatherMode === "all" && <p><strong>Outlined areas:</strong> current NWS warnings/watches; expired alerts are removed.</p>}
+        {weatherMode !== "wind" && <div className="rounded-md border border-border bg-muted/60 p-2"><strong>{hailValidAt ? radarPeriodLabel(hailValidAt, hailStale) : mapHail.isLoading ? "Loading NOAA MRMS hail estimates…" : hailError ? "Radar hail footprint unavailable" : "No stored MRMS hail cells in this view"}</strong><p className="mt-1 text-muted-foreground">{visibleHail.length ? `${visibleHail.length.toLocaleString()} cells in this response` : mapHail.isLoading ? "Loading viewed-area hail cells…" : hailError ? "No hail cells shown because the source is unavailable or stale." : "No stored MRMS hail cells in this view; this is not an all-clear forecast."}{hailTruncated ? " · Response capped; zoom in for the complete viewed area." : ""}</p></div>}
       </div>
     </section>}
 
@@ -385,25 +386,29 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
       {layersOpen && <section className="sb-map-panel mt-2 w-56 p-3 text-xs" aria-label="Weather map layers">
         <div className="flex items-center justify-between gap-2"><strong>Map layers</strong><button type="button" aria-label="Close map layers" onClick={() => setLayersOpen(false)}><X className="h-4 w-4" /></button></div>
         <label className="mt-3 block font-semibold">Basemap<select className="mt-1 h-9 w-full rounded-md border border-input bg-background px-2" value={baseName} onChange={(e) => setBaseName(e.target.value as BaseName)}>{BASE_NAMES.map((name) => <option key={name}>{name}</option>)}</select></label>
+        {onWeatherModeChange && <div className="mt-3 rounded-md border border-border bg-muted/50 p-2"><span className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">Weather focus</span><div className="mt-1.5 grid grid-cols-2 gap-1.5"><button type="button" aria-pressed={weatherMode === "hail"} className={`rounded-md border border-border px-2 py-1.5 font-semibold ${weatherMode === "hail" ? "bg-primary text-primary-foreground" : "bg-card"}`} onClick={() => onWeatherModeChange("hail")}>Hail only</button><button type="button" aria-pressed={weatherMode === "wind"} className={`rounded-md border border-border px-2 py-1.5 font-semibold ${weatherMode === "wind" ? "bg-primary text-primary-foreground" : "bg-card"}`} onClick={() => onWeatherModeChange("wind")}>Wind only</button></div></div>}
         <div className="mt-3 space-y-2">{([
-          [showPrecip, setShowPrecip, "Precipitation radar", !frame],
-          [showHail, setShowHail, "NOAA hail estimates", false],
-          [showReports, setShowReports, "SPC report points", false],
-          [showWarnings, setShowWarnings, "NWS warning areas", false],
+          [layerVisibility.precipitation, setShowPrecip, "Precipitation radar", !frame],
+          [layerVisibility.hailEstimates, setShowHail, "NOAA hail estimates", false],
+          [layerVisibility.reports, setShowReports, "SPC report points", false],
+          [layerVisibility.warnings, setShowWarnings, "NWS warning areas", false],
           [showPins, setShowPins, "CRM pins", false],
-        ] as const).map(([checked, setter, label, disabled]) => <label key={label} className={`flex items-center gap-2 ${disabled ? "opacity-50" : ""}`}><input type="checkbox" className="h-4 w-4 accent-primary" checked={checked} disabled={disabled} onChange={(e) => setter(e.target.checked)} />{label}</label>)}</div>
+        ] as const).map(([checked, setter, label, disabled]) => <label key={label} className={`flex items-center gap-2 ${disabled || (weatherMode !== "all" && label !== "CRM pins") ? "opacity-50" : ""}`}><input type="checkbox" className="h-4 w-4 accent-primary" checked={checked} disabled={disabled || (weatherMode !== "all" && label !== "CRM pins")} onChange={(e) => setter(e.target.checked)} />{label}</label>)}</div>
+        {weatherMode !== "all" && <p className="mt-2 text-[10px] text-muted-foreground">Only {weatherMode} weather is visible. CRM pins stay independent. Show All Weather restores your previous checkboxes.</p>}
         <p className="mt-3 border-t border-border pt-2 text-muted-foreground">Ctrl/Cmd + scroll to zoom. On touch screens, drag and pinch the map.</p>
       </section>}
     </div>
 
     {statusMessages.length > 0 && <div role="status" className="sb-map-control absolute left-1/2 top-14 z-[590] w-max max-w-[calc(100%-1rem)] -translate-x-1/2 px-3 py-2 text-center text-[11px] text-warning-ink">{statusMessages.join(" ")}</div>}
 
-    {focus?.title && <section aria-live="polite" className="sb-map-panel absolute bottom-32 left-3 z-[600] w-[min(28rem,calc(100%-1.5rem))] p-3 text-xs">
+    {focus?.title && <section aria-live="polite" className={`sb-map-panel absolute ${weatherMode === "all" ? "bottom-32" : "bottom-16"} left-3 z-[600] w-[min(28rem,calc(100%-1.5rem))] p-3 text-xs`}>
       <div className="flex items-start justify-between gap-2"><div className="min-w-0"><div className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">Selected storm</div><strong className="mt-0.5 block text-sm">{focus.title}</strong></div>{onClearFocus && <button type="button" aria-label="Clear selected storm" className="shrink-0 rounded p-1 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" onClick={onClearFocus}><X className="h-4 w-4" /></button>}</div>
       {focus.detail && <p className="mt-1.5 text-muted-foreground">{focus.detail}</p>}
     </section>}
 
-    <div className="sb-radar-timeline absolute bottom-3 left-1/2 z-[600] w-[min(40rem,calc(100%-1rem))] -translate-x-1/2 rounded-xl border border-border bg-card/95 px-2.5 py-2 text-card-foreground shadow-lift backdrop-blur-sm">
+    {weatherMode !== "all" && onWeatherModeChange && <button type="button" aria-label="Show All Weather" className="sb-map-control absolute bottom-3 left-3 z-[620] flex h-9 items-center px-3 text-xs font-semibold" onClick={() => onWeatherModeChange("all")}>Show All Weather</button>}
+
+    {weatherMode === "all" && <div className="sb-radar-timeline absolute bottom-3 left-1/2 z-[600] w-[min(40rem,calc(100%-1rem))] -translate-x-1/2 rounded-xl border border-border bg-card/95 px-2.5 py-2 text-card-foreground shadow-lift backdrop-blur-sm">
       <div className="flex items-center gap-1.5">
         <button type="button" className="sb-timeline-button" aria-label="Previous radar frame" disabled={!frames.length} onClick={() => { setPlaying(false); setFrameIndex((i) => Math.max(0, i - 1)); }}><SkipBack className="h-4 w-4" /></button>
         <button type="button" className="sb-timeline-button sb-timeline-play" aria-label={playing ? "Pause radar playback" : "Play past radar frames"} disabled={frames.length < 2} onClick={() => setPlaying((v) => !v)}>{playing ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}</button>
@@ -416,6 +421,6 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
       </div>
       <input className="sb-radar-slider mt-1.5 w-full" type="range" min={0} max={Math.max(0, frames.length - 1)} step={1} value={Math.min(frameIndex, Math.max(0, frames.length - 1))} disabled={!frames.length} aria-label="Radar playback time" aria-valuetext={frame ? `${radarLocalLabel(frame)}, ${radarUtcLabel(frame)}` : "No radar frame"} onChange={(e) => { setPlaying(false); setFrameIndex(Number(e.target.value)); }} />
       <div className="flex justify-between text-[9px] text-muted-foreground"><span>{frames[0] ? radarLocalLabel(frames[0]) : "—"}</span><span>{frames[frames.length - 1] ? `Latest ${radarLocalLabel(frames[frames.length - 1]!)}` : "—"}</span></div>
-    </div>
+    </div>}
   </div>;
 }

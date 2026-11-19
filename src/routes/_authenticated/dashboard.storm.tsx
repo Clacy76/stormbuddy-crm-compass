@@ -28,7 +28,8 @@ import { PinSpotlight } from "@/components/app/PinSpotlight";
 import { LiveStormChasers } from "@/components/app/LiveStormChasers";
 import { OfficialStormFeed } from "@/components/app/OfficialStormFeed";
 import { convectiveDay, filterOfficialReports, filterOfficialAlerts, US_STATES } from "@/lib/storm-sources";
-import { parseStormFocusSearch, stormAlertMapFocus, stormQueryMapFocus, stormReportMapFocus, stormReportEventId } from "@/lib/storm-focus";
+import { parseStormFocusSearch, stormAlertMapFocus, stormFocusSearch, stormQueryMapFocus, stormReportMapFocus, stormReportEventId } from "@/lib/storm-focus";
+import { focusedReportKinds, parseWeatherFocusMode, weatherModeForKind, type WeatherFocusMode } from "@/lib/storm-weather";
 
 const StormMap = lazy(() => import("@/components/app/StormMap").then((m) => ({ default: m.StormMap })));
 
@@ -43,6 +44,8 @@ export const Route = createFileRoute("/_authenticated/dashboard/storm")({
   ] }),
   validateSearch: (s: Record<string, unknown>) => {
     const out: ReturnType<typeof parseStormFocusSearch> & { address?: string } = parseStormFocusSearch(s);
+    const weather = parseWeatherFocusMode(s["weather"]);
+    if (weather) out.weather = weather;
     if (typeof s["address"] === "string" && s["address"]) out.address = s["address"];
     return out;
   },
@@ -55,6 +58,8 @@ const KINDS: { kind: ReportKind; label: string; icon: typeof CloudHail }[] = [
 
 function Storm() {
   const queryClient = useQueryClient();
+  const navigate = Route.useNavigate();
+  const search = Route.useSearch();
   const { leads, setLeads } = useCrm();
   const [shownMarkers, setShownMarkers] = useState<Record<string, boolean>>(Object.fromEntries(MARKER_TYPES.map((m) => [m, true])));
   const [hiddenReps, setHiddenReps] = useState<Record<string, boolean>>({});
@@ -66,6 +71,8 @@ function Storm() {
   const [showAlerts, setShowAlerts] = useState(true);
   const [minHail, setMinHail] = useState(0);
   const [focus, setFocus] = useState<StormMapFocus | null>(null);
+  const [localWeatherMode, setLocalWeatherMode] = useState<WeatherFocusMode>("all");
+  const weatherMode = parseWeatherFocusMode(search.weather) ?? weatherModeForKind(search.kind) ?? localWeatherMode;
   const [mapReady, setMapReady] = useState(false);
   const [selected, setSelected] = useState<MapPin | null>(null);
   const [stateFilter, setStateFilter] = useState("");
@@ -93,9 +100,9 @@ function Storm() {
   useEffect(() => { const timer = window.setInterval(() => setAlertClock(Date.now()), 60_000); return () => window.clearInterval(timer); }, []);
 
   const all = useMemo(() => [...(reportsQ.data?.reports ?? []), ...simulated], [reportsQ.data, simulated]);
-  const reports = useMemo(() => filterOfficialReports(all, stateFilter, show, minHail), [all, stateFilter, show, minHail]);
-  const officialReports = useMemo(() => filterOfficialReports(reportsQ.data?.reports ?? [], stateFilter, show, minHail), [reportsQ.data, stateFilter, show, minHail]);
-  const alerts = useMemo(() => showAlerts ? filterOfficialAlerts(alertsQ.data?.alerts ?? [], stateFilter, show, alertClock) : [], [alertsQ.data, stateFilter, show, showAlerts, alertClock]);
+  const reports = useMemo(() => filterOfficialReports(all, weatherMode === "all" ? stateFilter : "", weatherMode === "all" ? show : focusedReportKinds(weatherMode), weatherMode === "all" ? minHail : 0), [all, stateFilter, show, minHail, weatherMode]);
+  const officialReports = useMemo(() => filterOfficialReports(reportsQ.data?.reports ?? [], weatherMode === "all" ? stateFilter : "", weatherMode === "all" ? show : focusedReportKinds(weatherMode), weatherMode === "all" ? minHail : 0), [reportsQ.data, stateFilter, show, minHail, weatherMode]);
+  const alerts = useMemo(() => weatherMode === "all" && showAlerts ? filterOfficialAlerts(alertsQ.data?.alerts ?? [], stateFilter, show, alertClock) : [], [alertsQ.data, stateFilter, show, showAlerts, alertClock, weatherMode]);
   const hits = useMemo(() => findLeadHits(leads, all), [leads, all]);
 
   // The lookup checks the day on screen plus the today/yesterday window the alerts watch.
@@ -131,7 +138,7 @@ function Storm() {
   const go = (lat: number, lng: number, zoom = 9) => setFocus({ lat, lng, zoom, key: Date.now() });
   const windowLabel = day === "today" ? "today and yesterday" : day === "yesterday" ? "yesterday and today" : `${day}, plus today and yesterday`;
 
-  const { address: linkedAddress, lat: linkedLat, lng: linkedLng, zoom: linkedZoom, day: linkedDay, source: linkedSource, event: linkedEvent, kind: linkedKind, at: linkedAt, title: linkedTitle, bounds: linkedBoundsValue } = Route.useSearch();
+  const { address: linkedAddress, lat: linkedLat, lng: linkedLng, zoom: linkedZoom, day: linkedDay, source: linkedSource, event: linkedEvent, kind: linkedKind, weather: linkedWeather, at: linkedAt, title: linkedTitle, bounds: linkedBoundsValue } = search;
   const linkedRan = useRef<string | null>(null);
   useEffect(() => {
     if (!linkedAddress || linkedRan.current === linkedAddress) return;
@@ -147,9 +154,6 @@ function Storm() {
   useEffect(() => {
     if (linkedLat == null || linkedLng == null) return;
     if (linkedDay) setDay(linkedDay);
-    setStateFilter("");
-    setMinHail(0);
-    if (linkedKind) setShow((current) => ({ ...current, [linkedKind]: true }));
     setFocus(stormQueryMapFocus({
       lat: linkedLat,
       lng: linkedLng,
@@ -158,6 +162,7 @@ function Storm() {
       ...(linkedSource ? { source: linkedSource } : {}),
       ...(linkedEvent ? { event: linkedEvent } : {}),
       ...(linkedKind ? { kind: linkedKind } : {}),
+      ...(linkedWeather ? { weather: linkedWeather } : {}),
       ...(linkedAt ? { at: linkedAt } : {}),
       ...(linkedTitle ? { title: linkedTitle } : {}),
       ...(linkedBoundsValue ? { bounds: linkedBoundsValue } : {}),
@@ -165,11 +170,21 @@ function Storm() {
   }, [linkedLat, linkedLng, linkedZoom, linkedDay, linkedSource, linkedEvent, linkedKind, linkedAt, linkedTitle, linkedBoundsValue]);
 
   const selectReport = (report: StormReport) => {
-    if (report.day) setDay(report.day);
-    setStateFilter("");
-    setMinHail(0);
-    setShow((current) => ({ ...current, [report.kind]: true }));
+    const query = { ...stormFocusSearch(report), day: report.day ?? day };
+    setLocalWeatherMode(parseWeatherFocusMode(query.weather) ?? "all");
     setFocus(stormReportMapFocus(report, Date.now()));
+    void navigate({ search: (previous) => ({ ...previous, ...query }), replace: false, resetScroll: false });
+  };
+
+  const selectWeatherMode = (mode: WeatherFocusMode) => {
+    const clearEvent = mode !== "all" && !!focus && focus.weatherMode !== mode;
+    if (clearEvent) setFocus(null);
+    setLocalWeatherMode(mode);
+    void navigate({ search: (previous) => {
+      const next = { ...previous, weather: mode };
+      if (clearEvent) for (const key of ["lat", "lng", "zoom", "day", "source", "event", "kind", "at", "title", "bounds"] as const) delete next[key];
+      return next;
+    }, replace: false, resetScroll: false });
   };
 
   useEffect(() => {
@@ -236,14 +251,14 @@ function Storm() {
         {["today", "yesterday"].map((d) => <Button key={d} size="sm" variant={day === d ? "default" : "outline"} onClick={() => setDay(d)}>{d === "today" ? "Today" : "Yesterday"}</Button>)}
         <label className="flex items-center gap-2 text-sm">Past date<Input type="date" className="h-9 w-40" max={new Date().toISOString().slice(0, 10)} min="2004-01-01" value={/^\d/.test(day) ? day : ""} onChange={(e) => e.target.value && setDay(e.target.value)} /></label>
         <span className="mx-1 h-6 w-px bg-border" />
-        {KINDS.map(({ kind, label, icon: I }) => <Button key={kind} size="sm" variant={show[kind] ? "secondary" : "ghost"} onClick={() => setShow((s) => ({ ...s, [kind]: !s[kind] }))}><I />{label} ({counts[kind]})</Button>)}
-        <Button size="sm" variant={showAlerts ? "secondary" : "ghost"} onClick={() => setShowAlerts((v) => !v)}><AlertTriangle />Warnings ({alertsQ.data?.alerts.length ?? 0})</Button>
-        <label className="flex items-center gap-2 text-sm">Min hail
+        {KINDS.filter(({ kind }) => kind !== "tornado" || weatherMode === "all").map(({ kind, label, icon: I }) => <Button key={kind} size="sm" aria-pressed={kind === "tornado" ? show.tornado : weatherMode === kind} variant={kind === "tornado" ? show.tornado ? "secondary" : "ghost" : weatherMode === kind ? "secondary" : "ghost"} onClick={() => kind === "tornado" ? setShow((current) => ({ ...current, tornado: !current.tornado })) : selectWeatherMode(kind)}><I />{label} ({counts[kind]})</Button>)}
+        {weatherMode === "all" && <Button size="sm" variant={showAlerts ? "secondary" : "ghost"} onClick={() => setShowAlerts((v) => !v)}><AlertTriangle />Warnings ({alertsQ.data?.alerts.length ?? 0})</Button>}
+        {weatherMode !== "wind" && <label className="flex items-center gap-2 text-sm">Min hail
           <select className="h-9 rounded-md border border-input bg-background px-2" value={minHail} onChange={(e) => setMinHail(Number(e.target.value))}>
             {[0, 1, 1.75, 2.5].map((v) => <option key={v} value={v}>{v ? `${v}"+` : "Any"}</option>)}
           </select>
-        </label>
-        <span className="text-xs text-muted-foreground">{liveHailError ?? (liveHailAt ? `Company-area MRMS: ${liveHail.length} cells · NOAA source time ${formatLocalDateTime(liveHailAt)}` : "Loading company-area MRMS hail estimates…")} Map hail follows the viewed area · rolling 24-hour maximum.</span>
+        </label>}
+        <span className="text-xs text-muted-foreground">{weatherMode === "wind" ? "Wind-only SPC ground reports · precipitation, hail estimates and warnings are hidden." : <>{liveHailError ?? (liveHailAt ? `Company-area MRMS: ${liveHail.length} cells · NOAA source time ${formatLocalDateTime(liveHailAt)}` : "Loading company-area MRMS hail estimates…")} Map hail follows the viewed area · rolling 24-hour maximum.</>}</span>
       </CardContent></Card>
 
       {active.isSandbox && simulated.length > 0 && <div className="flex flex-wrap items-center gap-3 rounded-md border-2 border-dashed border-primary bg-primary/10 p-3 text-sm">
@@ -257,7 +272,7 @@ function Storm() {
       <div ref={mapSection} className="scroll-mt-16 grid gap-4 lg:h-[calc(100vh-6rem)] lg:min-h-[560px] lg:grid-cols-[1fr_320px]">
         <div className="min-w-0 h-[520px] lg:sticky lg:top-2 lg:h-full lg:self-start"><ClientOnly fallback={<div className="h-[520px] rounded-lg border border-border bg-muted" />}>
           <Suspense fallback={<div className="h-[520px] rounded-lg border border-border bg-muted" />}>
-            <StormMap reports={reports} alerts={alerts} pins={pins} focus={focus} home={home} liveHail={liveHail} height="100%" onReady={() => setMapReady(true)} onClearFocus={() => setFocus(null)} onPick={(lat, lng) => void pickPoint(lat, lng)} onSelectPin={(p) => { setSelected(p); go(p.lat, p.lng, 16); }} />
+            <StormMap reports={reports} alerts={alerts} pins={pins} focus={focus} home={home} liveHail={liveHail} weatherMode={weatherMode} onWeatherModeChange={selectWeatherMode} height="100%" onReady={() => setMapReady(true)} onClearFocus={() => setFocus(null)} onPick={(lat, lng) => void pickPoint(lat, lng)} onSelectPin={(p) => { setSelected(p); go(p.lat, p.lng, 16); }} />
           </Suspense>
         </ClientOnly></div>
         <div className="min-w-0 space-y-4 lg:h-full lg:overflow-y-auto lg:overscroll-contain lg:pr-1">

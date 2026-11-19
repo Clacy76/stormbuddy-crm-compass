@@ -1,5 +1,6 @@
 import { cellBounds } from "@/lib/hail-cells";
 import { formatLocalDateTime, formatMagnitude, validLatLng, type ReportKind, type StormReport, type WeatherAlert } from "@/lib/noaa";
+import { parseWeatherFocusMode, weatherModeForKind, type WeatherFocusMode } from "@/lib/storm-weather";
 
 export type StormFocusSource = "radar" | "spotter" | "simulated" | "mixed";
 export type StormFocusBounds = [[number, number], [number, number]];
@@ -12,6 +13,7 @@ export interface StormFocusQuery {
   source?: StormFocusSource;
   event?: string;
   kind?: ReportKind;
+  weather?: WeatherFocusMode;
   at?: string;
   title?: string;
   bounds?: string;
@@ -45,6 +47,7 @@ export function stormFocusSearch(report: StormReport): StormFocusQuery {
   const source = report.source ?? (report.location === "Simulated storm" ? "simulated" : "spotter");
   const bounds = report.bounds ?? (source === "radar" ? cellBounds(report) : undefined);
   const at = validTime(report.observedAt);
+  const weather = weatherModeForKind(report.kind);
   const encodedBounds = encodeBounds(bounds);
   return {
     lat: report.lat,
@@ -54,6 +57,7 @@ export function stormFocusSearch(report: StormReport): StormFocusQuery {
     source,
     event: stormReportEventId(report).slice(0, 300),
     kind: report.kind,
+    ...(weather ? { weather } : {}),
     ...(at ? { at } : {}),
     title: `${formatMagnitude(report)} · ${report.location}${report.state ? `, ${report.state}` : ""}`.slice(0, 180),
     ...(encodedBounds ? { bounds: encodedBounds } : {}),
@@ -78,6 +82,7 @@ export function stormQueryMapFocus(query: Partial<StormFocusQuery> & { lat: numb
         ? "Fixed-size report point; no affected-area polygon inferred."
         : null;
   const detail = [sourceLabel, query.at ? `Source time ${formatLocalDateTime(query.at)}` : "Source time unavailable", geometry].filter(Boolean).join(" · ");
+  const weatherMode = parseWeatherFocusMode(query.weather) ?? weatherModeForKind(query.kind);
   return {
     lat: query.lat,
     lng: query.lng,
@@ -88,6 +93,7 @@ export function stormQueryMapFocus(query: Partial<StormFocusQuery> & { lat: numb
     detail,
     eventId: query.event ?? `point:${query.lat}:${query.lng}:${query.at ?? ""}`,
     ...(query.source ? { source: query.source } : {}),
+    ...(weatherMode ? { weatherMode } : {}),
   };
 }
 
@@ -126,6 +132,7 @@ export function parseStormFocusSearch(search: Record<string, unknown> | StormFoc
   const at = validTime(search["at"]);
   const title = text(search["title"], 180);
   const bounds = encodeBounds(decodeStormFocusBounds(search["bounds"]));
+  const weather = parseWeatherFocusMode(search["weather"]);
   return {
     lat,
     lng,
@@ -134,6 +141,7 @@ export function parseStormFocusSearch(search: Record<string, unknown> | StormFoc
     ...(source === "radar" || source === "spotter" || source === "simulated" || source === "mixed" ? { source } : {}),
     ...(event ? { event } : {}),
     ...(kind === "hail" || kind === "wind" || kind === "tornado" ? { kind } : {}),
+    ...(weather ? { weather } : {}),
     ...(at ? { at } : {}),
     ...(title ? { title } : {}),
     ...(bounds ? { bounds } : {}),

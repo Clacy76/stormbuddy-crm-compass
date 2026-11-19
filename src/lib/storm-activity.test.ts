@@ -80,7 +80,7 @@ describe("company hail affected areas", () => {
     const activity = stormActivity([report({ eventId: "ground-fixture" })], [{ lat: 40, lng: -80, inches: 1.1 }], "2026-11-18T23:30:00Z");
     const areas = stormAffectedAreas(activity);
     const overview = stormAreasOverviewSearch(areas)!;
-    expect(overview).toMatchObject({ source: "mixed", kind: "hail", day: "today", at: "2026-11-18T23:30:00Z" });
+    expect(overview).toMatchObject({ source: "mixed", kind: "hail", weather: "hail", day: "today", at: "2026-11-18T23:30:00Z" });
     expect(decodeBounds(overview.bounds!)).toEqual([[39, -80.005], [40.005, -77]]);
     expect(stormAreasOverviewSearch([areas.find((area) => area.cellCount === 0)!])!.bounds).toBeUndefined();
   });

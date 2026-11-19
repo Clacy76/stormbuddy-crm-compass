@@ -10,7 +10,7 @@ const report: StormReport = {
 describe("storm event deep links", () => {
   it("preserves a non-Denver report identity, point, source, date and observation time", () => {
     const search = stormFocusSearch(report);
-    expect(search).toMatchObject({ lat: 36.9741, lng: -122.0308, zoom: 12, day: "yesterday", source: "spotter", kind: "hail", at: report.observedAt });
+    expect(search).toMatchObject({ lat: 36.9741, lng: -122.0308, zoom: 12, day: "yesterday", source: "spotter", kind: "hail", weather: "hail", at: report.observedAt });
     expect(search.event).toContain("spotter:hail:1845:36.97410:-122.03080");
     expect(parseStormFocusSearch(search)).toMatchObject({ lat: report.lat, lng: report.lng, day: "yesterday", event: search.event, at: report.observedAt });
   });
@@ -48,6 +48,15 @@ describe("storm event deep links", () => {
     expect(focus.bounds).toBeUndefined();
     expect(focus.detail).toContain("Fixed-size report point");
     expect(focus.detail).toContain("no affected-area polygon inferred");
+  });
+
+  it("carries wind-only focus through deep links and lets an explicit all-weather link override the event kind", () => {
+    const wind = { ...report, kind: "wind" as const, magnitude: "65" };
+    const search = stormFocusSearch(wind);
+    expect(search).toMatchObject({ kind: "wind", weather: "wind", day: "yesterday" });
+    expect(stormQueryMapFocus(search, 9).weatherMode).toBe("wind");
+    expect(stormQueryMapFocus({ ...search, weather: "all" }, 10).weatherMode).toBe("all");
+    expect(parseStormFocusSearch({ ...search, weather: "unsupported" }).weather).toBeUndefined();
   });
 
   it("reselecting the same event creates a new camera request without changing its identity", () => {

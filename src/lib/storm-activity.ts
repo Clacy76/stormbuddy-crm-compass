@@ -146,6 +146,7 @@ export function stormAreasOverviewSearch(areas: StormAffectedArea[]): StormFocus
     source: sources.size === 1 ? [...sources][0]! : "mixed",
     event: `hail-overview:${stableHash(areas.map(({ report }) => stormReportEventId(report)).sort().join("|"))}`,
     kind: "hail",
+    weather: "hail",
     ...(days.size === 1 ? { day: [...days][0]! } : {}),
     ...(times.length ? { at: times[times.length - 1]! } : {}),
     title: `${sources.has("simulated") ? "SIMULATED TEST INCLUDED · " : ""}${areas.length} hail affected areas · up to ${(Number(largest.report.magnitude) / 100).toFixed(2)}"`,
