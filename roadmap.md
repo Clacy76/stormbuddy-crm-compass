@@ -1,17 +1,23 @@
 # Storm Buddy optimization roadmap
 
+## ABC provider authorization 400 — Nov 19, 2026
+
+- [x] Reproduced the exact ABC-branded generic 400 before login/password/consent/callback/token exchange. Provider request ID `av6IKvtFxOXT2EEm_wkzmwABqBI`; no full URL, client ID, secret, state, code or session was logged.
+- [x] Official docs and live sandbox metadata confirm the current realm/endpoints, `response_type=code`, all seven scopes and Basic confidential-client method. Safe GET variants ruled out space encoding, every individual scope removal and adding `sourceSystem=1520`; no concrete app request defect or justified code/portal/credential change was found. The earlier handoff check was syntactic only, not provider acceptance.
+- [ ] ABC authorization remains provider-blocked before login. Next action: give ABC API Support the safe request ID/realm/response-type/registered-redirect diagnostic in `docs/abc-provider-authorization-400-2026-11-19.md` and ask whether the client ID or its redirect association was rejected; do not send the full URL or secrets or change registration again first. No orders, account changes, webhooks, emails, weather changes or publish occurred.
+
 ## ABC published-runtime secret parity — Nov 19, 2026
 
 - [x] Verified Curtis's publish at 05:15:08 UTC, revision `ba433e4`, with no unpublished changes. Production and preview now both recognize `ABC_CLIENT_ID_SANDBOX`, `ABC_CLIENT_SECRET_SANDBOX` and `SUPPLIER_TOKEN_KEY` through the existing request-time server `process.env` path; Connect is enabled and no setup warning appears.
 - [x] Captured the live sandbox authorization handoff with client-ID/state presence and the exact canonical callback while aborting ABC before sign-in. No Worker-env rewrite, secret move/re-entry, code fix or new publish is needed. The earlier report was preview-only and did not explain that production receives newly saved secrets at the next publish; the immediate old screenshot could reflect propagation or a stale open page, not a reproduced persistent cache defect.
-- [ ] One secure user operation remains: on the current live Material Order → ABC Supply → Sandbox page, choose Connect supplier and authorize the official ABC test account. Ship-To/branch/catalog/pricing remain unverified. No order, webhook, email, account change or publish occurred in this follow-up. Evidence: `docs/abc-published-runtime-secrets-2026-11-19.md`.
+- [x] Curtis attempted the secure sign-in; the resulting provider 400 was reproduced and is tracked above in `docs/abc-provider-authorization-400-2026-11-19.md`. Ship-To/branch/catalog/pricing remain unverified. No order, webhook, email, account change or publish occurred in this parity follow-up.
 
 ## ABC 2.0 sandbox supplier verification — Nov 19, 2026
 
 - [x] Traced current ABC sandbox OAuth/environment/callback, connection/credential records, Ship-To/branch, catalog/pricing and lead-to-draft paths. Verified fictional lead/job prefill and unpriced draft save/reopen with submission disabled; the QA draft was removed.
 - [x] Confirmed `SUPPLIER_TOKEN_KEY`, `ABC_CLIENT_ID_SANDBOX` and `ABC_CLIENT_SECRET_SANDBOX` by runtime presence only. Reproduced and fixed the old QXO-only database rule that rejected ABC's required callback; migration 0132 now binds ABC only to `https://newlook.stormbuddy.co/api/public/suppliers/callback` while preserving QXO/SRS isolation.
 - [x] Signed-in blocked diagnostic now captures the exact sandbox authorization URL, callback, scopes, client-ID/state presence and zero provider-page load. Final counts: zero ABC connections/orders/consumed states; two unused diagnostic states expire automatically. Passed 33/33 focused and 944/944 full tests.
-- [x] Curtis subsequently registered the exact canonical callback as an additional ABC portal URI and published at 05:15:08 UTC. Production secret parity and the live handoff are verified in `docs/abc-published-runtime-secrets-2026-11-19.md`; official test-account authorization remains the only secure user operation before Ship-To `2010466-2`, branch `340`, all 11 supplied items and account pricing can be checked. No token/provider read, order, webhook, email or Cloudways change occurred.
+- [x] Curtis subsequently registered the exact canonical callback as an additional ABC portal URI and published at 05:15:08 UTC. Production secret parity and syntactic handoff generation were verified in `docs/abc-published-runtime-secrets-2026-11-19.md`; the later provider 400 blocks authorization before Ship-To `2010466-2`, branch `340`, all 11 supplied items and account pricing can be checked. No token/provider account read, order, webhook, email or Cloudways change occurred.
 
 ## Storm Buddy 2.0 weather source and map audit — Nov 19, 2026
 

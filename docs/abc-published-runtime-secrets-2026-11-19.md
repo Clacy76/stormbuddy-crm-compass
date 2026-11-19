@@ -73,8 +73,8 @@ The immediate post-publish screenshot still showed the old status. A fresh authe
 
 ## I. Release readiness
 
-- The current published app is ready for the official ABC sandbox user authorization step.
-- No further publish is required for the verified configuration state.
+- The current published app has the correct secret bindings and generates the documented request, but a subsequent safe provider test reproduced ABC's generic 400 before login. URL generation was syntactic verification only, not provider acceptance. See `docs/abc-provider-authorization-400-2026-11-19.md`.
+- No further publish is required for the verified configuration state itself; ABC must identify the client/redirect registration rejection before authorization can proceed.
 - Ordering remains disabled and no order, webhook, email, production supplier connection or Cloudways change occurred.
 
 ## J. One concrete next action
