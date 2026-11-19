@@ -618,7 +618,9 @@ html[data-style="workbench"] {
   --wb-paper: oklch(0.985 0.004 90); --wb-on: oklch(0.99 0 0); --wb-shadow: 0 2px 0 oklch(0.2 0.04 250 / 0.18), 0 6px 14px -10px oklch(0.2 0.04 250 / 0.5);
   --wb-plate: oklch(0.985 0.004 250); --wb-number: var(--wb-navy);
   --wb-oxblood: oklch(0.32 0.085 22); --wb-oxblood-dark: oklch(0.22 0.055 22); --wb-ivory: oklch(0.94 0.035 85);
-  --wb-brass: oklch(0.68 0.11 82); --wb-pencil: oklch(0.65 0.12 65); --wb-pencil-wood: oklch(0.82 0.075 75);
+  --wb-brass: oklch(0.68 0.11 82); --wb-pencil: oklch(0.73 0.14 78); --wb-pencil-light: oklch(0.84 0.13 86); --wb-pencil-dark: oklch(0.52 0.12 62); --wb-pencil-wood: oklch(0.84 0.075 75);
+  --wb-eraser: oklch(0.75 0.075 15); --wb-steel: oklch(0.69 0.012 250); --wb-graphite: oklch(0.2 0.012 250);
+  --wb-clipboard: oklch(0.29 0.035 55); --wb-clipboard-dark: oklch(0.18 0.025 50); --wb-clipboard-wear: oklch(0.48 0.055 65);
   --wb-canvas: oklch(0.5 0.125 47); --wb-canvas-dark: oklch(0.32 0.075 43); --wb-cord: oklch(0.79 0.075 78); --wb-cognac: oklch(0.5 0.125 47); --wb-cognac-dark: oklch(0.29 0.07 38);
   --wb-indigo: oklch(0.4 0.09 262); --wb-indigo-dark: oklch(0.27 0.055 262); --wb-copper: oklch(0.58 0.12 52); --wb-manila: oklch(0.82 0.09 82);
 }
@@ -645,10 +647,10 @@ html[data-style="workbench"] {
 .wb-tab{ position: absolute; top: 0; left: 0; z-index: 2; padding: 0.15rem 0.7rem 0.1rem; border-radius: 0.45rem 0.45rem 0 0; background: var(--wb-orange); color: var(--wb-on); font-family: var(--font-display); font-size: 0.6rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; line-height: 1rem; top: -0.25rem; padding-bottom: .35rem; }
 .wb-paper{ position: absolute; top: 0.3rem; left: 30%; right: 8%; height: 1.2rem; z-index: 0; border-radius: 3px 3px 0 0; background: var(--wb-paper); box-shadow: 0 -1px 0 oklch(0.8 0.01 90), 6px 3px 0 -1px oklch(0.94 0.01 90); }/* Create Estimate: clipboard with paper and clip */
 
-.wb-estimate .wb-face{ background-color: var(--wb-paper); color: var(--wb-navy); box-shadow: inset 0 0 0 0.5rem var(--wb-green), var(--wb-shadow); padding: 1.05rem 0.95rem 0.85rem; }
-.wb-estimate:focus-visible .wb-face{ box-shadow: inset 0 0 0 0.5rem var(--wb-green), 0 0 0 2px var(--background), 0 0 0 4px var(--ring); }
-.wb-estimate .wb-glyph{ color: var(--wb-green); }
-.wb-estimate .wb-hint{ opacity: .75; }
+.wb-estimate .wb-face{ background-color: var(--wb-clipboard); color: var(--wb-navy); box-shadow: inset 0 1px 0 var(--wb-clipboard-wear), inset 0 -3px 0 var(--wb-clipboard-dark), var(--wb-shadow); padding: 1.05rem 0.95rem 0.85rem; }
+.wb-estimate:focus-visible .wb-face{ box-shadow: 0 0 0 2px var(--background), 0 0 0 4px var(--ring), inset 0 -3px 0 var(--wb-clipboard-dark), var(--wb-shadow); }
+.wb-estimate .wb-glyph{ color: var(--wb-clipboard); }
+.wb-estimate .wb-hint{ opacity: .82; }
 .wb-clip{ position: absolute; top: 0.05rem; left: 50%; z-index: 2; width: 2.6rem; height: 1.05rem; transform: translateX(-50%); border-radius: 0.4rem 0.4rem 0.2rem 0.2rem; background: linear-gradient(oklch(0.7 0.01 250), oklch(0.5 0.015 250)); box-shadow: 0 1px 0 oklch(0.2 0.03 250 / .35); }
 .wb-clip::before{ content: ""; position: absolute; left: 50%; top: -0.32rem; width: 0.8rem; height: 0.7rem; transform: translateX(-50%); border: 2px solid oklch(0.55 0.015 250); border-radius: 999px; }/* Plan Builder: worn oxblood drafting portfolio, tracing paper and pencil */
 
@@ -669,10 +671,13 @@ html[data-style="workbench"] {
 .wb-plan-tape i:last-child{ right: -0.3rem; bottom: -0.12rem; transform: rotate(-38deg); }
 .wb-floor-plan{ display: block; width: 100%; height: 100%; }
 .wb-floor-plan-detail{ stroke-width: 1; opacity: .72; }
-.wb-plan-pencil{ position: absolute; z-index: 3; top: 0.48rem; left: 9%; right: 9%; height: 0.48rem; border-radius: 2px; background: linear-gradient(180deg, oklch(1 0 0 / .32), transparent 45%, oklch(0 0 0 / .16)), var(--wb-pencil); box-shadow: 0 2px 2px oklch(0 0 0 / .35); transform: rotate(-1deg); pointer-events: none; }
-.wb-plan-pencil::before{ content: ""; position: absolute; left: -0.65rem; top: 0; width: 0.68rem; height: 100%; background: var(--wb-pencil-wood); clip-path: polygon(0 50%, 100% 0, 100% 100%); }
-.wb-plan-pencil::after{ content: ""; position: absolute; right: -0.28rem; top: 0; width: 0.3rem; height: 100%; border-radius: 0 2px 2px 0; background: var(--wb-brass); box-shadow: inset 1px 0 0 oklch(1 0 0 / .35); }
-.wb-plan-pencil i{ position: absolute; z-index: 2; left: 50%; top: -0.16rem; display: block; width: 1.55rem; height: 0.78rem; border: 2px solid var(--wb-oxblood-dark); border-radius: 999px; background-color: var(--wb-oxblood); background-image: url("./assets/wb-oxblood-crackled.jpg"); background-size: 150px; background-blend-mode: luminosity; box-shadow: inset 0 1px 0 oklch(1 0 0 / .18); transform: translateX(-50%); }
+.wb-plan-pencil{ position: absolute; z-index: 3; top: 0.43rem; left: 9%; right: 9%; display: flex; align-items: stretch; height: 0.62rem; filter: drop-shadow(0 3px 2px oklch(0 0 0 / .42)); transform: rotate(-1deg); pointer-events: none; }
+.wb-pencil-eraser{ flex: 0 0 0.72rem; border-radius: 3px 0 0 3px; background: linear-gradient(180deg, oklch(1 0 0 / .35), transparent 48%, oklch(0 0 0 / .13)), var(--wb-eraser); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--wb-eraser) 72%, var(--wb-oxblood-dark)); }
+.wb-pencil-ferrule{ flex: 0 0 0.58rem; border-left: 1px solid color-mix(in oklab, var(--wb-steel) 65%, var(--wb-graphite)); border-right: 1px solid color-mix(in oklab, var(--wb-steel) 55%, var(--wb-graphite)); background-image: linear-gradient(180deg, oklch(1 0 0 / .7), transparent 42%, oklch(0 0 0 / .25)), repeating-linear-gradient(90deg, oklch(1 0 0 / .24) 0 1px, oklch(0 0 0 / .08) 1px 2px, transparent 2px 3px); background-color: var(--wb-steel); box-shadow: inset 0 1px 0 oklch(1 0 0 / .45); }
+.wb-pencil-barrel{ flex: 1; min-width: 0; clip-path: polygon(0 18%, 2px 0, calc(100% - 2px) 0, 100% 18%, 100% 82%, calc(100% - 2px) 100%, 2px 100%, 0 82%); background: linear-gradient(180deg, var(--wb-pencil-dark) 0 16%, var(--wb-pencil) 16% 41%, var(--wb-pencil-light) 41% 54%, var(--wb-pencil) 54% 82%, var(--wb-pencil-dark) 82% 100%); box-shadow: inset 0 1px 0 oklch(1 0 0 / .35); }
+.wb-pencil-wood{ flex: 0 0 1.02rem; clip-path: polygon(0 0, 100% 50%, 0 100%); background: linear-gradient(180deg, color-mix(in oklab, var(--wb-pencil-wood) 70%, var(--wb-pencil-dark)) 0 18%, var(--wb-pencil-wood) 18% 48%, oklch(1 0 0 / .35) 48% 55%, var(--wb-pencil-wood) 55% 82%, color-mix(in oklab, var(--wb-pencil-wood) 72%, var(--wb-pencil-dark)) 82% 100%); }
+.wb-pencil-graphite{ flex: 0 0 0.32rem; margin-left: -0.32rem; clip-path: polygon(0 36%, 100% 50%, 0 64%); background: var(--wb-graphite); }
+.wb-plan-pencil > i{ position: absolute; z-index: 4; left: 50%; top: -0.16rem; display: block; width: 1.55rem; height: 0.94rem; border: 2px solid var(--wb-oxblood-dark); border-radius: 999px; background-color: var(--wb-oxblood); background-image: url("./assets/wb-oxblood-crackled.jpg"); background-size: 150px; background-blend-mode: luminosity; box-shadow: inset 0 1px 0 oklch(1 0 0 / .18), 0 2px 2px oklch(0 0 0 / .32); transform: translateX(-50%); }
 .wb-plan-strap{ position: absolute; z-index: 3; left: 50%; bottom: -0.2rem; width: 1.15rem; height: 1.35rem; border: 1px solid var(--wb-oxblood-dark); border-radius: 0 0 0.38rem 0.38rem; background-color: var(--wb-oxblood); background-image: url("./assets/wb-oxblood-crackled.jpg"); background-position: center; background-size: 150px; background-blend-mode: luminosity; box-shadow: 0 2px 3px oklch(0 0 0 / .35), inset 0 1px 0 oklch(1 0 0 / .14); transform: translateX(-50%); pointer-events: none; }
 .wb-plan-strap i{ position: absolute; left: 50%; bottom: 0.22rem; width: 0.52rem; height: 0.52rem; border: 1px solid color-mix(in oklab, var(--wb-brass) 58%, var(--wb-oxblood-dark)); border-radius: 999px; background: radial-gradient(circle at 35% 28%, var(--wb-ivory), var(--wb-brass) 36%, color-mix(in oklab, var(--wb-brass) 58%, var(--wb-oxblood-dark)) 78%); box-shadow: 0 1px 2px oklch(0 0 0 / .4); transform: translateX(-50%); }
 @media (max-width: 639px){ .wb-plan .wb-face{ gap: 0.4rem; padding-inline: 0.55rem; } .wb-plan-paper{ width: 2.55rem; height: 3.55rem; padding: 0.3rem; } .wb-plan .wb-label{ font-size: 0.96rem; } .wb-plan .wb-hint{ font-size: 0.63rem; } .wb-plan-pencil{ left: 8%; right: 8%; } }/* Measure a Roof: yellow ruler with ticks */
@@ -730,14 +735,24 @@ html[data-style="workbench"] {
   background-image: repeating-linear-gradient(180deg, transparent 0 5px, oklch(0.75 0.03 250 / .35) 5px 6px); }
 .wb-tab{ top: -0.1rem; padding: 0.2rem 0.9rem 0.45rem; font-size: 0.72rem; color: var(--wb-navy); background: linear-gradient(oklch(0.8 0.15 70), var(--wb-orange)); clip-path: polygon(8% 0, 92% 0, 100% 100%, 0 100%); }/* clipboard: graph paper + metal clip */
 
-.wb-estimate .wb-face{ background-color: var(--wb-paper);
-  background-image: linear-gradient(oklch(0.6 0.05 240 / .16) 1px, transparent 1px), linear-gradient(90deg, oklch(0.6 0.05 240 / .16) 1px, transparent 1px);
-  background-size: 9px 9px; background-position: center;
-  box-shadow: inset 0 0 0 0.55rem var(--wb-green), inset 0 0 0 0.62rem oklch(0.38 0.1 152), inset 0 -0.7rem 0 0.55rem oklch(0.42 0.11 152 / 0), 0 4px 0 oklch(0.33 0.09 152), var(--wb-shadow); padding: 1.3rem 1rem 0.95rem; }
-.wb-estimate .wb-glyph{ filter: none; }
-.wb-clip{ top: -0.1rem; width: 3.6rem; height: 1.45rem; border-radius: 0.35rem 0.35rem 0.5rem 0.5rem;
-  background: linear-gradient(180deg, oklch(0.88 0.005 250), oklch(0.6 0.01 250) 45%, oklch(0.75 0.008 250) 60%, oklch(0.45 0.01 250)); box-shadow: inset 0 1px 0 oklch(1 0 0 / .7), 0 2px 3px oklch(0.15 0.02 250 / .45); }
-.wb-clip::before{ top: -0.55rem; width: 1.15rem; height: 0.95rem; border: 3px solid oklch(0.5 0.01 250); box-shadow: inset 0 1px 0 oklch(0.95 0 0); }/* ruler: bevelled edge, crisp ticks, numbers, hole */
+.wb-estimate .wb-face{ isolation: isolate; overflow: hidden; border: 1px solid var(--wb-clipboard-dark); border-radius: 0.72rem; background-color: var(--wb-clipboard);
+  background-image: linear-gradient(180deg, color-mix(in oklab, var(--wb-clipboard) 82%, transparent), color-mix(in oklab, var(--wb-clipboard-dark) 76%, transparent)), url("./assets/chalkboard-wood.jpg");
+  background-position: center, center; background-size: 100% 100%, 260px auto; background-blend-mode: multiply, normal;
+  box-shadow: inset 0 1px 0 var(--wb-clipboard-wear), inset 0 -3px 0 var(--wb-clipboard-dark), 0 4px 0 var(--wb-clipboard-dark), var(--wb-shadow); padding: 1.55rem 1.05rem 1rem; }
+.wb-estimate .wb-face::before{ mix-blend-mode: soft-light; opacity: .3; filter: contrast(2.2); background-size: 240px auto; box-shadow: inset 0 0 5px 1px color-mix(in oklab, var(--wb-clipboard-wear) 55%, transparent); }
+.wb-estimate .wb-glyph{ color: var(--wb-clipboard); filter: none; }
+.wb-estimate .wb-label, .wb-estimate .wb-hint{ color: var(--wb-navy); text-shadow: 0 1px 0 oklch(1 0 0 / .55); }
+.wb-estimate .wb-divider{ background: var(--wb-clipboard); opacity: .32; }
+.wb-estimate .wb-face > .wb-estimate-sheet{ position: absolute; z-index: 0; inset: 0.95rem 0.55rem 0.45rem; border-radius: 0.2rem; background-color: var(--wb-ivory); background-image: repeating-linear-gradient(180deg, transparent 0 8px, color-mix(in oklab, var(--wb-navy) 12%, transparent) 8px 9px), linear-gradient(145deg, oklch(1 0 0 / .5), transparent 65%); box-shadow: 0 1px 3px oklch(0 0 0 / .42), inset 0 0 0 1px color-mix(in oklab, var(--wb-pencil-wood) 28%, transparent); transform: rotate(-.35deg); pointer-events: none; }
+.wb-estimate-sheet::before{ content: "QTY"; position: absolute; left: 0.45rem; bottom: 0.82rem; color: var(--wb-navy); font: 700 0.36rem/1 var(--font-sans); letter-spacing: .08em; opacity: .38; }
+.wb-estimate-sheet::after{ content: "TOTAL"; position: absolute; right: 0.45rem; bottom: 0.82rem; color: var(--wb-navy); font: 700 0.36rem/1 var(--font-sans); letter-spacing: .08em; opacity: .38; }
+.wb-estimate-sheet i, .wb-estimate-sheet b{ position: absolute; bottom: 0.5rem; display: block; height: 1px; background: var(--wb-navy); opacity: .2; }
+.wb-estimate-sheet i{ left: 0.45rem; width: 2.1rem; }
+.wb-estimate-sheet b{ right: 0.45rem; width: 3.1rem; height: 2px; }
+.wb-clip{ top: 0.02rem; width: 3.55rem; height: 1.35rem; border: 1px solid color-mix(in oklab, var(--wb-steel) 58%, var(--wb-graphite)); border-radius: 0.42rem 0.42rem 0.3rem 0.3rem;
+  background-image: linear-gradient(180deg, oklch(1 0 0 / .75), transparent 35%, oklch(0 0 0 / .2) 72%, oklch(1 0 0 / .3)), repeating-linear-gradient(90deg, oklch(1 0 0 / .18) 0 1px, oklch(0 0 0 / .06) 1px 2px, transparent 2px 4px); background-color: var(--wb-steel); box-shadow: inset 0 1px 0 oklch(1 0 0 / .65), inset 0 -2px 2px oklch(0 0 0 / .18), 0 3px 3px oklch(0 0 0 / .42); }
+.wb-clip::before{ top: -0.5rem; width: 1.1rem; height: 0.9rem; border: 3px solid var(--wb-steel); border-bottom-width: 2px; box-shadow: inset 0 1px 0 oklch(1 0 0 / .8), 1px 0 0 oklch(0 0 0 / .2); }
+.wb-clip::after{ content: ""; position: absolute; left: 0.35rem; right: 0.35rem; bottom: 0.12rem; height: 0.18rem; border-radius: 999px; background: color-mix(in oklab, var(--wb-steel) 42%, var(--wb-graphite)); box-shadow: 0 1px 0 oklch(1 0 0 / .35); }/* ruler: bevelled edge, crisp ticks, numbers, hole */
 
 .wb-measure .wb-face{ padding-top: 1.75rem; padding-bottom: 1.2rem;
   background-image: repeating-linear-gradient(90deg, var(--wb-navy) 0 1px, transparent 1px 6px), repeating-linear-gradient(90deg, var(--wb-navy) 0 1.5px, transparent 1.5px 30px), repeating-linear-gradient(90deg, var(--wb-navy) 0 1px, transparent 1px 6px), linear-gradient(180deg, oklch(1 0 0 / .35), transparent 30%, oklch(0 0 0 / .08));

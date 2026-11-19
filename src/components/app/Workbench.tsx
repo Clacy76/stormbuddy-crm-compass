@@ -5,10 +5,10 @@ export type ToolKind = "lead" | "job" | "estimate" | "plan" | "measure";
 
 const Person = () => <svg viewBox="0 0 24 24" className="wb-glyph" aria-hidden="true"><circle cx="8.5" cy="8" r="3.5" fill="currentColor" /><path d="M1.8 20c0-4 3-6.4 6.7-6.4 2.5 0 4.5.8 5.7 2.3-1.7 1.2-2.4 2.5-2.4 4.1z" fill="currentColor" /><path d="M18 13v7M14.5 16.5h7" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" /></svg>;
 const Hardhat = () => <svg viewBox="0 0 24 24" className="wb-glyph" aria-hidden="true"><path d="M5 15.5V14a7 7 0 0 1 4.5-6.5V11h1V6.6a7 7 0 0 1 3 0V11h1V7.5A7 7 0 0 1 19 14v1.5z" fill="currentColor" /><path d="M2 16.5h20a1.5 1.5 0 0 1-1.5 1.5h-17A1.5 1.5 0 0 1 2 16.5z" fill="currentColor" /></svg>;
-const Check = () => <svg viewBox="0 0 24 24" className="wb-glyph" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" /><path d="m7.5 12.5 3 3 6-7" /></svg>;
+const Calculator = () => <svg viewBox="0 0 24 24" className="wb-glyph" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="4" y="2" width="16" height="20" rx="2.5" /><path d="M7 5h10v4H7zM8 13h.01M12 13h.01M16 13h.01M8 17h.01M12 17h.01M16 17h.01" /></svg>;
 const FloorPlan = () => <svg viewBox="0 0 72 64" className="wb-floor-plan" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="square" strokeLinejoin="miter"><path d="M7 6h58v50H7zM36 6v13M36 27v11M7 38h13M28 38h8M48 29h17M48 38v18" /><path className="wb-floor-plan-detail" d="M36 19a8 8 0 0 1 8 8M20 38a8 8 0 0 1 8 8M48 29a9 9 0 0 0 9 9M12 6v4M17 6v4M55 56v-4M60 56v-4M12 60h48M12 58v4M60 58v4" /></svg>;
 const Roof = () => <svg viewBox="0 0 24 24" className="wb-glyph" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M2 15 12 6l10 9" /></svg>;
-const GLYPH: Record<ToolKind, () => ReactNode> = { lead: Person, job: Hardhat, estimate: Check, plan: FloorPlan, measure: Roof };
+const GLYPH: Record<ToolKind, () => ReactNode> = { lead: Person, job: Hardhat, estimate: Calculator, plan: FloorPlan, measure: Roof };
 
 export function ToolFace({ kind, label, hint }: { kind: ToolKind; label: string; hint: string }) {
   const G = GLYPH[kind];
@@ -16,9 +16,10 @@ export function ToolFace({ kind, label, hint }: { kind: ToolKind; label: string;
     {kind === "lead" && <span aria-hidden="true" className="wb-lead-cabinet"><span className="wb-lead-interior" /><span className="wb-lead-files"><i /><i /><b /><i /><b /><i /><b /><i /></span><span className="wb-lead-sidewalls"><i /><i /></span></span>}
     {kind === "job" && <><span aria-hidden="true" className="wb-job-order"><b>WORK ORDER</b></span><span aria-hidden="true" className="wb-job-flap" /><span aria-hidden="true" className="wb-job-snaps"><i /><i /></span></>}
     {kind === "estimate" && <span aria-hidden="true" className="wb-clip" />}
-    {kind === "plan" && <><span aria-hidden="true" className="wb-plan-pencil"><i /></span><span aria-hidden="true" className="wb-plan-strap"><i /></span></>}
+    {kind === "plan" && <><span aria-hidden="true" className="wb-plan-pencil"><span className="wb-pencil-eraser" /><span className="wb-pencil-ferrule" /><span className="wb-pencil-barrel" /><span className="wb-pencil-wood" /><span className="wb-pencil-graphite" /><i /></span><span aria-hidden="true" className="wb-plan-strap"><i /></span></>}
     {kind === "measure" && <span aria-hidden="true" className="wb-scale">{Array.from({ length: 12 }, (_, i) => <b key={i}>{i + 1}</b>)}</span>}
     <span className="wb-face">
+      {kind === "estimate" && <span aria-hidden="true" className="wb-estimate-sheet"><i /><b /></span>}
       {kind === "measure" && <span aria-hidden="true" className="wb-hole" />}
       {kind === "lead" ? <span aria-hidden="true" className="wb-lead-pull"><i /></span> : kind === "plan" ? <span aria-hidden="true" className="wb-plan-paper"><span className="wb-plan-tape"><i /><i /></span><G /></span> : <G />}
       {kind !== "plan" && <span aria-hidden="true" className="wb-divider" />}

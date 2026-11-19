@@ -1,5 +1,11 @@
 # Storm Buddy optimization roadmap
 
+## Workbench pencil and estimator clipboard refinements — Nov 19, 2026
+
+- [x] Refined only Plan Builder's pencil with a thicker faceted golden barrel, left pink eraser/brushed ferrule, right exposed-wood cone/graphite tip, shadow and overlapping oxblood keeper; preserved the approved portfolio.
+- [x] Replaced only Workbench Create Estimate's green grid clipboard with worn dark walnut/charcoal board, brushed-steel spring clip, ivory ruled quantity/total sheet and calculator glyph; preserved live labels, footprint, route and responsive/keyboard behavior.
+- [x] Inspected signed-in normal-scale desktop/mobile screenshots; both keyboard/click destinations passed, 144px desktop and 133.2px mobile footprints matched, Modern remained unchanged, and no overflow/browser errors occurred. Passed 11 focused appearance/routing tests, typecheck and preview build; committed preview-only without unrelated release.
+
 ## SRS/RoofHub 2.0 audit — Nov 19, 2026
 
 - [x] Traced generic adapter versus official SIPS `client_credentials` authentication, current endpoints/settings, tenant isolation, customer/branch/job-account, UOM/catalog/pricing and templates. Confirmed no legacy admin/first-any credential fallback in 2.0.
