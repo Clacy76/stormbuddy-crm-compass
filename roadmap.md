@@ -1,5 +1,11 @@
 # Storm Buddy optimization roadmap
 
+## SRS/RoofHub 2.0 audit — Nov 19, 2026
+
+- [ ] Trace current provider-specific versus generic adapter code, official authentication/settings, endpoints/environments, account/branch/customer/UOM/catalog/pricing support and job-linked drafts; never copy legacy cross-account fallback.
+- [ ] Verify runtime configuration presence only and per-company connection/order state without exposing credentials or contacting SRS; complete safe fixes/tests and document real-read versus fixture status.
+- [ ] Preserve weather, Workbench, ABC and QXO; no orders, login/consent, webhooks, email, credential rotation/migration, Cloudways changes or publish. Return exact next secure step and commit evidence.
+
 ## Approved Workbench satchel, drafting portfolio and open cabinet — Nov 19, 2026
 
 - [x] Matched Create Job to the cognac distressed-leather satchel with thick curved overlapping flap/deep shadow, two prominent antiqued-brass flap snaps, cream perimeter stitching, rounded bottom and ivory ruled work order. Removed the bow, eyelets, canvas artwork and retired texture.
