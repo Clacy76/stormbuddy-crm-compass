@@ -4,7 +4,7 @@
 
 - [x] Reproduced the exact ABC-branded generic 400 before login/password/consent/callback/token exchange. Provider request ID `av6IKvtFxOXT2EEm_wkzmwABqBI`; no full URL, client ID, secret, state, code or session was logged.
 - [x] Official docs and live sandbox metadata confirm the current realm/endpoints, `response_type=code`, all seven scopes and Basic confidential-client method. Safe GET variants ruled out space encoding, every individual scope removal and adding `sourceSystem=1520`; no concrete app request defect or justified code/portal/credential change was found. The earlier handoff check was syntactic only, not provider acceptance.
-- [ ] ABC authorization remains provider-blocked before login. Next action: give ABC API Support the safe request ID/realm/response-type/registered-redirect diagnostic in `docs/abc-provider-authorization-400-2026-11-19.md` and ask whether the client ID or its redirect association was rejected; do not send the full URL or secrets or change registration again first. No orders, account changes, webhooks, emails, weather changes or publish occurred.
+- [ ] ABC authorization remains provider-blocked before login. Next action: give ABC API Support the safe request ID/realm/response-type/registered-redirect diagnostic in `docs/abc-provider-authorization-400-2026-11-19.md` and ask whether the client ID, redirect association, or authorization-code grant configuration was rejected; do not send the full URL or secrets or change registration again first. No orders, account changes, webhooks, emails, weather changes or publish occurred.
 
 ## ABC published-runtime secret parity — Nov 19, 2026
 

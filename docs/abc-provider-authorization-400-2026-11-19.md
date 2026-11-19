@@ -71,9 +71,9 @@ The public metadata request returned HTTP 200 and independently confirmed the re
 
 - **PASS:** reproduction of the real provider rejection before login; exact realm/endpoints; documented scopes; response type; callback field/value; state presence; client-ID presence; supported client-auth method.
 - **RULED OUT BY TEST:** current-vs-`%20` space encoding, any one scope alone causing the rejection, and omission of `sourceSystem=1520`.
-- **NOT ESTABLISHED:** whether ABC rejects the client ID itself or the redirect URI's association with that client. ABC returns the same generic 400 without an error code or description, and the safe public diagnostics cannot inspect the app's private Okta registration.
+- **NOT ESTABLISHED:** whether ABC rejects the client ID itself, the redirect URI's association with that client, or the private app's authorization-code grant configuration. ABC returns the same generic 400 without an error code or description, and the safe public diagnostics cannot inspect the app's private Okta registration.
 
-**Specific evidence-based conclusion:** the request reaches the correct ABC sandbox authorization server and conforms to the documented public request shape, but ABC rejects the app's client/redirect registration before user authentication. The remaining distinction requires ABC's server-side rejection detail for the request ID. It is not a CRM session, post-login, token-exchange, weather, or order failure.
+**Specific evidence-based conclusion:** the request reaches the correct ABC sandbox authorization server and conforms to the documented public request shape, but ABC rejects the client application's registration before user authentication. The remaining distinction requires ABC's server-side rejection detail for the request ID. It is not a CRM session, post-login, token-exchange, weather, or order failure.
 
 ## G. Known issues and limitations
 
@@ -98,7 +98,7 @@ The public metadata request returned HTTP 200 and independently confirmed the re
 
 Send ABC API Support only this safe diagnostic and ask them to identify the rejection reason for the active sandbox app:
 
-> Sandbox TPA **Storm Buddy 2.0**, `sourceSystem1520`: the authorization GET returns HTTP 400 before login with request ID **`av6IKvtFxOXT2EEm_wkzmwABqBI`**. The realm is `aus1vp07knpuqf6Xz0h8`, `response_type=code`, and the registered redirect is `https://newlook.stormbuddy.co/api/public/suppliers/callback`. Please identify whether this request was rejected for the client ID or the redirect URI association.
+> Sandbox TPA **Storm Buddy 2.0**, `sourceSystem1520`: the authorization GET returns HTTP 400 before login with request ID **`av6IKvtFxOXT2EEm_wkzmwABqBI`**. The realm is `aus1vp07knpuqf6Xz0h8`, `response_type=code`, and the registered redirect is `https://newlook.stormbuddy.co/api/public/suppliers/callback`. Please identify whether this request was rejected for the client ID, the redirect URI association, or the app's authorization-code grant configuration.
 
 Do **not** include the client secret, full authorize URL, state, authorization code, CRM session or user password. No further portal/credential change should be made until ABC identifies that rejection.
 
