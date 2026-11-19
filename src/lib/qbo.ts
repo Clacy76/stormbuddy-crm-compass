@@ -117,8 +117,8 @@ export function detectConflict(c: ConflictCheck): string | null {
 
 /** Entities this integration supports, stated honestly for the UI. */
 export const SUPPORTED_SYNC = [
-  { entity: "invoice", direction: "export", label: "Approved invoices → QuickBooks (with customers, line items and recorded payments)" },
-  { entity: "payment", direction: "import", label: "QuickBooks payment & balance status → Storm Buddy" },
+  { entity: "invoice", direction: "export", label: "Already-queued invoice exports → QuickBooks; durable Accounting invoice handoff is not implemented" },
+  { entity: "payment", direction: "import", label: "Queued QuickBooks payment/balance fetches; durable Accounting ledger write-back is not implemented" },
   { entity: "customer", direction: "export", label: "Customers → QuickBooks (as part of invoice export)" },
   { entity: "item", direction: "export", label: "Map existing QuickBooks items to invoice lines" },
   { entity: "account", direction: "export", label: "Map chart of accounts (reference only)" },
@@ -126,7 +126,7 @@ export const SUPPORTED_SYNC = [
 ] as const;
 
 export const UNSUPPORTED_SYNC = [
-  "Vendor / bill / expense export — the current expense ledger is sample data, not durable records, so correct vendor mapping cannot be guaranteed yet.",
+  "Vendor / bill / expense export — not implemented; no vendor mapping or durable Accounting handoff is wired.",
   "Bank transfers and payment processing — never performed by this integration.",
   "Summary journal entries — not synced alongside individual invoices (would double count).",
   "Automatic historical backfill — nothing syncs until you preview the scope and enable sync.",

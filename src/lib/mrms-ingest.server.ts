@@ -57,7 +57,8 @@ export async function ingestDay(db: Admin, day: string) {
 export async function nextMissingDay(db: Admin): Promise<string | null> {
   const now = new Date();
   const latest = new Date(now.getTime() - 13 * 3600_000); latest.setUTCDate(latest.getUTCDate() - 1); // day whose 12Z+1 file is out
-  const { data } = await db.from("hail_ingest").select("day").in("status", [DAY_STATUS, "missing"]).gte("day", new Date(latest.getTime() - HISTORY_DAYS * 86400_000).toISOString().slice(0, 10));
+  const { data, error } = await db.from("hail_ingest").select("day").in("status", [DAY_STATUS, "missing"]).gte("day", new Date(latest.getTime() - HISTORY_DAYS * 86400_000).toISOString().slice(0, 10));
+  if (error) throw new Error(`Could not read hail ingestion history: ${error.message}`);
   const have = new Set((data ?? []).map((r) => r.day));
   for (let k = 0; k < HISTORY_DAYS; k++) {
     const d = new Date(latest.getTime() - k * 86400_000).toISOString().slice(0, 10);

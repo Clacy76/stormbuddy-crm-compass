@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ingestDay } from "./mrms-ingest.server";
+import { ingestDay, nextMissingDay } from "./mrms-ingest.server";
 
 type Db = Parameters<typeof ingestDay>[0];
 
@@ -33,5 +33,11 @@ describe("MRMS archive failure handling", () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response(null, { status: 404 })));
     const { db } = dbWithUpsert({ error: new Error("write denied") });
     await expect(ingestDay(db, "2026-11-17")).rejects.toThrow("write denied");
+  });
+
+  it("fails instead of treating a database read error as an empty ingestion history", async () => {
+    const select = vi.fn(() => ({ in: () => ({ gte: vi.fn(async () => ({ data: null, error: new Error("read denied") })) }) }));
+    const db = { from: vi.fn(() => ({ select })) } as unknown as Db;
+    await expect(nextMissingDay(db)).rejects.toThrow("Could not read hail ingestion history: read denied");
   });
 });

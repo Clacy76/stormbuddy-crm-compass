@@ -7,41 +7,52 @@ import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Kpi, PageHead, Panel } from "@/components/app/P2";
 import { getAccessMatrix, revokeMeasurementGrant } from "@/lib/access-connections.functions";
+import { getSystemPathways } from "@/lib/system-pathways.functions";
+import { SystemPathwaysPanel } from "@/components/app/SystemPathwaysPanel";
 
 export const Route = createFileRoute("/_authenticated/dashboard/access")({
   head: () => ({ meta: [
-    { title: "Access & Connections — StormBuddy" },
-    { name: "description", content: "Platform super-admin access matrix, sign-in identities, blocked reasons and provider health." },
-    { property: "og:title", content: "Access & Connections — StormBuddy" },
-    { property: "og:description", content: "Platform super-admin access matrix and demo readiness." },
+    { title: "System Status & Connections — StormBuddy" },
+    { name: "description", content: "Owner-only system pathway, provider connection, deployment and access diagnostics without secrets." },
+    { property: "og:title", content: "System Status & Connections — StormBuddy" },
+    { property: "og:description", content: "Server-derived provider readiness, per-user connections and tenant access diagnostics." },
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" },
   ] }),
   component: AccessPage,
 });
 
 type Matrix = Awaited<ReturnType<typeof getAccessMatrix>>;
+type SystemStatus = Awaited<ReturnType<typeof getSystemPathways>>;
 
 function AccessPage() {
   const load = useServerFn(getAccessMatrix);
+  const loadSystem = useServerFn(getSystemPathways);
   const revoke = useServerFn(revokeMeasurementGrant);
   const [m, setM] = useState<Matrix | null>(null);
+  const [system, setSystem] = useState<SystemStatus | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
-  const refresh = useCallback(() => { setError(""); load().then(setM).catch((e: Error) => setError(e.message)); }, [load]);
+  const refresh = useCallback(() => {
+    setError(""); setRefreshing(true);
+    Promise.all([load(), loadSystem()]).then(([matrix, status]) => { setM(matrix); setSystem(status); }).catch((e: Error) => setError(e.message)).finally(() => setRefreshing(false));
+  }, [load, loadSystem]);
   useEffect(refresh, [refresh]);
 
-  if (error) return <div className="p-6"><PageHead title="Access & Connections" sub="Platform super-admin access" /><p className="text-destructive mt-4">{error}</p></div>;
-  if (!m) return <div className="p-6 text-muted-foreground">Loading access inventory…</div>;
+  if (error) return <div className="p-6"><PageHead title="System Status & Connections" sub="Platform super-admin access" /><p className="text-destructive mt-4">{error}</p></div>;
+  if (!m || !system) return <div className="p-6 text-muted-foreground">Loading real system and access diagnostics…</div>;
   const gaps = m.invites.filter((i) => i.state === "pending" && !i.hasAccount);
 
   return (
     <div className="space-y-6 p-4 md:p-6">
-      <PageHead title="Access & Connections" sub="Who can sign in, which company they reach, why measurements are blocked, and provider health. Visible to platform super-admins only. No passwords, tokens or keys are shown." />
+      <PageHead title="System Status & Connections" sub="One owner-only inventory of real routes, provider setup, user connections, test evidence and this running deployment. No passwords, tokens, keys or private mailbox content are shown." />
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Kpi label="Sign-in accounts" value={String(m.users.length)} />
         <Kpi label="Companies with paid CRM subscription" value={String(m.paidCompanies)} />
         <Kpi label="Active owner-internal grants" value={String(m.grants.filter((g) => !g.revoked_at).length)} note="Not subscriptions" />
         <Kpi label="Pending invites without an account" value={String(gaps.length)} />
       </div>
+
+      <SystemPathwaysPanel status={system} users={m.users} refreshing={refreshing} onRefresh={refresh} />
 
       <Panel title="Demo readiness & access matrix">
         <div className="overflow-x-auto"><Table>
@@ -87,10 +98,6 @@ function AccessPage() {
             </TableRow>))}</TableBody></Table>
       </Panel>
 
-      <Panel title="Provider health (no secret values)">
-        <Table><TableHeader><TableRow><TableHead>Connection</TableHead><TableHead>Scope</TableHead><TableHead>Status</TableHead></TableRow></TableHeader>
-          <TableBody>{m.providers.map((p) => <TableRow key={p.name}><TableCell>{p.name}</TableCell><TableCell>{p.scope}</TableCell><TableCell>{p.status}</TableCell></TableRow>)}</TableBody></Table>
-      </Panel>
     </div>
   );
 }

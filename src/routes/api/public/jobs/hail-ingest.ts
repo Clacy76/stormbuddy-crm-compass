@@ -15,7 +15,9 @@ export const Route = createFileRoute("/api/public/jobs/hail-ingest")({
           if (body.mode === "live") return Response.json(await ingestLive(supabaseAdmin));
           if (body.mode === "backfill") {
             const day = await nextMissingDay(supabaseAdmin);
-            return Response.json(day ? await ingestDay(supabaseAdmin, day) : { done: true });
+            const result = day ? await ingestDay(supabaseAdmin, day) : { done: true };
+            // A transient source failure must be visible as a failed scheduled run, not HTTP 200 success.
+            return Response.json(result, { status: "retry" in result && result.retry ? 503 : 200 });
           }
           return new Response("Unknown mode", { status: 400 });
         } catch (e) {

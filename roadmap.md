@@ -1,5 +1,15 @@
 # Storm Buddy optimization roadmap
 
+## Full system pathways diagnostic and release audit — Nov 19, 2026
+
+- [x] Inventoried 110 route registrations, 48 canonical destinations, 22 APIs, scheduled jobs and 28 provider paths; consolidated completed/in-flight email, meeting, supplier, weather and measurement work without duplication.
+- [x] Extended the owner-only `/dashboard/access` page into System Status / Connections with real configured/connected/tested/runtime states, safe timestamps/errors, environment, ownership and exact destinations. Per-user mail/meeting and company supplier/accounting states expose no secrets or private content.
+- [x] Passed 87 browser checks across 80 unique owner/admin/real/sandbox/public paths in Modern, Workbench and mobile with zero browser/same-origin errors; repaired Stormy's crew link, BuddyScope's stale endpoint, QuickBooks stale sync claims, paid-company counting and MRMS failure signaling. Existing sandbox and real records remained unchanged.
+- [x] Passed 975/975 tests and a clean build; compared the owner-identified `c4e7ee1` production baseline with 21 pre-existing unpublished commits. Did not publish because that release also bundles previously preview-only Workbench and supplier/email/meeting work requiring comprehensive owner release review.
+- [x] Delivered `docs/system-pathways-diagnostic-2026-11-19.md` with route/integration coverage, evidence, repairs, remaining blockers, untested dynamic/token routes and one prioritized owner checklist. No orders, emails/invitations, external meetings/events, consent, credential rotation, charges/refunds or destructive changes.
+- [ ] EXTERNAL RELEASE REVIEW — owner must decide whether the complete pending revision, including seven earlier Workbench artwork commits and supplier/email/meeting changes, is approved for production; the exact ready SHA is supplied with delivery.
+- [ ] EXTERNAL ROLE ACCEPTANCE — no existing authorized non-owner partner/salesperson/customer sessions were available. Display-only owner role preview is not RLS evidence; valid saved detail routes and valid invite/crew/signing completion remain unverified without those contexts/tokens.
+
 ## Zoom and Microsoft Teams connection pathways — Nov 19, 2026
 
 - [x] Rechecked native catalogs: Teams is enabled but has zero workspace clients; Zoom has no native connector. Preserved separate Teams OnlineMeetings consent and documented that Outlook mail access is insufficient.

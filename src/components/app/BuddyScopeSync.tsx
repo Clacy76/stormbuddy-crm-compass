@@ -9,7 +9,7 @@ import { hashKey } from "@/lib/field-intake";
 interface Upload { id: string; address: string; lead_rec_id: string | null; photos: string[]; measurements: Record<string, unknown>; estimate_total: number | null; report_url: string | null; created_at: string }
 interface Key { id: string; key_hint: string; created_at: string; last_used_at: string | null }
 
-const ENDPOINT = "https://project--57bab958-80ba-4682-a74a-cdec72e772d6.lovable.app/api/public/buddyscope/intake";
+const ENDPOINT = "https://newlook.stormbuddy.co/api/public/buddyscope/intake";
 
 export function BuddyScopeSync() {
   const { active } = useCompany();

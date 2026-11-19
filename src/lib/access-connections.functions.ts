@@ -103,7 +103,7 @@ export const getAccessMatrix = createServerFn({ method: "POST" })
     return {
       users, invites, requests: reqs.data ?? [],
       grants: (grants.data ?? []).map((g) => ({ ...g, company: coName.get(g.company_id) ?? "Unknown" })),
-      paidCompanies: (ents.data ?? []).filter((e) => hasIncludedCrmSubscription([e], now)).length,
+      paidCompanies: new Set((ents.data ?? []).filter((e) => hasIncludedCrmSubscription([e], now)).map((e) => e.company_id)).size,
       providers,
     };
   });

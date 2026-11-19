@@ -120,7 +120,7 @@ export function QuickBooksPanel() {
         <div>
           <p className="font-display text-sm font-bold text-ink">QuickBooks Online</p>
           <p className="text-xs text-muted-foreground">
-            Export approved invoices and import payment status. QuickBooks Desktop is not supported.
+            Connect a realm, inspect lists and manage mappings. Automatic Accounting invoice/payment handoff is not implemented. QuickBooks Desktop is not supported.
           </p>
         </div>
         {connected ? (

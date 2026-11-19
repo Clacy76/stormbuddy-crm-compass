@@ -170,7 +170,7 @@ const APP_PAGES = [
   "/dashboard/buddyscope", "/dashboard/agreements", "/dashboard/estimates", "/dashboard/proposals",
   "/dashboard/jobs", "/dashboard/calendar", "/dashboard/materials", "/dashboard/vendors", "/dashboard/trade-connect",
   "/dashboard/email", "/dashboard/analytics", "/dashboard/lenders", "/dashboard/academy", "/dashboard/marketplace",
-  "/dashboard/integrations", "/dashboard/stormy", "/dashboard/supplements", "/dashboard/commercial", "/dashboard/crew",
+  "/dashboard/integrations", "/dashboard/stormy", "/dashboard/supplements", "/dashboard/commercial", "/dashboard/crews",
   "/dashboard/qxo", "/dashboard/guides", "/dashboard/measurements", "/dashboard/first-on-the-door",
 ] as const;
 

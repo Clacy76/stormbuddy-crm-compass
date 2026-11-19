@@ -130,9 +130,8 @@ export const qboDeleteMapping = createServerFn({ method: "POST" })
   });
 
 /**
- * Preview the sync scope before anything is sent. The accounting ledger's invoices
- * are prototype sample rows, not durable records, so there is currently nothing
- * exportable — this stays honest instead of pushing sample data into real books.
+ * Preview only already-queued exports. The durable Accounting ledger does not yet
+ * enqueue its approved invoices, so invoice creation alone never sends data to QBO.
  */
 export const qboPreviewSync = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -140,15 +139,16 @@ export const qboPreviewSync = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => { await (await import("@/lib/sandbox.server")).denySandbox(context.userId, "qboPreviewSync", data.companyId);
     const ctx = context as unknown as Ctx;
     await requireAccounting(ctx, data.companyId, "view");
-    const { count: mappings } = await ctx.supabase
-      .from("qbo_mappings")
-      .select("id", { count: "exact", head: true })
-      .eq("company_id", data.companyId);
+    const [{ count: mappings }, { count: queuedExports, error: queueError }] = await Promise.all([
+      ctx.supabase.from("qbo_mappings").select("id", { count: "exact", head: true }).eq("company_id", data.companyId),
+      ctx.supabase.from("qbo_sync_queue").select("id", { count: "exact", head: true }).eq("company_id", data.companyId).eq("direction", "export").eq("entity", "invoice").eq("status", "queued"),
+    ]);
+    if (queueError) throw new Error("Could not inspect the QuickBooks export queue");
     return {
-      exportableInvoices: 0,
-      note:
-        "No durable approved invoices exist yet — the accounting ledger currently holds sample rows, which are never sent to QuickBooks. " +
-        "Once invoices are saved as real records, they appear here for preview before any sync runs.",
+      exportableInvoices: queuedExports ?? 0,
+      note: queuedExports
+        ? `${queuedExports} previously queued invoice export(s) can be reviewed and run. Creating an Accounting invoice does not enqueue it yet.`
+        : "No invoice exports are queued. Durable Accounting invoices do not yet hand off to this queue, and QuickBooks payment/balance results do not yet write back to that ledger. Nothing was sent.",
       mappings: mappings ?? 0,
     };
   });
