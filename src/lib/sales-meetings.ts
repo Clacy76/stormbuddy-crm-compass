@@ -65,7 +65,7 @@ export function validateSalesMeeting(input: SalesMeetingInput) {
   if (input.audience_type === "team" && !input.team_id) errors.push("Choose a team.");
   if (input.audience_type === "members" && input.member_ids.length === 0) errors.push("Select at least one teammate.");
   if (input.provider === "manual" && !validManualMeetingUrl(input.manual_url)) errors.push("Manual links must be a complete HTTPS URL.");
-  if (input.provider === "zoom") errors.push("Zoom is not connected in this workspace yet. Use Teams after setup or add a clearly labeled manual link.");
+  if (input.provider === "zoom" && input.agenda.length > 2000) errors.push("Zoom agendas must be 2,000 characters or fewer.");
   try {
     const start = zonedTimeToUtc(input.date, input.start_time, input.timezone);
     const end = zonedTimeToUtc(input.date, input.end_time, input.timezone);
@@ -78,10 +78,29 @@ export function meetingProviderLabel(provider: MeetingProvider | "google_meet") 
   return provider === "microsoft_teams" ? "Microsoft Teams" : provider === "zoom" ? "Zoom" : provider === "google_meet" ? "Google Meet" : "Manual link";
 }
 
-/** Safe Teams host-connection guidance from the provider error code; never echoes provider descriptions. */
-export function meetingConnectError(failure: unknown) {
+export function safeMeetingAuthorizationUrl(provider: "microsoft_teams" | "zoom", value: string) {
+  let url: URL;
+  try { url = new URL(value); } catch { throw new Error("The provider returned an invalid authorization address."); }
+  const zoom = provider === "zoom" && url.origin === "https://zoom.us" && url.pathname === "/oauth/authorize";
+  const teams = provider === "microsoft_teams" && url.protocol === "https:" && (url.hostname === "login.microsoftonline.com" || url.hostname === "connector-gateway.lovable.dev");
+  if (!zoom && !teams) throw new Error("The provider returned an unrecognized authorization address. Nothing was opened.");
+  return url.toString();
+}
+
+/** Safe host-connection guidance from provider codes; never echoes provider descriptions or credentials. */
+export function meetingConnectError(failure: unknown, provider: "microsoft_teams" | "zoom" = "microsoft_teams") {
   const raw = failure instanceof Error ? failure.message : String(failure ?? "");
   const code = raw.replace(/^MEETING_OAUTH:/, "").toLowerCase();
+  if (provider === "zoom") {
+    if (code.includes("closed before")) return "The connection window closed before Zoom finished. No host account was saved.";
+    if (code.includes("access_denied")) return "Zoom access was denied or cancelled. No host account was saved.";
+    if (code.includes("redirect_uri") || code.includes("4709")) return `Zoom does not recognize the callback. Register ${"https://newlook.stormbuddy.co/api/oauth/meetings/return"} as the OAuth redirect URL and in the OAuth allow list. No host account was saved.`;
+    if (code.includes("invalid_client") || code.includes("4702") || code.includes("4704") || code.includes("4706")) return "Zoom rejected the app credentials. The owner must check ZOOM_CLIENT_ID and ZOOM_CLIENT_SECRET in Project Settings → Secrets. No host account was saved.";
+    if (code.includes("invalid_grant") || code.includes("4733") || code.includes("4734")) return "The Zoom authorization expired or was already used. Start Connect Zoom again. No new host account was saved.";
+    if (raw.startsWith("ZOOM_SCOPE:") || raw.startsWith("RECONNECT:")) return raw;
+    if (raw && !raw.startsWith("MEETING_OAUTH:") && !raw.startsWith("ZOOM_PROVIDER:")) return raw;
+    return "Zoom could not connect this host account. No host account was saved.";
+  }
   if (code.includes("aadsts65001") || code.includes("consent_required") || code.includes("admin")) return "Microsoft requires administrator approval for this app in your organization. Your Microsoft 365 administrator must grant consent for OnlineMeetings.ReadWrite, then connect again. No host account was saved.";
   if (code.includes("aadsts50194")) return "The Microsoft app is single-tenant. The workspace Teams client needs the exact tenant ID, or the app must allow other organizations. No host account was saved.";
   if (code.includes("redirect_uri")) return "Microsoft does not recognize the callback. The Microsoft app owner must register https://connector-gateway.lovable.dev/api/v1/app-users/oauth2/callback. No host account was saved.";

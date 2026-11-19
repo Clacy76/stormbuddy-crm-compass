@@ -1,0 +1,2 @@
+ALTER TABLE public.company_meeting_oauth_states DROP CONSTRAINT company_meeting_oauth_states_provider_check;
+ALTER TABLE public.company_meeting_oauth_states ADD CONSTRAINT company_meeting_oauth_states_provider_check CHECK (provider IN ('microsoft_teams','zoom'));

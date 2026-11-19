@@ -1,5 +1,14 @@
 # Storm Buddy optimization roadmap
 
+## Zoom and Microsoft Teams connection pathways — Nov 19, 2026
+
+- [x] Rechecked native catalogs: Teams is enabled but has zero workspace clients; Zoom has no native connector. Preserved separate Teams OnlineMeetings consent and documented that Outlook mail access is insufficient.
+- [x] Implemented official Zoom General OAuth, exact state/callback handling, encrypted per-user/company access + rotating refresh tokens, profile verification, refresh/revoke/reconnect and real scheduled/instant meeting API support. Fixed the Teams popup never navigating to Microsoft.
+- [x] Reused Plan, dashboard Meet now, Briefing and manual-link controls with truthful setup/error/create states, tenant/host authorization and preserved Modern/Workbench/mobile designs. Applied and verified the narrow Zoom OAuth-state database extension.
+- [x] Passed 47 focused then 23 focused retests, 970/970 full tests and a clean preview build. Signed-in Plan/dashboard checks passed in Modern, Workbench and 390px mobile with zero overflow, browser errors or provider requests. Production read-only check confirmed the older manual-only Zoom/disabled Teams release. A–J evidence: `docs/zoom-teams-pathways-2026-11-19.md`.
+- [ ] EXTERNAL — Zoom: owner must create the General OAuth app with the documented two scopes/callback and save `ZOOM_CLIENT_ID` + `ZOOM_CLIENT_SECRET`; real consent/provider acceptance remains unverified.
+- [ ] EXTERNAL — Teams: owner must register/link the Entra-backed Teams App User Connector client with offline access and OnlineMeetings.ReadWrite; real consent/provider acceptance remains unverified. No publish, consent, email, invitation or actual external meeting occurred.
+
 ## Workbench pencil and estimator clipboard refinements — Nov 19, 2026
 
 - [x] Refined only Plan Builder's pencil with a thicker faceted golden barrel, left pink eraser/brushed ferrule, right exposed-wood cone/graphite tip, shadow and overlapping oxblood keeper; preserved the approved portfolio.
