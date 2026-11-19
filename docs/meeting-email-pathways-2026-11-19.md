@@ -15,7 +15,7 @@
 - No meetings, events, emails, consent, grants or credentials touched. Training sandbox untouched.
 
 ## Checks
-Focused tests 29/29; signed-in Plan page in Modern, Workbench and 390px mobile shows all cards, no overflow, no page errors.
+Focused tests 26/26; signed-in Plan page in Modern, Workbench and 390px mobile shows all cards, no overflow, no page errors.
 
 ## Release
 Not published. The branch contains other unpublished work (Workbench artwork, SRS, Plan Builder, mail guidance etc.), and publishing deploys the whole branch, so a task-only release is not possible. Prerequisite: owner approves publishing the full current preview, or reviews those changes first.
