@@ -1,5 +1,11 @@
 # Storm Buddy optimization roadmap
 
+## ABC 2.0 sandbox supplier verification — Nov 19, 2026
+
+- [x] Traced current ABC sandbox OAuth/environment/callback, connection/credential records, Ship-To/branch, catalog/pricing and lead-to-draft paths. `SUPPLIER_TOKEN_KEY` is present; both ABC sandbox client credentials remain absent. Zero ABC connections or orders exist; no legacy token or Cloudways resource was accessed.
+- [x] Verified safe callback rejection, fictional lead/job prefill and unpriced ABC draft save/reopen with submission disabled, zero ABC requests and no mobile overflow. The sole QA draft/event were removed. No verified code/UI defect required a supplier-behavior change.
+- [x] Passed 31/31 focused tests, 944/944 full tests and typecheck. Ship-To/branch `340`, live catalog and account pricing remain blocked pending the two sandbox credentials and authorized ABC user sign-in; no order, webhook, email, account change, migration or publish occurred. Evidence and exact next action: `docs/abc-sandbox-verification-2026-11-19.md`.
+
 ## Storm Buddy 2.0 weather source and map audit — Nov 19, 2026
 
 - [x] Traced actual NOAA MRMS/SPC/NWS/NCEI, Iowa Mesonet, Nominatim and RainViewer paths, active managed schedules, stored/live source times and provenance. No 2.0 weather dependency on legacy Cloudways hail files/endpoints; removed only the old login handoff. Cloudways and the database were not modified.
