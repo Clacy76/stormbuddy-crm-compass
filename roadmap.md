@@ -1,5 +1,12 @@
 # Storm Buddy optimization roadmap
 
+## Approved Workbench satchel, drafting portfolio and open cabinet — Nov 19, 2026
+
+- [x] Matched Create Job to the cognac distressed-leather satchel with thick curved overlapping flap/deep shadow, two prominent antiqued-brass flap snaps, cream perimeter stitching, rounded bottom and ivory ruled work order. Removed the bow, eyelets, canvas artwork and retired texture.
+- [x] Matched Plan Builder to crackled oxblood leather with contrast stitching, full wooden pencil in centered leather loop, taped translucent taupe tracing paper with ivory plan lines, warm cream serif/italic labels and bottom-center leather strap/brass snap. Removed the opaque note and side closure.
+- [x] Rebuilt Add Lead as a perspective open-top worn slate-blue cabinet with receding dark interior, five staggered tabbed manila folders and three cream sheets, dimensional lip/sidewalls, pressed front and prominent brushed-silver recessed pull.
+- [x] Preserved 144px desktop footprints, routes, responsive behavior and other areas. Inspected signed-in normal-scale desktop/mobile renders; keyboard/click navigation passed for all three on both layouts with no page errors or horizontal overflow. Typecheck and preview build passed; committed preview-only.
+
 ## Workbench Add Lead filing cabinet — Nov 19, 2026
 
 - [x] Replaced only Add Lead's notebook with a miniature slate-indigo powder-coated metal filing cabinet, three staggered tabbed manila folders, two cream papers, dimensional sheet-metal rim and recessed pull; preserved live labels, route, 144px desktop tile sizing, keyboard access and mobile layout. Removed the superseded notebook-only texture.
