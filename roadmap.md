@@ -1,5 +1,10 @@
 # Storm Buddy optimization roadmap
 
+## Workbench Plan Builder tile — Nov 19, 2026
+
+- [x] Replaced only the Workbench Plan Builder tile's duplicated estimate clipboard with a dedicated `plan` ToolKind and scoped oxblood leather portfolio, stitched edge, taped inline floor plan, looped wood pencil and brass closure; preserved its slot, route, dimensions, Modern appearance and neighboring actions.
+- [x] Browser-verified desktop/mobile appearance and equal estimate/plan alignment, both click destinations, no mobile horizontal overflow, unchanged Modern action and zero page errors. Typecheck and preview build passed. Kept preview-only because existing unrelated unpublished QXO parser work must not be bundled blindly; commit and precise release status are reported in chat.
+
 ## QXO 2.0 UAT verification — Nov 19, 2026
 
 - [x] Traced current UAT/production credentials, PKCE realms/endpoints, exact canonical callback, per-company connection/token state and account/branch/catalog/pricing/draft paths. Preview and live both report only `QXO_CLIENT_ID_UAT` and `QXO_API_SITE_ID` missing for UAT; `SUPPLIER_TOKEN_KEY` is present, production client is absent, and zero QXO connections/credentials/OAuth states exist.
