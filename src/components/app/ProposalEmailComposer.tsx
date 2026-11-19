@@ -109,7 +109,7 @@ export function ProposalEmailComposer({ companyId, proposalId, leadId, leadEmail
       <div><Label htmlFor="proposal-delivery-mode">Delivery method</Label>
         <select id="proposal-delivery-mode" className="mt-1 h-9 w-full rounded-md border border-input bg-background px-2 text-sm" value={mode} onChange={(event) => { setMode(event.target.value as ProposalDeliveryMode); setSendError(null); setCanFallback(false); }}>
           {connected.length > 0 && <option value="connected_mailbox">Connected business mailbox</option>}
-          <option value="stormbuddy">Storm Buddy delivery</option>
+          <option value="stormbuddy">Send via Storm Buddy</option>
         </select>
       </div>
       {mode === "connected_mailbox" ? <div><Label htmlFor="proposal-mail-from">Mailbox</Label>
@@ -139,7 +139,7 @@ export function ProposalEmailComposer({ companyId, proposalId, leadId, leadEmail
       {files.length > 0 && <span className="text-xs text-muted-foreground">{files.map((file) => file.name).join(", ")}</span>}
       {mode === "stormbuddy" && <span className="text-xs text-muted-foreground">Attachments require a connected mailbox.</span>}
       <label className="inline-flex items-center gap-1 text-sm"><input type="checkbox" checked={share} onChange={(event) => setShare(event.target.checked)} />Share delivery to the lead</label>
-      <Button className="ml-auto" size="sm" disabled={sending || !to || !subject || !text || (mode === "stormbuddy" && fallbackMissing.length > 0)} onClick={() => void send()}><Send className="h-4 w-4" />{sending ? "Sending…" : "Confirm and send"}</Button>
+      <Button className="ml-auto" size="sm" disabled={sending || !to || !subject || !text || (mode === "stormbuddy" && fallbackMissing.length > 0)} onClick={() => void send()}><Send className="h-4 w-4" />{sending ? "Sending…" : mode === "stormbuddy" ? "Send via Storm Buddy" : "Confirm and send"}</Button>
     </div>
 
     {sendError && <div role="alert" className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">

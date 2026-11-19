@@ -88,7 +88,7 @@ export function MailConnections({ companyId }: { companyId: string }) {
   if (isLoading || !data) return <p className="text-sm text-muted-foreground">Checking your mailbox connections…</p>;
   return (
     <div className="space-y-3">
-      <p className="text-sm text-muted-foreground">Send and reply from your own work address. Your mailbox stays private to you; a conversation is visible to teammates only after you choose <b>Share to CRM</b> on a lead. <Link to="/privacy" className="text-primary underline">Privacy & Google data use</Link></p>
+      <p className="text-sm text-muted-foreground">Optional: connect to send from your own work address and sync replies. Proposal email can instead use <b>Send via Storm Buddy</b> with a verified company Reply-To. Your mailbox stays private to you; a conversation is visible to teammates only after you choose <b>Share to CRM</b> on a lead. <Link to="/privacy" className="text-primary underline">Privacy & Google data use</Link></p>
       {data.providers.map((p) => (
         <div key={p.connector} className="rounded-md border border-border bg-card p-4">
           <div className="flex flex-wrap items-center gap-2">
@@ -116,10 +116,10 @@ export function MailConnections({ companyId }: { companyId: string }) {
           {p.connector === "google_mail" && <details className="mt-3 rounded-md border border-border bg-muted/30 p-3 text-xs">
             <summary className="cursor-pointer font-medium">Google says “Access unavailable” or mentions verification?</summary>
             <div className="mt-2 space-y-2 text-muted-foreground">
-              <p>This is usually Google's <b>Testing / approved-tester</b> block, not a StormBuddy password or inbox problem. It is different from a callback mismatch.</p>
-              <p>The person who owns this Google Cloud OAuth client must open <a className="underline" href="https://console.cloud.google.com/auth/audience" target="_blank" rel="noreferrer">Google Auth Platform → Audience</a>, select the project that contains StormBuddy's Gmail client, and either:</p>
-              <ul className="list-disc space-y-1 pl-5"><li>keep the app in <b>Testing</b> and add only the intended Google account under <b>Test users</b>; or</li><li>publish the app and complete Google's required Gmail API verification. Publishing alone does not bypass verification.</li></ul>
-              <p>StormBuddy cannot approve a tester or bypass Google verification. Add a tester only after confirming the exact Google address that person will use.</p>
+              <p>Google clearance applies to a specific OAuth client and its approved scopes. Storm Buddy's live connection uses the configured Gmail client, the secure connector callback, and Gmail read/send only.</p>
+              <p>If clearance covers that exact client and those scopes, the owner should open <a className="underline" href="https://console.cloud.google.com/auth/audience" target="_blank" rel="noreferrer">Google Auth Platform → Audience</a> and confirm the same client is in <b>Production</b> and this account fits its audience. Do not submit another verification request for an already-approved configuration.</p>
+              <p>If clearance covers a different client, the workspace's secure Gmail connector still needs the approved client. If the app remains in <b>Testing</b>, only its approved test users can connect.</p>
+              <p>Storm Buddy cannot inspect Google's audience setting, approve a tester, or bypass a Google denial. Never send a Google password or client secret through chat.</p>
             </div>
           </details>}
           {p.connected && <div className="mt-3 space-y-1">

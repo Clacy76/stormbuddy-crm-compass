@@ -1,5 +1,11 @@
 # Storm Buddy optimization roadmap
 
+## Live Gmail clearance and streamlined outbound email — Nov 19, 2026
+
+- [x] Traced the live Dashboard → Email → Connect Gmail authorization URL before consent: configured client `372332830839-9i1ej46c25g4gr79pmb1m6dd2a5t05et.apps.googleusercontent.com`, exact connector-gateway callback, offline code flow and only `gmail.readonly` + `gmail.send`; no old-client/callback/scope mismatch was found. Google's Production/audience and clearance coverage are not exposed by connector metadata, so no settings were changed or guessed.
+- [x] Reused the verified Storm Buddy outbound path and company Reply-To verification in the proposal-to-customer composer; **Send via Storm Buddy** is explicit when no inbox is available, Gmail remains optional for personal-mailbox sending/reply sync, and failed submissions retain the reviewed draft. Outdated instructions that presumed Testing or duplicate re-verification were replaced with exact-client/audience guidance.
+- [x] Passed typecheck, preview build, 23 focused mail/delivery tests, 912/912 full tests and fictional mocked browser checks for sender/recipient/Reply-To review, blocked failed-send draft retention and independent verified-access signup. `notify.stormbuddy.co` is Active; no real OAuth consent, mailbox read, email send, access change, migration or publication occurred. Actual Google completion and provider acceptance remain unverified. Report: `docs/gmail-clearance-stormbuddy-delivery-2026-11-19.md`.
+
 ## Screenshot-to-lead and personal route workflow — Nov 18, 2026
 
 - [x] Add mobile-friendly Add Lead → From Screenshot with reviewed AI extraction, private handling, partial-lead support, explicit duplicate resolution and idempotent tenant-scoped creation.

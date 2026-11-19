@@ -16,10 +16,11 @@ describe("mail format", () => {
     expect(GOOGLE_MAIL_SCOPES).not.toContain("https://www.googleapis.com/auth/gmail.modify");
     expect(GOOGLE_MAIL_SCOPES).not.toContain("https://mail.google.com/");
   });
-  it("explains Google's approved-tester block without claiming verification is complete", () => {
+  it("checks the cleared client and audience without demanding duplicate verification", () => {
     const message = mailConnectError("google_mail", new Error("MAIL_OAUTH:access_denied"));
-    expect(message).toContain("Testing");
-    expect(message).toContain("only the intended account");
+    expect(message).toContain("same client is in Production");
+    expect(message).toContain("no new verification request is needed");
+    expect(message).toContain("different client");
     expect(message).toContain("No mailbox was connected");
   });
   it("distinguishes an unverified-app response from a callback mismatch", () => {
