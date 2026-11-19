@@ -101,11 +101,15 @@ function radarAreas(items: ActivityItem[]): StormAffectedArea[] {
     const north = Math.max(...bounds.map((b) => b[1][0])), east = Math.max(...bounds.map((b) => b[1][1]));
     const top = component.reduce((best, item) => Number(item.magnitude) > Number(best.magnitude) ? item : best, component[0]!);
     const identity = stableHash(component.map(stormReportEventId).sort().join("|"));
-    const location = component.length === 1 ? `Radar cell · ${top.lat.toFixed(2)}, ${top.lng.toFixed(2)}` : `Radar detection area · ${component.length} adjacent cells`;
+    const lat = (south + north) / 2, lng = (west + east) / 2;
+    // Coordinates are factual fallbacks; do not infer a city/state from a filename or nearest place.
+    const location = component.length === 1
+      ? `Radar cell at ${top.lat.toFixed(2)}, ${top.lng.toFixed(2)}`
+      : `Radar area · ${component.length} cells · center ${lat.toFixed(3)}, ${lng.toFixed(3)}`;
     const report: StormReport = {
       ...top,
-      lat: (south + north) / 2,
-      lng: (west + east) / 2,
+      lat,
+      lng,
       bounds: [[south, west], [north, east]],
       location,
       comments: "Adjacent NOAA MRMS cells grouped only for navigation; bounds are not a verified damage footprint.",

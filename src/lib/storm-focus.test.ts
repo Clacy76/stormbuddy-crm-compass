@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decodeStormFocusBounds, parseStormFocusSearch, stormAlertMapFocus, stormFocusSearch, stormQueryMapFocus, stormReportMapFocus } from "./storm-focus";
+import { decodeStormFocusBounds, focusEvidenceLabel, parseStormFocusSearch, stormAlertMapFocus, stormFocusSearch, stormQueryMapFocus, stormReportMapFocus, withoutStormEventFocus } from "./storm-focus";
 import type { StormReport } from "./noaa";
 
 const report: StormReport = {
@@ -8,6 +8,17 @@ const report: StormReport = {
 };
 
 describe("storm event deep links", () => {
+  it("removes every prior event field while preserving unrelated map filters", () => {
+    expect(withoutStormEventFocus({ lat: 41, lng: -77, bounds: "41,-77,42,-76", event: "old-hail", source: "radar", weather: "hail", state: "PA", address: "keep" }))
+      .toEqual({ state: "PA", address: "keep" });
+  });
+  it("distinguishes report points, report boxes, radar bounds and NWS polygons", () => {
+    expect(focusEvidenceLabel("spotter", false)).toContain("Report point only");
+    expect(focusEvidenceLabel("spotter", true)).toContain("not a verified damage footprint");
+    expect(focusEvidenceLabel("radar", true)).toContain("Radar detection bounds only");
+    expect(focusEvidenceLabel("nws", true)).toContain("official warning area");
+    expect(focusEvidenceLabel("mixed", true)).toBeNull();
+  });
   it("preserves a non-Denver report identity, point, source, date and observation time", () => {
     const search = stormFocusSearch(report);
     expect(search).toMatchObject({ lat: 36.9741, lng: -122.0308, zoom: 12, day: "yesterday", source: "spotter", kind: "hail", weather: "hail", at: report.observedAt });

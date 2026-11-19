@@ -1,4 +1,4 @@
-import { archiveUrl, decodeMeshTiles, LIVE_URL, toHex } from "@/lib/mrms";
+import { archiveUrl, archiveValidAt, decodeMeshTiles, LIVE_URL, toHex } from "@/lib/mrms";
 import { HISTORY_MIN_INCHES } from "@/lib/hail-calibrate";
 
 /** Ingest status for days stored with the small-hail cells the calibrated history needs; older "done" days get re-read. */
@@ -7,10 +7,17 @@ export const DAY_STATUS = "v2";
 const UA = "StormBuddy hail tracker (support@stormbuddy.co)";
 export const HISTORY_DAYS = 731;
 
+class SourceHttpError extends Error { constructor(readonly status: number) { super(`MRMS download ${status}`); } }
+
 async function download(url: string) {
   const res = await fetch(url, { headers: { "User-Agent": UA } });
-  if (!res.ok) throw new Error(`MRMS download ${res.status}`);
+  if (!res.ok) throw new SourceHttpError(res.status);
   return new Uint8Array(await res.arrayBuffer());
+}
+
+async function writeDayStatus(db: Admin, day: string, status: string, cells: number) {
+  const { error } = await db.from("hail_ingest").upsert({ day, status, cells, updated_at: new Date().toISOString() });
+  if (error) throw error;
 }
 
 type Admin = (typeof import("@/integrations/supabase/client.server"))["supabaseAdmin"];
@@ -31,14 +38,18 @@ export async function ingestLive(db: Admin) {
 /** Stores one convective day's 24-hour max hail. */
 export async function ingestDay(db: Admin, day: string) {
   let tiles: Map<string, number[]>, cells = 0;
-  try { ({ tiles, cells } = await decodeMeshTiles(await download(archiveUrl(day)), HISTORY_MIN_INCHES)); }
-  catch (e) {
-    await db.from("hail_ingest").upsert({ day, status: "missing", cells: 0, updated_at: new Date().toISOString() });
-    return { day, error: String(e) };
+  try {
+    let validAt: string | null;
+    ({ tiles, cells, validAt } = await decodeMeshTiles(await download(archiveUrl(day)), HISTORY_MIN_INCHES));
+    if (validAt !== archiveValidAt(day)) throw new Error("MRMS archive reference time does not match the requested convective day");
+  } catch (e) {
+    // Only an authoritative 404 is a known gap. Timeouts/500s/corrupt products remain eligible next run.
+    if (e instanceof SourceHttpError && e.status === 404) await writeDayStatus(db, day, "missing", 0);
+    return { day, error: String(e), retry: !(e instanceof SourceHttpError && e.status === 404) };
   }
   const rows = [...tiles].map(([k, v]) => { const [a, o] = k.split(",").map(Number); return { day, tile_lat: a!, tile_lon: o!, cells: toHex(v) }; });
   for (let i = 0; i < rows.length; i += 100) { const { error } = await db.from("hail_tiles").upsert(rows.slice(i, i + 100)); if (error) throw error; }
-  await db.from("hail_ingest").upsert({ day, status: DAY_STATUS, cells, updated_at: new Date().toISOString() });
+  await writeDayStatus(db, day, DAY_STATUS, cells);
   return { day, cells };
 }
 

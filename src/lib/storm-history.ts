@@ -1,4 +1,4 @@
-import { milesBetween } from "@/lib/noaa";
+import { milesBetween, validLatLng } from "@/lib/noaa";
 
 export interface HistoryEvent { date: string; kind: "hail" | "wind" | "tornado"; size: number | null; miles: number; place: string; source?: "report" | "radar" }
 export interface StormHistory { events: HistoryEvent[]; from: string; to: string; radius: number; error: string | null }
@@ -6,12 +6,12 @@ export interface StormHistory { events: HistoryEvent[]; from: string; to: string
 export const HISTORY_YEARS = 2;
 export const HISTORY_RADIUS_MILES = 10;
 
-/** Storm day in Central time (UTC minus 6h), as "YYYY-MM-DD HH:MM", so evening storms keep their local date. */
+/** NOAA convective day (12:00 UTC–12:00 UTC) plus the original UTC observation time. */
 export function stormDay(utc: string): string {
   const d = new Date(utc.replace(/\//g, "-").replace(" ", "T") + (utc.endsWith("Z") ? "" : "Z"));
   if (Number.isNaN(d.getTime())) return utc;
-  const t = new Date(d.getTime() - 6 * 3600_000).toISOString();
-  return `${t.slice(0, 10)} ${t.slice(11, 16)}`;
+  const day = new Date(d.getTime() - 12 * 3600_000).toISOString().slice(0, 10);
+  return `${day} ${d.toISOString().slice(11, 16)}`;
 }
 
 function splitCsvLine(line: string): string[] {
@@ -36,8 +36,9 @@ export function parseLsrHistory(csv: string, lat: number, lng: number, radius = 
     const f = splitCsvLine(line);
     const kind = kinds[f[iT!] ?? ""];
     if (!kind) continue;
+    if (!f[iLat!]?.trim() || !f[iLon!]?.trim()) continue;
     const la = Number(f[iLat!]), lo = Number(f[iLon!]);
-    if (!Number.isFinite(la) || !Number.isFinite(lo)) continue;
+    if (!validLatLng(la, lo)) continue;
     const miles = milesBetween(lat, lng, la, lo);
     if (miles > radius) continue;
     const mag = Number(f[iMag!]);
@@ -72,7 +73,7 @@ export function parseRadarHail(csv: string, lat: number, lng: number, radius = H
     if (!/^\d{4}-/.test(line)) continue;
     const [z, wsr, , prob, , size, la, lo] = line.split(",");
     const p = Number(prob), s = Number(size), a = Number(la), o = Number(lo);
-    if (!(p >= RADAR_MIN_PROB) || !(s >= RADAR_MIN_INCHES) || !Number.isFinite(a) || !Number.isFinite(o)) continue;
+    if (!(p >= RADAR_MIN_PROB) || !(s >= RADAR_MIN_INCHES) || !la?.trim() || !lo?.trim() || !validLatLng(a, o)) continue;
     const miles = milesBetween(lat, lng, a, o);
     if (miles > radius) continue;
     out.push({ date: stormDay(z!), kind: "hail", size: s, miles, place: `Radar ${wsr}`, source: "radar" });

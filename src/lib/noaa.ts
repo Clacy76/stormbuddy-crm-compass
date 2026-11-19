@@ -10,11 +10,18 @@ export function validLatLng(lat: number, lng: number) {
 /** Converts NWS GeoJSON [lng,lat] outer/interior rings into Leaflet [lat,lng], preserving holes. */
 export function alertGeometry(g: { type?: string; coordinates?: unknown } | null): { polygons: [number,number][][]; polygonHoles: [number,number][][][] } {
   const polygons: [number,number][][] = [], polygonHoles: [number,number][][][] = [];
-  const ring = (value: unknown): [number,number][] => Array.isArray(value) ? value.flatMap((point) => {
-    if (!Array.isArray(point)) return [];
-    const lng = Number(point[0]), lat = Number(point[1]);
-    return validLatLng(lat, lng) ? [[lat, lng] as [number,number]] : [];
-  }) : [];
+  const ring = (value: unknown): [number,number][] => {
+    if (!Array.isArray(value)) return [];
+    const points: [number,number][] = [];
+    for (const point of value) {
+      // Never delete a bad vertex and silently redraw the official boundary.
+      if (!Array.isArray(point) || typeof point[0] !== "number" || typeof point[1] !== "number") return [];
+      const lng = point[0], lat = point[1];
+      if (!validLatLng(lat, lng)) return [];
+      points.push([lat, lng]);
+    }
+    return points;
+  };
   const add = (value: unknown) => {
     if (!Array.isArray(value)) return;
     const outer = ring(value[0]);
@@ -48,7 +55,7 @@ export function parseSpcCsv(csv: string): StormReport[] {
     }
     if (!kind) continue;
     const parts = line.split(",");
-    if (parts.length < 7) continue;
+    if (parts.length < 7 || !parts[5]?.trim() || !parts[6]?.trim()) continue;
     const lat = Number(parts[5]); const lng = Number(parts[6]);
     if (!validLatLng(lat, lng)) continue;
     out.push({ kind, time: parts[0]!, magnitude: parts[1]!, location: parts[2]!, county: parts[3]!, state: parts[4]!, lat, lng, comments: parts.slice(7).join(",") });

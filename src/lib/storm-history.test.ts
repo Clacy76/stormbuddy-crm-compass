@@ -9,6 +9,18 @@ const csv = `VALID,VALID2,LAT,LON,MAG,WFO,TYPECODE,TYPETEXT,CITY,COUNTY,STATE,SO
 202509011200,2025/09/01 12:00,39.74,-104.99,0,BOU,S,SNOW,Denver,Denver,CO,Public,,X,Y,M`;
 
 describe("storm history", () => {
+  it("uses the same noon-to-noon UTC convective day as MRMS without fixed-offset DST errors", async () => {
+    const { stormDay } = await import("./storm-history");
+    expect(stormDay("2025/07/01 11:59")).toBe("2025-06-30 11:59");
+    expect(stormDay("2025/07/01 12:00")).toBe("2025-07-01 12:00");
+    expect(stormDay("2025/01/01 11:59")).toBe("2024-12-31 11:59");
+  });
+  it("rejects blank and out-of-range report coordinates", () => {
+    const invalid = `${csv}\n202501011200,2025/01/01 12:00,999,-104.99,1.75,BOU,H,HAIL,Bad,Denver,CO,Public,,X,Y,M\n202501011200,2025/01/01 12:00,,-104.99,1.75,BOU,H,HAIL,Blank,Denver,CO,Public,,X,Y,M`;
+    const places = parseLsrHistory(invalid, 39.74, -104.99).map((event) => event.place);
+    expect(places).not.toContain("Bad, Denver Co., CO");
+    expect(places).not.toContain("Blank, Denver Co., CO");
+  });
   it("keeps hail, wind and tornado within 10 miles, newest first", () => {
     const ev = parseLsrHistory(csv, 39.74, -104.99);
     expect(ev.map((e) => e.kind)).toEqual(["wind", "hail", "hail"]);
@@ -17,7 +29,7 @@ describe("storm history", () => {
     const s = historySummary(parseLsrHistory(csv, 39.74, -104.99));
     expect(s.hailCount).toBe(2);
     expect(s.biggestHail).toBe(2.5);
-    expect(s.lastHail).toBe("2025-06-01 06:00");
+    expect(s.lastHail).toBe("2025-06-01 12:00");
   });
 });
 

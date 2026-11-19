@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { alertGeometry, parseSpcCsv, spcReportUrl, type StormReport, type WeatherAlert } from "@/lib/noaa";
+import { alertGeometry, parseSpcCsv, spcReportUrl, validLatLng, type StormReport, type WeatherAlert } from "@/lib/noaa";
 import { convectiveDay, reportObservedAt } from "@/lib/storm-sources";
 
 const UA = "StormBuddy storm tracker (support@stormbuddy.co)";
@@ -86,7 +86,7 @@ export const getForecast = createServerFn({ method: "GET" })
 export const getStormHistory = createServerFn({ method: "POST" })
   .inputValidator((input: { lat: number; lng: number }) => {
     const lat = Number(input?.lat), lng = Number(input?.lng);
-    if (!Number.isFinite(lat) || !Number.isFinite(lng)) throw new Error("Bad point");
+    if (!validLatLng(lat, lng)) throw new Error("Bad point");
     return { lat, lng };
   })
   .handler(async ({ data }) => {
@@ -94,38 +94,43 @@ export const getStormHistory = createServerFn({ method: "POST" })
     const to = new Date(); const from = new Date(to); from.setUTCFullYear(to.getUTCFullYear() - HISTORY_YEARS);
     const iso = (d: Date) => d.toISOString().slice(0, 16) + "Z";
     const base = { from: iso(from).slice(0, 10), to: iso(to).slice(0, 10), radius: HISTORY_RADIUS_MILES };
+    let reports: ReturnType<typeof parseLsrHistory> = [];
+    let warning: string | null = null;
     try {
       const rev = await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${data.lat}&lon=${data.lng}&format=json&zoom=5&addressdetails=1`, { headers: { "User-Agent": UA } });
       const j = rev.ok ? ((await rev.json()) as { address?: { "ISO3166-2-lvl4"?: string } }) : {};
       const state = j.address?.["ISO3166-2-lvl4"]?.replace("US-", "");
-      if (!state || state.length !== 2) return { ...base, radarFailed: 0, events: [], error: "Couldn't tell which state this is in." };
-      const res = await fetch(`https://mesonet.agron.iastate.edu/cgi-bin/request/gis/lsr.py?sts=${iso(from)}&ets=${iso(to)}&state=${state}&fmt=csv`, { headers: { "User-Agent": UA } });
-      if (!res.ok) { console.error("LSR history failed", res.status); return { ...base, radarFailed: 0, events: [], error: `Storm history unavailable (${res.status}).` }; }
-      const reports = parseLsrHistory(await res.text(), data.lat, data.lng);
-      // NEXRAD radar hail signatures, 31 days per request (NOAA's limit), a few at a time.
-      const dLat = 0.16, dLng = 0.16 / Math.cos((data.lat * Math.PI) / 180);
-      const bbox = [data.lng - dLng, data.lat - dLat, data.lng + dLng, data.lat + dLat].map((n) => n.toFixed(3)).join(",");
-      const ymd = (d: Date) => d.toISOString().slice(0, 10).replace(/-/g, "");
-      const windows: string[] = [];
-      for (let t = from.getTime(); t < to.getTime(); t += 31 * 86400_000) windows.push(`${ymd(new Date(t))}:${ymd(new Date(Math.min(t + 31 * 86400_000, to.getTime())))}`);
-      const radar: ReturnType<typeof parseRadarHail> = [];
-      let radarFailed = 0;
-      const month = async (w: string) => {
-        for (let attempt = 0; attempt < 3; attempt++) {
-          try {
-            const r = await fetch(`https://www.ncei.noaa.gov/swdiws/csv/nx3hail/${w}?bbox=${bbox}`, { headers: { "User-Agent": UA } });
-            const text = r.ok ? await r.text() : "";
-            if (text.startsWith("ZTIME") || text.includes("count,")) { radar.push(...parseRadarHail(text, data.lat, data.lng)); return; }
-          } catch { /* retry */ }
-          await new Promise((ok) => setTimeout(ok, 800 * (attempt + 1)));
-        }
-        radarFailed++;
-      };
-      for (let i = 0; i < windows.length; i += 3) await Promise.all(windows.slice(i, i + 3).map(month));
-      const events = [...reports.map((e) => ({ ...e, source: "report" as const })), ...radar].sort((a, b) => b.date.localeCompare(a.date));
-      return { ...base, events, error: null, radarFailed };
+      if (!state || state.length !== 2) warning = "Local NWS report history is unavailable because the state could not be determined; NCEI radar history was still checked.";
+      else {
+        const res = await fetch(`https://mesonet.agron.iastate.edu/cgi-bin/request/gis/lsr.py?sts=${iso(from)}&ets=${iso(to)}&state=${state}&fmt=csv`, { headers: { "User-Agent": UA } });
+        if (!res.ok) { console.error("LSR history failed", res.status); warning = "Local NWS report history is unavailable; NCEI radar history was still checked."; }
+        else reports = parseLsrHistory(await res.text(), data.lat, data.lng);
+      }
     } catch (e) {
       console.error("LSR history error", e);
-      return { ...base, radarFailed: 0, events: [], error: "Couldn't reach storm history." };
+      warning = "Local NWS report history is unavailable; NCEI radar history was still checked.";
     }
+
+    // NCEI radar history is independent of geocoding and the local-report archive.
+    const dLat = 0.16, dLng = Math.min(180, 0.16 / Math.max(0.01, Math.cos((data.lat * Math.PI) / 180)));
+    const bbox = [data.lng - dLng, data.lat - dLat, data.lng + dLng, data.lat + dLat].map((n) => n.toFixed(3)).join(",");
+    const ymd = (d: Date) => d.toISOString().slice(0, 10).replace(/-/g, "");
+    const windows: string[] = [];
+    for (let t = from.getTime(); t < to.getTime(); t += 31 * 86400_000) windows.push(`${ymd(new Date(t))}:${ymd(new Date(Math.min(t + 31 * 86400_000, to.getTime())))}`);
+    const radar: ReturnType<typeof parseRadarHail> = [];
+    let radarFailed = 0;
+    const month = async (w: string) => {
+      for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+          const r = await fetch(`https://www.ncei.noaa.gov/swdiws/csv/nx3hail/${w}?bbox=${bbox}`, { headers: { "User-Agent": UA } });
+          const text = r.ok ? await r.text() : "";
+          if (text.startsWith("ZTIME") || text.includes("count,")) { radar.push(...parseRadarHail(text, data.lat, data.lng)); return; }
+        } catch { /* retry */ }
+        await new Promise((ok) => setTimeout(ok, 800 * (attempt + 1)));
+      }
+      radarFailed++;
+    };
+    for (let i = 0; i < windows.length; i += 3) await Promise.all(windows.slice(i, i + 3).map(month));
+    const events = [...reports.map((e) => ({ ...e, source: "report" as const })), ...radar].sort((a, b) => b.date.localeCompare(a.date));
+    return { ...base, events, error: null, warning, radarFailed };
   });

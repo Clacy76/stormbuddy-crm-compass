@@ -23,13 +23,20 @@ describe("NOAA units and geometry", () => {
     expect(hailInches("-1")).toBeNull();
     expect(formatMagnitude({ ...duvalReport, kind: "wind", magnitude: "60" })).toBe("60 mph wind");
   });
-  it("rejects invalid report coordinates", () => {
-    const csv = "Time,Speed,Location,County,State,Lat,Lon,Comments\n1200,60,Bad,Test,TX,99,-98,Invalid\n1200,60,Good,Test,TX,27.6,-98.4,Valid";
+  it("rejects invalid or blank report coordinates instead of creating a 0,0 report", () => {
+    const csv = "Time,Speed,Location,County,State,Lat,Lon,Comments\n1200,60,Bad,Test,TX,99,-98,Invalid\n1200,60,Blank,Test,TX,,,Invalid\n1200,60,Good,Test,TX,27.6,-98.4,Valid";
     expect(parseSpcCsv(csv).map((r) => r.location)).toEqual(["Good"]);
   });
   it("converts GeoJSON lng/lat to map lat/lng and preserves interior holes", () => {
     const parsed = alertGeometry({ type: "Polygon", coordinates: [[[-98, 27], [-97, 27], [-97, 28], [-98, 27]], [[-97.8, 27.2], [-97.7, 27.2], [-97.8, 27.3], [-97.8, 27.2]]] });
     expect(parsed.polygons[0]?.[0]).toEqual([27, -98]);
     expect(parsed.polygonHoles[0]?.[0]?.[0]).toEqual([27.2, -97.8]);
+  });
+  it("rejects a malformed official ring rather than deleting vertices and changing its shape", () => {
+    const valid = [[-98, 27], [-97, 27], [-97, 28], [-98, 27]];
+    const malformed = [[-80, 25], [null, 25], [-80, 26], [-80, 25]];
+    expect(alertGeometry({ type: "Polygon", coordinates: [malformed] })).toEqual({ polygons: [], polygonHoles: [] });
+    const parsed = alertGeometry({ type: "MultiPolygon", coordinates: [[valid], [malformed]] });
+    expect(parsed.polygons).toEqual([[[27, -98], [27, -97], [28, -97], [27, -98]]]);
   });
 });

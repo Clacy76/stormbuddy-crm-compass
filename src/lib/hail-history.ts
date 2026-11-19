@@ -11,7 +11,7 @@ export async function mrmsDayBands(supabase: SupabaseClient<any>, lat: number, l
   const byDay = new Map<string, HailCell[]>();
   for (const t of tiles) {
     const { data: rows, error } = await supabase.from("hail_tiles").select("day,cells").eq("tile_lat", t.lat).eq("tile_lon", t.lon).gte("day", since).limit(1000);
-    if (error) { console.error(error); continue; }
+    if (error) { console.error(error); throw new Error("Stored radar history unavailable"); }
     for (const r of (rows ?? []) as { day: string; cells: unknown }[]) {
       const list = byDay.get(r.day) ?? [];
       for (const c of tileCells(t.lat, t.lon, fromHex(r.cells as string))) if (Math.abs(c.lat - lat) < 0.25 && Math.abs(c.lng - lng) < 0.3) list.push(c);

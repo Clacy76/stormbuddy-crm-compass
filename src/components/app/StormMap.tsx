@@ -12,6 +12,7 @@ import { formatLocalDateTime, formatMagnitude, formatReportDateTime, validLatLng
 import { alertIsExpired } from "@/lib/storm-sources";
 import { parseRadarCatalog, radarIsStale, radarLocalLabel, radarTileUrl, radarUtcLabel, RADAR_AUTOPLAY_DEFAULT, RADAR_MAX_NATIVE_ZOOM, RAINVIEWER_CATALOG_URL, type RadarCatalog } from "@/lib/radar";
 import { reportsForWeatherMode, weatherLayerVisibility, type WeatherFocusMode } from "@/lib/storm-weather";
+import { focusEvidenceLabel, stormReportEventId } from "@/lib/storm-focus";
 
 export interface MapPin { id: string; name: string; address: string; lat: number; lng: number; marker: string; markerClass: string; hit?: { report: StormReport; miles: number } | undefined; /** Glyph for a pin that isn't a lead, e.g. a checked address. */ icon?: string | undefined; /** Replaces the "Monitored · no hail nearby" tooltip line. */ statusText?: string | undefined; /** Sales rep who picked this home, plus their color and initials chip. */ rep?: string | undefined; repColor?: string | undefined; repInitials?: string | undefined }
 export interface StormMapFocus { lat: number; lng: number; zoom: number; key: number; bounds?: [number,number][]; eventId?: string; source?: "radar" | "spotter" | "simulated" | "mixed" | "nws"; weatherMode?: WeatherFocusMode; title?: string; detail?: string }
@@ -56,6 +57,8 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
   const layerVisibility = weatherLayerVisibility(weatherMode, { precipitation: showPrecip, hailEstimates: showHail, reports: showReports, warnings: showWarnings });
   const visibleReports = useMemo(() => reportsForWeatherMode(reports, weatherMode), [reports, weatherMode]);
   const visibleAlerts = useMemo(() => weatherMode === "all" ? alerts : [], [alerts, weatherMode]);
+  const focusedReport = focus?.eventId ? visibleReports.find((report) => stormReportEventId(report) === focus.eventId) : undefined;
+  const focusEvidence = focusEvidenceLabel(focusedReport?.source ?? focus?.source, !!(focusedReport?.bounds ?? focus?.bounds));
   const fittedFocusRef = useRef<unknown>(null);
   const pickRef = useRef(onPick); pickRef.current = onPick;
   const selectRef = useRef(onSelectPin); selectRef.current = onSelectPin;
@@ -404,6 +407,7 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
     {focus?.title && <section aria-live="polite" className={`sb-map-panel absolute ${weatherMode === "all" ? "bottom-32" : "bottom-16"} left-3 z-[600] w-[min(28rem,calc(100%-1.5rem))] p-3 text-xs`}>
       <div className="flex items-start justify-between gap-2"><div className="min-w-0"><div className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">Selected storm</div><strong className="mt-0.5 block text-sm">{focus.title}</strong></div>{onClearFocus && <button type="button" aria-label="Clear selected storm" className="shrink-0 rounded p-1 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" onClick={onClearFocus}><X className="h-4 w-4" /></button>}</div>
       {focus.detail && <p className="mt-1.5 text-muted-foreground">{focus.detail}</p>}
+      {focusEvidence && <p className="mt-1.5 text-muted-foreground">{focusEvidence}</p>}
     </section>}
 
     {weatherMode !== "all" && onWeatherModeChange && <button type="button" aria-label="Show All Weather" className="sb-map-control absolute bottom-3 left-3 z-[620] flex h-9 items-center px-3 text-xs font-semibold" onClick={() => onWeatherModeChange("all")}>Show All Weather</button>}

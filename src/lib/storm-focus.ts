@@ -23,6 +23,26 @@ const text = (value: unknown, max: number) => typeof value === "string" && value
 const validDay = (value: unknown) => value === "today" || value === "yesterday" || (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)) ? value as string : undefined;
 const validTime = (value: unknown) => typeof value === "string" && Number.isFinite(Date.parse(value)) ? value : undefined;
 
+/** Replace one selected event without carrying the previous event's geometry or identity. */
+export function withoutStormEventFocus<T extends Record<string, unknown>>(previous: T) {
+  const next: Record<string, unknown> = { ...previous };
+  for (const key of ["lat", "lng", "zoom", "day", "source", "event", "kind", "weather", "at", "title", "bounds"]) delete next[key];
+  return next;
+}
+
+export function focusEvidenceLabel(source: StormFocusSource | "nws" | undefined, hasBounds: boolean) {
+  if (source === "spotter") return hasBounds
+    ? "Report bounding box only — this is not a verified damage footprint."
+    : "Report point only — the source supplies coordinates, not a verified damage footprint. The circle is a selection marker.";
+  if (source === "radar") return hasBounds
+    ? "Radar detection bounds only — not an observed storm track or damage footprint."
+    : "Radar detection point only — a modeled estimate, not a measured storm path.";
+  if (source === "nws") return hasBounds
+    ? "Displayed NWS alert bounds — an official warning area, not a damage footprint."
+    : "NWS alert point only — no warning polygon is available for this focus.";
+  return null;
+}
+
 export function stormReportEventId(report: StormReport) {
   if (report.eventId) return report.eventId;
   const source = report.source ?? (report.location === "Simulated storm" ? "simulated" : "spotter");

@@ -66,7 +66,7 @@ describe("company hail affected areas", () => {
     expect(areas).toHaveLength(3);
     expect(ground.label).toBe("Test City, Test County Co., VA");
     expect(ground.report.bounds).toBeUndefined();
-    expect(adjacent.label).toBe("Radar detection area · 2 adjacent cells");
+    expect(adjacent.label).toBe("Radar area · 2 cells · center 40.005, -79.995");
     expect(adjacent.report.magnitude).toBe("110");
     expect(adjacent.report.bounds?.[0][0]).toBeCloseTo(39.995);
     expect(adjacent.report.bounds?.[0][1]).toBeCloseTo(-80.005);
@@ -74,6 +74,18 @@ describe("company hail affected areas", () => {
     expect(adjacent.report.bounds?.[1][1]).toBeCloseTo(-79.985);
     expect(adjacent.report.comments).toContain("not a verified damage footprint");
     expect(stormAffectedAreas(activity).map((area) => area.report.eventId)).toEqual(areas.map((area) => area.report.eventId));
+  });
+
+  it("keeps Florida radar geography factual without assigning a legacy filename's Texas label", () => {
+    const activity = stormActivity([], [{ lat: 25.97455, lng: -80.21827, inches: 0.5 }], "2026-11-17T12:00:00Z");
+    const [area] = stormAffectedAreas(activity);
+    expect(area?.label).toBe("Radar cell at 25.97, -80.22");
+    expect(area?.report.state).toBe("");
+    expect(area?.report.bounds?.[0][0]).toBeCloseTo(25.96955);
+    expect(area?.report.bounds?.[0][1]).toBeCloseTo(-80.22327);
+    expect(area?.report.bounds?.[1][0]).toBeCloseTo(25.97955);
+    expect(area?.report.bounds?.[1][1]).toBeCloseTo(-80.21327);
+    expect(area?.label).not.toContain("Texas");
   });
 
   it("fits all selected points and detection bounds for a mixed overview without inventing a point footprint", () => {

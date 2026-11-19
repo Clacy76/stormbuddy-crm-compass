@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { fromHex, tileCells, tilesAround, type HailCell } from "@/lib/mrms";
 import { largestHailNear } from "@/lib/hail-cells";
-import { milesBetween } from "@/lib/noaa";
+import { milesBetween, validLatLng } from "@/lib/noaa";
 import { HAIL_BANDS_MILES } from "@/lib/hail-calibrate";
 import { mrmsDayBands } from "@/lib/hail-history";
 import { COMPANY_AREA_MILES } from "@/lib/storm-activity";
@@ -77,7 +77,7 @@ export const getMrmsHistory = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: { lat: number; lng: number }) => {
     const lat = Number(input?.lat), lng = Number(input?.lng);
-    if (!Number.isFinite(lat) || !Number.isFinite(lng)) throw new Error("Bad point");
+    if (!validLatLng(lat, lng)) throw new Error("Bad point");
     return { lat, lng };
   })
   .handler(async ({ data, context }) => {
@@ -87,8 +87,9 @@ export const getMrmsHistory = createServerFn({ method: "POST" })
       // Smoothed, calibrated size per band (see hail-calibrate.ts); one event per band at the band's edge.
       bands.forEach((size, i) => { if (size != null) events.push({ date: `${day} 12:00`, kind: "hail", size, miles: HAIL_BANDS_MILES[i]!, place: "Adjusted radar estimate (NOAA MRMS, smoothed and scaled — not a NOAA measurement)", source: "radar" }); });
     }
-    const { data: days } = await context.supabase.from("hail_ingest").select("day").in("status", ["done", "v2"]).gte("day", since).limit(1000);
-    return { events, loadedDays: (days ?? []).map((d) => d.day) };
+    const { data: days, error } = await context.supabase.from("hail_ingest").select("day").in("status", ["done", "v2"]).gte("day", since).limit(1000);
+    if (error) { console.error(error); throw new Error("Stored radar coverage unavailable"); }
+    return { events, loadedDays: (days ?? []).map((d) => d.day), warning: null as string | null };
   });
 
 /** "Show me where to knock": hail-hit neighborhoods near the company whose insurance claim window is about to close. */
@@ -96,7 +97,7 @@ export const getKnockZones = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: { lat: number; lng: number; miles?: number; claimMonths?: number; warnDays?: number }) => {
     const lat = Number(input?.lat), lng = Number(input?.lng);
-    if (!Number.isFinite(lat) || !Number.isFinite(lng)) throw new Error("Bad point");
+    if (!validLatLng(lat, lng)) throw new Error("Bad point");
     const clamp = (v: unknown, lo: number, hi: number, d: number) => { const n = Number(v); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d; };
     return { lat, lng, miles: clamp(input.miles, 5, 75, 30), claimMonths: clamp(input.claimMonths, 6, 24, 12), warnDays: clamp(input.warnDays, 14, 180, 120) };
   })

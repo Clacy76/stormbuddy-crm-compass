@@ -1,5 +1,11 @@
 # Storm Buddy optimization roadmap
 
+## Storm Buddy 2.0 weather source and map audit — Nov 19, 2026
+
+- [x] Traced actual NOAA MRMS/SPC/NWS/NCEI, Iowa Mesonet, Nominatim and RainViewer paths, active managed schedules, stored/live source times and provenance. No 2.0 weather dependency on legacy Cloudways hail files/endpoints; removed only the old login handoff. Cloudways and the database were not modified.
+- [x] Repaired stale hail bounds carrying into a wind point, added explicit point/bounds evidence labels and coordinate-based MRMS area labels, and verified real affected-area selection, hail/wind-only modes, Show All Weather and Back/Forward in Modern, Workbench and mobile.
+- [x] Hardened MRMS product/grid/time decoding and transient retries; rejected malformed coordinates/rings; made history failures visible and independent. Passed 944/944 tests, typecheck and preview build. No migration or production publication. Full evidence and residual atomic-write risk: `docs/weather-source-map-audit-2026-11-19.md`.
+
 ## Frame-safe Gmail/Outlook OAuth launch — Nov 19, 2026
 
 - [x] Replaced the named preview window with a synchronously opened `_blank` top-level OAuth popup while preserving the same-origin one-time-code return and added a synchronous single-attempt guard/shared busy state. No CSP/provider setting was changed.

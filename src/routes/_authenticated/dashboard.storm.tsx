@@ -5,7 +5,7 @@ import { getMrmsHistory } from "@/lib/hail.functions";
 import { historyTable, splitImpactRows } from "@/lib/storm-history";
 import { useServerFn } from "@tanstack/react-start";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
-import { CloudHail, Wind, Tornado, AlertTriangle, RefreshCw, Home, LogIn, Zap, Search, UserPlus, X } from "lucide-react";
+import { CloudHail, Wind, Tornado, AlertTriangle, RefreshCw, Home, Zap, Search, UserPlus, X } from "lucide-react";
 import { toast } from "sonner";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -28,7 +28,7 @@ import { PinSpotlight } from "@/components/app/PinSpotlight";
 import { LiveStormChasers } from "@/components/app/LiveStormChasers";
 import { OfficialStormFeed } from "@/components/app/OfficialStormFeed";
 import { convectiveDay, filterOfficialReports, filterOfficialAlerts, US_STATES } from "@/lib/storm-sources";
-import { parseStormFocusSearch, stormAlertMapFocus, stormFocusSearch, stormQueryMapFocus, stormReportMapFocus, stormReportEventId } from "@/lib/storm-focus";
+import { parseStormFocusSearch, stormAlertMapFocus, stormFocusSearch, stormQueryMapFocus, stormReportMapFocus, stormReportEventId, withoutStormEventFocus } from "@/lib/storm-focus";
 import { focusedReportKinds, parseWeatherFocusMode, weatherModeForKind, type WeatherFocusMode } from "@/lib/storm-weather";
 
 const StormMap = lazy(() => import("@/components/app/StormMap").then((m) => ({ default: m.StormMap })));
@@ -84,11 +84,15 @@ function Storm() {
   const [checking, setChecking] = useState(false);
   const [check, setCheck] = useState<AddressCheck | null>(null);
   const historyQ = useQuery({ queryKey: ["storm-history", check?.lat, check?.lng], enabled: !!check, staleTime: 60 * 60_000, queryFn: async () => {
-    const [h, m] = await Promise.all([getStormHistory({ data: { lat: check!.lat, lng: check!.lng } }), getMrmsHistory({ data: { lat: check!.lat, lng: check!.lng } }).catch(() => ({ events: [], loadedDays: [] as string[] }))]);
+    const [h, m] = await Promise.all([
+      getStormHistory({ data: { lat: check!.lat, lng: check!.lng } }),
+      getMrmsHistory({ data: { lat: check!.lat, lng: check!.lng } }).catch(() => ({ events: [], loadedDays: [] as string[], warning: "Stored NOAA MRMS history is unavailable; NCEI radar signatures and local reports remain shown." })),
+    ]);
     const loaded = new Set(m.loadedDays);
-    // Days covered by the full radar hail map replace the rougher storm-cell radar points.
+    // Only confirmed readable full-map days replace the rougher storm-cell radar points.
     const events = [...h.events.filter((e) => !(e.source === "radar" && loaded.has(e.date.slice(0, 10)))), ...m.events].sort((a, b) => b.date.localeCompare(a.date));
-    return { ...h, events, mapDays: loaded.size, radarDays: loaded };
+    const warning = [h.warning, m.warning].filter(Boolean).join(" ") || null;
+    return { ...h, events, mapDays: loaded.size, radarDays: loaded, warning };
   } });
   const [measure, setMeasure] = useState<string | null>(null);
   const [showNearby, setShowNearby] = useState(false);
@@ -167,13 +171,13 @@ function Storm() {
       ...(linkedTitle ? { title: linkedTitle } : {}),
       ...(linkedBoundsValue ? { bounds: linkedBoundsValue } : {}),
     }, Date.now()));
-  }, [linkedLat, linkedLng, linkedZoom, linkedDay, linkedSource, linkedEvent, linkedKind, linkedAt, linkedTitle, linkedBoundsValue]);
+  }, [linkedLat, linkedLng, linkedZoom, linkedDay, linkedSource, linkedEvent, linkedKind, linkedWeather, linkedAt, linkedTitle, linkedBoundsValue]);
 
   const selectReport = (report: StormReport) => {
     const query = { ...stormFocusSearch(report), day: report.day ?? day };
     setLocalWeatherMode(parseWeatherFocusMode(query.weather) ?? "all");
     setFocus(stormReportMapFocus(report, Date.now()));
-    void navigate({ search: (previous) => ({ ...previous, ...query }), replace: false, resetScroll: false });
+    void navigate({ search: (previous) => ({ ...withoutStormEventFocus(previous), ...query }), replace: false, resetScroll: false });
   };
 
   const selectWeatherMode = (mode: WeatherFocusMode) => {
@@ -302,6 +306,7 @@ function Storm() {
                     const rows = showNearby ? [...impact, ...nearby].sort((a, b) => b.day.localeCompare(a.day)) : impact;
                     const biggest = impact.reduce<number | null>((m, r) => r.hail[2] != null && (m == null || r.hail[2] > m) ? r.hail[2] : m, null);
                     return <>
+                      {historyQ.data.warning && <p role="status" className="rounded-md bg-warning/15 p-2 text-xs text-warning-ink">{historyQ.data.warning}</p>}
                       <p className="text-xs">{impact.length} hail {impact.length === 1 ? "day" : "days"} within 3 mi{biggest != null && ` · biggest ${biggest.toFixed(2)}"`}{impact[0] && ` · last ${new Date(impact[0].day + "T12:00").toLocaleDateString()}`}</p>
                       <div className="mt-2 max-h-80 overflow-y-auto rounded border border-border">
                         <table className="w-full table-fixed text-[11px] tabular-nums">
@@ -400,8 +405,8 @@ function Storm() {
 
       <ClientMonitoring />
 
-      <p className="text-xs text-muted-foreground">Sources: RainViewer past precipitation-radar frames; NOAA Storm Prediction Center preliminary ground reports (convective day runs 12:00 UTC–12:00 UTC next day); National Weather Service active alerts; and NOAA MRMS rolling 24-hour maximum hail-size estimates. These layers are different evidence: precipitation radar does not verify hail or roof damage, MRMS cells are modeled estimates rather than measured storm paths, and report dots are not affected-area polygons. Geography and hazard filters apply to official reports and alerts; MRMS remains a separate rolling window. Preliminary reports can be incomplete or revised; verify damage on site. Not for life-safety decisions — follow official NWS warnings.</p>
-      <Button asChild variant="hero" size="lg"><a href="https://app.stormbuddy.co/login"><LogIn />Open StormBuddy's full hail map with your real clients</a></Button>
+      <p className="text-xs text-muted-foreground">Sources: RainViewer past precipitation-radar frames; NOAA Storm Prediction Center preliminary ground reports (convective day runs 12:00 UTC–12:00 UTC next day); National Weather Service active alerts; and NOAA MRMS rolling 24-hour maximum hail-size estimates. Address history also uses the Iowa Environmental Mesonet archive of NWS local storm reports and NOAA NCEI SWDI radar hail signatures. These layers are different evidence: precipitation radar does not verify hail or roof damage, MRMS cells are modeled estimates rather than measured storm paths, and report dots are not affected-area polygons. Geography and hazard filters apply to official reports and alerts; MRMS remains a separate rolling window. Preliminary reports can be incomplete or revised; verify damage on site. Not for life-safety decisions — follow official NWS warnings.</p>
+      <Button variant="hero" size="lg" onClick={() => { go(home.lat, home.lng, 9); mapSection.current?.scrollIntoView({ block: "start", behavior: "auto" }); }}><Home />Focus my company area</Button>
     </div>
   );
 }
