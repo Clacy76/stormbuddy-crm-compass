@@ -45,6 +45,59 @@ export function parsePricing(body: unknown): { prices: Record<string, Record<str
   return { prices, unavailable };
 }
 
+export interface QxoSetupChoice { id: string; name: string; accountId?: string }
+
+/** Parse AvailableAccounts plus the older account/branch response shapes without losing account-branch binding. */
+export function parseQxoSetup(accountsBody: unknown, branchesBody?: unknown): { accounts: QxoSetupChoice[]; branches: QxoSetupChoice[] } {
+  const accounts: QxoSetupChoice[] = [];
+  const branches: QxoSetupChoice[] = [];
+  const accountIds = new Set<string>();
+  const branchIds = new Set<string>();
+  const addBranch = (row: Record<string, unknown>, accountId?: string) => {
+    if (row["active"] === false) return;
+    const id = qxoText(row, ["branchNumber", "branchId", "id"]);
+    if (!id) return;
+    const key = `${accountId ?? ""}:${id}`;
+    if (branchIds.has(key)) return;
+    branchIds.add(key);
+    branches.push({ id, name: qxoText(row, ["branchName", "name"]), ...(accountId ? { accountId } : {}) });
+  };
+
+  for (const row of qxoRows(accountsBody, "accounts")) {
+    if (row["accountEnabled"] === false || row["isAccountClosed"] === true) continue;
+    const id = qxoText(row, ["accountLegacyId", "accountId", "accountNumber", "id"]);
+    if (!id || accountIds.has(id)) continue;
+    accountIds.add(id);
+    accounts.push({ id, name: qxoText(row, ["accountName", "name"]) });
+    if (qxoObject(row["branch"])) addBranch(row["branch"] as Record<string, unknown>, id);
+  }
+  for (const row of qxoRows(branchesBody, "branches")) addBranch(row);
+  return { accounts, branches };
+}
+
+function qxoObject(value: unknown): value is Record<string, unknown> {
+  return !!value && typeof value === "object" && !Array.isArray(value);
+}
+function qxoText(row: Record<string, unknown>, keys: string[]): string {
+  for (const key of keys) if (row[key] != null && row[key] !== "") return String(row[key]);
+  return "";
+}
+function qxoRows(body: unknown, collectionKey: string): Record<string, unknown>[] {
+  if (qxoObject(body)) {
+    const direct = body[collectionKey];
+    if (Array.isArray(direct)) return direct.filter(qxoObject);
+    const result = body["result"];
+    if (Array.isArray(result)) return result.filter(qxoObject);
+    if (qxoObject(result)) {
+      const nested = result[collectionKey];
+      if (Array.isArray(nested)) return nested.filter(qxoObject);
+      for (const value of Object.values(result)) if (Array.isArray(value)) return value.filter(qxoObject);
+    }
+    for (const value of Object.values(body)) if (Array.isArray(value)) return value.filter(qxoObject);
+  }
+  return Array.isArray(body) ? body.filter(qxoObject) : [];
+}
+
 /** Build skuIds query value: "253729:BDL,253737". */
 export function skuQuery(lines: { itemNumber: string; uom?: string }[]): string {
   return lines.map((l) => (l.uom ? `${l.itemNumber}:${l.uom}` : l.itemNumber)).join(",");

@@ -1,7 +1,7 @@
 // Server-only supplier API adapters. QXO paths/schemas follow its published OpenAPI.
 // ABC/SRS upstream paths are explicit server configuration; legacy app routes and identities are never assumed.
 import { qxoGet, type QxoEnv } from "./qxo.server";
-import { parsePricing, skuQuery } from "./qxo-rules";
+import { parsePricing, parseQxoSetup, skuQuery } from "./qxo-rules";
 import { abcPricingRequest, abcSearchRequest, parseAbcAccounts, parseAbcCatalog, parseAbcPricing, requireAbcEnvironment } from "./abc";
 import { abcRequest } from "./abc.server";
 import type { MaterialLine, SupplierEnvironment, SupplierName } from "./supplier";
@@ -48,11 +48,10 @@ export async function fetchSupplierSetup(companyId: string, supplier: SupplierNa
       qxoGet(environment as QxoEnv, "/v3/rest/com/becn/branchData", { pageNo: 1, pageSize: 100 }, companyId),
     ]);
     if (!acc.ok) return empty({ accounts: [], branches: [] }, acc.message);
-    if (!br.ok) return empty({ accounts: [], branches: [] }, br.message);
-    const accounts = listOf(acc.data).map((a) => ({ id: str(a, ["accountId", "accountNumber", "id"]), name: str(a, ["accountName", "name"]) })).filter((a) => a.id);
-    const branches = listOf(br.data).map((b) => ({ id: str(b, ["branchNumber", "branchId", "id"]), name: str(b, ["branchName", "name"]) })).filter((b) => b.id);
-    if (!accounts.length || !branches.length) return empty({ accounts, branches }, "QXO did not return both an account and a branch; no selection was saved.");
-    return { ok: true, data: { accounts, branches }, message: null };
+    const result = parseQxoSetup(acc.data, br.ok ? br.data : null);
+    if (!result.accounts.length) return empty(result, "QXO returned no enabled accounts with usable account IDs; no selection was saved.");
+    if (!result.branches.length) return empty(result, !br.ok ? br.message : "QXO returned no active branches; no selection was saved.");
+    return { ok: true, data: result, message: null };
   }
   if (supplier === "ABC Supply") {
     const response = await abcRequest(companyId, requireAbcEnvironment(environment), "POST", "/api/account/v1/search/accounts", {

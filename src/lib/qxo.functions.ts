@@ -3,7 +3,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { qxoGet, qxoPost, getQxoAuth, QXO_NOT_CONNECTED, type QxoEnv } from "./qxo.server";
 import { DEMO_QXO_CATALOG, demoOrderId } from "./sandbox-rules";
-import { buildSubmitPayload, canSubmit, classifySubmit, parsePricing, skuQuery, type QxoState } from "./qxo-rules";
+import { buildSubmitPayload, canSubmit, classifySubmit, parsePricing, parseQxoSetup, skuQuery, type QxoState } from "./qxo-rules";
 import { parseShipTo } from "./supplier";
 
 type Ctx = { supabase: any; userId: string };
@@ -37,7 +37,8 @@ export const qxoAccounts = createServerFn({ method: "POST" }).middleware([requir
     const env = (await connection(context, data.companyId))?.environment ?? "uat";
     const [acc, br] = await Promise.all([qxoGet(env, "/v1/rest/com/becn/accounts", {}, data.companyId), qxoGet(env, "/v3/rest/com/becn/branchData", { pageNo: 1, pageSize: 100 }, data.companyId)]);
     if (!acc.ok) return { ok: false as const, message: acc.message, accounts: [], branches: [] };
-    return { ok: true as const, message: null, accounts: listOf(acc.data).map((a) => ({ id: str(a, ["accountId", "accountNumber", "id"]), name: str(a, ["accountName", "name"]) })).filter((a) => a.id), branches: br.ok ? listOf(br.data).map((b) => ({ id: str(b, ["branchNumber", "branchId", "id"]), name: str(b, ["branchName", "name"]) })).filter((b) => b.id) : [] };
+    const result = parseQxoSetup(acc.data, br.ok ? br.data : null);
+    return { ok: true as const, message: null, accounts: result.accounts, branches: result.branches };
   });
 
 export const qxoSearch = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])

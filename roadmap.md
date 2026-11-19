@@ -1,5 +1,12 @@
 # Storm Buddy optimization roadmap
 
+## QXO 2.0 UAT verification — Nov 19, 2026
+
+- [x] Traced current UAT/production credentials, PKCE realms/endpoints, exact canonical callback, per-company connection/token state and account/branch/catalog/pricing/draft paths. Preview and live both report only `QXO_CLIENT_ID_UAT` and `QXO_API_SITE_ID` missing for UAT; `SUPPLIER_TOKEN_KEY` is present, production client is absent, and zero QXO connections/credentials/OAuth states exist.
+- [x] Verified QXO's public discovery/OpenAPI metadata and safe preview/live callback behavior. Fixed the documented `AvailableAccounts` parser (`accountLegacyId` plus account-bound branch) in both account-loading paths while retaining legacy shapes and rejecting closed/inactive choices. Passed 21 focused and 946 full tests, typecheck and preview build.
+- [x] Saved and reopened a fictional non-sandbox job-linked unpriced QXO draft with submission disabled and zero provider requests; removed the temporary job/draft/event and verified zero retained QA rows. No OAuth login/consent/token mutation, authenticated provider read, order, webhook, email, Cloudways change, ABC/weather change or publish occurred.
+- [ ] Real UAT OAuth/accounts/branches/catalog/pricing remain BLOCKED pending secure configuration. One next step: Curtis adds the existing UAT values as `QXO_CLIENT_ID_UAT` and `QXO_API_SITE_ID` in Project Settings → Secrets (never in chat; no QXO client secret). Preview receives them immediately; live needs a later authorized publish. Exact callback remains `https://newlook.stormbuddy.co/api/public/suppliers/callback`. Report: `docs/qxo-uat-verification-2026-11-19.md`.
+
 ## ABC provider authorization 400 — Nov 19, 2026
 
 - [x] Reproduced the exact ABC-branded generic 400 before login/password/consent/callback/token exchange. Provider request ID `av6IKvtFxOXT2EEm_wkzmwABqBI`; no full URL, client ID, secret, state, code or session was logged.
