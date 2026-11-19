@@ -3,13 +3,17 @@ export type PlanNode = PlanPoint & { id: string };
 export type WallKind = "existing" | "proposed";
 export type PlanWall = { id: string; a: string; b: string; kind: WallKind };
 export type OpeningKind = "door" | "window" | "garage";
-export type PlanOpening = { id: string; wallId: string; offsetFt: number; lengthFt: number; kind: OpeningKind };
+export type OpeningStyle = "standard" | "french";
+/** style/heightFt/sillFt are optional so revisions saved before they existed still load unchanged. */
+export type PlanOpening = { id: string; wallId: string; offsetFt: number; lengthFt: number; kind: OpeningKind; style?: OpeningStyle; heightFt?: number; sillFt?: number };
+export type PlanEdge = "bottom" | "right" | "top" | "left";
 export type PlanUnderlay = { fileId: string; name: string; x: number; y: number; widthFt: number; aspectRatio: number; opacity: number; calibrated: boolean };
 export type PlanLabel = { id: string; x: number; y: number; text: string; detail: string };
 /** Provenance of a Draft-with-Stormy concept sketch (see stormy-floorplan.ts). */
 export type ConceptRoomKind = "living" | "kitchen" | "dining" | "pantry" | "laundry" | "office" | "primary_bedroom" | "bedroom" | "primary_bath" | "bath" | "half_bath" | "other";
 export type ConceptRoom = { id: string; name: string; kind: ConceptRoomKind; zone: "front" | "back"; weight: number; order: number };
-export type ConceptProgram = { version: 1; stories: 1; targetLivingSqft: number; garageCars: 0 | 1 | 2 | 3; rooms: ConceptRoom[] };
+export type ConceptWindowRequest = { side: "front" | "back" | "left" | "right"; style: OpeningStyle; count: number };
+export type ConceptProgram = { version: 1; stories: 1; targetLivingSqft: number; garageCars: 0 | 1 | 2 | 3; rooms: ConceptRoom[]; windows?: ConceptWindowRequest[] };
 export type PlanConcept = { source: "stormy"; program: ConceptProgram; assumptions: string[]; fingerprint: string; computedLivingSqft: number; garageSqft: number; generatedAt: string };
 export type PlanDocument = {
   nodes: PlanNode[];
@@ -20,6 +24,8 @@ export type PlanDocument = {
   orthogonalSnap: boolean;
   labels?: PlanLabel[];
   concept?: PlanConcept | null;
+  /** Which outside edge of the drawing faces the street. Unset = not yet chosen. */
+  front?: PlanEdge | null;
 };
 export type PlanFace = { nodeIds: string[]; wallIds: string[]; areaSqft: number; perimeterFt: number; hasProposed: boolean; centroid: PlanPoint };
 export type PlanSummary = {
@@ -156,7 +162,10 @@ export function normalizePlanDocument(input: unknown): PlanDocument {
     const wall = walls.find((item) => item.id === safeId(opening?.wallId)); if (!wall) return [];
     const length = wallLength(wall, nodes), width = roundInches(clamp(finite(opening?.lengthFt, 3), 1 / 12, length), 0.01);
     const offset = roundInches(clamp(finite(opening?.offsetFt), 0, Math.max(0, length - width)), 0.01);
-    return [{ id: safeId(opening.id), wallId: wall.id, offsetFt: offset, lengthFt: width, kind: (["door", "window", "garage"] as const).includes(opening.kind) ? opening.kind : "door" as const }];
+    return [{ id: safeId(opening.id), wallId: wall.id, offsetFt: offset, lengthFt: width, kind: (["door", "window", "garage"] as const).includes(opening.kind) ? opening.kind : "door" as const,
+      ...(opening.style === "french" || opening.style === "standard" ? { style: opening.style } : {}),
+      ...(Number.isFinite(Number(opening.heightFt)) && opening.heightFt ? { heightFt: roundInches(clamp(finite(opening.heightFt), 1, 12), 0.01) } : {}),
+      ...(Number.isFinite(Number(opening.sillFt)) && opening.sillFt != null ? { sillFt: roundInches(clamp(finite(opening.sillFt), 0, 8), 0.01) } : {}) }];
   }).filter((opening) => opening.id && wallIds.has(opening.wallId));
   const rawUnderlay = value.underlay;
   const underlay = rawUnderlay && safeId(rawUnderlay.fileId) ? {
@@ -170,7 +179,8 @@ export function normalizePlanDocument(input: unknown): PlanDocument {
     source: "stormy", program: JSON.parse(programJson), assumptions: (Array.isArray(rawConcept.assumptions) ? rawConcept.assumptions : []).slice(0, 20).map((item) => String(item).slice(0, 240)),
     fingerprint: String(rawConcept.fingerprint ?? "").slice(0, 40), computedLivingSqft: finite(rawConcept.computedLivingSqft), garageSqft: finite(rawConcept.garageSqft), generatedAt: String(rawConcept.generatedAt ?? "").slice(0, 40),
   } : null;
-  return { nodes, walls, openings, underlay, labels, concept, gridInches: [1, 3, 6, 12].includes(Number(value.gridInches)) ? Number(value.gridInches) : 3, orthogonalSnap: value.orthogonalSnap !== false };
+  const front = (["bottom", "right", "top", "left"] as const).find((edge) => edge === value.front) ?? null;
+  return { nodes, walls, openings, underlay, labels, concept, front, gridInches: [1, 3, 6, 12].includes(Number(value.gridInches)) ? Number(value.gridInches) : 3, orthogonalSnap: value.orthogonalSnap !== false };
 }
 
 export function planBounds(document: PlanDocument) {

@@ -6,6 +6,7 @@
  * and every result is checked for overlaps, door anchors and connectivity before it can
  * reach the editor. Pure functions; covered by stormy-floorplan.test.ts.
  */
+import { placeWindows } from "./plan-views";
 import { closedPlanFaces, formatFeetInches, wallLength, type ConceptProgram, type ConceptRoom, type PlanConcept, type PlanDocument, type PlanLabel, type PlanNode, type PlanOpening, type PlanWall } from "./concept-plan";
 
 export const ROOM_KINDS = ["living", "kitchen", "dining", "pantry", "laundry", "office", "primary_bedroom", "bedroom", "primary_bath", "bath", "half_bath", "other"] as const;
@@ -22,7 +23,8 @@ export type EditOp =
   | { op: "remove_room"; room: string }
   | { op: "rename_room"; room: string; name: string }
   | { op: "set_target"; sqft: number }
-  | { op: "set_garage"; cars: 0 | 1 | 2 | 3 };
+  | { op: "set_garage"; cars: 0 | 1 | 2 | 3 }
+  | { op: "add_windows"; side: "front" | "back" | "left" | "right"; style: "french" | "standard"; count: number };
 export type EditIntent = { kind: "edit"; ops: EditOp[]; unsupported: string[]; reply: string };
 export type UnsupportedIntent = { kind: "unsupported"; unsupported: string[]; reply: string };
 export type PlanIntent = CreateIntent | EditIntent | UnsupportedIntent;
@@ -83,6 +85,11 @@ export function applyEdits(program: ConceptProgram, ops: EditOp[]): { program: C
   for (const op of ops.slice(0, 12)) {
     if (op.op === "set_target") { const v = clampInt(op.sqft, MIN_TARGET, MAX_TARGET); if (v !== Math.round(op.sqft)) problems.push(`Target area must be ${MIN_TARGET}–${MAX_TARGET} sq ft for a one-story concept; used ${v}.`); next.targetLivingSqft = v; applied.push(`Target living area set to ${v} sq ft`); continue; }
     if (op.op === "set_garage") { next.garageCars = clampInt(op.cars, 0, 3) as 0 | 1 | 2 | 3; applied.push(next.garageCars ? `${next.garageCars}-car garage` : "Garage removed"); continue; }
+    if (op.op === "add_windows") {
+      const count = clampInt(Number(op.count), 0, 12);
+      next.windows = [...(next.windows ?? []).filter((w) => !(w.side === op.side && w.style === op.style)), { side: op.side, style: op.style === "french" ? "french" : "standard", count }];
+      applied.push(`${op.style === "french" ? "French windows" : "Windows"} requested on the ${op.side}`); continue;
+    }
     if (op.op === "add_room") {
       if (next.rooms.length >= 16) { problems.push("A concept sketch holds at most 16 rooms."); continue; }
       const kind = (ROOM_KINDS as readonly string[]).includes(op.roomKind) ? op.roomKind : "other";
@@ -213,7 +220,7 @@ const overlapLen = (a1: number, a2: number, b1: number, b2: number) => Math.min(
 
 export type ConceptCheck = { ok: boolean; errors: string[]; livingSqft: number; garageSqft: number; targetSqft: number; differencePct: number; rooms: number; doors: number };
 
-export function buildConceptDocument(program: ConceptProgram, base: Pick<PlanDocument, "gridInches" | "orthogonalSnap">, generatedAt = new Date().toISOString()): { document: PlanDocument; layout: ConceptLayout; check: ConceptCheck } {
+export function buildConceptDocument(program: ConceptProgram, base: Pick<PlanDocument, "gridInches" | "orthogonalSnap">, generatedAt = new Date().toISOString()): { document: PlanDocument; layout: ConceptLayout; check: ConceptCheck; windowNotes: string[] } {
   const layout = layoutProgram(program);
   const { nodes, segs } = buildWalls(layout.rects);
   const walls: PlanWall[] = segs.map((s) => ({ id: s.id, a: s.a, b: s.b, kind: "proposed" }));
@@ -245,11 +252,24 @@ export function buildConceptDocument(program: ConceptProgram, base: Pick<PlanDoc
     if (d) openings.push(d); else problems.push("No door could be anchored between the garage and the house.");
   }
   const labels: PlanLabel[] = layout.rects.map((r) => ({ id: `L-${r.id}`, x: q(r.x + r.w / 2), y: q(r.y + r.h / 2), text: r.name, detail: r.kind === "hall" ? "" : `${formatFeetInches(r.w)} × ${formatFeetInches(r.h)} · ${Math.round(r.w * r.h)} sq ft` }));
-  const draft: PlanDocument = { nodes, walls, openings, underlay: null, gridInches: base.gridInches, orthogonalSnap: base.orthogonalSnap, labels, concept: null };
+  const windowNotes: string[] = [];
+  const roomName = (wall: PlanWall) => {
+    const seg = segs.find((x) => x.id === wall.id); if (!seg) return null;
+    const mx = (seg.ax + seg.bx) / 2, my = (seg.ay + seg.by) / 2;
+    const r = layout.rects.find((rect) => mx > rect.x - 1e-6 && mx < rect.x + rect.w + 1e-6 && my > rect.y - 1e-6 && my < rect.y + rect.h + 1e-6);
+    return r ? `${r.name} wall` : null;
+  };
+  for (const request of program.windows ?? []) {
+    const current: PlanDocument = { nodes, walls, openings, underlay: null, gridInches: base.gridInches, orthogonalSnap: base.orthogonalSnap, front: "bottom" };
+    const result = placeWindows(current, request.side, request.style, request.count, roomName);
+    openings.push(...result.added); windowNotes.push(...result.placed);
+    if (!result.added.length) windowNotes.push(`No ${request.style === "french" ? "French windows" : "windows"} fit on the ${request.side}${result.skipped.length ? ` (${result.skipped.join("; ")})` : ""}.`);
+  }
+  const draft: PlanDocument = { nodes, walls, openings, underlay: null, gridInches: base.gridInches, orthogonalSnap: base.orthogonalSnap, labels, concept: null, front: "bottom" };
   const check = checkConcept(draft, layout, program.targetLivingSqft);
   check.errors.unshift(...problems); check.ok = check.errors.length === 0;
   const concept: ConceptMeta = { source: "stormy", program, assumptions: layout.assumptions, fingerprint: geometryFingerprint(draft), computedLivingSqft: layout.livingSqft, garageSqft: layout.garageSqft, generatedAt };
-  return { document: { ...draft, concept }, layout, check };
+  return { document: { ...draft, concept }, layout, check, windowNotes };
 }
 
 /** Independent verification of a generated concept: no overlaps, anchored doors, every room reachable from outside. */
@@ -267,6 +287,7 @@ export function checkConcept(document: PlanDocument, layout: ConceptLayout, targ
     if (!wall) { errors.push(`Opening ${o.id} has no wall.`); continue; }
     const len = wallLength(wall, document.nodes);
     if (o.offsetFt < -1e-6 || o.offsetFt + o.lengthFt > len + 1e-6) { errors.push(`Opening ${o.id} runs past its wall.`); continue; }
+    if (o.kind === "window") continue; // windows never count as a way in
     const a = nodes.get(wall.a)!, b = nodes.get(wall.b)!; const horizontal = a.y === b.y;
     const touching = rects.filter((r) => horizontal
       ? (Math.abs(r.y - a.y) < 1e-6 || Math.abs(r.y + r.h - a.y) < 1e-6) && overlapLen(r.x, r.x + r.w, a.x, b.x) > 1e-6
@@ -307,5 +328,6 @@ export function normalizeProgram(input: unknown): ConceptProgram | null {
     return [{ id, name: String(r.name ?? LABEL[kind]).slice(0, 40), kind, zone: r.zone === "back" ? "back" as const : "front" as const, weight: clampInt(Number(r.weight), 10, 2000), order: clampInt(Number(r.order ?? i), 0, 99) }];
   });
   if (!rooms.length) return null;
-  return { version: 1, stories: 1, targetLivingSqft: clampInt(Number(v.targetLivingSqft), MIN_TARGET, MAX_TARGET), garageCars: clampInt(Number(v.garageCars), 0, 3) as 0 | 1 | 2 | 3, rooms };
+  const windows = (Array.isArray(v.windows) ? v.windows.slice(0, 8) : []).flatMap((w) => w && ["front", "back", "left", "right"].includes(w.side) ? [{ side: w.side, style: w.style === "french" ? "french" as const : "standard" as const, count: clampInt(Number(w.count), 0, 12) }] : []);
+  return { version: 1, stories: 1, targetLivingSqft: clampInt(Number(v.targetLivingSqft), MIN_TARGET, MAX_TARGET), garageCars: clampInt(Number(v.garageCars), 0, 3) as 0 | 1 | 2 | 3, rooms, ...(windows.length ? { windows } : {}) };
 }

@@ -64,3 +64,49 @@ describe("Draft with Stormy floor plans", () => {
     expect(() => buildConceptDocument(programFromCreate(create({ targetLivingSqft: 900, bedrooms: 5 })), base)).toThrow(/Too many rooms|shallower/);
   });
 });
+
+import { frontElevation, placeWindows, resolveFront, conceptual3D, CORNER_CLEARANCE } from "./plan-views";
+import { applyEdits as applyEdits2, buildConceptDocument as build2, programFromCreate as fromCreate2 } from "./stormy-floorplan";
+import { openingOnWall, normalizePlanDocument as norm2 } from "./concept-plan";
+
+describe("French windows and front views", () => {
+  const program = fromCreate2({ kind: "create", bedrooms: 3, fullBaths: 2, halfBaths: 0, targetLivingSqft: 3000, garageCars: 2, extras: [], unsupported: [], reply: "" });
+  it("places French windows only on front exterior walls, clear of corners, doors and garage", () => {
+    const withFrench = applyEdits2(program, [{ op: "add_windows", side: "front", style: "french", count: 0 }]).program;
+    const { document, check, windowNotes } = build2(withFrench, { gridInches: 3, orthogonalSnap: true });
+    expect(check.errors).toEqual([]);
+    const french = document.openings.filter((o) => o.style === "french");
+    expect(french.length).toBeGreaterThan(0);
+    expect(windowNotes.some((n) => /Symmetric pair/.test(n))).toBe(true);
+    for (const o of french) {
+      const wall = document.walls.find((w) => w.id === o.wallId)!;
+      const p = openingOnWall(o, wall, document.nodes)!;
+      expect(p.start.y).toBe(0); expect(p.end.y).toBe(0); // front edge
+      expect(o.offsetFt).toBeGreaterThanOrEqual(CORNER_CLEARANCE);
+      expect(o.offsetFt + o.lengthFt).toBeLessThanOrEqual(p.wallLength - CORNER_CLEARANCE + 1e-6);
+      for (const other of document.openings.filter((x) => x.wallId === o.wallId && x.id !== o.id)) {
+        expect(o.offsetFt + o.lengthFt <= other.offsetFt || other.offsetFt + other.lengthFt <= o.offsetFt).toBe(true);
+      }
+      expect(document.openings.some((x) => x.wallId === o.wallId && x.kind === "garage")).toBe(false);
+    }
+    const reloaded = norm2(JSON.parse(JSON.stringify(document)));
+    expect(reloaded.openings.filter((o) => o.style === "french")).toHaveLength(french.length);
+    expect(reloaded.front).toBe("bottom");
+    const elevation = frontElevation(reloaded, "bottom");
+    expect(elevation.openings.filter((o) => o.style === "french")).toHaveLength(french.length);
+    expect(conceptual3D(reloaded, 30).faces.filter((f) => f.french).length).toBe(french.length);
+  });
+  it("asks for the front when the entry is ambiguous and derives it when unambiguous", () => {
+    const { document } = build2(program, { gridInches: 3, orthogonalSnap: true });
+    const noFront = { ...document, front: null };
+    expect(resolveFront(noFront).edge).toBe("bottom"); // entry + garage door are both on the bottom
+    const ambiguous = { ...noFront, openings: [...noFront.openings, { id: "x", wallId: document.walls.find((w) => { const a = document.nodes.find((n) => n.id === w.a)!, b = document.nodes.find((n) => n.id === w.b)!; return a.y === b.y && a.y > 30; })!.id, offsetFt: 2, lengthFt: 3, kind: "door" as const }] };
+    expect(resolveFront(ambiguous).edge).toBeNull();
+    expect(placeWindows(ambiguous, "front", "french").error).toMatch(/front of the house/);
+  });
+  it("old revisions without style or front still load", () => {
+    const old = norm2({ nodes: [{ id: "a", x: 0, y: 0 }, { id: "b", x: 10, y: 0 }], walls: [{ id: "w", a: "a", b: "b", kind: "proposed" }], openings: [{ id: "o", wallId: "w", offsetFt: 2, lengthFt: 3, kind: "window" }] });
+    expect(old.openings[0]).toEqual({ id: "o", wallId: "w", offsetFt: 2, lengthFt: 3, kind: "window" });
+    expect(old.front).toBeNull();
+  });
+});

@@ -22,6 +22,7 @@ const Op = z.discriminatedUnion("op", [
   z.object({ op: z.literal("rename_room"), room: z.string().max(60), name: z.string().max(40) }),
   z.object({ op: z.literal("set_target"), sqft: z.number() }),
   z.object({ op: z.literal("set_garage"), cars: Cars }),
+  z.object({ op: z.literal("add_windows"), side: z.enum(["front", "back", "left", "right"]), style: z.enum(["french", "standard"]), count: z.number().int().describe("0 = as many as fit sensibly") }),
 ]);
 export const IntentSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("create"), bedrooms: z.number().int(), fullBaths: z.number().int(), halfBaths: z.number().int(), targetLivingSqft: z.number(), garageCars: Cars,
@@ -34,9 +35,10 @@ const INSTRUCTIONS = `You are Stormy inside StormBuddy's Plan Builder. Turn the 
 You never draw geometry: software computes all walls, doors and dimensions from your intent.
 - "create": a new house. Defaults when unstated: 2 full baths for 3+ bedrooms (1 for fewer), 0 half baths, 2-car garage, 2000 sq ft. Square footage means heated living area; the garage is separate. Only put office in extras if asked (dining, pantry and laundry are included automatically).
 - "edit": changes to the CURRENT program (given as JSON). Use room names exactly as listed. "back"/"rear" = back, "front"/"street side" = front. Moving between left and right sides is allowed.
-- Anything the software cannot do (second stories, basements, curved or angled walls, exact room dimensions, lot setbacks, code compliance, porches, decks, specific styles, windows placement, stairs) goes in "unsupported" as a short phrase. Still apply the parts you can.
+- Anything the software cannot do (second stories, basements, curved or angled walls, exact room dimensions, lot setbacks, code compliance, porches, decks, specific styles, stairs) goes in "unsupported" as a short phrase. Still apply the parts you can.
 - If nothing actionable remains, use kind "unsupported".
-- If there is no current program and the user asks for edits, use "unsupported" and ask them to start a house first.
+- Windows: "put French windows on the front" → edit op add_windows (side front, style french, count 0 unless a number is given). "French doors", "bay windows", "picture windows" etc. are not French windows: list them as unsupported. add_windows also works on hand-drawn plans with no current program.
+- If there is no current program and the user asks for room edits, use "unsupported" and ask them to start a house first.
 - reply: one short plain sentence describing what you will change. Never claim the plan is code-compliant or buildable.`;
 
 const uuidRe = /^[0-9a-f-]{36}$/i;

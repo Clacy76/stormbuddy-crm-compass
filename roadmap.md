@@ -580,3 +580,4 @@ Approved plan: .lovable/plan/storm-buddy-platform-optimization-plan-2026-11-01.m
 - [ ] Publish decision: import button and map controls are preview-only until Curtis approves a release.
 
 - [x] Draft with Stormy in Plan Builder (typed intent + deterministic one-story concept geometry, undo/save, voice) — preview only
+- [x] Draft with Stormy: French windows on the front, front orientation, front elevation + conceptual 3D — preview only
