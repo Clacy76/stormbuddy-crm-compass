@@ -1,5 +1,10 @@
 # Storm Buddy optimization roadmap
 
+## Workbench Create Job tile — Nov 19, 2026
+
+- [x] Replaced only the Workbench orange folder with the approved burnt-orange canvas field job jacket, ruled work order, stitched pouch and brass snaps while retaining the hardhat, live text, route, keyboard access, dimensions and mobile layout.
+- [x] Browser-verified Create Job and Plan Builder on desktop/mobile, including desktop keyboard and mobile touch destinations, matching neighbor dimensions/baselines, no horizontal overflow or page errors, and unchanged Modern actions. Typecheck and preview build passed. Kept preview-only because unrelated QXO parser work remains unpublished; commit and release status are reported in chat.
+
 ## Workbench Plan Builder tile — Nov 19, 2026
 
 - [x] Replaced only the Workbench Plan Builder tile's duplicated estimate clipboard with a dedicated `plan` ToolKind and scoped oxblood leather portfolio, stitched edge, taped inline floor plan, looped wood pencil and brass closure; preserved its slot, route, dimensions, Modern appearance and neighboring actions.

@@ -14,7 +14,7 @@ export function ToolFace({ kind, label, hint }: { kind: ToolKind; label: string;
   const G = GLYPH[kind];
   return <>
     {kind === "lead" && <span aria-hidden="true" className="wb-rings"><i /><i /><i /></span>}
-    {kind === "job" && <><span aria-hidden="true" className="wb-paper" /><span aria-hidden="true" className="wb-tab">Jobs</span></>}
+    {kind === "job" && <><span aria-hidden="true" className="wb-job-order"><b>WORK ORDER</b></span><span aria-hidden="true" className="wb-job-snaps"><i /><i /></span></>}
     {kind === "estimate" && <span aria-hidden="true" className="wb-clip" />}
     {kind === "plan" && <><span aria-hidden="true" className="wb-plan-pencil"><i /></span><span aria-hidden="true" className="wb-plan-closure" /></>}
     {kind === "measure" && <span aria-hidden="true" className="wb-scale">{Array.from({ length: 12 }, (_, i) => <b key={i}>{i + 1}</b>)}</span>}
