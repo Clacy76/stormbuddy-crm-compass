@@ -21,7 +21,7 @@ export type SalesMeeting = {
   team_id: string | null; member_ids: string[]; created_at: string; updated_at: string;
 };
 export type MeetingProviderStatus = {
-  provider: Exclude<MeetingProvider, "manual">; configured: boolean; connected: boolean; accountLabel: string | null;
+  provider: Exclude<MeetingProvider, "manual"> | "google_meet"; configured: boolean; connected: boolean; accountLabel: string | null;
   reconnectRequired: boolean; message: string;
 };
 export type SalesMeetingWorkspace = {
@@ -74,8 +74,20 @@ export function validateSalesMeeting(input: SalesMeetingInput) {
   return errors;
 }
 
-export function meetingProviderLabel(provider: MeetingProvider) {
-  return provider === "microsoft_teams" ? "Microsoft Teams" : provider === "zoom" ? "Zoom" : "Manual link";
+export function meetingProviderLabel(provider: MeetingProvider | "google_meet") {
+  return provider === "microsoft_teams" ? "Microsoft Teams" : provider === "zoom" ? "Zoom" : provider === "google_meet" ? "Google Meet" : "Manual link";
+}
+
+/** Safe Teams host-connection guidance from the provider error code; never echoes provider descriptions. */
+export function meetingConnectError(failure: unknown) {
+  const raw = failure instanceof Error ? failure.message : String(failure ?? "");
+  const code = raw.replace(/^MEETING_OAUTH:/, "").toLowerCase();
+  if (code.includes("aadsts65001") || code.includes("consent_required") || code.includes("admin")) return "Microsoft requires administrator approval for this app in your organization. Your Microsoft 365 administrator must grant consent for OnlineMeetings.ReadWrite, then connect again. No host account was saved.";
+  if (code.includes("aadsts50194")) return "The Microsoft app is single-tenant. The workspace Teams client needs the exact tenant ID, or the app must allow other organizations. No host account was saved.";
+  if (code.includes("redirect_uri")) return "Microsoft does not recognize the callback. The Microsoft app owner must register https://connector-gateway.lovable.dev/api/v1/app-users/oauth2/callback. No host account was saved.";
+  if (code.includes("access_denied")) return "Microsoft denied the connection (cancelled, or not allowed for this account). Personal Microsoft accounts cannot host Teams meetings. No host account was saved.";
+  if (code.includes("closed before")) return "The connection window closed before Microsoft finished. No host account was saved.";
+  return raw && !raw.startsWith("MEETING_OAUTH:") ? raw : "Microsoft could not connect this host account. No host account was saved.";
 }
 
 /** Host plus explicitly assigned recipients only; managers do not turn company visibility into an assignment. */

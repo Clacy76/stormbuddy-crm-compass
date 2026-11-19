@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { meetingAssignedToUser, meetingsForBriefing, validManualMeetingUrl, validateSalesMeeting, zonedTimeToUtc, type SalesMeeting, type SalesMeetingInput } from "./sales-meetings";
+import { meetingConnectError, meetingAssignedToUser, meetingsForBriefing, validManualMeetingUrl, validateSalesMeeting, zonedTimeToUtc, type SalesMeeting, type SalesMeetingInput } from "./sales-meetings";
 
 const valid: SalesMeetingInput = { provider: "manual", title: "Morning sales huddle", date: "2026-11-17", start_time: "08:00", end_time: "08:30", timezone: "America/Chicago", agenda: "Review today's plan", audience_type: "company", team_id: null, member_ids: [], manual_url: "https://meet.example.com/team" };
 const meeting: SalesMeeting = { id: "m1", company_id: "c1", host_user_id: "host", provider: "microsoft_teams", provider_meeting_id: "p1", join_url: "https://teams.microsoft.com/meet/1", title: "Huddle", starts_at: "2026-11-16T20:00:00.000Z", ends_at: "2026-11-16T21:00:00.000Z", timezone: "America/Chicago", agenda: "", status: "published", audience_type: "members", team_id: null, member_ids: ["staff"], created_at: "2026-11-16T00:00:00Z", updated_at: "2026-11-16T00:00:00Z" };
@@ -29,5 +29,10 @@ describe("company sales meetings", () => {
     expect(meetingsForBriefing([meeting], [{ meeting_id: "m1", user_id: "staff" }], "staff", now)).toHaveLength(1);
     expect(meetingsForBriefing([meeting], [], "staff", now)).toHaveLength(0);
     expect(meetingsForBriefing([{ ...meeting, status: "draft" }], [{ meeting_id: "m1", user_id: "staff" }], "staff", now)).toHaveLength(0);
+  });
+  it("maps Microsoft admin-consent and personal-account denials to honest guidance", () => {
+    expect(meetingConnectError(new Error("MEETING_OAUTH:AADSTS65001"))).toContain("administrator approval");
+    expect(meetingConnectError(new Error("MEETING_OAUTH:access_denied"))).toContain("Personal Microsoft accounts");
+    expect(meetingConnectError(new Error("MEETING_OAUTH:weird"))).toContain("No host account was saved");
   });
 });

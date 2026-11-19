@@ -6,7 +6,8 @@ import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
 import { useCompany } from "@/lib/company";
 import { completeSalesMeetingConnect, createInstantSalesMeeting, createSalesMeeting, disconnectSalesMeetingHost, getSalesMeetingWorkspace, publishSalesMeeting, startSalesMeetingConnect } from "@/lib/sales-meeting.functions";
-import { meetingProviderLabel, meetingsForBriefing, validateSalesMeeting, type MeetingProvider, type SalesMeetingInput, type SalesMeetingWorkspace } from "@/lib/sales-meetings";
+import { openMailOAuthWindow } from "@/lib/mail-oauth-window";
+import { meetingConnectError, meetingProviderLabel, meetingsForBriefing, validateSalesMeeting, type MeetingProvider, type SalesMeetingInput, type SalesMeetingWorkspace } from "@/lib/sales-meetings";
 import { Button } from "@/components/ui/button";
 import { CollapseSection } from "@/components/app/CollapseSection";
 import { Input } from "@/components/ui/input";
@@ -32,7 +33,7 @@ function HostConnections({ workspace, onChanged }: { workspace: SalesMeetingWork
   const { active } = useCompany(); const [busy, setBusy] = useState(false);
   const start = useServerFn(startSalesMeetingConnect); const complete = useServerFn(completeSalesMeetingConnect); const disconnect = useServerFn(disconnectSalesMeetingHost);
   const connect = async () => {
-    const popup = window.open("", "stormbuddy-meeting-oauth", "width=600,height=720");
+    const popup = openMailOAuthWindow();
     if (!popup) { toast.error("Allow popups to connect your host account."); return; }
     setBusy(true);
     try {
@@ -42,7 +43,7 @@ function HostConnections({ workspace, onChanged }: { workspace: SalesMeetingWork
         const cleanup = () => { window.removeEventListener("message", onMessage); if (poll !== undefined) window.clearInterval(poll); };
         const onMessage = (event: MessageEvent) => {
           if (event.origin !== window.location.origin || event.source !== popup || event.data?.connectorId !== "microsoft_teams") return;
-          if (event.data?.type === "appUserConnectorOAuthFailed") { cleanup(); popup.close(); reject(new Error("Microsoft connection failed.")); return; }
+          if (event.data?.type === "appUserConnectorOAuthFailed") { cleanup(); popup.close(); reject(new Error(`MEETING_OAUTH:${typeof event.data?.error === "string" ? event.data.error.slice(0, 120) : "oauth_failed"}`)); return; }
           if (event.data?.type !== "appUserConnectorOAuthComplete") return;
           cleanup(); resolve(typeof event.data.code === "string" ? event.data.code : null);
         };
@@ -51,12 +52,19 @@ function HostConnections({ workspace, onChanged }: { workspace: SalesMeetingWork
       if (!code) throw new Error("Offline access is not enabled on the Teams connector client. A workspace administrator must enable it before hosting can work.");
       const result = await complete({ data: { companyId: active.companyId, state, code } });
       popup.close(); toast.success(`${result.accountLabel} connected for this company only.`); await onChanged();
-    } catch (cause) { popup.close(); toast.error(cause instanceof Error ? cause.message : "Host account could not be connected."); }
+    } catch (cause) { popup.close(); toast.error(meetingConnectError(cause)); }
     finally { setBusy(false); }
   };
   return <div className="grid gap-3 md:grid-cols-2">{workspace.providers.map((provider) => <section key={provider.provider} className="rounded-lg border border-border/70 bg-card/60 p-4">
     <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-semibold">{meetingProviderLabel(provider.provider)}</h3><Badge variant={provider.connected ? "success" : "secondary"}>{provider.connected ? provider.reconnectRequired ? "Reconnect needed" : "Connected" : provider.configured ? "Not connected" : "Setup required"}</Badge></div>
     <p className="mt-2 text-xs text-muted-foreground">{provider.message}</p>
+    {!provider.configured && <details className="mt-2 rounded-md border border-border bg-muted/30 p-2 text-xs text-muted-foreground"><summary className="cursor-pointer font-medium">Owner setup steps</summary><div className="mt-2 space-y-1">{provider.provider === "microsoft_teams" ? <>
+      <p>1. In <a className="underline" href="https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade" target="_blank" rel="noreferrer">Microsoft Entra → App registrations</a>, use an app that allows work or school accounts, with redirect URI https://connector-gateway.lovable.dev/api/v1/app-users/oauth2/callback and delegated permissions User.Read, OnlineMeetings.ReadWrite and offline_access. The existing Outlook app may be reused, but Outlook mail permissions do not include Teams meetings.</p>
+      <p>2. In Lovable workspace settings → App User Connectors → Microsoft Teams, register that client (allow offline access) and link it to this CRM project.</p>
+      <p>3. Some organizations require their Microsoft 365 administrator to grant consent. Each host then clicks Connect Teams here.</p></> : provider.provider === "google_meet" ? <>
+      <p>1. Enable the Google Calendar API in the same Google project used for Gmail, add the calendar.events scope, and keep the redirect URI https://connector-gateway.lovable.dev/api/v1/app-users/oauth2/callback.</p>
+      <p>2. In Lovable workspace settings → App User Connectors → Google Calendar, register that client (allow offline access) and link it to this CRM project. Storm Buddy then needs a Google Meet hosting update before the button can open.</p>
+      <p>3. While the Google app is in Testing, only its listed test users can connect.</p></> : <p>No Zoom connector is available in this workspace. Zoom would require a separately approved Zoom app integration. Until then, paste a Zoom link with Manual link; it stays labeled as manual.</p>}</div></details>}
     {provider.accountLabel && <p className="mt-2 text-sm font-medium">Host: {provider.accountLabel} · this company only</p>}
     <div className="mt-3 flex flex-wrap gap-2">{provider.provider === "microsoft_teams" && <Button type="button" size="sm" variant="outline" disabled={!provider.configured || !workspace.encryptionReady || busy} onClick={() => void connect()}><Link2 className="h-4 w-4" />{provider.reconnectRequired ? "Reconnect Teams" : provider.connected ? "Reconnect Teams" : "Connect Teams"}</Button>}
       {provider.connected && <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => { if (!window.confirm("Disconnect this Teams host account from this company?")) return; setBusy(true); void disconnect({ data: { companyId: active.companyId } }).then(async () => { toast.success("Teams host disconnected for this company."); await onChanged(); }).catch((cause) => toast.error(cause instanceof Error ? cause.message : "Disconnect failed")).finally(() => setBusy(false)); }}><LogOut className="h-4 w-4" />Disconnect</Button>}</div>

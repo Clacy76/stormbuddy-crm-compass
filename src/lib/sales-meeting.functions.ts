@@ -57,6 +57,7 @@ export const getSalesMeetingWorkspace = createServerFn({ method: "GET" }).middle
       teams: teamResult.data ?? [], meetings, recipients: recipientRows ?? [],
       providers: [
         { provider: "microsoft_teams" as const, configured: !!teamsClientKey(), connected: !!connectionResult.find((row) => row.provider === "microsoft_teams"), accountLabel: connectionResult.find((row) => row.provider === "microsoft_teams")?.account_label ?? null, reconnectRequired: !!connectionResult.find((row) => row.provider === "microsoft_teams")?.reconnect_required, message: teamsClientKey() ? "Connect a Microsoft work or school account. Personal Microsoft accounts cannot create online meetings." : "Setup required: a workspace Microsoft Teams App User Connector client has not been registered." },
+        { provider: "google_meet" as const, configured: false, connected: false, accountLabel: null, reconnectRequired: false, message: "Setup required: Google Meet hosting needs a workspace Google Calendar App User Connector client, which is not registered. Gmail email access does not include calendar or Meet permission." },
         { provider: "zoom" as const, configured: false, connected: false, accountLabel: null, reconnectRequired: false, message: "Setup required: Zoom is not available as an App User Connector in this workspace, and no Zoom app registration is configured." },
       ],
     };
