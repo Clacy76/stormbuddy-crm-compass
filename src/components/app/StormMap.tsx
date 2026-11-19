@@ -5,7 +5,7 @@ import { CloudHail, Layers3, Pause, Play, SkipBack, SkipForward, X } from "lucid
 import { getLiveHail } from "@/lib/hail.functions";
 import { HAIL_SCALE, hailBand } from "@/lib/hail-colors";
 import { cellLookup, cellRuns, radarPeriodLabel } from "@/lib/hail-cells";
-import type { Layer, LayerGroup, Map as LeafletMap, TileLayer } from "leaflet";
+import type { Layer, LayerGroup, Map as LeafletMap, Marker, TileLayer } from "leaflet";
 import "leaflet/dist/leaflet.css";
 import type { HailCell } from "@/lib/mrms";
 import { formatLocalDateTime, formatMagnitude, formatReportDateTime, validLatLng, type StormReport, type WeatherAlert } from "@/lib/noaa";
@@ -52,6 +52,7 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
   const [hoverHail, setHoverHail] = useState(0);
   const hoverLookupRef = useRef<(lat: number, lng: number) => number>(() => 0);
   const fittedRef = useRef(false);
+  const raisedIdRef = useRef<string | null>(null);
   const focusRef = useRef(focus); focusRef.current = focus;
   const weatherModeRef = useRef(weatherMode); weatherModeRef.current = weatherMode;
   const layerVisibility = weatherLayerVisibility(weatherMode, { precipitation: showPrecip, hailEstimates: showHail, reports: showReports, warnings: showWarnings });
@@ -115,6 +116,8 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
       };
       const hail = L.layerGroup(), warnings = L.layerGroup(), reportLayer = L.layerGroup(), pinLayer = L.layerGroup(), focusLayer = L.layerGroup();
       const hp = map.createPane("hail"); hp.style.opacity = "0.72"; hp.style.zIndex = "390"; hp.style.pointerEvents = "none";
+      // Leaflet stacks markers by screen height, so the clicked pin needs its own pane to be truly on top.
+      const sp = map.createPane("selected-pin"); sp.style.zIndex = "640";
       const updateHailCenter = () => {
         const center = map!.getCenter();
         const lat = Math.round(center.lat * 2) / 2, lng = Math.round(center.lng * 2) / 2;
@@ -288,6 +291,20 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
     if (!bundle) return;
     const { L, map, pins: group } = bundle;
     group.clearLayers();
+    // Leaflet orders markers by screen height, so a clicked lead moves into its own pane to sit above every other pin.
+    let raised: { marker: Marker; base: number } | null = null;
+    const moveToPane = (m: Marker, pane: string, base: number) => {
+      group.removeLayer(m);
+      m.setZIndexOffset(base);
+      m.options.pane = pane;
+      group.addLayer(m);
+    };
+    const raise = (m: Marker, base: number, id: string) => {
+      if (raised && raised.marker !== m) moveToPane(raised.marker, "markerPane", raised.base);
+      raised = { marker: m, base };
+      raisedIdRef.current = id;
+      moveToPane(m, "selected-pin", base);
+    };
     for (const c of pins) {
       if (!validLatLng(c.lat, c.lng)) continue;
       const hit = c.hit;
@@ -306,7 +323,11 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
       status.style.fontWeight = hit ? "700" : "400";
       const marker = document.createElement("div"); marker.textContent = `Marker: ${c.marker}`;
       tip.append(n, ad, ...(c.rep ? [`Picked by: ${c.rep}`] : []), marker, status);
-      L.marker([c.lat, c.lng], { icon, title: c.name, zIndexOffset: hit ? 1000 : 0 }).bindTooltip(tip).on("click", () => selectRef.current?.(c)).addTo(group);
+      const base = hit ? 1000 : 0;
+      const isRaised = c.id === raisedIdRef.current;
+      const leadMarker = L.marker([c.lat, c.lng], { icon, title: c.name, zIndexOffset: base, pane: isRaised ? "selected-pin" : "markerPane", riseOnHover: true }).bindTooltip(tip);
+      if (isRaised) raised = { marker: leadMarker, base };
+      leadMarker.on("click", () => { raise(leadMarker, base, c.id); selectRef.current?.(c); }).addTo(group);
     }
     if (home && validLatLng(home.lat, home.lng)) {
       const marker = document.createElement("span"); marker.className = "map-pin map-pin-home"; marker.textContent = "★";

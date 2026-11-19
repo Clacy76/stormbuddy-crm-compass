@@ -74,7 +74,7 @@ function Storm() {
   const [localWeatherMode, setLocalWeatherMode] = useState<WeatherFocusMode>("all");
   const weatherMode = parseWeatherFocusMode(search.weather) ?? weatherModeForKind(search.kind) ?? localWeatherMode;
   const [mapReady, setMapReady] = useState(false);
-  const [selected, setSelected] = useState<MapPin | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [stateFilter, setStateFilter] = useState("");
 
   // Check-any-address lookup.
@@ -135,6 +135,8 @@ function Storm() {
     marker: "Checked", markerClass: "map-pin-checked", icon: "🔍", hit: check.hit ?? undefined,
     statusText: `Checked · no hail within ${CLIENT_HAIL_RADIUS_MILES} miles`,
   }] : leadPins), ...knockPins], [leadPins, check, knockPins]);
+  // The panel follows the live record, so a corrected address shows its new details without a reload.
+  const selected = useMemo(() => pins.find((p) => p.id === selectedId) ?? null, [pins, selectedId]);
 
   const unmapped = leads.filter((l) => l.lat == null || l.lng == null).length;
   const counts = { hail: all.filter((r) => r.kind === "hail").length, wind: all.filter((r) => r.kind === "wind").length, tornado: all.filter((r) => r.kind === "tornado").length };
@@ -276,11 +278,11 @@ function Storm() {
       <div ref={mapSection} className="scroll-mt-16 grid gap-4 lg:h-[calc(100vh-6rem)] lg:min-h-[560px] lg:grid-cols-[1fr_320px]">
         <div className="min-w-0 h-[520px] lg:sticky lg:top-2 lg:h-full lg:self-start"><ClientOnly fallback={<div className="h-[520px] rounded-lg border border-border bg-muted" />}>
           <Suspense fallback={<div className="h-[520px] rounded-lg border border-border bg-muted" />}>
-            <StormMap reports={reports} alerts={alerts} pins={pins} focus={focus} home={home} liveHail={liveHail} weatherMode={weatherMode} onWeatherModeChange={selectWeatherMode} height="100%" onReady={() => setMapReady(true)} onClearFocus={() => setFocus(null)} onPick={(lat, lng) => void pickPoint(lat, lng)} onSelectPin={(p) => { setSelected(p); go(p.lat, p.lng, 16); }} />
+            <StormMap reports={reports} alerts={alerts} pins={pins} focus={focus} home={home} liveHail={liveHail} weatherMode={weatherMode} onWeatherModeChange={selectWeatherMode} height="100%" onReady={() => setMapReady(true)} onClearFocus={() => setFocus(null)} onPick={(lat, lng) => void pickPoint(lat, lng)} onSelectPin={(p) => { setSelectedId(p.id); go(p.lat, p.lng, 16); }} />
           </Suspense>
         </ClientOnly></div>
         <div className="min-w-0 space-y-4 lg:h-full lg:overflow-y-auto lg:overscroll-contain lg:pr-1">
-          {selected && <PinSpotlight pin={selected} onClose={() => setSelected(null)} />}
+          {selected && <PinSpotlight pin={selected} onClose={() => setSelectedId(null)} onMoved={(lat, lng) => go(lat, lng, 16)} />}
           <Card><CardHeader><CardTitle className="flex items-center gap-2 text-base"><Search className="h-5 w-5 text-ink-primary" />Check an address</CardTitle></CardHeader>
             <CardContent className="space-y-2 text-sm">
               <p className="text-xs text-muted-foreground">Type any address — a lead's home, a prospect's street, a job site — to check nearby observed reports and separate radar estimates.</p>

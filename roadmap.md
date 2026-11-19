@@ -567,3 +567,14 @@ Approved plan: .lovable/plan/storm-buddy-platform-optimization-plan-2026-11-01.m
 - [ ] Owner decision: permanently delete ~274 hidden sample rows in real companies (blocked on Curtis's approval)
 
 - [x] Arturo email setup investigation (Nov 19): clients verified, Arturo's live attempts only Connect Gmail and stop at Google; tothshield.com is GoDaddy Microsoft 365 → Connect Outlook; GoDaddy copy corrected. Report docs/arturo-email-setup-2026-11-19.md. Preview only. Open: Arturo's own provider attempt/screenshot (needs Arturo).
+
+## Bulk lead import drag-and-drop and map marker control — Nov 19, 2026
+
+- [x] Import dialog accepts drag-and-drop of one or several .csv/.xls/.xlsx files at once (drop anywhere in the dialog) and keeps click-to-choose; oversize and unsupported files are named with the reason, and files whose columns match merge into one preview that keeps each file's own row numbers. Files with a different layout are listed as not imported instead of being silently dropped.
+- [x] Added pure coverage for merged row provenance, cross-file duplicate detection, unsupported names and empty files; focused and full suites plus typecheck pass.
+- [x] A buyer repeated across two dropped files is caught as a duplicate even when the rows carry different source IDs, and merged preview rows are labelled with the file they came from (row numbers repeat across files).
+- [x] Clicked lead marker is raised above every other pin, including the company star and hail-hit pins, and stays raised through data refreshes; hovering raises a pin too.
+- [x] Storm-page pin panel gained an inline address change with autocomplete plus Save and Re-check, gated by real lead edit permission and using the same exact-house lookup as the import: only an exact match puts the pin back on the map, otherwise the lead goes to Leads → Map review. The panel follows the live record, so a corrected address shows without a reload.
+- [x] Browser-verified in the preview: one dropped file and four files dropped together (two merged, one wrong layout, one .txt) load the same preview the picker does, with merged counts and per-file row labels; a clicked storm-page pin moves into its own map pane above every other pin and the panel's address-change controls render with the lead link.
+- [ ] Not browser-verified: saving an address change from the pin panel, because that would edit a real lead's record.
+- [ ] Publish decision: import button and map controls are preview-only until Curtis approves a release.

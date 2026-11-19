@@ -98,17 +98,20 @@ const slug = (s: string) => s.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").r
 export function importedLeadId(source: string, externalId: string) { return `IMP-${slug(source)}-${slug(externalId)}`; }
 
 export type RowState = "ready" | "duplicate" | "invalid";
-export interface PreviewRow { line: number; state: RowState; reasons: string[]; notes: string[]; lead?: Lead }
+export interface PreviewRow { line: number; state: RowState; reasons: string[]; notes: string[]; label?: string; lead?: Lead }
 
-export function buildPreview(grid: string[][], mapping: Mapping, opts: { source: string; existing: Lead[]; rep: string; batch: string; today: string; headerLine?: number }): PreviewRow[] {
+export function buildPreview(grid: string[][], mapping: Mapping, opts: { source: string; existing: Lead[]; rep: string; batch: string; today: string; headerLine?: number; lines?: number[]; labels?: string[] }): PreviewRow[] {
   const headerLine = opts.headerLine ?? 1;
   const byId = new Set(opts.existing.map((l) => l.id));
   const byExt = new Set(opts.existing.filter((l) => l.externalId).map((l) => `${(l.importSource ?? l.source).toLowerCase()}|${l.externalId!.toLowerCase()}`));
   const byAddrName = new Set(opts.existing.map((l) => `${normalizeAddressKey(l.address)}|${normalizeAddressKey(l.unit ?? "")}|${l.name.trim().toLowerCase()}`));
   const seen = new Set<string>();
+  const seenAddr = new Set<string>();
   const cell = (r: string[], f: ImportField) => (mapping[f] >= 0 ? (r[mapping[f]] ?? "").trim() : "");
   return grid.slice(1).map((r, i) => {
-    const line = headerLine + 1 + i;
+    const line = opts.lines?.[i] ?? headerLine + 1 + i;
+    const label = opts.labels?.[i];
+    const out = (state: RowState, reasons: string[], notes: string[], lead?: Lead): PreviewRow => ({ line, state, reasons, notes, ...(label ? { label } : {}), ...(lead ? { lead } : {}) });
     const reasons: string[] = [], notes: string[] = [];
     const name = cell(r, "name") || [cell(r, "firstName"), cell(r, "lastName")].filter(Boolean).join(" "), externalId = cell(r, "externalId");
     const unit = cell(r, "unit"), phone = cell(r, "phone"), email = cell(r, "email"), closeDate = cell(r, "closeDate");
@@ -126,28 +129,68 @@ export function buildPreview(grid: string[][], mapping: Mapping, opts: { source:
     if (rawType && !ptype) notes.push(`Type “${rawType}” isn't Residential/Commercial — left unset`);
     const value = parseValue(rawValue);
     if (value === null) notes.push(`Value “${rawValue}” isn't a number — saved as 0`);
-    if (reasons.length) return { line, state: "invalid" as const, reasons, notes };
+    if (reasons.length) return out("invalid", reasons, notes);
     const extKey = externalId ? `${opts.source.toLowerCase()}|${externalId.toLowerCase()}` : "";
     const unitKey = normalizeAddressKey(unit);
     const id = externalId ? importedLeadId(opts.source, externalId) : `IMP-${slug(opts.source)}-${normalizeAddressKey(address).slice(0, 30)}${unitKey ? `-u${unitKey.slice(0, 8)}` : ""}-${slug(name).slice(0, 12)}`;
     const anKey = `${normalizeAddressKey(address)}|${unitKey}|${name.trim().toLowerCase()}`;
     const dupKey = extKey || anKey;
-    if (seen.has(dupKey)) return { line, state: "duplicate" as const, reasons: ["Repeated earlier in this file"], notes };
+    // A repeat is a repeat whether or not the two rows carry the same source ID.
+    if (seen.has(dupKey) || seenAddr.has(anKey)) return out("duplicate", ["Repeated earlier in this import"], notes);
     seen.add(dupKey);
-    if ((extKey && byExt.has(extKey)) || byId.has(id)) return { line, state: "duplicate" as const, reasons: [`Already in CRM (${opts.source} ID ${externalId || "match"}) — existing record left unchanged`], notes };
-    if (byAddrName.has(anKey)) return { line, state: "duplicate" as const, reasons: ["Same buyer, address and unit already in CRM — existing record left unchanged"], notes };
+    seenAddr.add(anKey);
+    if ((extKey && byExt.has(extKey)) || byId.has(id)) return out("duplicate", [`Already in CRM (${opts.source} ID ${externalId || "match"}) — existing record left unchanged`], notes);
+    if (byAddrName.has(anKey)) return out("duplicate", ["Same buyer, address and unit already in CRM — existing record left unchanged"], notes);
     const lead: Lead = {
       id, name, address, ...(parts.city ? { city: parts.city } : {}), ...(parts.state ? { state: parts.state } : {}), ...(parts.zip ? { zip: parts.zip } : {}),
       ...(ptype ? { propertyType: ptype } : {}), source: opts.source, status: status ?? "New", value: value ?? 0,
       rep: opts.rep, created: opts.today, ...(unit ? { unit } : {}), ...(phone ? { phone } : {}), ...(email ? { email } : {}), ...(closeDate ? { closeDate } : {}), ...(externalId ? { externalId } : {}), importSource: opts.source, importBatch: opts.batch,
       importRaw: { type: rawType, status: rawStatus, value: rawValue },
     };
-    return { line, state: "ready" as const, reasons, notes, lead };
+    return out("ready", reasons, notes, lead);
   });
 }
 
 export function summarize(rows: PreviewRow[]) {
   return { total: rows.length, ready: rows.filter((r) => r.state === "ready").length, duplicate: rows.filter((r) => r.state === "duplicate").length, invalid: rows.filter((r) => r.state === "invalid").length, mappedWithNotes: rows.filter((r) => r.state === "ready" && r.notes.length).length };
+}
+
+/** Files the importer accepts. Drag-and-drop has no accept attribute, so dropped names are checked here. */
+export const IMPORT_EXTENSIONS = [".csv", ".xls", ".xlsx"];
+export function isImportFileName(name: string) { return /\.(csv|xls|xlsx)$/i.test(name.trim()); }
+
+export interface ImportSourcePart { name: string; rows: string[][]; headerLine: number }
+export interface CombinedImport { grid: string[][]; lines: number[]; labels: string[]; names: string[]; headerLine: number; skipped: { name: string; reason: string }[]; error?: string }
+
+/**
+ * Merge several dropped or picked files into one preview when their columns line up.
+ * Each part's rows start at its own header row and headerLine is that row's 1-based number,
+ * so blank rows inside a report never shift another row's original line number.
+ */
+export function combineImportSources(parts: ImportSourcePart[]): CombinedImport {
+  const skipped: { name: string; reason: string }[] = [];
+  const usable: ImportSourcePart[] = [];
+  for (const p of parts) {
+    if (p.rows.length < 2) skipped.push({ name: p.name, reason: "No data rows under its header row" });
+    else usable.push(p);
+  }
+  if (!usable.length) {
+    const empty: CombinedImport = { grid: [], lines: [], labels: [], names: [], headerLine: 1, skipped };
+    return parts.length ? { ...empty, error: "None of those files had data rows under a header row." } : empty;
+  }
+  const sig = (h: string[]) => h.map(norm).join("|");
+  const first = usable[0]!;
+  const accepted = usable.filter((p) => sig(p.rows[0]!) === sig(first.rows[0]!));
+  for (const p of usable) if (!accepted.includes(p)) skipped.push({ name: p.name, reason: "Different column layout — import it on its own" });
+  const grid = [first.rows[0]!];
+  const lines: number[] = [];
+  const files: string[] = [];
+  for (const p of accepted) {
+    p.rows.slice(1).forEach((r, i) => { if (r.some((v) => v.trim() !== "")) { grid.push(r); lines.push(p.headerLine + 1 + i); files.push(p.name); } });
+  }
+  // Row numbers repeat across files, so a merged preview names the file each row came from.
+  const labels = lines.map((l, i) => (accepted.length === 1 ? String(l) : `${files[i]} ${l}`));
+  return { grid, lines, labels, names: accepted.map((p) => p.name), headerLine: first.headerLine, skipped };
 }
 
 /** Only rooftop/street-level matches become pins; city-level fallbacks need review rather than a guessed pin. */

@@ -1,7 +1,6 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { useServerFn } from "@tanstack/react-start";
-import { FileUp, MapPin, RotateCw } from "lucide-react";
+import { FileUp, MapPin, RotateCw, UploadCloud } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,63 +10,103 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { useCrm } from "@/components/app/CrmContext";
 import { useCompany } from "@/lib/company";
 import { usePerms } from "@/lib/dash-role";
-import { geocodeAddress } from "@/lib/geocode.functions";
+import { useGeocodeLead } from "@/lib/lead-geocode";
 import type { Lead } from "@/lib/demo-data";
-import { IMPORT_FIELDS, MAX_IMPORT_ROWS, buildPreview, geocodeOutcome, findHeaderRow, guessMapping, parseCsv, summarize, type ImportField, type Mapping } from "@/lib/lead-csv-import";
+import { IMPORT_EXTENSIONS, IMPORT_FIELDS, MAX_IMPORT_ROWS, buildPreview, combineImportSources, findHeaderRow, guessMapping, isImportFileName, parseCsv, summarize, type ImportField, type ImportSourcePart, type Mapping } from "@/lib/lead-csv-import";
 
 const SOURCES = ["Century 21", "Realtor list", "Door knock", "Referral", "Website"];
+const MAX_FILE_BYTES = 5_000_000;
+const ACCEPT = IMPORT_EXTENSIONS.join(",") + ",text/csv,text/comma-separated-values,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 type Result = { imported: number; pinned: number; review: number; duplicate: number; invalid: number; failed: number; batch: string };
 
-function useGeocodeLead() {
-  const geocode = useServerFn(geocodeAddress);
-  return async (lead: Lead): Promise<Lead> => {
-    let g: Awaited<ReturnType<typeof geocodeAddress>> = null;
-    try { g = await geocode({ data: { address: lead.address } }); } catch { g = null; }
-    const { lat, lng, ...outcome } = geocodeOutcome(g);
-    const next: Lead = { ...lead, geocode: outcome };
-    if (lat != null && lng != null) { next.lat = lat; next.lng = lng; } else { delete next.lat; delete next.lng; }
-    return next;
-  };
+function hasFilesPayload(e: { dataTransfer: DataTransfer | null }) {
+  const types = e.dataTransfer?.types;
+  return !!types && Array.from(types).includes("Files");
 }
 
-/** Bulk CSV lead import: preview + column mapping, duplicate-safe save, then street-level address lookup for map pins. */
+/** Bulk lead import: drop or pick CSV/Excel files, preview + column mapping, duplicate-safe save, then street-level address lookup for map pins. */
 export function LeadCsvImport({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
   const { leads, saveRecord, adoptLead, loaded } = useCrm();
   const { displayName, active } = useCompany();
   const canCreate = usePerms()("leads", "create") !== "none";
   const geocodeLead = useGeocodeLead();
-  const [fileName, setFileName] = useState("");
+  const [fileNames, setFileNames] = useState<string[]>([]);
   const [grid, setGrid] = useState<string[][]>([]);
+  const [lines, setLines] = useState<number[]>([]);
+  const [labels, setLabels] = useState<string[]>([]);
   const [mapping, setMapping] = useState<Mapping | null>(null);
   const [source, setSource] = useState("Century 21");
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [reading, setReading] = useState(false);
+  const [dragging, setDragging] = useState(false);
   const [busy, setBusy] = useState<{ done: number; total: number } | null>(null);
   const [result, setResult] = useState<Result | null>(null);
   const [batch] = useState(() => `B-${Date.now()}`);
   const [headerLine, setHeaderLine] = useState(1);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const dragDepth = useRef(0);
+
+  // A file dropped anywhere but on the picker would otherwise replace the page; keep the dialog alive.
+  useEffect(() => {
+    if (!open) return;
+    const guard = (e: DragEvent) => { if (hasFilesPayload(e)) e.preventDefault(); };
+    window.addEventListener("dragover", guard);
+    window.addEventListener("drop", guard);
+    return () => { window.removeEventListener("dragover", guard); window.removeEventListener("drop", guard); };
+  }, [open]);
 
   const preview = useMemo(() => (mapping && grid.length > 1 && source.trim()
-    ? buildPreview(grid, mapping, { source: source.trim(), existing: leads, rep: displayName || "You", batch, today: new Date().toISOString().slice(0, 10), headerLine })
-    : []), [grid, mapping, source, leads, displayName, batch, headerLine]);
+    ? buildPreview(grid, mapping, { source: source.trim(), existing: leads, rep: displayName || "You", batch, today: new Date().toISOString().slice(0, 10), headerLine, lines, labels })
+    : []), [grid, lines, labels, mapping, source, leads, displayName, batch, headerLine]);
   const counts = summarize(preview);
   const hasAddress = mapping && (mapping.address >= 0 || mapping.street >= 0);
 
-  const reset = () => { setFileName(""); setGrid([]); setMapping(null); setError(""); setResult(null); setBusy(null); };
-  const onFile = async (file: File | undefined) => {
-    reset(); if (!file) return;
-    if (file.size > 5_000_000) { setError("File is larger than 5 MB. Split it into smaller files."); return; }
-    const isBook = /\.xlsx?$/i.test(file.name);
-    const { rows: all, error: e } = isBook
-      ? (await import("@/lib/lead-workbook")).readWorkbookGrid(new Uint8Array(await file.arrayBuffer()))
-      : parseCsv(await file.text());
-    if (e) { setError(e); return; }
-    const h = findHeaderRow(all);
-    // CSV parsing drops blank lines, so only workbook row numbers are exact Excel rows.
-    const rows = all.slice(h).filter((r, i) => i === 0 || r.some((v) => v.trim() !== ""));
-    setHeaderLine(h + 1);
-    if (rows.length < 2) { setError("No data rows found under the header row."); return; }
-    if (rows.length - 1 > MAX_IMPORT_ROWS) { setError(`This file has ${rows.length - 1} rows; import up to ${MAX_IMPORT_ROWS} at a time.`); return; }
-    setFileName(file.name); setGrid(rows); setMapping(guessMapping(rows[0]!));
+  const reset = () => { setFileNames([]); setGrid([]); setLines([]); setLabels([]); setMapping(null); setError(""); setNotice(""); setResult(null); setBusy(null); setReading(false); };
+
+  const onFiles = async (files: File[]) => {
+    reset();
+    if (!files.length) return;
+    const tooBig = files.find((f) => f.size > MAX_FILE_BYTES);
+    if (tooBig) { setError(`${tooBig.name} is larger than 5 MB. Split it into smaller files.`); return; }
+    const unwanted = files.filter((f) => !isImportFileName(f.name) && f.type !== "text/csv");
+    const wanted = files.filter((f) => isImportFileName(f.name) || f.type === "text/csv");
+    if (!wanted.length) { setError(`Drop a ${IMPORT_EXTENSIONS.join(", ")} file. ${unwanted.map((f) => f.name).join(", ")} can't be read.`); return; }
+    setReading(true);
+    const parts: ImportSourcePart[] = [];
+    const unreadable: { name: string; reason: string }[] = [];
+    for (const f of wanted) {
+      try {
+        const raw = /\.xlsx?$/i.test(f.name)
+          ? (await import("@/lib/lead-workbook")).readWorkbookGrid(new Uint8Array(await f.arrayBuffer()))
+          : parseCsv(await f.text());
+        if (raw.error) { unreadable.push({ name: f.name, reason: raw.error }); continue; }
+        const h = findHeaderRow(raw.rows);
+        parts.push({ name: f.name, rows: raw.rows.slice(h), headerLine: h + 1 });
+      } catch {
+        unreadable.push({ name: f.name, reason: "The file couldn't be read — save it again from Excel and try once more" });
+      }
+    }
+    const combined = combineImportSources(parts);
+    const skippedFiles = [...combined.skipped, ...unreadable];
+    if (!combined.grid.length) {
+      setReading(false);
+      const why = skippedFiles.map((s) => `${s.name}: ${s.reason}`).join(" · ");
+      setError(combined.error || why || "No data rows found under the header row.");
+      return;
+    }
+    if (combined.lines.length > MAX_IMPORT_ROWS) {
+      setReading(false);
+      setError(`These files have ${combined.lines.length} rows; import up to ${MAX_IMPORT_ROWS} at a time.`);
+      return;
+    }
+    setHeaderLine(combined.headerLine);
+    setFileNames(combined.names); setGrid(combined.grid); setLines(combined.lines); setLabels(combined.labels); setMapping(guessMapping(combined.grid[0]!));
+    setReading(false);
+    const notes: string[] = [];
+    if (skippedFiles.length) notes.push(`Not imported: ${skippedFiles.map((s) => `${s.name} (${s.reason})`).join("; ")}.`);
+    if (unwanted.length) notes.push(`${unwanted.map((f) => f.name).join(", ")} ${unwanted.length === 1 ? "isn't" : "aren't"} a CSV or Excel file, so ${unwanted.length === 1 ? "it was" : "they were"} left out.`);
+    if (notes.length) setNotice(notes.join(" "));
   };
 
   const run = async () => {
@@ -90,7 +129,13 @@ export function LeadCsvImport({ open, onOpenChange }: { open: boolean; onOpenCha
 
   return (
     <Dialog open={open} onOpenChange={(v) => { if (!busy) { onOpenChange(v); if (!v) reset(); } }}>
-      <DialogContent className="max-h-[90vh] max-w-4xl overflow-y-auto">
+      <DialogContent
+        className="max-h-[90vh] max-w-4xl overflow-y-auto"
+        onDragEnter={(e) => { if (!hasFilesPayload(e) || busy) return; e.preventDefault(); dragDepth.current += 1; setDragging(true); }}
+        onDragOver={(e) => { if (!hasFilesPayload(e) || busy) return; e.preventDefault(); e.dataTransfer!.dropEffect = "copy"; }}
+        onDragLeave={(e) => { if (!hasFilesPayload(e) || busy) return; dragDepth.current = Math.max(0, dragDepth.current - 1); if (!dragDepth.current) setDragging(false); }}
+        onDrop={(e) => { if (!hasFilesPayload(e) || busy) return; e.preventDefault(); dragDepth.current = 0; setDragging(false); void onFiles(Array.from(e.dataTransfer?.files ?? [])); }}
+      >
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2"><FileUp className="h-5 w-5" />Import leads from CSV or Excel</DialogTitle>
           <DialogDescription>Storm Buddy CSV exports or Century 21 Excel reports (.xls/.xlsx); report title rows above the header are skipped. Agent columns are ignored. Nothing is sent to customers.{active.isSandbox ? " This is your training sandbox; imported leads stay in it." : ""}</DialogDescription>
@@ -110,12 +155,27 @@ export function LeadCsvImport({ open, onOpenChange }: { open: boolean; onOpenCha
         ) : (
           <div className="space-y-4 text-sm">
             <div className="grid gap-3 sm:grid-cols-2">
-              <div><Label htmlFor="csv-file">CSV or Excel file (.csv, .xls, .xlsx)</Label><Input id="csv-file" type="file" accept=".csv,text/csv,.xls,.xlsx,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={(e) => void onFile(e.target.files?.[0])} /></div>
+              <div>
+                <Label htmlFor="csv-file">CSV or Excel file (.csv, .xls, .xlsx)</Label>
+                <button
+                  type="button"
+                  onClick={() => fileInput.current?.click()}
+                  aria-label="Drop CSV or Excel files here, or click to choose files"
+                  className={`mt-1 flex w-full flex-col items-center justify-center gap-1 rounded-md border-2 border-dashed px-3 py-6 text-center transition-colors ${dragging ? "border-primary bg-primary/10 text-primary" : "border-border bg-muted/40 hover:border-primary/60 hover:bg-muted"}`}
+                >
+                  <UploadCloud className={`h-6 w-6 ${dragging ? "text-primary" : "text-muted-foreground"}`} />
+                  <span className="text-sm font-semibold">{dragging ? "Drop the files to load them" : "Drop files here, or click to choose"}</span>
+                  <span className="text-xs text-muted-foreground">{IMPORT_EXTENSIONS.join(", ")} · several at once if their columns match</span>
+                </button>
+                <input ref={fileInput} id="csv-file" type="file" multiple accept={ACCEPT} className="sr-only" onChange={(e) => { void onFiles(Array.from(e.target.files ?? [])); e.target.value = ""; }} />
+              </div>
               <div><Label htmlFor="csv-source">Source</Label><Input id="csv-source" list="csv-sources" value={source} onChange={(e) => setSource(e.target.value)} /><datalist id="csv-sources">{SOURCES.map((s) => <option key={s} value={s} />)}</datalist></div>
             </div>
             {error && <p role="alert" className="text-destructive">{error}</p>}
+            {reading && <p className="text-muted-foreground">Reading file…</p>}
+            {notice && <p className="text-xs text-muted-foreground">{notice}</p>}
             {mapping && grid[0] && <>
-              <p className="text-xs text-muted-foreground">{fileName} · header on row {headerLine} · {grid.length - 1} rows. Check which column feeds each field.</p>
+              <p className="text-xs text-muted-foreground">{fileNames.join(" + ")} · header on row {headerLine} · {lines.length} rows. Check which column feeds each field.</p>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
                 {IMPORT_FIELDS.map((f) => <label key={f.key} className="text-xs font-semibold">{f.label}
                   <select aria-label={`Column for ${f.label}`} className="mt-1 h-8 w-full rounded-md border border-input bg-background px-1 text-xs font-normal" value={mapping[f.key]} onChange={(e) => setMapping({ ...mapping, [f.key as ImportField]: Number(e.target.value) })}>
@@ -127,11 +187,11 @@ export function LeadCsvImport({ open, onOpenChange }: { open: boolean; onOpenCha
               <div className="flex flex-wrap gap-2"><Badge variant="success">{counts.ready} ready</Badge><Badge variant="secondary">{counts.duplicate} duplicate</Badge><Badge variant="danger">{counts.invalid} errors</Badge><Badge variant="warning">{counts.mappedWithNotes} with field notes</Badge></div>
               <div className="max-h-72 overflow-auto rounded-md border border-border">
                 <table className="w-full text-xs"><thead className="sticky top-0 bg-muted"><tr><th className="p-1.5 text-left">Row</th><th className="p-1.5 text-left">Result</th><th className="p-1.5 text-left">Name</th><th className="p-1.5 text-left">Address</th><th className="p-1.5 text-left">Notes</th></tr></thead>
-                  <tbody>{preview.map((r) => <tr key={r.line} className="border-t border-border align-top"><td className="p-1.5">{r.line}</td><td className="p-1.5"><Badge variant={r.state === "ready" ? "success" : r.state === "duplicate" ? "secondary" : "danger"}>{r.state === "ready" ? "Ready" : r.state === "duplicate" ? "Duplicate" : "Error"}</Badge></td><td className="p-1.5">{r.lead?.name ?? (mapping.name >= 0 ? grid[r.line - 1]?.[mapping.name] : "")}</td><td className="p-1.5">{r.lead?.address ?? ""}</td><td className="p-1.5 text-muted-foreground">{[...r.reasons, ...r.notes].join(" · ")}</td></tr>)}</tbody></table>
+                  <tbody>{preview.map((r, i) => <tr key={`${r.line}-${i}`} className="border-t border-border align-top"><td className="p-1.5">{r.label ?? r.line}</td><td className="p-1.5"><Badge variant={r.state === "ready" ? "success" : r.state === "duplicate" ? "secondary" : "danger"}>{r.state === "ready" ? "Ready" : r.state === "duplicate" ? "Duplicate" : "Error"}</Badge></td><td className="p-1.5">{r.lead?.name ?? (mapping.name >= 0 ? grid[i + 1]?.[mapping.name] ?? "" : "")}</td><td className="p-1.5">{r.lead?.address ?? ""}</td><td className="p-1.5 text-muted-foreground">{[...r.reasons, ...r.notes].join(" · ")}</td></tr>)}</tbody></table>
               </div>
             </>}
             <DialogFooter>
-              <Button disabled={!loaded || !!busy || !counts.ready || !hasAddress} onClick={() => void run()}>{busy ? `Saving & locating ${busy.done}/${busy.total}…` : `Import ${counts.ready} lead${counts.ready === 1 ? "" : "s"}`}</Button>
+              <Button disabled={!loaded || !!busy || reading || !counts.ready || !hasAddress} onClick={() => void run()}>{busy ? `Saving & locating ${busy.done}/${busy.total}…` : `Import ${counts.ready} lead${counts.ready === 1 ? "" : "s"}`}</Button>
             </DialogFooter>
           </div>
         )}
