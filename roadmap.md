@@ -1,5 +1,10 @@
 # Storm Buddy optimization roadmap
 
+## Workbench Add Lead and Create Job material refinement — Nov 19, 2026
+
+- [x] Refined only these two Workbench tiles: Create Job gained a dimensional flap, recognizable tan two-loop cord bow and brass eyelets; Add Lead became a muted-indigo pocket notebook with layered prospect cards, copper detail and embossed person-plus artwork. Preserved Plan Builder, Modern, routes, sizing and keyboard/mobile behavior.
+- [x] Browser-checked desktop/mobile appearance and both destinations, including desktop keyboard and mobile touch navigation, matching neighbor dimensions/baselines, no horizontal overflow or page errors, and unchanged Modern actions. Typecheck and preview build passed. Kept preview-only so unrelated QXO work is not released; commit and release status are reported in chat.
+
 ## Workbench Create Job tile — Nov 19, 2026
 
 - [x] Replaced only the Workbench orange folder with the approved burnt-orange canvas field job jacket, ruled work order, stitched pouch and brass snaps while retaining the hardhat, live text, route, keyboard access, dimensions and mobile layout.

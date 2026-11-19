@@ -619,7 +619,8 @@ html[data-style="workbench"] {
   --wb-plate: oklch(0.985 0.004 250); --wb-number: var(--wb-navy);
   --wb-oxblood: oklch(0.32 0.085 22); --wb-oxblood-dark: oklch(0.22 0.055 22); --wb-ivory: oklch(0.94 0.035 85);
   --wb-brass: oklch(0.68 0.11 82); --wb-pencil: oklch(0.65 0.12 65); --wb-pencil-wood: oklch(0.82 0.075 75);
-  --wb-canvas: oklch(0.5 0.125 47); --wb-canvas-dark: oklch(0.32 0.075 43);
+  --wb-canvas: oklch(0.5 0.125 47); --wb-canvas-dark: oklch(0.32 0.075 43); --wb-cord: oklch(0.79 0.075 78);
+  --wb-indigo: oklch(0.4 0.09 262); --wb-indigo-dark: oklch(0.27 0.055 262); --wb-copper: oklch(0.58 0.12 52);
 }
 &[data-theme="dark"]{ --wb-paper: oklch(0.93 0.01 90); --wb-plate: oklch(0.27 0.028 250); --wb-number: oklch(0.96 0.01 240); --wb-shadow: 0 2px 0 oklch(0 0 0 / 0.4), 0 8px 16px -10px oklch(0 0 0 / 0.8); }
 
@@ -857,7 +858,34 @@ html[data-style="workbench"] {
 .wb-measure .wb-face::before{ opacity: .95; filter: contrast(3) ; background-size: 220px auto; mix-blend-mode: multiply; opacity: .35; }
 .wb-measure .wb-face{ box-shadow: inset 0 1px 0 oklch(1 0 0 / .6), inset 0 -4px 0 oklch(0.66 0.14 80), inset 0 0 12px 1px oklch(0.6 0.13 75 / .45), var(--wb-shadow); }
 .wb-measure .wb-face::after{ content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none; border-radius: inherit;
-  background: url("./assets/workbench-scuff.jpg") 140px 60px / 260px auto; mix-blend-mode: screen; filter: contrast(3) brightness(.55); opacity: .5; }/* ===== Workbench bottom sheets: planner, clipboard checklist, logbook ===== */
+  background: url("./assets/workbench-scuff.jpg") 140px 60px / 260px auto; mix-blend-mode: screen; filter: contrast(3) brightness(.55); opacity: .5; }/* Curtis refinement: pocket prospect notebook and bowstring field jacket only. */
+.wb-lead .wb-face{ clip-path: none; padding: 0.9rem 0.8rem 1.45rem; border: 1px solid var(--wb-indigo-dark); border-left: 6px solid var(--wb-indigo-dark); color: var(--wb-ivory); background-color: var(--wb-indigo);
+  background-image: linear-gradient(180deg, oklch(1 0 0 / .13), transparent 35%, oklch(0 0 0 / .2)), repeating-linear-gradient(90deg, oklch(1 0 0 / .035) 0 1px, transparent 1px 3px), repeating-linear-gradient(0deg, oklch(0 0 0 / .03) 0 1px, transparent 1px 3px), url("./assets/workbench-scuff.jpg");
+  background-size: auto, auto, auto, 330px auto; background-blend-mode: normal, overlay, multiply, soft-light;
+  box-shadow: inset 2px 0 0 oklch(1 0 0 / .1), inset 0 1px 0 oklch(1 0 0 / .16), inset 0 -3px 0 var(--wb-indigo-dark), 0 4px 0 var(--wb-indigo-dark), var(--wb-shadow); }
+.wb-lead .wb-face::before{ opacity: .65; mix-blend-mode: soft-light; filter: contrast(2.4); background-size: 250px auto; box-shadow: inset 0 0 8px 1px oklch(1 0 0 / .1); }
+.wb-lead .wb-face::after{ content: ""; position: absolute; z-index: 0; left: 0.55rem; right: 0.55rem; top: auto; bottom: 0.42rem; width: auto; height: 0.85rem; border: 1px dashed color-mix(in oklab, var(--wb-ivory) 42%, transparent); border-radius: 0.18rem; background: color-mix(in oklab, var(--wb-indigo-dark) 34%, transparent); box-shadow: inset 0 1px 0 oklch(0 0 0 / .18), 0 -1px 0 color-mix(in oklab, var(--wb-indigo-dark) 72%, transparent); clip-path: none; pointer-events: none; }
+.wb-lead .wb-glyph{ color: var(--wb-indigo-dark); opacity: .9; filter: drop-shadow(0 1px 0 color-mix(in oklab, var(--wb-ivory) 38%, transparent)) drop-shadow(0 -1px 1px oklch(0 0 0 / .35)); }
+.wb-lead .wb-divider{ background: var(--wb-copper); opacity: .8; }
+.wb-lead .wb-label, .wb-lead .wb-hint{ color: var(--wb-ivory); text-shadow: 0 1px 1px var(--wb-indigo-dark); }
+.wb-lead .wb-hint{ opacity: .9; }
+.wb-lead:focus-visible .wb-face{ box-shadow: 0 0 0 2px var(--background), 0 0 0 4px var(--ring), inset 0 -3px 0 var(--wb-indigo-dark), var(--wb-shadow); }
+.wb-lead-cards{ position: absolute; z-index: 0; top: 0; left: 14%; right: 11%; height: 2rem; pointer-events: none; }
+.wb-lead-cards i{ position: absolute; inset: 0; display: block; border: 1px solid oklch(0.78 0.025 82 / .65); border-radius: 2px; background-color: var(--wb-ivory); background-image: repeating-linear-gradient(180deg, transparent 0 5px, color-mix(in oklab, var(--wb-navy) 18%, transparent) 5px 6px), linear-gradient(145deg, oklch(1 0 0 / .55), transparent 65%); box-shadow: 0 2px 3px oklch(0 0 0 / .22); }
+.wb-lead-cards i::before{ content: ""; position: absolute; top: -0.18rem; left: 12%; width: 1.35rem; height: 0.35rem; border-radius: 2px 2px 0 0; background: var(--wb-ivory); box-shadow: 0 -1px 0 oklch(0.78 0.025 82 / .65); }
+.wb-lead-cards i:nth-child(1){ transform: translate(-5px, 0) rotate(-2deg); } .wb-lead-cards i:nth-child(2){ transform: translate(4px, 2px) rotate(1.5deg); } .wb-lead-cards i:nth-child(3){ transform: translate(0, 5px) rotate(-.5deg); }
+.wb-lead-cards i:nth-child(2)::before{ left: 43%; } .wb-lead-cards i:nth-child(3)::before{ left: 70%; }
+.wb-lead-copper{ position: absolute; z-index: 3; right: -2px; top: 54%; width: 0.48rem; height: 1.35rem; border: 1px solid color-mix(in oklab, var(--wb-copper) 58%, var(--wb-indigo-dark)); border-radius: 0 3px 3px 0; background: linear-gradient(90deg, color-mix(in oklab, var(--wb-copper) 62%, var(--wb-indigo-dark)), var(--wb-copper) 55%, color-mix(in oklab, var(--wb-copper) 70%, var(--wb-ivory))); box-shadow: 0 2px 2px oklch(0 0 0 / .3); pointer-events: none; }
+.wb-job .wb-face{ padding-top: 1.6rem; }
+.wb-job-flap{ position: absolute; z-index: 2; top: 0.55rem; left: -1px; right: -1px; height: 1.55rem; background-color: var(--wb-canvas); background-image: linear-gradient(180deg, oklch(1 0 0 / .18), transparent 50%, oklch(0 0 0 / .18)), repeating-linear-gradient(90deg, oklch(1 0 0 / .04) 0 1px, transparent 1px 3px), url("./assets/workbench-scuff.jpg"); background-size: auto, auto, 280px auto; background-blend-mode: normal, overlay, soft-light; clip-path: polygon(0 0, 100% 0, 97% 100%, 3% 100%); box-shadow: 0 0.28rem 0.35rem oklch(0 0 0 / .32), inset 0 1px 0 oklch(1 0 0 / .2), inset 0 -2px 0 var(--wb-canvas-dark); pointer-events: none; }
+.wb-job-flap::after{ content: ""; position: absolute; left: 0.8rem; right: 0.8rem; bottom: 0.22rem; border-bottom: 1px dashed color-mix(in oklab, var(--wb-ivory) 52%, transparent); }
+.wb-job-bow{ position: absolute; z-index: 4; top: -0.12rem; left: 50%; width: 4.65rem; height: 2.3rem; color: var(--wb-cord); filter: drop-shadow(0 2px 1px oklch(0 0 0 / .4)); transform: translateX(-50%) rotate(-1deg); pointer-events: none; }
+.wb-job-bowstring{ display: block; width: 100%; height: 100%; overflow: visible; }
+.wb-job-eyelets{ position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.wb-job-eyelets i{ position: absolute; top: 1.25rem; width: 0.48rem; height: 0.48rem; border-radius: 999px; background: radial-gradient(circle, var(--wb-canvas-dark) 0 22%, var(--wb-brass) 27% 58%, color-mix(in oklab, var(--wb-brass) 58%, var(--wb-canvas-dark)) 64% 100%); box-shadow: 0 1px 2px oklch(0 0 0 / .4); }
+.wb-job-eyelets i:first-child{ left: calc(50% - 1.55rem); } .wb-job-eyelets i:last-child{ right: calc(50% - 1.55rem); }
+@media (max-width: 639px){ .wb-lead .wb-face, .wb-job .wb-face{ padding-inline: 0.6rem; } .wb-lead .wb-face{ padding-top: 0.65rem; padding-bottom: 1.05rem; } .wb-lead .wb-face::after{ bottom: 0.35rem; height: 0.65rem; } .wb-job .wb-face{ padding-top: 1rem; } .wb-lead-cards{ left: 13%; right: 12%; } .wb-job-flap{ top: 0.45rem; height: 1.35rem; } .wb-job-bow{ top: 0; width: 4.15rem; height: 1.85rem; } }
+/* ===== Workbench bottom sheets: planner, clipboard checklist, logbook ===== */
 
 
 &{ --wb-ink: oklch(0.25 0.04 250); --wb-ink-soft: oklch(0.42 0.03 250); --wb-sheet: oklch(0.975 0.012 88); --wb-rule: oklch(0.62 0.06 240 / .28); --wb-leather: oklch(0.38 0.07 45); }
