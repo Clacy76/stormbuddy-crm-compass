@@ -1,5 +1,13 @@
 # Storm Buddy optimization roadmap
 
+## Outlook App User Connector linkage and visibility — Nov 19, 2026
+
+- [x] Inspected the configured Microsoft Outlook App User Connector without reading secrets: one existing multi-tenant/personal-capable client (`tenant_id: common`), offline access allowed, but `linked_to_current_project: no`. `MICROSOFT_OUTLOOK_APP_USER_CONNECTOR_CLIENT_API_KEY` is absent; the Gmail key is present. No duplicate client or tool-level connection was created.
+- [x] Confirmed the existing server flow already requests only delegated `openid`, `profile`, `email`, `offline_access`, `User.Read`, `Mail.Read`, and `Mail.Send`, uses the connector-gateway callback, supports work/school/personal account selection, verifies only the Microsoft profile after consent, and stores the per-user connection securely.
+- [x] Made Connect Outlook visible but disabled while owner linkage is missing, with explicit Setup required guidance; connected/reconnect behavior remains intact. Corrected Outlook-specific OAuth/profile/callback/permission guidance instead of showing Google instructions.
+- [x] Passed 17/17 focused tests, 930/930 full tests and a fresh preview build. Signed-in desktop/mobile checks confirmed visible-but-disabled Connect Outlook, enabled Connect Gmail, Microsoft setup help, no horizontal overflow and no browser page errors. Initial live and preview states matched; production remains unpublished. Report: `docs/outlook-connector-linkage-2026-11-19.md`.
+- [ ] Owner must link the existing Microsoft Outlook App User Connector client to this CRM in Lovable's connector settings; this headless session cannot perform that link. Recheck key presence and enabled-button behavior afterward. No publish is required for the underlying production connection because its conditional Outlook flow already exists; publishing the new setup-help presentation remains withheld to avoid bundling unrelated accumulated work.
+
 ## Focused Hail/Wind weather modes — Nov 19, 2026
 
 - [x] Added Hail-only/Wind-only weather layers from dashboard events, affected-area rows/overviews, report lists and top/map-layer controls; unrelated precipitation, report kinds and warnings hide while basemaps, labels and CRM geography remain independent.

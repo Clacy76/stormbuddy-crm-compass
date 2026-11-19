@@ -93,10 +93,10 @@ export function MailConnections({ companyId }: { companyId: string }) {
         <div key={p.connector} className="rounded-md border border-border bg-card p-4">
           <div className="flex flex-wrap items-center gap-2">
             <Mail className="h-4 w-4" /><span className="font-semibold">{MAIL_LABEL[p.connector]}</span>
-            {p.connected ? (p.reconnectRequired ? <Badge variant="destructive">Needs reconnect</Badge> : <Badge>Connected{p.email ? ` · ${p.email}` : ""}</Badge>) : <Badge variant="outline">Not connected</Badge>}
-            <span className="ml-auto flex gap-2">
-              {!p.configured ? <span className="text-xs text-muted-foreground">Not set up yet by the account owner</span>
-                : <Button size="sm" disabled={busy === p.connector} onClick={() => connect(p.connector, p.connected)}>{p.connected ? "Reconnect" : p.connector === "google_mail" ? "Connect Gmail" : "Connect Outlook"}</Button>}
+            {p.connected ? (p.reconnectRequired ? <Badge variant="destructive">Needs reconnect</Badge> : <Badge>Connected{p.email ? ` · ${p.email}` : ""}</Badge>) : <Badge variant="outline">{p.configured ? "Not connected" : "Setup required"}</Badge>}
+            <span className="ml-auto flex flex-wrap items-center justify-end gap-2">
+              {!p.configured && <span className="text-xs text-muted-foreground">Owner must link the existing {p.connector === "google_mail" ? "Gmail" : "Microsoft Outlook"} connector to this CRM</span>}
+              <Button size="sm" disabled={!p.configured || busy === p.connector} title={!p.configured ? "Unavailable until the account owner links the existing connector to this CRM." : undefined} onClick={() => connect(p.connector, p.connected)}>{p.connected ? "Reconnect" : p.connector === "google_mail" ? "Connect Gmail" : "Connect Outlook"}</Button>
               {p.connected && <Button size="sm" variant="outline" disabled={busy === p.connector} onClick={() => void check(p.connector)}>{busy === p.connector ? "Checking…" : "Check connection"}</Button>}
               {p.connected && <Button size="sm" variant="outline" disabled={busy === p.connector} onClick={async () => { setBusy(p.connector); try { await disconnectMail({ data: { connector: p.connector } }); await qc.invalidateQueries({ queryKey: STATUS_KEY }); toast.success("Disconnected. Saved mailbox copies remain until you delete them."); } catch (e) { toast.error(e instanceof Error ? e.message : "The mailbox could not be disconnected. Your saved connection was left unchanged."); } finally { setBusy(null); } }}>Disconnect</Button>}
             </span>
@@ -112,7 +112,7 @@ export function MailConnections({ companyId }: { companyId: string }) {
             </AlertDialog>
             <p className="mt-1 text-xs text-muted-foreground">Separate from Disconnect. Requires confirmation and affects only your saved copies in this company.</p>
           </div>
-          {connectError?.connector === p.connector && <div role="alert" className="mt-3 rounded-md border border-warning/30 bg-warning/10 p-3 text-sm text-warning-ink"><p className="font-medium">Mailbox not connected</p><p className="mt-1">{connectError.message}</p><p className="mt-2 text-xs">Do not send anyone your Google password. Reconnect only after the OAuth project owner finishes the required Google setup.</p></div>}
+          {connectError?.connector === p.connector && <div role="alert" className="mt-3 rounded-md border border-warning/30 bg-warning/10 p-3 text-sm text-warning-ink"><p className="font-medium">Mailbox not connected</p><p className="mt-1">{connectError.message}</p><p className="mt-2 text-xs">{p.connector === "google_mail" ? "Do not send anyone your Google password. Reconnect only after the OAuth project owner finishes the required Google setup." : "Do not send anyone your Microsoft password or client secret. Reconnect only after the Microsoft app owner confirms the callback, delegated permissions, and supported account types."}</p></div>}
           {p.connector === "google_mail" && <details className="mt-3 rounded-md border border-border bg-muted/30 p-3 text-xs">
             <summary className="cursor-pointer font-medium">Google says “Access unavailable” or mentions verification?</summary>
             <div className="mt-2 space-y-2 text-muted-foreground">
@@ -120,6 +120,14 @@ export function MailConnections({ companyId }: { companyId: string }) {
               <p>If clearance covers that exact client and those scopes, the owner should open <a className="underline" href="https://console.cloud.google.com/auth/audience" target="_blank" rel="noreferrer">Google Auth Platform → Audience</a> and confirm the same client is in <b>Production</b> and this account fits its audience. Do not submit another verification request for an already-approved configuration.</p>
               <p>If clearance covers a different client, the workspace's secure Gmail connector still needs the approved client. If the app remains in <b>Testing</b>, only its approved test users can connect.</p>
               <p>Storm Buddy cannot inspect Google's audience setting, approve a tester, or bypass a Google denial. Never send a Google password or client secret through chat.</p>
+            </div>
+          </details>}
+          {p.connector === "microsoft_outlook" && <details className="mt-3 rounded-md border border-border bg-muted/30 p-3 text-xs">
+            <summary className="cursor-pointer font-medium">Microsoft connection setup help</summary>
+            <div className="mt-2 space-y-2 text-muted-foreground">
+              <p>The account owner must link the existing Microsoft Outlook App User Connector client to this CRM. Connecting it in workspace settings alone does not supply this project's secure client configuration.</p>
+              <p>The Microsoft app must allow the intended work, school, or personal accounts, use the secure connector callback, and include delegated <b>User.Read</b>, <b>Mail.Read</b>, <b>Mail.Send</b>, and <b>offline_access</b>. Some organizations also require administrator consent.</p>
+              <p>Storm Buddy verifies only the profile after consent; it does not read mailbox messages during connection. Never send a Microsoft password or client secret through chat.</p>
             </div>
           </details>}
           {p.connected && <div className="mt-3 space-y-1">

@@ -16,7 +16,9 @@ export function mailConnectError(connector: MailConnector, failure: unknown) {
   const raw = failure instanceof Error ? failure.message : String(failure ?? "Connection failed");
   const code = raw.replace(/^MAIL_OAUTH:/, "").toLowerCase();
   if (raw.includes("lasting access") || raw.includes("offline access")) return raw;
-  if (raw.startsWith("MAIL_PROFILE:")) return "Google authorized the account, but StormBuddy could not verify the Gmail profile. Nothing was saved. Reconnect after the Google Cloud owner confirms the app's audience and Gmail verification.";
+  if (raw.startsWith("MAIL_PROFILE:")) return connector === "google_mail"
+    ? "Google authorized the account, but StormBuddy could not verify the Gmail profile. Nothing was saved. Reconnect after the Google Cloud owner confirms the app's audience and Gmail verification."
+    : "Microsoft authorized the account, but StormBuddy could not verify the Outlook profile. Nothing was saved. Reconnect after the Microsoft app owner confirms delegated User.Read permission and Microsoft Graph access.";
   if (connector === "google_mail") {
     if (code.includes("redirect_uri_mismatch")) return `Google's OAuth client does not recognize its callback. The Google Cloud project owner must register exactly ${GOOGLE_APP_USER_CALLBACK}; do not substitute a StormBuddy domain.`;
     if (code.includes("invalid_scope")) return "Google rejected the requested Gmail read/send permissions. The Google Cloud project owner must review the OAuth consent screen and Gmail API scopes; StormBuddy has not connected or read the mailbox.";
@@ -26,7 +28,11 @@ export function mailConnectError(connector: MailConnector, failure: unknown) {
     if (code.includes("closed before finishing")) return `${raw} If Google showed “Access unavailable” or mentioned verification, use the Google setup help below before reconnecting.`;
     return "Google could not connect this mailbox, and nothing was saved. Use the Google setup help below; the Google Cloud project owner may need to correct the app's audience or Gmail verification.";
   }
-  return "Microsoft could not connect this mailbox, and nothing was saved. Ask the account owner to check the Microsoft OAuth app and try again.";
+  if (code.includes("redirect_uri_mismatch")) return `Microsoft's OAuth app does not recognize its callback. The Microsoft app owner must register exactly ${GOOGLE_APP_USER_CALLBACK}; do not substitute a StormBuddy domain.`;
+  if (code.includes("invalid_scope")) return "Microsoft rejected the requested permissions. The Microsoft app owner must confirm delegated openid, profile, email, offline_access, User.Read, Mail.Read, and Mail.Send. No mailbox was connected.";
+  if (code.includes("access_denied")) return "Microsoft denied this account before connection. Confirm the app supports this work, school, or personal account and whether the organization requires administrator consent. No mailbox was connected.";
+  if (code.includes("aadsts50194")) return "Microsoft reports that this app is configured for a single organization. The Microsoft app owner must either set the connector's exact tenant ID or enable multi-tenant and personal accounts as intended. No mailbox was connected.";
+  return "Microsoft could not connect this mailbox, and nothing was saved. Ask the account owner to check the Microsoft OAuth app, supported account types, callback, and delegated permissions before trying again.";
 }
 
 /** Safe send/sync/connection-check errors. Raw gateway/provider bodies remain server-side. */

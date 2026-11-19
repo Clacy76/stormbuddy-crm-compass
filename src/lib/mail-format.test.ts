@@ -56,6 +56,21 @@ describe("mail format", () => {
     expect(outlookDenied).toContain("tenant admin consent");
     expect(outlookDenied).not.toContain("approved tester");
   });
+  it("gives Outlook-specific connection and profile guidance without exposing provider responses", () => {
+    const denied = mailConnectError("microsoft_outlook", new Error("MAIL_OAUTH:access_denied"));
+    expect(denied).toContain("work, school, or personal account");
+    expect(denied).toContain("administrator consent");
+    expect(denied).toContain("No mailbox was connected");
+    const profile = mailConnectError("microsoft_outlook", new Error("MAIL_PROFILE: private-provider-response"));
+    expect(profile).toContain("Microsoft authorized");
+    expect(profile).toContain("User.Read");
+    expect(profile).toContain("Nothing was saved");
+    expect(profile).not.toContain("Google");
+    expect(profile).not.toContain("private-provider-response");
+    const callback = mailConnectError("microsoft_outlook", new Error("MAIL_OAUTH:redirect_uri_mismatch"));
+    expect(callback).toContain(GOOGLE_APP_USER_CALLBACK);
+    expect(callback).toContain("do not substitute a StormBuddy domain");
+  });
   it("rejects missing or invalid recipients", () => {
     expect(() => validateOutgoing({ to: [], subject: "Hi", text: "" })).toThrow(/recipient/);
     expect(() => validateOutgoing({ to: ["nope"], subject: "Hi", text: "" })).toThrow(/valid email/);
