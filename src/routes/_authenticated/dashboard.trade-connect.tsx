@@ -5,6 +5,9 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useCompany } from "@/lib/company";
 import { TRADE_CONNECT_ORIGINS, parseMarketplaceVendor, vendorKey, vendorRowFromMarketplace } from "@/lib/vendors";
+import { usePerms } from "@/lib/dash-role";
+import { canManageVendors } from "@/lib/permissions";
+import { Restricted } from "@/components/app/P2";
 
 const SRC = "https://storm-roof-trade-connect.lovable.app";
 
@@ -27,9 +30,11 @@ export const Route = createFileRoute("/_authenticated/dashboard/trade-connect")(
  */
 function TradeConnect() {
   const { active, userId } = useCompany();
+  const canManage = canManageVendors(usePerms());
   const frame = useRef<HTMLIFrameElement>(null);
 
   useEffect(() => {
+    if (!canManage) return;
     const reply = (origin: string, msg: object) => frame.current?.contentWindow?.postMessage(msg, origin);
     const savedKeys = async () => {
       const { data } = await supabase.from("crews").select("source, source_id").eq("company_id", active.companyId).not("source_id", "is", null);
@@ -57,12 +62,14 @@ function TradeConnect() {
     };
     window.addEventListener("message", onMsg);
     return () => window.removeEventListener("message", onMsg);
-  }, [active.companyId, active.name, userId]);
+  }, [active.companyId, active.name, userId, canManage]);
+
+  if (!canManage) return <Restricted what="Trade Connect vendor imports (company owner only)" />;
 
   return (
     <div className="flex h-[calc(100vh-6rem)] flex-col gap-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm"><b>Trade Connect — Find Vendors.</b> <span className="text-muted-foreground">Tap "Add to My Vendors" on any profile to save it for {active.name}.</span></p>
+        <p className="text-sm"><b>Trade Connect — Owner-only vendor import.</b> <span className="text-muted-foreground">Tap "Add to My Vendors" on any profile to save it for {active.name}; new imports stay unapproved until you verify them.</span></p>
         <div className="flex items-center gap-3 text-xs">
           <Link to="/dashboard/vendors" className="inline-flex items-center gap-1 font-semibold text-primary"><Users className="h-3 w-3" />My Vendors — Manage</Link>
           <a href={SRC} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground">Open in a new tab <ExternalLink className="h-3 w-3" /></a>

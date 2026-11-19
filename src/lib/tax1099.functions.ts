@@ -8,14 +8,14 @@ import { validateTin, W9_STATUSES } from "@/lib/tax1099";
 type Ctx = { supabase: any; userId: string };
 const CompanyInput = z.object({ companyId: z.string().uuid() });
 
-/** The caller's company, only when they may see or edit the company books. */
-async function taxCompany(ctx: Ctx, action: "view" | "edit", companyId: string) {
+/** Contractor tax identities, W-9s and delivery details belong to the company owner alone. */
+async function taxCompany(ctx: Ctx, _action: "view" | "edit", companyId: string) {
   const { data: membership } = await ctx.supabase
-    .from("company_members").select("company_id").eq("company_id", companyId).eq("user_id", ctx.userId).maybeSingle();
+    .from("company_members").select("company_id, role").eq("company_id", companyId).eq("user_id", ctx.userId).maybeSingle();
   if (!membership) throw new Error("You are not a member of this company");
   const { data: allowed } = await ctx.supabase
-    .rpc("has_perm", { _company: membership.company_id, _area: "accounting", _action: action });
-  if (!allowed) throw new Error("You don't have access to the company books.");
+    .rpc("has_company_role", { _company: membership.company_id, _roles: ["owner"] });
+  if (!allowed) throw new Error("Only the company owner can access contractor tax and payment details.");
   return companyId;
 }
 
@@ -151,7 +151,7 @@ export const recordDelivery = createServerFn({ method: "POST" })
   });
 
 /** Full form data for printing a recipient copy — includes the decrypted tax
- *  ID, so this stays behind the accounting permission and is never listed. */
+ *  ID, so this stays behind the company-owner check and is never listed. */
 export const get1099FormData = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => CompanyInput.extend({ contractorKey: z.string().max(60) }).parse(input))

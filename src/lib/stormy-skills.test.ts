@@ -41,6 +41,11 @@ describe("Stormy authorization", () => {
     expect(t.has("checkHail")).toBe(true);
   });
   it("sales reps cannot create jobs", () => { expect(allowedTools(canFor("sales")).has("addJob")).toBe(false); });
+  it("offers no Stormy crew/vendor mutation or payment tool to any role", () => {
+    const tools = STORMY_SKILLS.flatMap((skill) => skill.tools);
+    for (const forbidden of ["addVendor", "editVendor", "deleteVendor", "approveVendor", "assignCrew", "addCrew", "editCrew", "saveVendorPayment"]) expect(tools).not.toContain(forbidden);
+    expect(STORMY_SKILLS.find((skill) => skill.id === "operations")?.limits).toContain("Only the company owner");
+  });
   it('contractor response planner is excluded for crews', () => { expect(allowedTools(canFor('crew')).has('stormResponsePlan')).toBe(false); expect(allowedTools(canFor('owner')).has('stormResponsePlan')).toBe(true); });
   it("the prompt marks skills the user lacks as not available", () => {
     expect(skillPrompt(allowedTools(canFor("crew")))).toMatch(/Proposals \[NOT AVAILABLE/);

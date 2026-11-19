@@ -45,6 +45,29 @@ describe("role permission templates", () => {
     expect(p("payroll")).toBe("company");
     expect(permsFor("owner", [{ role: "owner", area: "leads", action: "view", scope: "none" }])("leads")).toBe("company");
   });
+  it.each(["sales", "sales_manager", "pm", "office", "admin", "crew"] as const)("%s cannot manage crews or vendors, even with a forged override", (role) => {
+    const actions = ["create", "edit", "delete", "approve", "manage"] as const;
+    const overrides = actions.map((action) => ({ role, area: "vendors", action, scope: "company" }));
+    const p = permsFor(role, overrides);
+    for (const action of actions) {
+      expect(defaultScope(role, "vendors", action)).toBe("none");
+      expect(p("vendors", action)).toBe("none");
+    }
+    expect(canSeePage("/dashboard/crews", p)).toBe(false);
+    expect(canSeePage("/dashboard/vendors", p)).toBe(false);
+    expect(canSeePage("/dashboard/trade-connect", p)).toBe(false);
+  });
+  it("sales and non-owner managers retain only approved-vendor workflow read scope", () => {
+    for (const role of ["sales", "sales_manager", "pm", "office"] as const) expect(defaultScope(role, "vendors", "view")).toBe("company");
+    expect(defaultScope("admin", "vendors", "view")).toBe("none");
+    expect(defaultScope("crew", "vendors", "view")).toBe("none");
+  });
+  it("only owners can open crew and vendor management destinations", () => {
+    const p = permsFor("owner", []);
+    expect(canSeePage("/dashboard/crews", p)).toBe(true);
+    expect(canSeePage("/dashboard/vendors", p)).toBe(true);
+    expect(canSeePage("/dashboard/trade-connect", p)).toBe(true);
+  });
   it("menus hide pages without access", () => {
     const crew = permsFor("crew", []);
     expect(canSeePage("/dashboard/leads", crew)).toBe(false);

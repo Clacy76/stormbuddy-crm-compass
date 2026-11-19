@@ -1,5 +1,13 @@
 # Storm Buddy optimization roadmap
 
+## Owner-only crew and vendor management — Nov 19, 2026
+
+- [x] Inspected the existing role schema, crew/vendor routes, RLS/RPCs, inline/quick-add/import paths, production assignment and Stormy/tools before editing; preserved tenant/privacy and platform-superadmin boundaries.
+- [x] Enforced company-owner-only create/edit/delete/approval/payment-detail management in applied migration `0134_owner_only_crew_vendor_management`, server functions, legacy CRM vendor records, imports, inline job entry and Stormy. Approved means active + owner license/insurance verified; safe non-owner lookup excludes private notes and vetting details.
+- [x] Removed salesperson and non-owner manager crew/vendor management links and direct-route access while retaining owner Add crew/Add vendor paths; updated the system diagnostic and user guidance to describe legitimate restrictions accurately.
+- [x] Passed rollback-only owner/sales/sales-manager/PM/office/admin/outsider direct-policy tests, 51 focused then 985 full tests, typecheck/build, and 10 Modern/Workbench/mobile browser screenshots with zero errors/mutations. Confirmed zero leftover QA records; made no real crew/vendor/payment changes or role grants. Separate non-owner browser sessions remain unverified.
+- [x] Consolidated exact permission/navigation changes and evidence in `docs/system-pathways-diagnostic-2026-11-19.md`; committed preview app revision without publishing unrelated work. Shared database policy is applied now, so stale production non-owner controls fail closed until the comprehensive app release.
+
 ## Full system pathways diagnostic and release audit — Nov 19, 2026
 
 - [x] Inventoried 110 route registrations, 48 canonical destinations, 22 APIs, scheduled jobs and 28 provider paths; consolidated completed/in-flight email, meeting, supplier, weather and measurement work without duplication.

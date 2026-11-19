@@ -35,23 +35,27 @@ export function defaultScope(role: Role, area: Area, action: Action): Scope {
       if (RECORDS.includes(area)) return "team";
       if (area === "jobs" || area === "commissions") return pick(action, ["view", "export"], "team");
       if (area === "campaigns") return "company";
-      if (area === "schedule" || area === "vendors") return pick(action, ["view"], "company");
+      if (area === "schedule") return pick(action, ["view"], "company");
+      if (area === "vendors") return pick(action, ["view"], "company");
       return "none";
     case "sales":
       if (RECORDS.includes(area)) return pick(action, ["view", "create", "edit", "export"], "own");
       if (area === "jobs") return pick(action, ["view"], "own");
       if (area === "commissions") return pick(action, ["view", "export"], "own");
-      if (area === "schedule" || area === "campaigns" || area === "vendors") return pick(action, ["view"], "company");
+      if (area === "schedule" || area === "campaigns") return pick(action, ["view"], "company");
+      if (area === "vendors") return pick(action, ["view"], "company");
       return "none";
     case "pm":
       if (area === "jobs") return pick(action, ["view", "create", "edit", "export", "approve"], "assigned");
       if (area === "customers" || area === "appointments" || area === "messages" || area === "health_reports") return pick(action, ["view", "create", "edit"], "assigned");
-      if (area === "schedule" || area === "purchasing" || area === "vendors") return action === "delete" ? "none" : "company";
+      if (area === "schedule" || area === "purchasing") return action === "delete" ? "none" : "company";
+      if (area === "vendors") return pick(action, ["view"], "company");
       if (area === "job_costs") return pick(action, ["view", "edit"], "assigned");
       if (area === "campaigns") return pick(action, ["view"], "company");
       return "none";
     case "office":
-      if (["leads", "customers", "jobs", "appointments", "messages", "proposals", "accounting", "schedule", "vendors"].includes(area)) return "company";
+      if (["leads", "customers", "jobs", "appointments", "messages", "proposals", "accounting", "schedule"].includes(area)) return "company";
+      if (area === "vendors") return pick(action, ["view"], "company");
       if (["health_reports", "purchasing", "campaigns", "job_costs"].includes(area)) return pick(action, ["view", "export"], "company");
       return "none";
     case "crew":
@@ -69,6 +73,9 @@ export type Perms = (area: Area, action?: Action) => Scope;
 export function permsFor(role: Role, overrides: Override[]): Perms {
   return (area, action = "view") => {
     if (role === "owner") return "company";
+    // Vendor/crew authority is not an assignable role override. The database
+    // applies the same rule, so forged overrides cannot widen management.
+    if (area === "vendors" && action !== "view") return "none";
     const o = overrides.find((x) => x.role === role && x.area === area && x.action === action);
     return (o?.scope as Scope | undefined) ?? defaultScope(role, area, action);
   };
@@ -88,7 +95,11 @@ export const PAGE_NEEDS: Partial<Record<string, Area>> = {
 };
 
 /** Accounting page shows when the person has any money area (books, payroll, or their own pay). */
+export const VENDOR_MANAGEMENT_PATHS = ["/dashboard/crews", "/dashboard/vendors", "/dashboard/trade-connect"] as const;
+export const canManageVendors = (p: Perms): boolean => p("vendors", "manage") === "company";
+
 export function canSeePage(path: string, p: Perms): boolean {
+  if ((VENDOR_MANAGEMENT_PATHS as readonly string[]).includes(path)) return canManageVendors(p);
   if (path === "/dashboard/accounting") return p("accounting") !== "none" || p("payroll") !== "none" || p("commissions") !== "none";
   const need = PAGE_NEEDS[path] ?? PAGE_NEEDS[path.split("/").slice(0, 3).join("/")];
   return !need || p(need) !== "none";

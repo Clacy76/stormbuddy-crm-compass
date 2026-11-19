@@ -13,6 +13,8 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { platformPerks } from "@/lib/platform-perks";
 import { useCompany } from "@/lib/company";
 import { measurementMarketplaceRoute } from "@/lib/measure-entry";
+import { usePerms } from "@/lib/dash-role";
+import { canManageVendors } from "@/lib/permissions";
 
 export const Route = createFileRoute("/_authenticated/dashboard/marketplace")({
   head: () => ({ meta: [
@@ -28,13 +30,14 @@ export const Route = createFileRoute("/_authenticated/dashboard/marketplace")({
 
 function Market() {
   const { active } = useCompany();
+  const ownerVendorPaths = canManageVendors(usePerms());
   if (!active.isSandbox) return <div className="space-y-4"><div><h2 className="text-2xl font-bold">Your business, connected.</h2><p className="mt-2 text-muted-foreground">Open the live vendor, lead-generation and measurement workflows available to your company.</p></div><div className="grid gap-4 sm:grid-cols-2">
-    {([["My Vendors", "Your saved company vendor directory.", "/dashboard/vendors"], ["Trade Connect", "Find fence and gutter professionals.", "/dashboard/trade-connect"], ["Lead Generation", "Provider discovery and saved company requests.", "/dashboard/lead-generation"], ["Roof measurements", "Open the CRM measurement workflow.", measurementMarketplaceRoute(active.isSandbox)]] as const).map(([title, detail, to]) => <Card key={title}><CardContent className="p-5"><h3 className="font-bold">{title}</h3><p className="mt-2 text-sm text-muted-foreground">{detail}</p><Button asChild variant="outline" className="mt-4"><Link to={to}>{title}</Link></Button></CardContent></Card>)}
+    {([...(ownerVendorPaths ? [["My Vendors", "Owner-only company vendor vetting and management.", "/dashboard/vendors"], ["Trade Connect", "Owner-only vendor discovery and import.", "/dashboard/trade-connect"]] as const : []), ["Lead Generation", "Provider discovery and saved company requests.", "/dashboard/lead-generation"], ["Roof measurements", "Open the CRM measurement workflow.", measurementMarketplaceRoute(active.isSandbox)]] as const).map(([title, detail, to]) => <Card key={title}><CardContent className="p-5"><h3 className="font-bold">{title}</h3><p className="mt-2 text-sm text-muted-foreground">{detail}</p><Button asChild variant="outline" className="mt-4"><Link to={to}>{title}</Link></Button></CardContent></Card>)}
   </div><p className="rounded-lg border border-border bg-muted/30 p-3 text-sm text-muted-foreground">Lender applications, marketplace quote delivery, training enrollment, and external BuddyScope ordering are not connected here. No application or request is created on this page.</p></div>;
-  return <SandboxMarket />;
+  return <SandboxMarket ownerVendorPaths={ownerVendorPaths} />;
 }
 
-function SandboxMarket() {
+function SandboxMarket({ ownerVendorPaths }: { ownerVendorPaths: boolean }) {
   const [v, setV] = useState<(typeof vendors)[number] | null>(null);
   const [request, setRequest] = useState<string | null>(null);
   const [recorded, setRecorded] = useState<string[]>([]);
@@ -42,7 +45,7 @@ function SandboxMarket() {
   const [borrower, setBorrower] = useState("Homeowner");
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-3"><div><h2 className="text-2xl font-bold">Your business, connected.</h2><p className="mt-2 text-muted-foreground">Vendors, lenders, leads and measurements. All in StormBuddy.</p></div><Button asChild variant="outline"><Link to="/dashboard/trade-connect">Find fence & gutter pros in Trade Connect</Link></Button></div>
+      <div className="flex flex-wrap items-end justify-between gap-3"><div><h2 className="text-2xl font-bold">Your business, connected.</h2><p className="mt-2 text-muted-foreground">Vendors, lenders, leads and measurements. All in StormBuddy.</p></div>{ownerVendorPaths && <Button asChild variant="outline"><Link to="/dashboard/trade-connect">Find fence & gutter pros in Trade Connect</Link></Button>}</div>
       <Badge variant="demo">Preview marketplace · no applications, leads or measurements are sent</Badge>
       <Tabs defaultValue="vendors">
         <TabsList className="flex h-auto w-fit max-w-full flex-wrap"><TabsTrigger value="vendors">Vendors</TabsTrigger><TabsTrigger value="lenders">Lenders & financing</TabsTrigger><TabsTrigger value="leads">Lead generation</TabsTrigger><TabsTrigger value="measurements">Measurements</TabsTrigger><TabsTrigger value="academy">Storm Buddy University — SBU</TabsTrigger></TabsList>

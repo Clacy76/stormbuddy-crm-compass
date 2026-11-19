@@ -311,7 +311,7 @@ function Books({ role, payroll }: { role: Role; payroll: boolean }) {
         <TabsTrigger value="workforce">Workforce</TabsTrigger>
         <TabsTrigger value="jobs">Job Finances</TabsTrigger>
         <TabsTrigger value="accounting">Accounting</TabsTrigger>
-        {canSeeAccounting(role) && <TabsTrigger value="tax">1099 Center</TabsTrigger>}
+        {role === "owner" && <TabsTrigger value="tax">1099 Center</TabsTrigger>}
         {canSeeAccounting(role) && <TabsTrigger value="quickbooks">QuickBooks</TabsTrigger>}
         {canSeeAccounting(role) && <TabsTrigger value="projections">Projections</TabsTrigger>}
       </TabsList>
@@ -322,7 +322,7 @@ function Books({ role, payroll }: { role: Role; payroll: boolean }) {
         </TabsContent>
       )}
 
-      {canSeeAccounting(role) && (
+      {role === "owner" && (
         <TabsContent value="tax" className="flex flex-col gap-3">
           <TaxCenter1099 ledger={ledger} />
         </TabsContent>

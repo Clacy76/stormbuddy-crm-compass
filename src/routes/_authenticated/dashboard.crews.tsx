@@ -14,6 +14,9 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { sendCrewInvite } from "@/lib/crew.functions";
 import { REQUEST_STATUSES, requestLabel, type CrewShare } from "@/lib/crew";
+import { usePerms } from "@/lib/dash-role";
+import { canManageVendors } from "@/lib/permissions";
+import { Restricted } from "@/components/app/P2";
 
 export const Route = createFileRoute("/_authenticated/dashboard/crews")({
   head: () => ({ meta: [
@@ -33,6 +36,7 @@ const blankCrew = { name: "", leader: "", email: "", phone: "", trade: "Roofing"
 function CrewsPage() {
   const { active, userId } = useCompany();
   const { jobs } = useCrm();
+  const canManage = canManageVendors(usePerms());
   const cid = active.companyId;
   const [crews, setCrews] = useState<Crew[]>([]); const [asg, setAsg] = useState<Asg[]>([]); const [access, setAccess] = useState<Access[]>([]);
   const [msgs, setMsgs] = useState<Msg[]>([]); const [reqs, setReqs] = useState<Req[]>([]); const [orders, setOrders] = useState<Order[]>([]);
@@ -40,6 +44,7 @@ function CrewsPage() {
   const [sel, setSel] = useState(""); const [form, setForm] = useState(blankCrew); const [showAdd, setShowAdd] = useState(false);
 
   const load = useCallback(async () => {
+    if (!canManage) return;
     const [c, a, x, m, r, o] = await Promise.all([
       supabase.from("crews").select("*").eq("company_id", cid).order("name"),
       supabase.from("crew_assignments").select("*").eq("company_id", cid).order("created_at", { ascending: false }),
@@ -54,8 +59,8 @@ function CrewsPage() {
       const { data: s } = await supabase.storage.from("field-photos").createSignedUrls(paths, 3600);
       setPhotos(Object.fromEntries((s ?? []).filter((v) => v.path && v.signedUrl).map((v) => [v.path!, v.signedUrl as string])));
     }
-  }, [cid]);
-  useEffect(() => { load(); }, [load]);
+  }, [cid, canManage]);
+  useEffect(() => { void load(); }, [load]);
 
   const crew = crews.find((c) => c.id === sel);
   const addCrew = async (e: React.FormEvent) => {
@@ -66,10 +71,12 @@ function CrewsPage() {
   };
   const pending = reqs.filter((r) => r.status === "submitted" || r.status === "under_review").length;
 
+  if (!canManage) return <Restricted what="crew assignment, portal and approval management (company owner only)" />;
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div><h2 className="flex items-center gap-2 font-display text-xl font-bold"><HardHat className="h-5 w-5 text-primary" />Crew & Vendor Portal</h2><p className="text-sm text-muted-foreground">Outside crews get a secure portal for only their jobs — no StormBuddy seat, no dashboard access.</p></div>
+        <div><h2 className="flex items-center gap-2 font-display text-xl font-bold"><HardHat className="h-5 w-5 text-primary" />Crew & Vendor Portal</h2><p className="text-sm text-muted-foreground">Company-owner controls for vetted outside crews. Their secure portal shows only their jobs — no StormBuddy seat or dashboard access.</p></div>
         <div className="flex gap-2">{pending > 0 && <Badge variant="destructive">{pending} material request{pending > 1 ? "s" : ""} to review</Badge>}<Button onClick={() => setShowAdd(!showAdd)}><UserPlus />Add crew</Button></div>
       </div>
       {showAdd && <Card><CardContent className="pt-4"><form onSubmit={addCrew} className="grid gap-3 sm:grid-cols-3">
@@ -123,7 +130,9 @@ function CrewDetail({ crew, cid, userId, jobs, asg, access, msgs, reqs, orders, 
         {live && <p className="text-xs text-muted-foreground">Invite to {live.email} · {live.accepted_at ? `opened ${new Date(live.accepted_at).toLocaleDateString()}` : "not opened yet"} · works until {new Date(live.expires_at).toLocaleDateString()}{live.last_used_at && ` · last visit ${new Date(live.last_used_at).toLocaleString()}`}</p>}
         {link && <div className="flex gap-2"><Input readOnly value={link} aria-label="Portal link" /><Button size="sm" variant="outline" onClick={() => { navigator.clipboard.writeText(link); toast.success("Link copied"); }}><Copy />Copy</Button></div>}
         <p className="text-xs text-muted-foreground">The crew must also type the invited email to open the portal. Resending replaces the old link.</p>
-        <div className="flex flex-wrap items-end gap-2 border-t border-border pt-3"><div><Label htmlFor="asg-job">Assign to job</Label><select id="asg-job" className="h-9 rounded-md border border-input bg-background px-2 text-sm" value={jobId} onChange={(e) => setJobId(e.target.value)}>{free.map((j) => <option key={j.id} value={j.id}>{j.id} · {j.customer} · {j.address}</option>)}</select></div><Button size="sm" disabled={!jobId} onClick={assign}><Plus />Assign</Button></div>
+        {crew.active && crew.credentials_verified
+          ? <div className="flex flex-wrap items-end gap-2 border-t border-border pt-3"><div><Label htmlFor="asg-job">Assign approved crew to job</Label><select id="asg-job" className="h-9 rounded-md border border-input bg-background px-2 text-sm" value={jobId} onChange={(e) => setJobId(e.target.value)}>{free.map((j) => <option key={j.id} value={j.id}>{j.id} · {j.customer} · {j.address}</option>)}</select></div><Button size="sm" disabled={!jobId} onClick={assign}><Plus />Assign</Button></div>
+          : <p className="border-t border-border pt-3 text-xs text-muted-foreground">This crew is not approved for assignment. Open <a className="text-primary underline" href="/dashboard/vendors">My Vendors</a> to verify its license and insurance and keep it active first.</p>}
       </CardContent></Card>
       {asg.map((a) => <Assignment key={a.id} a={a} open={open === a.id} toggle={() => setOpen(open === a.id ? "" : a.id)} userId={userId} msgs={msgs.filter((m) => m.assignment_id === a.id)} reqs={reqs.filter((r) => r.assignment_id === a.id)} orders={orders.filter((o) => o.job_rec_id === a.job_rec_id)} photos={photos} reload={reload} />)}
     </div>

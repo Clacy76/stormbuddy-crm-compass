@@ -1,4 +1,4 @@
-export const SYSTEM_PATHWAYS_REVISION = "system-pathways-2026-11-19-v1";
+export const SYSTEM_PATHWAYS_REVISION = "system-pathways-2026-11-19-v2-owner-vendor-controls";
 
 export type ConfiguredState = "configured" | "partial" | "missing" | "not-applicable" | "unknown";
 export type ConnectionState = "connected" | "disconnected" | "attention" | "not-applicable" | "unknown";

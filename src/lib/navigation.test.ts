@@ -34,6 +34,14 @@ describe("shared CRM navigation", () => {
     expect(sales.all.some((item) => item.to === "/dashboard/admin")).toBe(false);
     expect(sales.all.some((item) => item.to === "/dashboard/team")).toBe(false);
     expect(sales.all.some((item) => item.label === "My Pay")).toBe(true);
+    expect(sales.all.some((item) => ["/dashboard/crews", "/dashboard/vendors", "/dashboard/trade-connect"].includes(item.to))).toBe(false);
+    for (const role of ["sales_manager", "pm", "office", "admin"] as const) {
+      const navigation = dashboardNavigationFor(role, permsFor(role, []));
+      expect(navigation.all.some((item) => ["/dashboard/crews", "/dashboard/vendors", "/dashboard/trade-connect"].includes(item.to))).toBe(false);
+    }
+    expect(owner.all.some((item) => item.to === "/dashboard/crews")).toBe(true);
+    expect(owner.all.some((item) => item.to === "/dashboard/vendors")).toBe(true);
+    expect(owner.all.some((item) => item.to === "/dashboard/trade-connect")).toBe(true);
   });
   it("moves pins within their group without duplicating entries", () => {
     const items = [{ to: "/dashboard/leads" }, { to: "/dashboard/proposals" }, { to: "/dashboard/campaigns" }];

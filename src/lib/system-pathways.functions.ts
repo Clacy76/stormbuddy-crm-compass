@@ -370,9 +370,17 @@ export const getSystemPathways = createServerFn({ method: "POST" })
       nextAction: "Use My Vendors, Trade Connect, Lead Generation or native Measurements for their implemented scopes; do not submit a financing application here.", lastError: null,
     });
 
+    add({
+      ...base("crew-vendor-governance", "Crew, vendor & subcontractor governance", "Operations", "/dashboard/vendors", "Open owner vendor management", "Company owner"),
+      runtime: "in-runtime", providerEnvironment: "Company-scoped database authorization; no external provider", ...noSetup("Only company_members.role=owner may add, edit, delete, approve, invite, assign or manage contractor tax/payment details. Platform super-admin alone grants no tenant management privilege."),
+      connection: "not-applicable", connectionDetail: "Sales and other non-owner roles get only active, owner-verified same-company vendors for authorized workflows, with private notes and license/insurance details excluded. Management routes and imports are owner-only.",
+      providerTest: "checked", testedAt: checkedAt, testDetail: "Rollback-only direct database requests verified owner/sales/manager/admin/outsider authorization, approved-only fields and tenant isolation. Modern, Workbench and mobile role-preview checks passed. Separate non-owner browser sessions were not used; no real vendor, role, assignment, invite or payment detail changed.",
+      nextAction: "Company owner: use My Vendors to vet and approve a vendor, then Crew Portal to assign obligations. Other roles: ask the owner; this is an intentional restriction, not a broken pathway.", lastError: null,
+    });
+
     for (const external of [
       { id: "academy", name: "Storm Buddy University / Academy", to: "/dashboard/academy", label: "Open Academy", owner: "Platform owner + Academy app" },
-      { id: "trade-connect", name: "Trade Connect cross-app handoff", to: "/dashboard/trade-connect", label: "Open Trade Connect", owner: "Company user + Trade Connect" },
+      { id: "trade-connect", name: "Trade Connect owner-only vendor import", to: "/dashboard/trade-connect", label: "Open owner Trade Connect import", owner: "Company owner + Trade Connect" },
       { id: "homeowner-portal", name: "Homeowner portal & HarborShield links", to: "/home", label: "Open homeowner portal", owner: "Company user + homeowner" },
     ]) {
       add({
@@ -381,7 +389,7 @@ export const getSystemPathways = createServerFn({ method: "POST" })
         ...noSetup(external.id === "trade-connect" ? "Origin-checked postMessage handoff; no shared cross-app credential." : "Cross-site availability and authorization are independent of CRM sign-in."),
         connection: "unknown", connectionDetail: "This status page does not infer a logged-in external account or tenant linkage.",
         ...untested("No external login, enrollment or cross-app write was attempted by this page."),
-        nextAction: external.id === "homeowner-portal" ? "Use scoped homeowner_links and shared_items; HarborShield delivery remains separately gated." : "Open the destination and verify its own account/tenant state before relying on cross-site data.", lastError: null,
+        nextAction: external.id === "homeowner-portal" ? "Use scoped homeowner_links and shared_items; HarborShield delivery remains separately gated." : external.id === "trade-connect" ? "Company owner: open Trade Connect to import a vendor, then verify license/insurance in My Vendors before assignment. Non-owners have no import path by design." : "Open the destination and verify its own account/tenant state before relying on cross-site data.", lastError: null,
       });
     }
 

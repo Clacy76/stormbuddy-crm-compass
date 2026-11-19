@@ -21,10 +21,10 @@ export const sendCrewInvite = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     const { data: crew } = await supabase.from("crews").select("id, company_id, name, leader, email, companies(name)").eq("id", data.crewId).maybeSingle();
-    if (!crew) throw new Error("Crew not found");
+    if (!crew) throw new Error("Crew not found, or only the company owner can manage crews");
     await (await import("@/lib/sandbox.server")).denySandbox(context.userId, "sendCrewInvite", crew.company_id);
-    const { data: ok } = await supabase.rpc("has_perm", { _company: crew.company_id, _area: "jobs", _action: "edit" });
-    if (!ok) throw new Error("Your role can't invite crews");
+    const { data: ok } = await supabase.rpc("has_company_role", { _company: crew.company_id, _roles: ["owner"] });
+    if (!ok) throw new Error("Only the company owner can invite crews");
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(crew.email)) throw new Error("Add a valid crew leader email first");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const now = new Date().toISOString();

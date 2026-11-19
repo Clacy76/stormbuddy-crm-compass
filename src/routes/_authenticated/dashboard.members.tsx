@@ -121,12 +121,14 @@ function Permissions() {
     <Panel title="Role permissions" action={<div className="flex items-center gap-2">
       <select aria-label="Role to edit" className="h-8 rounded-md border border-input bg-background px-2 text-sm" value={role} onChange={(e) => setRole(e.target.value as Role)}>{EDITABLE.map((r) => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}</select>
       <Button size="sm" variant="outline" onClick={reset}>Reset to defaults</Button></div>}>
-      <p className="mb-2 text-xs text-muted-foreground">Safe defaults are pre-set. "Own" = records they created or own; "Assigned" = records assigned to them; "Team" = their team's records. Bold = changed from the default. Owners always have full access. Only actual owners and company administrators can invite teammates or change member roles; these overrides cannot grant that access.</p>
+      <p className="mb-2 text-xs text-muted-foreground">Safe defaults are pre-set. "Own" = records they created or own; "Assigned" = records assigned to them; "Team" = their team's records. Bold = changed from the default. Owners always have full access. Only actual owners and company administrators can invite teammates or change member roles; these overrides cannot grant that access. Crew/vendor creation, editing, deletion, approval, assignment and payment details are always company-owner-only; only approved-vendor viewing can be adjusted here.</p>
       <div className="overflow-x-auto"><table className="w-full text-xs">
         <thead><tr><th className="p-1 text-left">Area</th>{ACTIONS.map((a) => <th key={a} className="p-1 text-left capitalize">{a}</th>)}</tr></thead>
         <tbody>{AREAS.map((ar) => <tr key={ar.id} className="border-t border-border">
           <td className="p-1 font-medium">{ar.label}</td>
-          {ACTIONS.map((ac) => <td key={ac} className="p-1"><select aria-label={`${ar.label} ${ac}`} className={`rounded border border-input bg-background px-1 py-0.5 ${custom(ar.id, ac) ? "font-bold" : ""}`} value={p(ar.id, ac)} onChange={(e) => void set(ar.id, ac, e.target.value)}>{SCOPES.map((s) => <option key={s} value={s}>{SCOPE_LABELS[s]}</option>)}</select></td>)}
+          {ACTIONS.map((ac) => <td key={ac} className="p-1">{ar.id === "vendors" && ac !== "view"
+            ? <span className="text-muted-foreground" title="Crew and vendor management is company-owner-only">Owner only</span>
+            : <select aria-label={`${ar.label} ${ac}`} className={`rounded border border-input bg-background px-1 py-0.5 ${custom(ar.id, ac) ? "font-bold" : ""}`} value={p(ar.id, ac)} onChange={(e) => void set(ar.id, ac, e.target.value)}>{SCOPES.map((s) => <option key={s} value={s}>{SCOPE_LABELS[s]}</option>)}</select>}</td>)}
         </tr>)}</tbody>
       </table></div>
     </Panel>

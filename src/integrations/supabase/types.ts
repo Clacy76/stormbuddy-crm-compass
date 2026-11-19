@@ -7995,6 +7995,10 @@ export type Database = {
         Returns: boolean
       }
       can_support_ticket: { Args: { _ticket: string }; Returns: boolean }
+      can_view_crew_assignment: {
+        Args: { _company: string; _crew: string; _job: string }
+        Returns: boolean
+      }
       cancel_account_consolidation: {
         Args: { _request: string }
         Returns: undefined
@@ -8343,6 +8347,33 @@ export type Database = {
       is_sandbox_company: { Args: { _company: string }; Returns: boolean }
       is_sandbox_user: { Args: never; Returns: boolean }
       is_super_admin: { Args: never; Returns: boolean }
+      list_company_vendors: {
+        Args: { _company: string }
+        Returns: {
+          active: boolean
+          categories: string[]
+          company_id: string
+          created_at: string
+          created_by: string
+          credentials_verified: boolean
+          crew_size: number
+          email: string
+          id: string
+          insurance_info: string
+          leader: string
+          license_info: string
+          marketplace: Json
+          name: string
+          notes: string
+          phone: string
+          preferred: boolean
+          service_area: string
+          source: string
+          source_id: string
+          trade: string
+          website: string
+        }[]
+      }
       list_platform_access_invites: {
         Args: never
         Returns: {

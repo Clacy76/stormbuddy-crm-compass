@@ -380,7 +380,7 @@ function makeReadTools(auth: ChatAuth) {
         const client = db(auth.token); const want = new Set(include ?? ["crews", "assignments", "materials", "proposals"]);
         const q = (query ?? "").toLowerCase(); const f = <T,>(rows: T[] | null) => (rows ?? []).filter((r) => !q || JSON.stringify(r).toLowerCase().includes(q)).slice(0, 25);
         const [c, a, m, p] = await Promise.all([
-          want.has("crews") ? client.from("crews").select("id,name,leader,trade,crew_size,active").eq("company_id", auth.companyId).limit(200) : null,
+          want.has("crews") ? client.rpc("list_company_vendors", { _company: auth.companyId }).then((result) => ({ ...result, data: (result.data ?? []).map((vendor) => ({ id: vendor.id, name: vendor.name, leader: vendor.leader, trade: vendor.trade, crew_size: vendor.crew_size, active: vendor.active })) })) : null,
           want.has("assignments") ? client.from("crew_assignments").select("id,crew_id,job_rec_id,job_label,address,start_date,end_date,status,progress").eq("company_id", auth.companyId).order("start_date", { ascending: false }).limit(200) : null,
           want.has("materials") ? client.from("material_orders").select("id,job_rec_id,po,supplier,status,delivery_date,address").eq("company_id", auth.companyId).order("created_at", { ascending: false }).limit(200) : null,
           want.has("proposals") ? client.from("proposals").select("id,customer,address,created_at,lead_rec_id").eq("company_id", auth.companyId).order("created_at", { ascending: false }).limit(200) : null,
@@ -553,7 +553,7 @@ Command center — you act, you don't just answer:
 - Never ask 'should I go ahead?' in text for a step that has a tool: call the tool and the chat shows the person a Confirm card. 'Save results' means: addLeadNote with the hail findings (source, dates, sizes) and measureRoofForLead (which saves itself).
 - Hail by address/date -> hailHistory (radar, ~2 yrs). Today's spotter reports -> checkHail. Wind history by address isn't available; say so.
 - Measurements: measureRoofForLead runs the real roof scan and saves it to the lead. Siding, walls, roof lines and solar estimates are done from the lead's "More measurements" panel using that scan — open the lead with section "measurements" and tell them. Never make up measurements.
-- Crews, schedules, material orders, proposals -> operationsLookup. "Change status/phone/value on a lead" -> findLead then updateLead.
+- Crews, schedules, material orders, proposals -> operationsLookup. Only the company owner may add, edit, approve, pay, invite or assign crews/vendors; never offer those management actions to another role. "Change status/phone/value on a lead" -> findLead then updateLead.
 `;
 
 const BASE_SYSTEM = `You are Stormy, the single assistant inside StormBuddy, the CRM a roofing contractor runs their company from.

@@ -12,6 +12,9 @@ import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { VENDOR_CLASSES, type MarketplaceVendor } from "@/lib/vendors";
+import { usePerms } from "@/lib/dash-role";
+import { canManageVendors } from "@/lib/permissions";
+import { Restricted } from "@/components/app/P2";
 
 export const Route = createFileRoute("/_authenticated/dashboard/vendors")({
   head: () => ({ meta: [
@@ -29,26 +32,30 @@ const blank = { name: "", leader: "", email: "", phone: "", trade: "", service_a
 
 function Vendors() {
   const { active, userId } = useCompany();
+  const canManage = canManageVendors(usePerms());
   const [list, setList] = useState<Vendor[]>([]); const [jobs, setJobs] = useState<Record<string, number>>({});
   const [q, setQ] = useState(""); const [cls, setCls] = useState(""); const [showInactive, setShowInactive] = useState(false);
   const [edit, setEdit] = useState<Vendor | "new" | null>(null);
 
   const load = useCallback(async () => {
+    if (!canManage) return;
     const [{ data }, { data: a }] = await Promise.all([
       supabase.from("crews").select("*").eq("company_id", active.companyId).order("preferred", { ascending: false }).order("name"),
       supabase.from("crew_assignments").select("crew_id").eq("company_id", active.companyId),
     ]);
     setList(data ?? []);
     const n: Record<string, number> = {}; (a ?? []).forEach((r) => (n[r.crew_id] = (n[r.crew_id] ?? 0) + 1)); setJobs(n);
-  }, [active.companyId]);
-  useEffect(() => { load(); }, [load]);
+  }, [active.companyId, canManage]);
+  useEffect(() => { void load(); }, [load]);
 
   const shown = list.filter((v) => (showInactive || v.active) && (!cls || v.categories.includes(cls)) && `${v.name} ${v.trade} ${v.leader} ${v.service_area} ${v.categories.join(" ")}`.toLowerCase().includes(q.toLowerCase()));
+
+  if (!canManage) return <Restricted what="crew and vendor management (company owner only)" />;
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div><h2 className="font-display text-xl font-bold">My Vendors — Manage Vendors</h2><p className="text-sm text-muted-foreground">Private to {active.name}. Other companies never see your notes, status or job history.</p></div>
+        <div><h2 className="font-display text-xl font-bold">My Vendors — Manage Vendors</h2><p className="text-sm text-muted-foreground">Owner-only vetting, approval and payment details for {active.name}. Other companies never see your notes, status or job history.</p></div>
         <div className="flex gap-2"><Button variant="outline" asChild><Link to="/dashboard/trade-connect"><Search />Find more vendors</Link></Button><Button onClick={() => setEdit("new")}><Plus />Add vendor</Button></div>
       </div>
       <div className="flex flex-wrap items-center gap-2">

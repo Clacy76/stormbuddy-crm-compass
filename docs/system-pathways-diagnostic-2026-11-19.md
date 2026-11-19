@@ -5,16 +5,17 @@
 This was an operational source, server, database and browser audit, not a provider-success claim. It consolidated the completed QXO, ABC, SRS, Arturo mail, weather and Zoom/Teams investigations without repeating their external actions.
 
 - **110 route registrations** inspected: **63 dashboard registrations**, **48 canonical navigation destinations**, and **22 API routes**. All 48 canonical destinations have route files.
-- **28 provider/integration paths** are now inventoried on the owner-only **System Status & Connections** page at `/dashboard/access`.
+- **29 provider/integration and authorization paths** are now inventoried on the owner-only **System Status & Connections** page at `/dashboard/access`, including the new company-owner crew/vendor governance path.
 - **87 browser page checks passed** across **80 unique paths**: 48 canonical navigation checks plus 39 additional real-company, compatibility, super-admin, auth and invalid-token checks (seven real-company paths were repeated intentionally). Zero console errors, page errors or failed same-origin requests were observed in those checks.
 - Modern, Workbench and 390px mobile diagnostics were exercised. The mobile layout has no document-level horizontal overflow; wide evidence tables intentionally scroll inside their own containers.
-- **129 test files / 975 tests passed**. Latest preview build/typecheck signal: **build OK**. These are not external-provider acceptance tests.
+- **129 test files / 985 tests passed**. Latest preview build/typecheck signal: **build OK**. These are not external-provider acceptance tests.
+- The owner-only crew/vendor update added 10 passing Modern/Workbench/mobile screenshot checks across owner, sales, sales-manager, PM, office and admin display previews, with zero browser errors or mutations. A separate rollback-only database rehearsal exercised forged direct requests as those roles and an outsider; all expected denials, owner success, approved-only fields and tenant isolation passed, and cleanup counts returned to zero.
 - No orders, emails, invitations, external meetings/events, consent, credential rotation, payments, refunds, access grants or destructive changes occurred.
 - Existing sandbox records remained at 29 CRM records, zero company records, zero mail messages, zero documents and zero daily plans. The real company remained at 44 CRM records with the same latest update timestamp (2026-11-17 14:15:15.672 UTC). No synthetic QA cleanup was needed.
 
 **Owner access:** IMPLEMENTED in preview for the verified platform super-admin, not assigned to company owners or ordinary admins. Server authorization still uses `is_super_admin`; no UI role choice grants access.
 
-**Production:** NOT PUBLISHED. The owner-identified production baseline is `c4e7ee1`. There were already 21 commits after that baseline before this diagnostic, including seven Workbench artwork commits and supplier/email/meeting changes previously kept preview-only. Publishing this diagnostic would also publish those unrelated changes. The ready app revision is the final commit titled **Add comprehensive system pathways diagnostic**; the exact SHA is reported with the delivery. A comprehensive release review is required rather than silently bundling that work.
+**Production:** APP NOT PUBLISHED; SHARED DATABASE POLICY APPLIED. The owner-identified production app baseline is `c4e7ee1`. Migration `0134_owner_only_crew_vendor_management` is applied to the shared backend, so existing production data is already protected and stale non-owner production buttons fail closed. The published front-end can still show those old controls until the reviewed app release. There were 22 app commits after that baseline before this owner-only repair, including seven Workbench artwork commits and supplier/email/meeting changes previously kept preview-only. Publishing this repair would also publish those unrelated changes. The ready app revision is the final commit titled **Enforce owner-only crew and vendor management**; the exact SHA is reported with the delivery. A comprehensive release review is required rather than silently bundling that work.
 
 Preview diagnostic (owner sign-in required):
 `https://id-preview--57bab958-80ba-4682-a74a-cdec72e772d6.lovable.app/dashboard/access`
@@ -73,6 +74,7 @@ All 22 API paths received safe unauthenticated GET requests. None returned a ser
 | Path | Configured presence | Connected record | Provider-tested evidence | Exact remaining action |
 |---|---|---|---|---|
 | Sign-in/approvals/tenant permissions | Server authorization read passed | 53 companies readable by authorized diagnostic | Current authenticated DB read passed | Review invitations; no access changes from diagnostic |
+| Crews/vendors/subcontractors | Company-owner-only writes, assignments, approvals, portal management, imports and tax/payment details | Non-owner workflow lookup returns only active + owner license/insurance-verified same-company rows, with private fields blanked | Rollback-only owner/staff/outsider direct-policy rehearsal passed; role-preview browser matrix passed | Owner vets in My Vendors, then assigns in Crew Portal; other roles must ask the owner—this is intentional, not broken |
 | Transactional app email | API setting present; stormbuddy.co separately reported Active by platform tool | Platform service | No email sent; delivery unverified | Test only with an owner-approved recipient |
 | Gmail | Connector + encryption settings present | 1 account; no reconnect flag | Profile verified at connect 2026-11-19 03:01:23 UTC; not rechecked | Google Testing/audience controls still apply per user |
 | Outlook | Connector + encryption settings present | 1 account; no reconnect flag | Profile verified at connect 2026-11-19 03:14:19 UTC; not rechecked | Each Microsoft 365 user connects separately |
@@ -99,7 +101,7 @@ All 22 API paths received safe unauthenticated GET requests. None returned a ser
 | Lead-provider delivery | Catalog + saved company requests present | Delivery not connected | No provider request | Source receipts required before delivery status |
 | Lender/marketplace applications | Not implemented | None | None | Use implemented vendor/trade/lead/measurement scopes instead |
 | Academy cross-site | Separate app | Account linkage unknown | Safe public GET returned 200; no login/enrollment | Verify its own account state |
-| Trade Connect | Origin-checked handoff | Tenant linkage unknown | Safe public GET returned 200; no cross-app write | Verify tenant state in Trade Connect |
+| Trade Connect | Origin-checked, company-owner-only import handoff | Tenant linkage unknown | Safe public GET returned 200; no cross-app write | Owner verifies tenant state and imports; new records remain unapproved until owner vetting |
 | Homeowner portal | Existing scoped local links | Per-homeowner | No enrollment/write | Preserve scoped links; HarborShield remains separate |
 
 The following existing public destinations also returned HTTP 200 to safe read-only GETs: Lender Market and Buddy Scope. HTTP 200 is availability only, not authenticated functionality.
@@ -115,6 +117,7 @@ The following existing public destinations also returned HTTP 200 to safe read-o
 7. MRMS backfill no longer treats a database read failure as an empty history; retryable ingest results now return HTTP 503 rather than false HTTP 200 success.
 8. Added unique metadata to the Agents and Canvassing compatibility redirects; all content routes now have head metadata.
 9. Added responsive wrapping and a full-width mobile refresh control for the new diagnostic.
+10. Enforced company-owner-only crew/vendor/subcontractor creation, editing, deletion, approval, assignment, portal management, legacy vendor imports and contractor tax/payment details in database policies and server functions. Role overrides cannot widen this authority. Platform super-admin alone receives no new tenant privilege; an actual company-owner membership is required. Removed non-owner management links/routes and free-text crew assignment, added an approved-only safe workflow lookup, preserved external crew-token portal operation, and updated Stormy, job, production, Marketplace, Accounting and diagnostic guidance. Approved means **active + owner license/insurance verified**; non-owner lookup results exclude private notes and vetting details.
 
 ## F. Remaining engineering work (not provider setup)
 
@@ -132,7 +135,7 @@ The exact pre-existing range after owner-identified production `c4e7ee1` was:
 
 `db6317b`, `ba433e4`, `f67ce6a`, `48d2fbc`, `64976f6`, `b43bc2c`, `846df69`, `a772209`, `1362ad8`, `f066e22`, `505f340`, `b143a69`, `e7ff49e`, `a830b99`, `4b7bce6`, `9f0c2a8`, `e1cb66d`, `b3ca2d0`, `1b6b457`, `352e177`, `e3514fb`.
 
-This includes ABC callback repairs and evidence, QXO parsing/UAT evidence, seven Workbench artwork revisions, a job-description change, SRS audit, Arturo mail guidance, and Teams/Zoom implementation. The new diagnostic adds one further ready revision. Tests cover the whole current tree, but tests do not establish owner approval to deploy those earlier preview-only presentation changes. **No publish occurred.**
+This includes ABC callback repairs and evidence, QXO parsing/UAT evidence, seven Workbench artwork revisions, a job-description change, SRS audit, Arturo mail guidance, and Teams/Zoom implementation. The diagnostic and owner-only crew/vendor repair add two further ready revisions. Tests cover the whole current tree, but tests do not establish owner approval to deploy those earlier preview-only presentation changes. **No publish occurred.**
 
 ## H. Prioritized consolidated owner checklist
 
@@ -144,14 +147,15 @@ This includes ABC callback repairs and evidence, QXO parsing/UAT evidence, seven
 6. **Accounting/payments:** configure QuickBooks only after accepting that durable ledger sync handoff is unfinished; configure live Stripe only for an explicitly authorized payment test. General invoice online payment remains unavailable.
 7. **Phone/marketing/HarborShield/Renquest:** supply the exact existing required settings through Project Settings → Secrets or the named provider, then perform separately authorized acceptance tests. No phone call, campaign send, monitoring delivery or remote command is authorized here.
 8. **Measurements/weather:** complete imagery-rights review and approve a transactional NOAA tile-replacement migration before correcting the remaining stale-worker/obsolete-tile races.
-9. **Role acceptance:** supply existing authorized partner, salesperson and homeowner/customer test sessions if real non-owner browser acceptance is required. Do not grant new roles merely for diagnostics.
+9. **Role acceptance:** direct database policy tests passed for owner, sales, sales manager, PM, office, admin and an outsider, but separate non-owner browser sessions remain unverified. Supply existing authorized partner, salesperson and homeowner/customer sessions if real non-owner browser acceptance is required. Do not grant new roles merely for diagnostics.
 
 ## I. Evidence files
 
 - Browser route results: 48/48 clean canonical paths; 39/39 additional checks.
-- Diagnostic runtime: 28 pathways, zero failed inventory reads.
+- Diagnostic runtime: 29 pathways, zero failed inventory reads.
 - Provider state: one Gmail and one Outlook connected account; zero Teams/Zoom/supplier/QBO connections; Arturo has no saved mail/meeting connection.
-- Full regression: 129 files, 975 tests passed.
+- Full regression: 129 files, 985 tests passed; focused owner/staff matrix: 51 tests passed.
+- Owner-only authorization: rollback-only direct-policy rehearsal passed; zero QA companies, crews or CRM records remained afterward. Browser role/layout matrix: 10 screenshots, zero errors and zero mutations. Database linter findings for the two new authenticated security-definer lookups are intentional: one is used only by policies and the other internally filters tenant, role, approval and private fields; anonymous execution is revoked.
 - Source check: `git diff --check` clean; 110 route registrations; zero content routes missing head metadata.
 - External public availability: Academy, Lender Market, Trade Connect, HarborShield and Buddy Scope returned HTTP 200.
 - Managed jobs: `hail-live` and `hail-backfill` both active.

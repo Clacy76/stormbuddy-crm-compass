@@ -99,7 +99,7 @@ export function TaxCenter1099({ ledger }: { ledger: Ledger }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 className="text-sm font-bold">1099 Contractor Tax Center</h3>
-          <p className="text-xs text-muted-foreground">W-9s, year-end totals from this company's real books, and recipient copies. No sample payments are included.</p>
+          <p className="text-xs text-muted-foreground">Company-owner-only W-9s, tax details, year-end totals from this company's real books, and recipient copies. No sample payments are included.</p>
         </div>
         <Select value={String(year)} onValueChange={(v) => setYear(Number(v))}>
           <SelectTrigger className="w-32" aria-label="Tax year"><SelectValue /></SelectTrigger>

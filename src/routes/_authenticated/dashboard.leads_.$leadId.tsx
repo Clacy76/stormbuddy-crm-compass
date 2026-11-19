@@ -38,6 +38,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { jobStages, usd, type Lead, type LeadStatus } from "@/lib/demo-data";
 import { PROPERTY_TYPES, propertyTypeLabel, type PropertyType } from "@/lib/lead-address";
+import { canManageVendors } from "@/lib/permissions";
 
 /** Panels on the lead page the user can reorder. "map", "who" and "activity" share a row when adjacent. */
 const LEAD_WIDGETS = ["roof", "roadmap", "map", "who", "activity", "rooms", "portal"] as const;
@@ -511,8 +512,8 @@ function LeadWorkspace() {
               <Link className="text-primary underline" to="/dashboard/production">Production schedule</Link>
               <Link className="text-primary underline" to="/dashboard/materials" search={{ job: job.id, squares: orderSquares ?? undefined }}>Order materials</Link>
               <Link className="text-primary underline" to="/dashboard/purchasing">Purchasing</Link>
-              <Link className="text-primary underline" to="/dashboard/crews">Assign vendor / crew</Link>
-              <Link className="text-primary underline" to="/dashboard/trade-connect">Find a vendor in Trade Connect</Link>
+              {canManageVendors(perms) && <><Link className="text-primary underline" to="/dashboard/crews">Assign vendor / crew</Link>
+              <Link className="text-primary underline" to="/dashboard/trade-connect">Find a vendor in Trade Connect</Link></>}
             </div>
           </> : <p className="text-muted-foreground">No job yet. Once the contract is signed, hand off to production from the Sales & Contracts steps.</p>}</CollapseSection>
         </Card>

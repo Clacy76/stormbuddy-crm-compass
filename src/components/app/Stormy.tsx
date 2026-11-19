@@ -35,6 +35,8 @@ import { useServerFn } from "@tanstack/react-start";
 import { stormyMacyStatus, stormyStartMacy } from "@/lib/macy.functions";
 import { conflicts, validAppointment } from "@/lib/stormy-insights";
 import { isTrustedStormyLink } from "@/lib/stormy-links";
+import { usePerms } from "@/lib/dash-role";
+import { canManageVendors, VENDOR_MANAGEMENT_PATHS } from "@/lib/permissions";
 
 const stormyLinkSafety = {
   enabled: true,
@@ -126,6 +128,7 @@ function EnabledStormy() {
   const navigate = useNavigate();
   const crm = useCrm();
   const { active: activeCo, userId } = useCompany();
+  const ownerVendorManagement = canManageVendors(usePerms());
   const companyId = activeCo.companyId;
   const crmRef = useRef(crm);
   const [pending, setPending] = useState<{ text: string; resolve: (ok: boolean) => void } | null>(null);
@@ -300,8 +303,13 @@ function EnabledStormy() {
       }
 
       if (toolCall.toolName === "openPage") {
-        navigate({ to: text(input.page) as "/dashboard" });
-        done({ ok: true, opened: text(input.page) });
+        const destination = text(input.page);
+        if ((VENDOR_MANAGEMENT_PATHS as readonly string[]).includes(destination) && !ownerVendorManagement) {
+          done({ ok: false, reason: "Only the company owner can add, edit, approve, pay, invite or assign crews and vendors. No management page was opened." });
+          return;
+        }
+        navigate({ to: destination as "/dashboard" });
+        done({ ok: true, opened: destination });
         return;
       }
 
