@@ -1,3 +1,4 @@
+import type { PlanAddition } from "./photo-addition";
 export type PlanPoint = { x: number; y: number };
 export type PlanNode = PlanPoint & { id: string };
 export type WallKind = "existing" | "proposed";
@@ -26,6 +27,8 @@ export type PlanDocument = {
   concept?: PlanConcept | null;
   /** Which outside edge of the drawing faces the street. Unset = not yet chosen. */
   front?: PlanEdge | null;
+  /** Photo-to-concept additions (confirmed dimensions, geometry ids, posts, photo refs). */
+  additions?: PlanAddition[];
 };
 export type PlanFace = { nodeIds: string[]; wallIds: string[]; areaSqft: number; perimeterFt: number; hasProposed: boolean; centroid: PlanPoint };
 export type PlanSummary = {
@@ -180,7 +183,8 @@ export function normalizePlanDocument(input: unknown): PlanDocument {
     fingerprint: String(rawConcept.fingerprint ?? "").slice(0, 40), computedLivingSqft: finite(rawConcept.computedLivingSqft), garageSqft: finite(rawConcept.garageSqft), generatedAt: String(rawConcept.generatedAt ?? "").slice(0, 40),
   } : null;
   const front = (["bottom", "right", "top", "left"] as const).find((edge) => edge === value.front) ?? null;
-  return { nodes, walls, openings, underlay, labels, concept, front, gridInches: [1, 3, 6, 12].includes(Number(value.gridInches)) ? Number(value.gridInches) : 3, orthogonalSnap: value.orthogonalSnap !== false };
+  const additions = normalizeAdditions(value.additions, wallIds, new Set(openings.map((o) => o.id)), ids);
+  return { nodes, walls, openings, underlay, labels, concept, front, additions, gridInches: [1, 3, 6, 12].includes(Number(value.gridInches)) ? Number(value.gridInches) : 3, orthogonalSnap: value.orthogonalSnap !== false };
 }
 
 export function planBounds(document: PlanDocument) {
@@ -188,4 +192,21 @@ export function planBounds(document: PlanDocument) {
   const xs = document.nodes.map((node) => node.x), ys = document.nodes.map((node) => node.y);
   const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
   return { minX, minY, maxX, maxY, width: Math.max(1, maxX - minX), height: Math.max(1, maxY - minY) };
+}
+
+function normalizeAdditions(input: unknown, wallIds: Set<string>, openingIds: Set<string>, nodeIds: Set<string>): PlanAddition[] {
+  if (!Array.isArray(input)) return [];
+  const types = ["garage", "room", "pergola", "shed"] as const, sides = ["front", "back", "left", "right"] as const;
+  return input.slice(0, 30).flatMap((raw): PlanAddition[] => {
+    const a = (raw && typeof raw === "object" ? raw : {}) as Partial<PlanAddition>;
+    const type = types.find((t) => t === a.type), side = sides.find((t) => t === a.side), id = safeId(a.id);
+    const f = a.footprint; if (!type || !side || !id || !f) return [];
+    const num = (v: unknown, lo: number, hi: number, d = 0) => roundInches(clamp(finite(v, d), lo, hi), 0.01);
+    const strs = (v: unknown, keep: Set<string> | null) => (Array.isArray(v) ? v : []).slice(0, 40).map(safeId).filter((x) => x && (!keep || keep.has(x)));
+    return [{ id, type, side, attachment: a.attachment === "attached" ? "attached" : "detached", widthFt: num(a.widthFt, 1, 200), depthFt: num(a.depthFt, 1, 200), heightFt: a.heightFt == null ? null : num(a.heightFt, 1, 40), offsetFt: num(a.offsetFt, -10000, 10000), gapFt: num(a.gapFt, 0, 500), dimensionSource: "user_confirmed",
+      footprint: { x: num(f.x, -10000, 10000), y: num(f.y, -10000, 10000), w: num(f.w, 0, 500), h: num(f.h, 0, 500) },
+      nodeIds: strs(a.nodeIds, nodeIds), wallIds: strs(a.wallIds, wallIds), openingIds: strs(a.openingIds, openingIds),
+      posts: (Array.isArray(a.posts) ? a.posts : []).slice(0, 60).map((p) => ({ id: safeId(p?.id), x: num(p?.x, -10000, 10000), y: num(p?.y, -10000, 10000) })).filter((p) => p.id),
+      request: String(a.request ?? "").slice(0, 400), photoFileIds: strs(a.photoFileIds, null).slice(0, 8), conceptFileId: a.conceptFileId ? safeId(a.conceptFileId) || null : null, createdAt: String(a.createdAt ?? "").slice(0, 40) }];
+  });
 }

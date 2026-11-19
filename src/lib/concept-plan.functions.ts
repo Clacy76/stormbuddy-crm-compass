@@ -67,6 +67,12 @@ export const saveConceptPlan = createServerFn({ method: "POST" }).middleware([re
       const { data: file } = await context.supabase.from("concept_plan_files").select("id").eq("company_id", data.companyId).eq("plan_id", data.planId).eq("id", data.document.underlay.fileId).maybeSingle();
       if (!file) throw new Error("The reference underlay does not belong to this plan");
     }
+    const refs = [...new Set((data.document.additions ?? []).flatMap((a) => [...a.photoFileIds, ...(a.conceptFileId ? [a.conceptFileId] : [])]))];
+    if (refs.length) {
+      if (!data.planId || refs.some((id) => !uuid(id))) throw new Error("Addition photos must belong to this saved plan");
+      const { data: owned } = await context.supabase.from("concept_plan_files").select("id").eq("company_id", data.companyId).eq("plan_id", data.planId).in("id", refs);
+      if ((owned ?? []).length !== refs.length) throw new Error("Addition photos must belong to this plan");
+    }
     const summary = summarizePlan(data.document);
     const { data: result, error } = await context.supabase.rpc("commit_concept_plan", {
       _plan: data.planId as string, _company: data.companyId, _lead: data.leadRecId as string, _title: data.title,
