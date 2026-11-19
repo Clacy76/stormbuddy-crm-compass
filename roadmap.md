@@ -1,11 +1,17 @@
 # Storm Buddy optimization roadmap
 
+## ABC published-runtime secret parity — Nov 19, 2026
+
+- [x] Verified Curtis's publish at 05:15:08 UTC, revision `ba433e4`, with no unpublished changes. Production and preview now both recognize `ABC_CLIENT_ID_SANDBOX`, `ABC_CLIENT_SECRET_SANDBOX` and `SUPPLIER_TOKEN_KEY` through the existing request-time server `process.env` path; Connect is enabled and no setup warning appears.
+- [x] Captured the live sandbox authorization handoff with client-ID/state presence and the exact canonical callback while aborting ABC before sign-in. No Worker-env rewrite, secret move/re-entry, code fix or new publish is needed. The earlier report was preview-only and did not explain that production receives newly saved secrets at the next publish; the immediate old screenshot could reflect propagation or a stale open page, not a reproduced persistent cache defect.
+- [ ] One secure user operation remains: on the current live Material Order → ABC Supply → Sandbox page, choose Connect supplier and authorize the official ABC test account. Ship-To/branch/catalog/pricing remain unverified. No order, webhook, email, account change or publish occurred in this follow-up. Evidence: `docs/abc-published-runtime-secrets-2026-11-19.md`.
+
 ## ABC 2.0 sandbox supplier verification — Nov 19, 2026
 
 - [x] Traced current ABC sandbox OAuth/environment/callback, connection/credential records, Ship-To/branch, catalog/pricing and lead-to-draft paths. Verified fictional lead/job prefill and unpriced draft save/reopen with submission disabled; the QA draft was removed.
 - [x] Confirmed `SUPPLIER_TOKEN_KEY`, `ABC_CLIENT_ID_SANDBOX` and `ABC_CLIENT_SECRET_SANDBOX` by runtime presence only. Reproduced and fixed the old QXO-only database rule that rejected ABC's required callback; migration 0132 now binds ABC only to `https://newlook.stormbuddy.co/api/public/suppliers/callback` while preserving QXO/SRS isolation.
 - [x] Signed-in blocked diagnostic now captures the exact sandbox authorization URL, callback, scopes, client-ID/state presence and zero provider-page load. Final counts: zero ABC connections/orders/consumed states; two unused diagnostic states expire automatically. Passed 33/33 focused and 944/944 full tests.
-- [ ] Exact next owner action: register the full canonical callback on the ACTIVE SANDBOX TPA Storm Buddy 2.0 app (the visible legacy `stormbuddy.co/api/public/abc-supply/...` prefix mismatches), then use Material Order → ABC Supply → Sandbox → Connect supplier with the official test account. Ship-To `2010466-2`, branch `340`, all 11 supplied items and account pricing remain unverified until that connection exists. No token/provider read, order, webhook, email, Cloudways change or publish occurred. Evidence: `docs/abc-sandbox-verification-2026-11-19.md`.
+- [x] Curtis subsequently registered the exact canonical callback as an additional ABC portal URI and published at 05:15:08 UTC. Production secret parity and the live handoff are verified in `docs/abc-published-runtime-secrets-2026-11-19.md`; official test-account authorization remains the only secure user operation before Ship-To `2010466-2`, branch `340`, all 11 supplied items and account pricing can be checked. No token/provider read, order, webhook, email or Cloudways change occurred.
 
 ## Storm Buddy 2.0 weather source and map audit — Nov 19, 2026
 

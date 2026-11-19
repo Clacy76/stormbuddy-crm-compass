@@ -110,13 +110,13 @@ No identifier is assumed to exist or be available until ABC returns it. Submissi
 
 ## I. Release readiness
 
-- The narrow database repair is applied to the shared backend. No application publish is required for that constraint correction, and nothing was published.
-- ABC read-only provider verification is **NOT COMPLETE** pending exact portal callback registration and official test-account OAuth.
+- The narrow database repair is applied to the shared backend. No application publish is required for that constraint correction itself. **Newly saved server secrets are different: preview receives them immediately, while the published app receives them at the next publish.** Curtis published at 05:15:08 UTC; the follow-up verified that production now recognizes both ABC sandbox values and generates the correct handoff. See `docs/abc-published-runtime-secrets-2026-11-19.md`.
+- ABC read-only provider verification is **NOT COMPLETE** pending official test-account OAuth. Exact callback registration was subsequently completed and needs no further instruction.
 - ABC ordering remains **NO-GO** and requires separate explicit approval after read verification.
 
 ## J. One exact next user step
 
-In the ACTIVE SANDBOX TPA **Storm Buddy 2.0** ABC portal app, register exactly `https://newlook.stormbuddy.co/api/public/suppliers/callback` as the OAuth redirect URI (replacing the visibly different legacy `stormbuddy.co/api/public/abc-supply/...` entry), then use the prepared **Connect supplier** path above with the official ABC test account so the read-only account/Ship-To/branch/catalog/pricing checks can continue.
+Curtis subsequently registered the exact canonical callback and published the current app. On the current live **Material Order → ABC Supply → Sandbox** page, choose **Connect supplier** and complete ABC's official sign-in with the authorized test account so the read-only account/Ship-To/branch/catalog/pricing checks can continue. No further callback or secret setup instruction is needed.
 
 ## Changed project files in this continuation
 
