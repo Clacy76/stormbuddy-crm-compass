@@ -64,7 +64,7 @@ export function WidgetFrame({ id, label, children, className }: { id: string; la
       draggable
       onDragStart={() => ctx.setDrag(i)}
       onDragOver={(e) => e.preventDefault()}
-      onDrop={() => { if (ctx.drag !== null) ctx.move(ctx.drag, i); ctx.setDrag(null); }}
+      onDrop={(e) => { e.preventDefault(); if (ctx.drag !== null) ctx.move(ctx.drag, i); ctx.setDrag(null); }}
       onDragEnd={() => ctx.setDrag(null)}
       className={`relative min-w-0 cursor-grab rounded-xl outline-2 outline-offset-4 outline-dashed outline-primary/55 ${ctx.drag === i ? "opacity-40" : ""} ${className ?? ""}`}
     >
