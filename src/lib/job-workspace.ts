@@ -22,7 +22,7 @@ export interface Milestone { id: string; label: string; section: Section; status
 
 const BASE: { id: string; label: string; section: Section; done: (f: WorkspaceFacts) => boolean; blocked?: (f: WorkspaceFacts) => string | null; types?: JobType[] }[] = [
   { id: "inspection", label: "Inspection scheduled", section: "inspection", done: (f) => f.hasAppointment },
-  { id: "report", label: "Health report", section: "inspection", done: (f) => f.hasHealthReport },
+  { id: "report", label: "Property Inspection", section: "inspection", done: (f) => f.hasHealthReport },
   { id: "measure", label: "Measurements", section: "inspection", done: (f) => f.hasMeasurements },
   { id: "claim", label: "Insurance claim", section: "sales", done: (f) => f.claimFiled, types: ["insurance"] },
   { id: "estimate", label: "Draft estimate", section: "sales", done: (f) => !!f.hasEstimate },
@@ -46,7 +46,7 @@ export function milestones(f: WorkspaceFacts, type: JobType = "retail"): Milesto
 }
 
 const ACTIONS: Record<string, string> = {
-  inspection: "Schedule inspection", report: "Complete health report", measure: "Get measurements",
+  inspection: "Schedule inspection", report: "Complete property inspection", measure: "Get measurements",
   claim: "File insurance claim", estimate: "Create estimate", proposal: "Create proposal from estimate", signature: "Request signature",
   materials: "Order materials", crew: "Schedule crew", build: "Track install", qc: "Complete QC", invoice: "Send invoice",
 };

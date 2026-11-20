@@ -15,7 +15,7 @@ const ES: Record<string, string> = {
   "Sales & Leads": "Ventas y prospectos",
   Leads: "Prospectos",
   "Lead Generation": "Generación de prospectos",
-  "Property Health Reports": "Informes de salud de propiedades",
+  "Property Inspection": "Inspección de propiedad",
   Measurements: "Mediciones",
   Proposals: "Propuestas",
   "Documents & Contracts": "Documentos y contratos",

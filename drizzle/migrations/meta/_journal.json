@@ -960,6 +960,13 @@
       "when": 1795139564238,
       "tag": "0136_save_my_profile_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 137,
+      "version": "7",
+      "when": 1795140553441,
+      "tag": "0137_authorize_property_inspection_photos",
+      "breakpoints": true
     }
   ]
 }

@@ -8,7 +8,7 @@ import { useCompany } from "@/lib/company";
 import { getProductionHandoffs } from "@/lib/production.functions";
 import type { Lead } from "@/lib/demo-data";
 
-/** Lead → appointment → health report → measurements → estimate → proposal → signature → production → commission. */
+/** Lead → appointment → property inspection → measurements → estimate → proposal → signature → production → commission. */
 export function SalesWorkflow({ lead, hasReport, hasMeasurements, hasEstimate, hasProposal, docSigned }: { lead: Lead; hasReport: boolean; hasMeasurements: boolean; hasEstimate: boolean; hasProposal: boolean; docSigned: boolean }) {
   const { events, jobs } = useCrm();
   const { active } = useCompany();
@@ -27,7 +27,7 @@ export function SalesWorkflow({ lead, hasReport, hasMeasurements, hasEstimate, h
   const steps: { label: string; done: boolean; action: React.ReactNode }[] = [
     { label: "Lead", done: true, action: null },
     { label: "Appointment", done: hasAppt, action: <Link className="text-primary underline" to="/dashboard/calendar">Schedule</Link> },
-    { label: "Health report", done: hasReport, action: <Link className="text-primary underline" to="/dashboard/health-reports" search={{ lead: lead.id }}>Create</Link> },
+    { label: "Property Inspection", done: hasReport, action: <Link className="text-primary underline" to="/dashboard/health-reports" search={{ lead: lead.id }}>Create</Link> },
     { label: "Measurements", done: hasMeasurements, action: <Link className="text-primary underline" to="/dashboard/leads/$leadId" params={{ leadId: lead.id }} search={{ measurements: true }}>Roof measurement</Link> },
     { label: "Estimate", done: hasEstimate, action: <Link className="text-primary underline" to="/dashboard/estimates" search={{ new: true, lead: lead.id }}>Estimate</Link> },
     { label: "Proposal", done: hasProposal, action: <Link className="text-primary underline" to="/dashboard/proposals" search={{ lead: lead.id }}>Proposals</Link> },

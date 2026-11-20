@@ -8049,6 +8049,10 @@ export type Database = {
         Args: { _audience: string; _company: string; _team: string }
         Returns: boolean
       }
+      can_inspection: {
+        Args: { _action: string; _company: string; _inspection: string }
+        Returns: boolean
+      }
       can_manage_sales_meeting: { Args: { _meeting: string }; Returns: boolean }
       can_monitor_lead: {
         Args: { _action: string; _company: string; _lead: string }

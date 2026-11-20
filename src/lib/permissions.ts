@@ -14,7 +14,7 @@ export const ROLE_LABELS: Record<Role, string> = {
 export const ALL_ROLES = Object.keys(ROLE_LABELS) as Role[];
 export const AREAS: { id: Area; label: string }[] = [
   { id: "leads", label: "Leads" }, { id: "customers", label: "Customers" }, { id: "jobs", label: "Jobs" },
-  { id: "appointments", label: "Appointments" }, { id: "messages", label: "Messages" }, { id: "health_reports", label: "Property health reports" },
+  { id: "appointments", label: "Appointments" }, { id: "messages", label: "Messages" }, { id: "health_reports", label: "Property Inspection" },
   { id: "proposals", label: "Proposals" }, { id: "vendors", label: "Vendors" }, { id: "schedule", label: "Production schedule" },
   { id: "campaigns", label: "Storm campaigns" }, { id: "purchasing", label: "Purchasing" }, { id: "job_costs", label: "Job budgets & costs" },
   { id: "accounting", label: "Company accounting" }, { id: "payroll", label: "Payroll" }, { id: "commissions", label: "Commissions" },

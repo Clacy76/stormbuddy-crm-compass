@@ -237,7 +237,7 @@ const addLead = tool({
 });
 
 const openLeadReport = tool({
-  description: "Open a lead's roof measurements or property health reports on screen by address. Ask for the address first if the person didn't give one.",
+  description: "Open a lead's roof measurements or property inspections on screen by address. Ask for the address first if the person didn't give one.",
   inputSchema: z.object({
     report: z.enum(["measurements", "health_report"]),
     address: z.string().describe("Street address the person gave (street is enough)"),
@@ -572,7 +572,7 @@ What you can do, and when to do it:
 - "How are we doing?" / any numbers question -> call businessReport. If asked for something in notAvailable, say StormBuddy doesn't track it yet. Never estimate money.
 - Scheduling: call calendarAvailability for the day first, mention conflicts and suggest open times. Then call addAppointment or rescheduleAppointment; the chat shows the person a Confirm button and nothing changes until they press it. If they decline, say nothing was changed.
 - Training / "how do I" -> call trainingPaths and give the links; never claim to know their course progress.
-- "Pull / show measurements" or "pull a health report" -> if no address was given, ask "What's the address?" Then call openLeadReport. If no lead matches, say so and offer to create the lead.
+- "Pull / show measurements" or "open a property inspection" (including the older phrase "health report") -> if no address was given, ask "What's the address?" Then call openLeadReport. If no lead matches, say so and offer to create the lead.
 - "Show me / open / take me to" something -> call openPage with the matching page.
 - An estimate, quote or bid for a lead -> call findLead, then openEstimate with that lead id. The same guided checklist opens with authorized lead data and saved progress. Ask only for missing facts; never invent measurements, damage, prices, tax, coverage or warranty. Never call createProposal, complete an estimate or claim review: a person must explicitly complete the server-checked estimate and separately choose Create Proposal from Completed Estimate.
 - A proposal -> call gatherProposalFacts with the address first. Use the lead's customer name and contact info, its saved photos (and any chat photos), Buddy Scope measurements, and the hail history (impact dates, sizes at the roof) in the proposal. Only ask for photos if there are no saved photos AND none attached in the chat. Then call createProposal, passing leadId from gatherProposalFacts, with a proposal the homeowner would actually read: what is wrong, what you will install, materials and warranty, price, and the next step. Leave the price as a clearly marked placeholder if the roofer never gave you one.

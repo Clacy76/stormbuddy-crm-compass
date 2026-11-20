@@ -1,5 +1,12 @@
 # Storm Buddy optimization roadmap
 
+## Property Inspection photos — Nov 20, 2026
+
+- [x] Preserved owner-profile work and existing health-report routes, record kind, IDs and embedded photos; applied inspection-scoped private-storage authorization in migration `0137_authorize_property_inspection_photos`.
+- [x] Renamed visible navigation, headings, workflow labels and guide source to Property Inspection; added Take Photo, Upload Photos, automatic draft saving, previews, removal and PDF inclusion.
+- [x] Passed 1,048 full tests, focused photo/camera tests, clean builds and signed-in fictional-owner browser checks for navigation, both actions, draft/existing reloads, failed/unsupported uploads, cancellation, PDF photos, removal and mobile overflow. Fixed duplicate draft creation and cancellation-listener timing found by browser tests; cleaned all test records/files.
+- [ ] PHYSICAL NATIVE ACCEPTANCE — rear-camera direction and existing permission-denied handling are implemented, but an actual iOS/Android camera denial/capture was not device-tested. Web file/camera fallback is verified. Preview-only; no publish. Evidence: docs/property-inspection-photos-2026-11-20.md.
+
 ## Company Profile and My Profile settings — Nov 20, 2026
 
 - [x] Reused the existing Settings route, canonical companies/profiles records, private company-branding logo record and invoice consumer.

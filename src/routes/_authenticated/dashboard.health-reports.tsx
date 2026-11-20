@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Camera, Loader2, Trash2, Upload, X } from "lucide-react";
 import { toast } from "sonner";
 import { jsPDF } from "jspdf";
 import { Button } from "@/components/ui/button";
@@ -11,14 +12,21 @@ import { useCompany } from "@/lib/company";
 import { usePerms } from "@/lib/dash-role";
 import { useCrm } from "@/components/app/CrmContext";
 import { Panel } from "@/components/app/P2";
+import { devicePhoto, isNative, requireConnection, requireSession } from "@/lib/mobile";
+import {
+  inspectionPhotoCount,
+  inspectionPhotoPath,
+  validateInspectionPhoto,
+  type InspectionAttachment,
+} from "@/lib/inspection-photos";
 
 export const Route = createFileRoute("/_authenticated/dashboard/health-reports")({
   validateSearch: (s: Record<string, unknown>) => ({ lead: typeof s["lead"] === "string" ? (s["lead"] as string) : undefined }),
   head: () => ({ meta: [
-    { title: "Property Health Reports · StormBuddy" },
-    { name: "description", content: "Create customer-ready property health reports with photos, roof condition and recommended work." },
-    { property: "og:title", content: "Property Health Reports · StormBuddy" },
-    { property: "og:description", content: "Visual roof inspection reports linked to your leads and jobs." },
+    { title: "Property Inspection · StormBuddy" },
+    { name: "description", content: "Create customer-ready property inspections with photos, roof condition and recommended work." },
+    { property: "og:title", content: "Property Inspection · StormBuddy" },
+    { property: "og:description", content: "Visual property inspections linked to your leads and jobs." },
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" },
   ] }),
   component: HealthReports,
@@ -29,20 +37,52 @@ const DAMAGE = ["Hail impacts", "Wind-lifted shingles", "Missing shingles", "Gra
 
 export interface HealthReport {
   id: string; leadId: string; customer: string; address: string; date: string; inspector: string;
-  condition: (typeof CONDITIONS)[number]; damage: string[]; notes: string; measurements: string; recommended: string; photos: string[];
+  condition: (typeof CONDITIONS)[number]; damage: string[]; notes: string; measurements: string; recommended: string;
+  /** Original embedded photos remain supported for existing inspection records. */
+  photos: string[];
+  /** New photos live in private storage and are bound to this inspection ID. */
+  attachments?: InspectionAttachment[];
 }
 
-/** Shrinks a photo so reports stay small enough to save and print. */
-function shrink(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
+function normalizeReport(report: HealthReport): HealthReport {
+  return { ...report, damage: report.damage ?? [], photos: report.photos ?? [], attachments: report.attachments ?? [] };
+}
+
+/** Converts selected photos to a bounded JPEG for private storage and reliable PDF rendering. */
+async function preparePhoto(file: File): Promise<{ file: File; dataUrl: string }> {
+  const source = URL.createObjectURL(file);
+  try {
     const img = new Image();
-    img.onload = () => {
-      const scale = Math.min(1, 900 / Math.max(img.width, img.height));
-      const c = document.createElement("canvas"); c.width = img.width * scale; c.height = img.height * scale;
-      c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
-      resolve(c.toDataURL("image/jpeg", 0.7)); URL.revokeObjectURL(img.src);
-    };
-    img.onerror = reject; img.src = URL.createObjectURL(file);
+    img.src = source;
+    await img.decode();
+    if (!img.width || !img.height) throw new Error("This photo could not be read.");
+    const scale = Math.min(1, 1600 / Math.max(img.width, img.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(img.width * scale));
+    canvas.height = Math.max(1, Math.round(img.height * scale));
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("Photo preparation is unavailable in this browser.");
+    context.drawImage(img, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob((value) => value ? resolve(value) : reject(new Error("This photo could not be prepared.")), "image/jpeg", 0.82));
+    const dataUrl = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.onerror = () => reject(new Error("This photo could not be previewed."));
+      reader.readAsDataURL(blob);
+    });
+    const base = file.name.replace(/\.[^.]+$/, "").replace(/[^\w-]+/g, "-") || "inspection-photo";
+    return { file: new File([blob], `${base}.jpg`, { type: "image/jpeg" }), dataUrl };
+  } finally {
+    URL.revokeObjectURL(source);
+  }
+}
+
+async function blobDataUrl(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(new Error("A stored photo could not be read."));
+    reader.readAsDataURL(blob);
   });
 }
 
@@ -55,7 +95,7 @@ export function reportPdf(r: HealthReport, company: string, mode: "save" | "prin
     doc.text(lines, 50, y); y += lines.length * 13 + 8;
     if (y > 700) { doc.addPage(); y = 50; }
   };
-  doc.setFont("helvetica", "bold"); doc.setFontSize(18); doc.text("Property Health Report", 50, y); y += 18;
+  doc.setFont("helvetica", "bold"); doc.setFontSize(18); doc.text("Property Inspection", 50, y); y += 18;
   doc.setFontSize(10); doc.setFont("helvetica", "normal"); doc.text(company, 50, y); y += 24;
   line("Customer", r.customer); line("Property", r.address); line("Inspection date", r.date); line("Inspector", r.inspector);
   line("Overall roof condition", r.condition); line("Visible damage", r.damage.join(", ") || "None observed");
@@ -76,7 +116,7 @@ export function reportPdf(r: HealthReport, company: string, mode: "save" | "prin
     frame.onload = () => { frame.contentWindow?.focus(); frame.contentWindow?.print(); setTimeout(() => { frame.remove(); URL.revokeObjectURL(url); }, 60_000); };
     return;
   }
-  doc.save(`health-report-${r.address.replace(/[^a-z0-9]+/gi, "-")}.pdf`);
+  doc.save(`property-inspection-${r.address.replace(/[^a-z0-9]+/gi, "-")}.pdf`);
 }
 
 function HealthReports() {
@@ -84,44 +124,206 @@ function HealthReports() {
   const { leads } = useCrm();
   const perms = usePerms();
   const search = Route.useSearch();
+  const cameraInput = useRef<HTMLInputElement>(null);
+  const uploadInput = useRef<HTMLInputElement>(null);
+  const savedIds = useRef<Set<string>>(new Set());
   const [list, setList] = useState<HealthReport[]>([]);
+  const [draft, setDraft] = useState<HealthReport | null>(null);
+  const [photoUrls, setPhotoUrls] = useState<Record<string, string>>({});
+  const [preview, setPreview] = useState<{ src: string; name: string; attachment?: InspectionAttachment } | null>(null);
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const [photoError, setPhotoError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [pdfBusy, setPdfBusy] = useState("");
+
+  useEffect(() => {
+    const camera = cameraInput.current;
+    const upload = uploadInput.current;
+    const cameraCancelled = () => { toast.message("No photo selected"); };
+    const uploadCancelled = () => { toast.message("No photos selected"); };
+    camera?.addEventListener("cancel", cameraCancelled);
+    upload?.addEventListener("cancel", uploadCancelled);
+    return () => {
+      camera?.removeEventListener("cancel", cameraCancelled);
+      upload?.removeEventListener("cancel", uploadCancelled);
+    };
+  }, [draft?.id]);
+
   const blank = (leadId = ""): HealthReport => {
     const l = leads.find((x) => x.id === leadId);
-    return { id: `HR-${Date.now()}`, leadId, customer: l?.name ?? "", address: l?.address ?? "", date: new Date().toISOString().slice(0, 10), inspector: displayName, condition: "Fair", damage: [], notes: "", measurements: "", recommended: "", photos: [] };
+    return { id: `HR-${Date.now()}`, leadId, customer: l?.name ?? "", address: l?.address ?? "", date: new Date().toISOString().slice(0, 10), inspector: displayName, condition: "Fair", damage: [], notes: "", measurements: "", recommended: "", photos: [], attachments: [] };
   };
-  const [draft, setDraft] = useState<HealthReport | null>(null);
+
   const load = async () => {
-    const { data } = await supabase.from("crm_records").select("data").eq("company_id", active.companyId).eq("kind", "health_reports").order("created_at", { ascending: false });
-    setList((data ?? []).map((r) => r.data as unknown as HealthReport));
+    const { data, error } = await supabase.from("crm_records").select("data").eq("company_id", active.companyId).eq("kind", "health_reports").order("created_at", { ascending: false });
+    if (error) { toast.error("Couldn't load inspections."); return; }
+    const reports = (data ?? []).map((r) => normalizeReport(r.data as unknown as HealthReport));
+    savedIds.current = new Set(reports.map((report) => report.id));
+    setList(reports);
   };
   useEffect(() => { void load(); }, [active.companyId]);
   useEffect(() => { if (search.lead && leads.length && !draft) setDraft(blank(search.lead)); }, [search.lead, leads.length]);
   const canCreate = perms("health_reports", "create") !== "none";
+  const canEdit = perms("health_reports", "edit") !== "none";
+
+  const persistDraft = async (report: HealthReport): Promise<HealthReport> => {
+    if (!report.address.trim()) throw new Error("Add the property address before saving or adding photos.");
+    const normalized = normalizeReport(report);
+    const exists = savedIds.current.has(normalized.id);
+    const q = exists
+      ? supabase.from("crm_records").update({ data: normalized as unknown as Json, updated_at: new Date().toISOString() }).eq("company_id", active.companyId).eq("kind", "health_reports").eq("rec_id", normalized.id).select("rec_id")
+      : supabase.from("crm_records").insert({ company_id: active.companyId, kind: "health_reports", rec_id: normalized.id, data: normalized as unknown as Json, owner_id: userId }).select("rec_id");
+    const { error, data } = await q;
+    if (error || !data?.length) throw new Error("Couldn't save this inspection — your role may not allow it.");
+    savedIds.current.add(normalized.id);
+    setList((current) => exists ? current.map((r) => r.id === normalized.id ? normalized : r) : [normalized, ...current]);
+    return normalized;
+  };
 
   const save = async () => {
-    if (!draft) return;
-    if (!draft.address.trim()) { toast.error("Add the property address"); return; }
-    const exists = list.some((r) => r.id === draft.id);
-    const q = exists
-      ? supabase.from("crm_records").update({ data: draft as unknown as Json, updated_at: new Date().toISOString() }).eq("company_id", active.companyId).eq("kind", "health_reports").eq("rec_id", draft.id).select("rec_id")
-      : supabase.from("crm_records").insert({ company_id: active.companyId, kind: "health_reports", rec_id: draft.id, data: draft as unknown as Json, owner_id: userId }).select("rec_id");
-    const { error, data } = await q;
-    if (error || !data?.length) { toast.error("Couldn't save — your role may not allow it."); return; }
-    toast.success("Report saved"); setDraft(null); void load();
+    if (!draft || saving) return;
+    setSaving(true);
+    try {
+      await requireSession();
+      await persistDraft(draft);
+      toast.success("Inspection saved");
+      setDraft(null);
+    } catch (cause) {
+      toast.error(cause instanceof Error ? cause.message : "Couldn't save this inspection.");
+    } finally { setSaving(false); }
   };
   const set = (p: Partial<HealthReport>) => setDraft((d) => (d ? { ...d, ...p } : d));
+
+  const loadPhotoUrls = async (report: HealthReport) => {
+    const attachments = report.attachments ?? [];
+    if (!attachments.length) { setPhotoUrls({}); return; }
+    const entries = await Promise.all(attachments.map(async (attachment) => {
+      const { data, error } = await supabase.storage.from("field-photos").createSignedUrl(attachment.path, 3600);
+      return error || !data?.signedUrl ? null : [attachment.id, data.signedUrl] as const;
+    }));
+    setPhotoUrls(Object.fromEntries(entries.filter((entry): entry is readonly [string, string] => !!entry)));
+    if (entries.some((entry) => !entry)) setPhotoError("Some inspection photos couldn't be loaded. Try reopening the inspection.");
+  };
+  useEffect(() => {
+    setPhotoUrls({}); setPhotoError(""); setPreview(null);
+    if (draft) void loadPhotoUrls(draft);
+  }, [draft?.id, active.companyId]);
+
+  const addPhotos = async (selected: File[]) => {
+    if (!draft || photoBusy || !selected.length) return;
+    setPhotoBusy(true); setPhotoError("");
+    const files: File[] = [];
+    const failures: string[] = [];
+    for (const file of selected) {
+      const problem = validateInspectionPhoto(file);
+      if (problem) failures.push(`${file.name}: ${problem}`); else files.push(file);
+    }
+    if (!files.length) {
+      const message = failures.join(" ");
+      setPhotoError(message); toast.error(message); setPhotoBusy(false); return;
+    }
+    let current = draft;
+    let added = 0;
+    try {
+      requireConnection();
+      await requireSession();
+      current = await persistDraft(current);
+      setDraft(current);
+    } catch (cause) {
+      const message = cause instanceof Error ? cause.message : "Save the inspection before adding photos.";
+      setPhotoError(message); toast.error(message); setPhotoBusy(false); return;
+    }
+    for (const original of files) {
+      let path = "";
+      try {
+        const prepared = await preparePhoto(original);
+        const id = crypto.randomUUID();
+        path = inspectionPhotoPath(active.companyId, current.id, id);
+        const { error: uploadError } = await supabase.storage.from("field-photos").upload(path, prepared.file, { contentType: "image/jpeg", upsert: false });
+        if (uploadError) throw new Error(uploadError.message);
+        const attachment: InspectionAttachment = { id, path, name: prepared.file.name, type: "image/jpeg", size: prepared.file.size, createdAt: new Date().toISOString() };
+        const next = { ...current, attachments: [...(current.attachments ?? []), attachment] };
+        try {
+          current = await persistDraft(next);
+        } catch (cause) {
+          await supabase.storage.from("field-photos").remove([path]);
+          throw cause;
+        }
+        setDraft(current);
+        setPhotoUrls((urls) => ({ ...urls, [id]: prepared.dataUrl }));
+        added++;
+      } catch (cause) {
+        failures.push(`${original.name}: ${cause instanceof Error ? cause.message : "Upload failed."}`);
+      }
+    }
+    setPhotoBusy(false);
+    if (added) toast.success(`${added} inspection photo${added === 1 ? "" : "s"} saved`);
+    if (failures.length) {
+      const message = failures.join(" ");
+      setPhotoError(message); toast.error(message);
+    }
+  };
+
+  const takePhoto = async () => {
+    if (!isNative()) { cameraInput.current?.click(); return; }
+    try {
+      const file = await devicePhoto("camera");
+      await addPhotos([file]);
+    } catch (cause) {
+      const message = cause instanceof Error ? cause.message : "Camera unavailable";
+      if (/no photo selected/i.test(message)) toast.message(message); else { setPhotoError(message); toast.error(message); }
+    }
+  };
+
+  const removeAttachment = async (attachment: InspectionAttachment) => {
+    if (!draft || photoBusy || !confirm("Remove this photo from the inspection?")) return;
+    setPhotoBusy(true); setPreview(null);
+    const next = { ...draft, attachments: (draft.attachments ?? []).filter((item) => item.id !== attachment.id) };
+    try {
+      const saved = await persistDraft(next);
+      setDraft(saved);
+      setPhotoUrls((urls) => { const copy = { ...urls }; delete copy[attachment.id]; return copy; });
+      const { error } = await supabase.storage.from("field-photos").remove([attachment.path]);
+      if (error) toast.warning("Photo removed from the inspection, but stored-file cleanup failed."); else toast.success("Inspection photo removed");
+    } catch (cause) {
+      toast.error(cause instanceof Error ? cause.message : "Couldn't remove this photo.");
+    } finally { setPhotoBusy(false); }
+  };
+
+  const reportWithStoredPhotos = async (report: HealthReport): Promise<HealthReport> => {
+    const stored = await Promise.all((report.attachments ?? []).map(async (attachment) => {
+      const { data, error } = await supabase.storage.from("field-photos").createSignedUrl(attachment.path, 600);
+      if (error || !data?.signedUrl) throw new Error(`Couldn't access ${attachment.name}.`);
+      const response = await fetch(data.signedUrl);
+      if (!response.ok) throw new Error(`Couldn't load ${attachment.name} for the report.`);
+      return blobDataUrl(await response.blob());
+    }));
+    return { ...report, photos: [...(report.photos ?? []), ...stored] };
+  };
+
+  const exportPdf = async (report: HealthReport, mode: "save" | "print") => {
+    const key = `${report.id}-${mode}`;
+    if (pdfBusy) return;
+    setPdfBusy(key);
+    try {
+      const withPhotos = await reportWithStoredPhotos(report);
+      reportPdf(withPhotos, active.name, mode);
+    } catch (cause) {
+      toast.error(cause instanceof Error ? cause.message : "Couldn't prepare the inspection PDF.");
+    } finally { setPdfBusy(""); }
+  };
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <h2 className="font-display text-xl font-bold text-ink">Property Health Reports</h2>
-          <p className="mt-1 text-sm text-muted-foreground">Visual inspection reports linked to your leads. Not a certified engineering assessment.</p>
+          <h2 className="font-display text-xl font-bold text-ink">Property Inspection</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Visual inspections linked to your leads. Not a certified engineering assessment.</p>
         </div>
-        {canCreate && !draft && <Button onClick={() => setDraft(blank(search.lead))}>New report</Button>}
+        {canCreate && !draft && <Button onClick={() => setDraft(blank(search.lead))}>New inspection</Button>}
       </div>
 
-      {draft && <Panel title="Inspection" action={<Button variant="ghost" size="sm" onClick={() => setDraft(null)}>Cancel</Button>}>
+      {draft && <Panel title="Inspection" action={<Button variant="ghost" size="sm" onClick={() => setDraft(null)}>Close</Button>}>
         <div className="grid gap-3 md:grid-cols-2">
           <label className="text-sm">Lead
             <select className="mt-1 w-full rounded-md border border-input bg-background px-2 py-2 text-sm" value={draft.leadId} onChange={(e) => { const l = leads.find((x) => x.id === e.target.value); set({ leadId: e.target.value, customer: l?.name ?? draft.customer, address: l?.address ?? draft.address }); }}>
@@ -143,24 +345,55 @@ function HealthReports() {
           <label className="text-sm">Measurements<Textarea className="mt-1" rows={4} placeholder="e.g. 32 squares, 6/12 pitch (from Buddy Scope)" value={draft.measurements} onChange={(e) => set({ measurements: e.target.value })} /></label>
           <label className="text-sm">Recommended work<Textarea className="mt-1" rows={4} value={draft.recommended} onChange={(e) => set({ recommended: e.target.value })} /></label>
         </div>
-        <label className="mt-3 block text-sm">Property photos
-          <Input type="file" accept="image/*" multiple className="mt-1" onChange={async (e) => { const files = Array.from(e.target.files ?? []); const shots = await Promise.all(files.map(shrink)); set({ photos: [...draft.photos, ...shots].slice(0, 8) }); }} />
-        </label>
-        {draft.photos.length > 0 && <div className="mt-2 flex flex-wrap gap-2">{draft.photos.map((p, i) => <button key={i} type="button" title="Remove photo" onClick={() => set({ photos: draft.photos.filter((_, j) => j !== i) })}><img src={p} alt={`Inspection photo ${i + 1}`} className="h-20 w-28 rounded object-cover" /></button>)}</div>}
-        <div className="mt-4 flex gap-2"><Button onClick={save}>Save report</Button><Button variant="outline" onClick={() => reportPdf(draft, active.name)}>Preview PDF</Button></div>
+
+        <div className="mt-4 rounded-lg border border-border bg-muted/20 p-3">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div><p className="text-sm font-semibold text-ink">Inspection photos</p><p className="mt-0.5 text-xs text-muted-foreground">PNG, JPEG or WebP · 15 MB maximum each · adding a photo saves this draft first.</p></div>
+            <div className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2 sm:flex">
+              <Button type="button" variant="outline" disabled={photoBusy || saving || (!canCreate && !canEdit)} onClick={() => void takePhoto()}><Camera />Take Photo</Button>
+              <Button type="button" disabled={photoBusy || saving || (!canCreate && !canEdit)} onClick={() => uploadInput.current?.click()}>{photoBusy ? <Loader2 className="animate-spin" /> : <Upload />}Upload Photos</Button>
+            </div>
+          </div>
+          <input ref={cameraInput} aria-label="Take Photo camera input" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" className="sr-only" onChange={(e) => { void addPhotos(Array.from(e.target.files ?? [])); e.target.value = ""; }} />
+          <input ref={uploadInput} aria-label="Upload Photos file input" type="file" accept="image/jpeg,image/png,image/webp" multiple className="sr-only" onChange={(e) => { void addPhotos(Array.from(e.target.files ?? [])); e.target.value = ""; }} />
+          {photoError && <p role="alert" className="mt-3 rounded-md border border-destructive/30 bg-destructive/5 p-2 text-sm text-destructive">{photoError}</p>}
+
+          {(draft.photos.length > 0 || (draft.attachments?.length ?? 0) > 0) ? <ul className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+            {draft.photos.map((src, index) => <li key={`legacy-${index}`} className="overflow-hidden rounded-md border border-border bg-card">
+              <button type="button" className="block w-full" onClick={() => setPreview({ src, name: `Inspection photo ${index + 1}` })}><img src={src} alt={`Inspection photo ${index + 1}`} className="aspect-square w-full object-cover" /></button>
+              <div className="flex items-center justify-between gap-1 p-2"><span className="truncate text-xs text-muted-foreground">Original photo {index + 1}</span><Button aria-label={`Remove original photo ${index + 1}`} type="button" size="icon" variant="ghost" className="h-8 w-8" onClick={() => set({ photos: draft.photos.filter((_, i) => i !== index) })}><Trash2 className="h-4 w-4" /></Button></div>
+            </li>)}
+            {(draft.attachments ?? []).map((attachment) => <li key={attachment.id} className="overflow-hidden rounded-md border border-border bg-card">
+              <button type="button" className="block w-full" disabled={!photoUrls[attachment.id]} onClick={() => setPreview({ src: photoUrls[attachment.id]!, name: attachment.name, attachment })}>
+                {photoUrls[attachment.id] ? <img src={photoUrls[attachment.id]} alt={attachment.name} className="aspect-square w-full object-cover" /> : <span className="grid aspect-square w-full place-items-center bg-muted text-xs text-muted-foreground">Loading photo…</span>}
+              </button>
+              <div className="flex items-center justify-between gap-1 p-2"><span className="truncate text-xs text-muted-foreground">{attachment.name}</span><Button aria-label={`Remove ${attachment.name}`} type="button" size="icon" variant="ghost" className="h-8 w-8" disabled={photoBusy} onClick={() => void removeAttachment(attachment)}><Trash2 className="h-4 w-4" /></Button></div>
+            </li>)}
+          </ul> : <p className="mt-3 text-sm text-muted-foreground">No photos yet. Take a photo or choose one or more files.</p>}
+        </div>
+
+        <div className="mt-4 flex flex-wrap gap-2"><Button disabled={saving || photoBusy} onClick={() => void save()}>{saving && <Loader2 className="animate-spin" />}Save inspection</Button><Button variant="outline" disabled={!!pdfBusy || photoBusy} onClick={() => void exportPdf(draft, "save")}>{pdfBusy === `${draft.id}-save` && <Loader2 className="animate-spin" />}Preview PDF</Button></div>
       </Panel>}
 
-      <Panel title={`Saved reports (${list.length})`}>
-        {list.length === 0 ? <p className="text-sm text-muted-foreground">No reports yet.</p> :
+      <Panel title={`Saved inspections (${list.length})`}>
+        {list.length === 0 ? <p className="text-sm text-muted-foreground">No inspections yet.</p> :
           <ul className="divide-y divide-border">{list.map((r) => <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
-            <div><p className="font-semibold">{r.address}</p><p className="text-xs text-muted-foreground">{r.customer} · {r.date} · {r.condition} · {r.photos.length} photo(s)</p></div>
-            <div className="flex gap-2">
-              {perms("health_reports", "export") !== "none" && <><Button size="sm" variant="outline" onClick={() => reportPdf(r, active.name, "print")}>Print</Button><Button size="sm" variant="outline" onClick={() => reportPdf(r, active.name)}>Download PDF</Button></>}
-              {perms("health_reports", "edit") !== "none" && <Button size="sm" variant="ghost" onClick={() => setDraft(r)}>Edit</Button>}
+            <div><p className="font-semibold">{r.address}</p><p className="text-xs text-muted-foreground">{r.customer} · {r.date} · {r.condition} · {inspectionPhotoCount(r)} photo(s)</p></div>
+            <div className="flex flex-wrap gap-2">
+              {perms("health_reports", "export") !== "none" && <><Button size="sm" variant="outline" disabled={!!pdfBusy} onClick={() => void exportPdf(r, "print")}>{pdfBusy === `${r.id}-print` && <Loader2 className="animate-spin" />}Print</Button><Button size="sm" variant="outline" disabled={!!pdfBusy} onClick={() => void exportPdf(r, "save")}>{pdfBusy === `${r.id}-save` && <Loader2 className="animate-spin" />}Download PDF</Button></>}
+              {canEdit && <Button size="sm" variant="ghost" onClick={() => setDraft(normalizeReport(r))}>Edit</Button>}
               {r.leadId && <Button size="sm" variant="ghost" asChild><Link to="/dashboard/proposals">Proposal</Link></Button>}
             </div>
           </li>)}</ul>}
       </Panel>
+
+      {preview && <div className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/60 p-3" role="dialog" aria-modal="true" aria-label="Inspection photo preview" onClick={() => setPreview(null)}>
+        <div className="max-h-full w-full max-w-3xl overflow-auto rounded-lg bg-card p-3" onClick={(event) => event.stopPropagation()}>
+          <div className="mb-2 flex items-center justify-between gap-2"><p className="truncate text-sm font-medium">{preview.name}</p><Button aria-label="Close photo preview" size="icon" variant="ghost" onClick={() => setPreview(null)}><X /></Button></div>
+          <img src={preview.src} alt={preview.name} className="max-h-[70vh] w-full rounded object-contain" />
+          {preview.attachment && <Button className="mt-3" variant="outline" disabled={photoBusy} onClick={() => void removeAttachment(preview.attachment!)}><Trash2 />Remove photo</Button>}
+        </div>
+      </div>}
     </div>
   );
 }

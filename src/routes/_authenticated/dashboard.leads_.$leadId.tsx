@@ -169,10 +169,10 @@ function LeadWorkspace() {
   ];
   const visible = sections.filter((x) => x.show);
   const tab = visible.some((x) => x.id === section) ? section : "overview";
-  const outstanding = [!facts.hasHealthReport && "Health report", !facts.hasEstimate && "Draft estimate", !facts.hasProposal && "Proposal", !facts.docSigned && "Signed contract", jobType === "insurance" && !facts.claimFiled && "Insurance claim"].filter(Boolean) as string[];
+  const outstanding = [!facts.hasHealthReport && "Property Inspection", !facts.hasEstimate && "Draft estimate", !facts.hasProposal && "Proposal", !facts.docSigned && "Signed contract", jobType === "insurance" && !facts.claimFiled && "Insurance claim"].filter(Boolean) as string[];
   const blockers = ms.filter((m) => m.status === "blocked");
   const activity = [
-    ...reports.map((r) => ({ d: r.date, t: `Health report · ${r.condition}` })),
+    ...reports.map((r) => ({ d: r.date, t: `Property Inspection · ${r.condition}` })),
     ...estimates.map((estimate) => ({ d: estimate.updated_at, t: `Draft estimate · ${estimate.title}` })),
     ...proposals.map((p) => ({ d: p.created_at, t: `Proposal · ${p.summary || "created"}` })),
     ...docs.map((d) => ({ d: d.created_at, t: `${d.title} · ${d.status}` })),
@@ -283,7 +283,7 @@ function LeadWorkspace() {
         </div>
         <div className="rounded-lg border border-border/60 bg-muted/30 px-3 py-2"><p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Still needed</p>{outstanding.length ? <div className="mt-1 flex flex-wrap gap-1">{outstanding.map((o) => {
           const cls = "inline-flex items-center gap-1 rounded-full border border-primary/40 bg-primary/5 px-2 py-0.5 text-xs font-semibold text-primary hover:bg-primary/10";
-          if (o === "Health report") return <Link key={o} to="/dashboard/health-reports" search={{ lead: lead.id }} className={cls}>{o}<ArrowRight className="h-3 w-3" /></Link>;
+          if (o === "Property Inspection") return <Link key={o} to="/dashboard/health-reports" search={{ lead: lead.id }} className={cls}>{o}<ArrowRight className="h-3 w-3" /></Link>;
           if (o === "Proposal") return <button type="button" key={o} onClick={() => setSection("sales")} className={cls}>{o}<ArrowRight className="h-3 w-3" /></button>;
           if (o === "Signed contract") return <Link key={o} to="/dashboard/agreements" className={cls}>{o}<ArrowRight className="h-3 w-3" /></Link>;
           return <Badge key={o} variant="secondary">{o}</Badge>;
@@ -470,7 +470,7 @@ function LeadWorkspace() {
                 ))}
                 {reports.map((r) => (
                   <div key={r.id}>
-                    <p className="text-xs text-muted-foreground">Health report · {r.date} · {r.condition}</p>
+                    <p className="text-xs text-muted-foreground">Property Inspection · {r.date} · {r.condition}</p>
                     <div className="mt-1 flex flex-wrap gap-1.5">{(r.photos ?? []).slice(0, 8).map((p, i) => <img key={i} src={p} alt={`Inspection photo ${i + 1}`} className="h-20 w-20 rounded object-cover" />)}</div>
                   </div>
                 ))}
@@ -480,7 +480,7 @@ function LeadWorkspace() {
           </Card>
           <div className="grid gap-4 md:grid-cols-3">
             <Panel icon={CalendarDays} title="Appointments" empty="None scheduled" items={appts.map((a) => `${a.date} ${a.time} · ${a.title}`)} action={<Link className="text-xs text-primary underline" to="/dashboard/calendar">Schedule</Link>} />
-            <Panel icon={ClipboardCheck} title="Health reports" empty="None yet" items={reports.map((r) => `${r.date} · ${r.condition}`)} action={<Link className="text-xs text-primary underline" to="/dashboard/health-reports" search={{ lead: lead.id }}>Create</Link>} />
+            <Panel icon={ClipboardCheck} title="Property Inspections" empty="None yet" items={reports.map((r) => `${r.date} · ${r.condition}`)} action={<Link className="text-xs text-primary underline" to="/dashboard/health-reports" search={{ lead: lead.id }}>Create</Link>} />
             <Panel icon={ScanLine} title="Measurements" empty="None yet" items={uploads.filter((u) => Object.keys(u.measurements).length).map((u) => Object.entries(u.measurements).slice(0, 3).map(([k, v]) => `${k}: ${String(v)}`).join(" · "))} action={<Button variant="link" size="sm" onClick={() => roofRef.current?.scrollIntoView({ block: "center" })}>Roof measurement</Button>} />
           </div>
         </div>
@@ -543,7 +543,7 @@ function LeadWorkspace() {
             ...docs.map((d) => ({ key: `d${d.id}`, title: d.title, category: "Contracts", source: "Documents & Contracts", date: d.created_at, status: d.status, href: "/dashboard/agreements" })),
             ...estimates.map((estimate) => ({ key: `e${estimate.id}`, title: estimate.title, category: "Estimates", source: "Draft estimate", date: estimate.updated_at, to: "/dashboard/estimates", search: { open: estimate.id } })),
             ...proposals.map((p) => ({ key: `p${p.id}`, title: p.summary || "Proposal", category: "Proposals", source: "Stormy proposal", date: p.created_at, to: "/dashboard/proposals", search: { open: p.id, lead: lead.id } })),
-            ...reports.map((r) => ({ key: `r${r.id}`, title: `Health report · ${r.condition}`, category: "Inspection", source: "Health reports", date: r.date, href: "/dashboard/health-reports" })),
+            ...reports.map((r) => ({ key: `r${r.id}`, title: `Property Inspection · ${r.condition}`, category: "Inspection", source: "Property Inspections", date: r.date, href: "/dashboard/health-reports" })),
           ]} /></div></CollapseSection>
         </Card>
       )}

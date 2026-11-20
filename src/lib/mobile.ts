@@ -6,11 +6,11 @@ export async function devicePhoto(source:'camera'|'photos'){
  requireConnection();
  if(!isNative())throw new Error('Use Add photos to choose a file in your browser.');
  await requireSession();
- const {Camera,CameraResultType,CameraSource}=await import('@capacitor/camera');
+ const {Camera,CameraResultType,CameraSource,CameraDirection}=await import('@capacitor/camera');
  const permission=await Camera.requestPermissions({permissions:[source==='camera'?'camera':'photos']});
  if(source==='camera'&&permission.camera!=='granted')throw new Error('Camera permission denied. Allow access in device settings.');
  if(source==='photos'&&!['granted','limited'].includes(permission.photos))throw new Error('Photo library permission denied. Allow access in device settings.');
- let photo;try{photo=await Camera.getPhoto({quality:85,resultType:CameraResultType.Uri,source:source==='camera'?CameraSource.Camera:CameraSource.Photos,saveToGallery:false});}catch(e){if(/cancel/i.test(String((e as Error)?.message??e)))throw new Error('No photo selected');throw e;}
+ let photo;try{photo=await Camera.getPhoto({quality:85,resultType:CameraResultType.Uri,source:source==='camera'?CameraSource.Camera:CameraSource.Photos,...(source==='camera'?{direction:CameraDirection.Rear}:{}),saveToGallery:false});}catch(e){if(/cancel/i.test(String((e as Error)?.message??e)))throw new Error('No photo selected');throw e;}
  if(!photo.webPath)throw new Error('No photo selected');
  const response=await fetch(photo.webPath);const blob=await response.blob();
  if(blob.size>15*1024*1024)throw new Error('Photo is larger than 15 MB. Take it at a lower resolution.');
