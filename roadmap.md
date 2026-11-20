@@ -1,5 +1,13 @@
 # Storm Buddy optimization roadmap
 
+## Current manuals, screenshots and feature inventory — Nov 20, 2026
+
+- [x] Audited the seven existing manuals and current app capabilities; preserved owner/staff focus with short customer and crew access notes.
+- [x] Captured 67 fresh fictional-sandbox images: 48 CRM screens/workflows plus 19 palette/dark/Workbench examples; no real customer lists or credentials were used.
+- [x] Rebuilt all seven PDFs (142 pages) with the 97-capability inventory, current instructions, access states and external-provider limitations; visually inspected every page and rechecked the final Guides captures.
+- [x] Added the shared searchable inventory to Guides & Downloads with accurate dates, page counts and download sizes; all seven downloads returned HTTP 200, application/pdf and %PDF-.
+- [x] Passed 27 focused tests, all 136 files/1,033 tests, TypeScript, current build OK, desktop/mobile inventory checks with zero browser errors and no mobile overflow. Preview-only; no publish or provider writes. Evidence: docs/manuals-feature-inventory-2026-11-20.md.
+
 ## Company-owner diagnostic scope and verified release — Nov 19, 2026
 
 - [x] Confirmed the actual live deployment from production HTML metadata: full source SHA `9673bdc2d92e518568f4094dfd39eb66535335f4`, published 2026-11-19 15:44:34 UTC. Reviewed all 23 commits from historical `c4e7ee1`: supplier, approved Workbench, email/meeting, diagnostic and owner-vendor work was already explicitly requested and is already live; it is not pending in this release.
