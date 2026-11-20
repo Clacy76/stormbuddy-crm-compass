@@ -855,25 +855,46 @@ export type Database = {
       }
       companies: {
         Row: {
+          address_unit: string
+          city: string
           created_at: string
           created_by: string
+          email: string
           id: string
           is_sandbox: boolean
           name: string
+          phone: string
+          postal_code: string
+          state: string
+          street_address: string
         }
         Insert: {
+          address_unit?: string
+          city?: string
           created_at?: string
           created_by: string
+          email?: string
           id?: string
           is_sandbox?: boolean
           name: string
+          phone?: string
+          postal_code?: string
+          state?: string
+          street_address?: string
         }
         Update: {
+          address_unit?: string
+          city?: string
           created_at?: string
           created_by?: string
+          email?: string
           id?: string
           is_sandbox?: boolean
           name?: string
+          phone?: string
+          postal_code?: string
+          state?: string
+          street_address?: string
         }
         Relationships: []
       }
@@ -7481,6 +7502,53 @@ export type Database = {
           },
         ]
       }
+      user_contact_details: {
+        Row: {
+          address_unit: string
+          city: string
+          contact_email: string
+          created_at: string
+          phone: string
+          postal_code: string
+          state: string
+          street_address: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          address_unit?: string
+          city?: string
+          contact_email?: string
+          created_at?: string
+          phone?: string
+          postal_code?: string
+          state?: string
+          street_address?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          address_unit?: string
+          city?: string
+          contact_email?: string
+          created_at?: string
+          phone?: string
+          postal_code?: string
+          state?: string
+          street_address?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_contact_details_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       voice_company_settings: {
         Row: {
           company_id: string
@@ -8745,6 +8813,19 @@ export type Database = {
           isOneToOne: false
           isSetofReturn: true
         }
+      }
+      save_my_profile_settings: {
+        Args: {
+          _address_unit: string
+          _city: string
+          _contact_email: string
+          _display_name: string
+          _phone: string
+          _postal_code: string
+          _state: string
+          _street_address: string
+        }
+        Returns: undefined
       }
       save_storm_response_workflow: {
         Args: {

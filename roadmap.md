@@ -1,5 +1,12 @@
 # Storm Buddy optimization roadmap
 
+## Company Profile and My Profile settings — Nov 20, 2026
+
+- [x] Reused the existing Settings route, canonical companies/profiles records, private company-branding logo record and invoice consumer.
+- [x] Added validated company contact/address fields, private user contact details, owner-only company/logo writes, and an atomic personal-profile save without changing authentication email.
+- [x] Passed 36 focused checks, 1,040 full tests, typecheck/build, signed-in fictional-owner save/reload and logo lifecycle, mobile, Accounting branding reuse and seven rollback-only authorization checks. Evidence: docs/company-my-profile-settings-2026-11-20.md.
+- [ ] EXTERNAL ROLE ACCEPTANCE — temporary sales-user creation was unavailable; sales sidebar preview and direct database denials passed, but a separate real sales login/read-only Company Profile browser check remains unverified. Preview-only; no publish.
+
 ## Current manuals, screenshots and feature inventory — Nov 20, 2026
 
 - [x] Audited the seven existing manuals and current app capabilities; preserved owner/staff focus with short customer and crew access notes.

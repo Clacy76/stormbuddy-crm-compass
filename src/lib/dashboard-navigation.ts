@@ -82,12 +82,13 @@ const businessTools: DashboardNavItem[] = [
   { to: "/dashboard/wishbox", label: "WishBox", icon: Lightbulb },
 ];
 const loginAccessItem: DashboardNavItem = { to: "/dashboard/login-access", label: "My Login & Access", icon: KeyRound };
+const settingsPageItem: DashboardNavItem = { to: "/dashboard/admin", label: "Settings", icon: Settings };
 const settingsItems: DashboardNavItem[] = [
   loginAccessItem,
   { to: "/dashboard/integrations", label: "Integrations", icon: Puzzle },
   { to: "/dashboard/audit", label: "User audit log", icon: UserCog },
   { to: "/dashboard/access", label: "System Status & Connections", icon: ShieldCheck },
-  { to: "/dashboard/admin", label: "Settings", icon: Settings },
+  settingsPageItem,
 ];
 
 /** One canonical route inventory; permissions only hide entries, never grant new access. */
@@ -99,7 +100,7 @@ export function dashboardNavigationFor(role: DashRole, perms: Perms) {
     label: "Business", icon: Landmark,
     items: [analyticsItem, ...(payOnly ? [{ ...accountingItem, label: "My Pay" }] : businessCore), ...businessTools],
   };
-  const settings: DashboardNavGroup = { label: "Settings & Admin", icon: Settings, items: payOnly ? [loginAccessItem] : settingsItems };
+  const settings: DashboardNavGroup = { label: "Settings & Admin", icon: Settings, items: payOnly ? [loginAccessItem, settingsPageItem] : settingsItems };
   const visibleGroup = (group: DashboardNavGroup): DashboardNavGroup => ({ ...group, items: group.items.filter((item) => canSeePage(item.to, perms) && (item.to !== "/dashboard/access" || role === "owner")) });
   const groups = [sales, field, operations, communications, business].map(visibleGroup).filter((group) => group.items.length > 0);
   const visibleSettings = visibleGroup(settings);

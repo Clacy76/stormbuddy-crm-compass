@@ -1,4 +1,5 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useMemo, useState } from "react";
 import { AlertTriangle, Download, Plus, Printer, Upload } from "lucide-react";
 import { toast } from "sonner";
@@ -29,7 +30,8 @@ import { apAging, applyCredit, applyPayment, arAging, bookId, cashByMonth, cashC
 import { supabase } from '@/integrations/supabase/client';
 import { InvoiceDocument } from '@/components/app/InvoiceDocument';
 import { printProposal } from '@/components/app/ProposalBuilder';
-import { invoiceLogoFileError, invoiceLogoPath } from '@/lib/invoice-branding';
+import { invoiceLogoFileError } from '@/lib/invoice-branding';
+import { uploadCompanyLogo } from '@/lib/profile-settings.functions';
 
 export const Route = createFileRoute("/_authenticated/dashboard/accounting")({
   head: () => demoPageMeta("Accounting", "Company finances, workforce obligations and job profitability in one place."),
@@ -72,7 +74,8 @@ function AccountingPage() {
 }
 
 function Books({ role, payroll }: { role: Role; payroll: boolean }) {
-  const { active, userId } = useCompany();
+  const { active } = useCompany();
+  const uploadCompanyLogoFn = useServerFn(uploadCompanyLogo);
   const companyId = active.companyId;
   const [rawLedger, setLedgerRaw, booksLoaded] = useCompanyRecord<Ledger>("books", EMPTY_LEDGER);
   // Nothing is changed until the saved books have loaded, so an edit can never overwrite them with a blank copy.
@@ -110,19 +113,19 @@ function Books({ role, payroll }: { role: Role; payroll: boolean }) {
     const invalid = invoiceLogoFileError(file);
     if (invalid) { toast.error(invalid); return; }
     setBrandingBusy(true);
-    const path = invoiceLogoPath(companyId, file.type, Date.now());
-    const { error: uploadError } = await supabase.storage.from("company-branding").upload(path, file, { contentType: file.type, upsert: false });
-    if (uploadError) { setBrandingBusy(false); toast.error(`Logo was not uploaded: ${uploadError.message}`); return; }
-    const { error: saveError } = await supabase.from("company_branding").upsert({ company_id: companyId, logo_path: path, logo_name: file.name, updated_by: userId, updated_at: new Date().toISOString() });
-    if (saveError) {
-      await supabase.storage.from("company-branding").remove([path]);
-      setBrandingBusy(false); toast.error(`Logo was not saved: ${saveError.message}`); return;
-    }
-    const { data: signed, error: signError } = await supabase.storage.from("company-branding").createSignedUrl(path, 3600);
-    setBrandingBusy(false);
-    if (signError) { toast.error(`Logo saved, but its preview could not be loaded: ${signError.message}`); return; }
-    setLogoUrl(signed.signedUrl); setLogoName(file.name);
-    toast.success("Company logo saved for invoices");
+    try {
+      const form = new FormData();
+      form.set("companyId", companyId);
+      form.set("logo", file);
+      const result = await uploadCompanyLogoFn({ data: form });
+      const { data: signed, error: signError } = await supabase.storage.from("company-branding").createSignedUrl(result.logoPath, 3600);
+      setLogoUrl(signError ? "" : signed.signedUrl); setLogoName(result.logoName);
+      if (signError) toast.warning("Logo saved, but its preview could not be loaded. Reopen Accounting to retry.");
+      if (result.warning) toast.warning(result.warning);
+      else toast.success("Company logo saved for invoices");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "The logo could not be saved. The previous logo is unchanged.");
+    } finally { setBrandingBusy(false); }
   };
 
   const [from, to] = periodRange(period);
@@ -577,7 +580,7 @@ function Books({ role, payroll }: { role: Role; payroll: boolean }) {
                 {canApprove(role) && <div className="mt-3 flex flex-wrap items-center gap-3 rounded-md border border-border p-3">
                   {logoUrl && <img src={logoUrl} alt="Company invoice logo" className="h-10 max-w-32 object-contain" />}
                   <div className="min-w-0 flex-1"><p className="text-xs font-medium">Invoice branding</p><p className="truncate text-xs text-muted-foreground">{logoName || "Upload a PNG, JPEG, or WebP logo (2 MB maximum)."}</p></div>
-                  <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-input px-3 py-2 text-xs font-medium hover:bg-muted"><Upload className="h-3.5 w-3.5" />{brandingBusy ? "Saving…" : "Upload company logo"}<input aria-label="Upload company invoice logo" type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" disabled={brandingBusy} onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadLogo(file); event.target.value = ""; }} /></label>
+                  {active.role === "owner" ? <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-input px-3 py-2 text-xs font-medium hover:bg-muted"><Upload className="h-3.5 w-3.5" />{brandingBusy ? "Saving…" : "Upload company logo"}<input aria-label="Upload company invoice logo" type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" disabled={brandingBusy} onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadLogo(file); event.target.value = ""; }} /></label> : <Button asChild size="sm" variant="outline"><Link to="/dashboard/admin" hash="company-profile">Company Profile</Link></Button>}
                 </div>}
                 {canApprove(role) && <div className="mt-3 grid gap-2 sm:grid-cols-5">
                   <Input aria-label="Customer" placeholder="Customer" value={invForm.client} onChange={(e) => setInvForm({ ...invForm, client: e.target.value })} className="sm:col-span-2" />

@@ -30,8 +30,10 @@ describe("shared CRM navigation", () => {
     expect(owner.all).toHaveLength(48);
     expect(owner.settings.items.map((item) => item.to)).toEqual(["/dashboard/login-access", "/dashboard/integrations", "/dashboard/audit", "/dashboard/access", "/dashboard/admin"]);
     const sales = dashboardNavigationFor("sales", permsFor("sales", []));
-    expect(sales.settings.items.map((item) => item.to)).toEqual(["/dashboard/login-access"]);
-    expect(sales.all.some((item) => item.to === "/dashboard/admin")).toBe(false);
+    expect(sales.settings.items.map((item) => item.to)).toEqual(["/dashboard/login-access", "/dashboard/admin"]);
+    expect(sales.all.some((item) => item.to === "/dashboard/admin")).toBe(true);
+    expect(sales.all.some((item) => item.to === "/dashboard/audit")).toBe(false);
+    expect(sales.all.some((item) => item.to === "/dashboard/integrations")).toBe(false);
     expect(sales.all.some((item) => item.to === "/dashboard/team")).toBe(false);
     expect(sales.all.some((item) => item.label === "My Pay")).toBe(true);
     expect(sales.all.some((item) => ["/dashboard/crews", "/dashboard/vendors", "/dashboard/trade-connect"].includes(item.to))).toBe(false);
