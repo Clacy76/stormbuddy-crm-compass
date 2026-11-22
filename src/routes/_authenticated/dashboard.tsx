@@ -64,6 +64,11 @@ function WorkspaceShell() {
   const navigate = useNavigate();
   useEffect(() => installNativeScreenshotShareReceiver(() => { void navigate({ to: "/dashboard/leads" }); }), [navigate]);
   const path = useRouterState({ select: (s) => s.location.pathname });
+  const planEditor = useRouterState({ select: (s) => {
+    if (s.location.pathname !== "/dashboard/plan-builder") return false;
+    const search = s.location.search as Record<string, unknown>;
+    return Boolean(search["plan"] || search["lead"] || search["new"]);
+  } });
   const current = currentNavigationEntry(allNavigationItems, path) ?? allNavigationItems[0];
   const { lang } = useLang();
   const t = (label: string) => shellText(lang, label);
@@ -148,7 +153,7 @@ function WorkspaceShell() {
                 <ThemeToggle />
               </div>
             </header>
-            <main className="min-w-0 flex-1 p-4 md:p-5"><SandboxBanner />{allowed ? <CrmScreenshot key={path} path={path}><Outlet /></CrmScreenshot> : <Restricted what={current ? t(current.label) : "this page"} />}</main>
+            <main className={`min-w-0 flex-1 p-4 md:p-5 ${planEditor ? "lg:flex lg:h-[calc(100dvh-3.5rem)] lg:min-h-0 lg:flex-initial lg:flex-col lg:overflow-hidden" : ""}`}><SandboxBanner />{allowed ? <CrmScreenshot key={path} path={path}><Outlet /></CrmScreenshot> : <Restricted what={current ? t(current.label) : "this page"} />}</main>
           </div>
         </div>
         <SupportWidget />
