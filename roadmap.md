@@ -1,5 +1,12 @@
 # Storm Buddy optimization roadmap
 
+## Multi-story Plan Builder — Nov 22, 2026
+
+- [ ] Add Ground/Second/Third floor selection, names, heights/elevations, shared origin, optional below-floor outline, isolated native editing and whole-project undo.
+- [ ] Preserve old one-story revisions and existing tenant/lead authorization, immutable revisions, additions and trade layers; add validated paired conceptual stair links and per-floor/total areas.
+- [ ] Add floor-aware PDF export and stacked conceptual elevation/3D; extend typed Stormy intents for explicit second/third-floor commands without cross-floor overwrites.
+- [ ] Run focused/full checks and signed-in fictional three-story plus legacy one-story browser verification; clean test data, commit and document preview-only release status.
+
 ## Property Inspection photos — Nov 20, 2026
 
 - [x] Preserved owner-profile work and existing health-report routes, record kind, IDs and embedded photos; applied inspection-scoped private-storage authorization in migration `0137_authorize_property_inspection_photos`.
