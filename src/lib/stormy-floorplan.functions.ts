@@ -11,6 +11,7 @@ const Input = z.object({
   leadRecId: z.string().max(80).nullable().optional(),
   message: z.string().trim().min(2).max(600),
   program: z.unknown().optional(),
+  floorPrograms: z.array(z.object({ floor: z.number().int().min(1).max(100), program: z.unknown() })).max(100).optional(),
 });
 
 const Cars = z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3)]);
@@ -26,20 +27,23 @@ const Op = z.discriminatedUnion("op", [
 ]);
 export const IntentSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("create"), bedrooms: z.number().int(), fullBaths: z.number().int(), halfBaths: z.number().int(), targetLivingSqft: z.number(), garageCars: Cars,
-    extras: z.array(z.enum(["office", "dining", "pantry", "laundry"])).max(4), unsupported: z.array(z.string().max(200)).max(8), reply: z.string().max(400) }),
-  z.object({ kind: z.literal("edit"), ops: z.array(Op).max(12), unsupported: z.array(z.string().max(200)).max(8), reply: z.string().max(400) }),
+    extras: z.array(z.enum(["office", "dining", "pantry", "laundry"])).max(4), unsupported: z.array(z.string().max(200)).max(8), reply: z.string().max(400), floor: z.number().int().min(1).max(100).optional() }),
+  z.object({ kind: z.literal("edit"), ops: z.array(Op).max(12), unsupported: z.array(z.string().max(200)).max(8), reply: z.string().max(400), floor: z.number().int().min(1).max(100).optional() }),
+  z.object({ kind: z.literal("floor"), action: z.literal("add"), floor: z.number().int().min(2).max(100).optional(), duplicate: z.boolean(), unsupported: z.array(z.string().max(200)).max(8), reply: z.string().max(400) }),
   z.object({ kind: z.literal("unsupported"), unsupported: z.array(z.string().max(200)).max(8), reply: z.string().max(400) }),
 ]);
 
-const INSTRUCTIONS = `You are Stormy inside StormBuddy's Plan Builder. Turn the user's words into ONE typed intent for a one-story concept floor plan.
+const INSTRUCTIONS = `You are Stormy inside StormBuddy's Plan Builder. Turn the user's words into ONE typed intent for a multi-story concept floor plan.
 You never draw geometry: software computes all walls, doors and dimensions from your intent.
-- "create": a new house. Defaults when unstated: 2 full baths for 3+ bedrooms (1 for fewer), 0 half baths, 2-car garage, 2000 sq ft. Square footage means heated living area; the garage is separate. Only put office in extras if asked (dining, pantry and laundry are included automatically).
-- "edit": changes to the CURRENT program (given as JSON). Use room names exactly as listed. "back"/"rear" = back, "front"/"street side" = front. Moving between left and right sides is allowed.
-- Anything the software cannot do (second stories, basements, curved or angled walls, exact room dimensions, lot setbacks, code compliance, porches, decks, specific styles, stairs) goes in "unsupported" as a short phrase. Still apply the parts you can.
+- "create": a new layout on one floor. Defaults when unstated: 2 full baths for 3+ bedrooms (1 for fewer), 0 half baths, 2-car garage, 2000 sq ft. Square footage means heated living area; the garage is separate. Only put office in extras if asked (dining, pantry and laundry are included automatically).
+- "edit": changes to one CURRENT floor program (given as JSON). Use room names exactly as listed. "back"/"rear" = back, "front"/"street side" = front. Moving between left and right sides is allowed.
+- Floor numbers are 1-based story numbers: ground/first = 1, second = 2, third = 3. For "on the third floor make the pantry bigger", use kind edit with floor 3. Without an explicit floor, omit floor to use the selected floor.
+- "floor": use action add for "add a second floor", "add a third floor", or "repeat this typical floor through level 8". floor is the requested 1-based story number; omit it for the next floor. duplicate=true only when the user asks to copy/repeat the current or typical floor. Adding never replaces an existing floor.
+- Anything the software cannot do (basements, curved or angled walls, exact room dimensions, lot setbacks, code compliance, porches, decks, specific styles, engineered stairs) goes in "unsupported" as a short phrase. Still apply the parts you can.
 - If nothing actionable remains, use kind "unsupported".
 - Windows: "put French windows on the front" → edit op add_windows (side front, style french, count 0 unless a number is given). "French doors", "bay windows", "picture windows" etc. are not French windows: list them as unsupported. add_windows also works on hand-drawn plans with no current program.
-- If there is no current program and the user asks for room edits, use "unsupported" and ask them to start a house first.
-- reply: one short plain sentence describing what you will change. Never claim the plan is code-compliant or buildable.`;
+- If there is no current program on the requested floor and the user asks for room edits, use "unsupported" and ask them to start a layout on that floor first.
+- reply: one short plain sentence describing what you will change and naming any requested floor. Never claim the plan is code-compliant or buildable.`;
 
 const uuidRe = /^[0-9a-f-]{36}$/i;
 
@@ -61,13 +65,14 @@ export const draftFloorplanIntent = createServerFn({ method: "POST" }).middlewar
     const apiKey = process.env["LOVABLE_API_KEY"];
     if (!apiKey) throw new Error("Stormy isn't configured for drafting yet.");
     const program = normalizeProgram(data.program);
+    const floorPrograms = (data.floorPrograms ?? []).map((floor) => ({ floor: floor.floor, program: normalizeProgram(floor.program) }));
     const [{ createOpenAI }, { generateText, tool }, { createLovableAiGatewayRunIdFetch }] = await Promise.all([import("@ai-sdk/openai"), import("ai"), import("@/lib/run-id")]);
     const provider = createOpenAI({ baseURL: "https://ai.gateway.lovable.dev/v1", apiKey, headers: { "Lovable-API-Key": apiKey, "X-Lovable-AIG-SDK": "vercel-ai-sdk" }, fetch: createLovableAiGatewayRunIdFetch().fetch });
     try {
       const result = await generateText({
         model: provider.responses("openai/gpt-6-astra"),
         instructions: INSTRUCTIONS,
-        prompt: `Current program: ${program ? JSON.stringify({ targetLivingSqft: program.targetLivingSqft, garageCars: program.garageCars, rooms: program.rooms.map((r) => ({ name: r.name, kind: r.kind, side: r.zone })) }) : "none (empty pad)"}\n\nUser: ${data.message}`,
+        prompt: `Selected floor program: ${program ? JSON.stringify({ targetLivingSqft: program.targetLivingSqft, garageCars: program.garageCars, rooms: program.rooms.map((r) => ({ name: r.name, kind: r.kind, side: r.zone })) }) : "none (empty pad)"}\nAll floor programs (1-based story numbers): ${JSON.stringify(floorPrograms.map((floor) => ({ floor: floor.floor, program: floor.program ? { targetLivingSqft: floor.program.targetLivingSqft, rooms: floor.program.rooms.map((r) => ({ name: r.name, kind: r.kind, side: r.zone })) } : null })))}\n\nUser: ${data.message}`,
         tools: { plan_intent: tool({ description: "The typed floor plan intent", inputSchema: IntentSchema }) },
         toolChoice: { type: "tool", toolName: "plan_intent" },
         providerOptions: { openai: { store: false, reasoningEffort: "low" } },

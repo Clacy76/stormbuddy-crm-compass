@@ -2,10 +2,10 @@
 
 ## Multi-story Plan Builder — Nov 22, 2026
 
-- [ ] Add arbitrary story counts, floor selection, names, heights/elevations, shared origin, optional below-floor outline, isolated native editing and whole-project undo; support typical-floor duplication and verify scale.
-- [ ] Preserve old one-story revisions and existing tenant/lead authorization, immutable revisions, additions and trade layers; add validated paired conceptual stair links and per-floor/total areas.
-- [ ] Add floor-aware PDF export and stacked conceptual elevation/3D; extend typed Stormy intents for explicit second/third-floor commands without cross-floor overwrites.
-- [ ] Run focused/full checks and signed-in fictional three-story plus legacy one-story browser verification; clean test data, commit and document preview-only release status.
+- [x] Add arbitrary story counts (validated 100-floor document bound), floor selection, names, heights/elevations, shared origin, optional below-floor outline, isolated native editing and whole-project undo; support independent typical-floor duplication and non-mutating scale verification.
+- [x] Preserve old one-story revisions and existing tenant/lead authorization, immutable revisions, additions and trade layers; add validated paired conceptual stair links and per-floor/total areas.
+- [x] Add selected/all-floor PDF export and stacked conceptual elevation/rotatable 3D; extend typed Stormy intents for named floors and typical-floor copies without cross-floor overwrites.
+- [x] Passed 1,064 tests/typecheck and signed-in fictional five-floor drawing, isolation, stairs, undo, scale, views, save/reopen and five-page PDF checks; real Stormy added/duplicated floor six and saved revision two. Legacy one-story save/reopen and original storage shape passed. Preview-only; no publish. Evidence: docs/multistory-plan-builder-2026-11-22.md.
 
 ## Property Inspection photos — Nov 20, 2026
 

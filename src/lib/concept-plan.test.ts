@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { closedPlanFaces, formatFeetInches, nearestWall, normalizePlanDocument, openingOnWall, planBounds, snapPlanPoint, summarizePlan, type PlanDocument } from "./concept-plan";
-import { planPdfLayout, exportConceptPlanPdf } from "./concept-plan-pdf";
+import { planPdfLayout, exportConceptPlanPdf, exportPlanProjectPdf } from "./concept-plan-pdf";
+import { addFloorAtLevel, singleFloorProject, updateFloorDocument } from "./plan-floors";
 
 export function rectanglePlan(width = 12, depth = 20): PlanDocument {
   return {
@@ -67,5 +68,16 @@ describe("scaled concept-plan PDF", () => {
   it("fails visibly when a plan cannot fit the selected page scale", () => {
     expect(() => planPdfLayout(rectanglePlan(100, 100), 4)).toThrow("Choose a smaller drawing scale");
     expect(planBounds(rectanglePlan())).toMatchObject({ width: 12, height: 20 });
+  });
+
+  it("exports one labeled page per selected floor and preserves exact 1/4-inch scale", async () => {
+    let project = singleFloorProject(rectanglePlan());
+    project = addFloorAtLevel(project, 1).project;
+    project = updateFloorDocument(project, project.floors[1]!.id, rectanglePlan(8, 10));
+    const blob = await exportPlanProjectPdf(project, { title: "Three-story fictional project", revision: 2, company: "Sandbox" }, 4, project.floors.map((floor) => floor.id));
+    expect(blob.size).toBeGreaterThan(2000);
+    const text = new TextDecoder().decode(await blob.arrayBuffer());
+    expect(text).toContain("/Count 2");
+    expect(planPdfLayout(project.floors[0]!.document, 4).pointsPerFoot).toBe(18);
   });
 });

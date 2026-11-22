@@ -2,7 +2,8 @@ import { tradeScope } from "./plan-trades";
 import { TRADE_LABEL } from "./plan-trades-model";
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { normalizePlanDocument, summarizePlan, type PlanDocument } from "./concept-plan";
+import type { PlanDocument } from "./concept-plan";
+import { normalizePlanProject, serializePlanProject, summarizeProject, type SerializedPlanProject } from "./plan-floors";
 import type { PlanEstimateSource } from "./plan-estimate";
 
 const uuid = (value: unknown) => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(value ?? ""));
@@ -41,7 +42,7 @@ export const getConceptPlan = createServerFn({ method: "POST" }).middleware([req
     if (!plan) throw new Error("Plan not found or not available in your access");
     const { data: latest, error: latestError } = await context.supabase.from("concept_plan_revisions").select("*").eq("company_id", data.companyId).eq("plan_id", data.planId).eq("revision", plan.latest_revision).single();
     if (latestError || !latest) throw new Error(latestError?.message ?? "The latest plan revision is unavailable");
-    return { plan, revisions: revisions ?? [], files: files ?? [], document: normalizePlanDocument(latest.data) };
+    return { plan, revisions: revisions ?? [], files: files ?? [], document: serializePlanProject(normalizePlanProject(latest.data)) };
   });
 
 export const getConceptPlanRevision = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
@@ -50,32 +51,33 @@ export const getConceptPlanRevision = createServerFn({ method: "POST" }).middlew
     if (!uuid(data.planId) || data.revision < 1) throw new Error("Invalid plan revision");
     const { data: row, error } = await context.supabase.from("concept_plan_revisions").select("*").eq("company_id", data.companyId).eq("plan_id", data.planId).eq("revision", data.revision).single();
     if (error || !row) throw new Error(error?.message ?? "Revision not found");
-    return { revision: row, document: normalizePlanDocument(row.data) };
+    return { revision: row, document: serializePlanProject(normalizePlanProject(row.data)) };
   });
 
 export const saveConceptPlan = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
-  .inputValidator((input: { companyId: string; planId?: string | null; title: string; leadRecId?: string | null; baseRevision: number; document: PlanDocument }) => ({
+  .inputValidator((input: { companyId: string; planId?: string | null; title: string; leadRecId?: string | null; baseRevision: number; document: PlanDocument | SerializedPlanProject }) => ({
     ...companyInput(input), planId: input.planId || null, title: String(input.title ?? "").trim().slice(0, 160), leadRecId: leadId(input.leadRecId),
-    baseRevision: Math.floor(Number(input.baseRevision)), document: normalizePlanDocument(input.document),
+    baseRevision: Math.floor(Number(input.baseRevision)), document: serializePlanProject(normalizePlanProject(input.document)),
   }))
   .handler(async ({ data, context }) => {
     if (!data.title) throw new Error("Enter a plan name");
     if (data.planId && !uuid(data.planId)) throw new Error("Invalid plan");
     if (data.baseRevision < 0 || data.baseRevision > 100000) throw new Error("Invalid plan revision");
     if (!data.planId && data.baseRevision !== 0) throw new Error("A new plan must start at revision zero");
-    if (!data.planId && data.document.underlay) throw new Error("Save the blank plan before adding a reference underlay");
-    if (data.document.underlay) {
+    const project = normalizePlanProject(data.document), floorDocuments = project.floors.map((floor) => floor.document);
+    if (!data.planId && floorDocuments.some((document) => document.underlay)) throw new Error("Save the blank plan before adding a reference underlay");
+    for (const document of floorDocuments.filter((item) => item.underlay)) {
       if (!data.planId) throw new Error("Save the blank plan before adding a reference underlay");
-      const { data: file } = await context.supabase.from("concept_plan_files").select("id").eq("company_id", data.companyId).eq("plan_id", data.planId).eq("id", data.document.underlay.fileId).maybeSingle();
+      const { data: file } = await context.supabase.from("concept_plan_files").select("id").eq("company_id", data.companyId).eq("plan_id", data.planId).eq("id", document.underlay!.fileId).maybeSingle();
       if (!file) throw new Error("The reference underlay does not belong to this plan");
     }
-    const refs = [...new Set((data.document.additions ?? []).flatMap((a) => [...a.photoFileIds, ...(a.conceptFileId ? [a.conceptFileId] : [])]))];
+    const refs = [...new Set(floorDocuments.flatMap((document) => (document.additions ?? []).flatMap((a) => [...a.photoFileIds, ...(a.conceptFileId ? [a.conceptFileId] : [])])))];
     if (refs.length) {
       if (!data.planId || refs.some((id) => !uuid(id))) throw new Error("Addition photos must belong to this saved plan");
       const { data: owned } = await context.supabase.from("concept_plan_files").select("id").eq("company_id", data.companyId).eq("plan_id", data.planId).in("id", refs);
       if ((owned ?? []).length !== refs.length) throw new Error("Addition photos must belong to this plan");
     }
-    const summary = summarizePlan(data.document);
+    const summary = summarizeProject(project);
     const { data: result, error } = await context.supabase.rpc("commit_concept_plan", {
       _plan: data.planId as string, _company: data.companyId, _lead: data.leadRecId as string, _title: data.title,
       _data: data.document as never, _summary: summary as never, _base_revision: data.baseRevision,
@@ -94,8 +96,18 @@ export const getConceptPlanEstimateSource = createServerFn({ method: "POST" }).m
       context.supabase.from("concept_plan_revisions").select("revision,data,created_at").eq("company_id", data.companyId).eq("plan_id", data.planId).eq("revision", data.revision).maybeSingle(),
     ]);
     if (!plan || !revision || plan.lead_rec_id !== data.leadRecId) throw new Error("This saved plan revision is not available for the selected lead");
-    const planDoc = normalizePlanDocument(revision.data), summary = summarizePlan(planDoc);
-    const trades = tradeScope(planDoc).map((t) => ({ trade: t.trade, label: TRADE_LABEL[t.trade], counts: t.counts, routeCount: t.routeCount, status: t.status }));
+    const project = normalizePlanProject(revision.data), summary = summarizeProject(project);
+    const trades: { trade: string; label: string; counts: { label: string; qty: number }[]; routeCount: number; status: string }[] = [];
+    for (const floor of project.floors) for (const scope of tradeScope(floor.document)) {
+      let target = trades.find((item) => item.trade === scope.trade);
+      if (!target) { target = { trade: scope.trade, label: TRADE_LABEL[scope.trade], counts: [], routeCount: 0, status: "" }; trades.push(target); }
+      target.routeCount += scope.routeCount;
+      target.status = [...new Set([target.status, scope.status].filter(Boolean))].join("; ");
+      for (const count of scope.counts) {
+        const existing = target.counts.find((item) => item.label === count.label);
+        if (existing) existing.qty += count.qty; else target.counts.push({ ...count });
+      }
+    }
     if (!(summary.addedAreaSqft > 0)) throw new Error("Close the proposed plan area and save that revision before using its quantities");
     return { planId: plan.id, revision: revision.revision, title: plan.title, savedAt: revision.created_at, areaSqft: summary.addedAreaSqft, proposedWallFt: summary.proposedWallFt, doors: summary.doors, windows: summary.windows, garageOpenings: summary.garageOpenings, ...(trades.length ? { trades } : {}) };
   });

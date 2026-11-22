@@ -97,16 +97,16 @@ export function placeWindows(document: PlanDocument, side: RelativeSide, style: 
 export type ElevationOpening = { id: string; kind: PlanOpening["kind"]; style: OpeningStyle; u1: number; u2: number; bottom: number; top: number };
 export type ElevationModel = { edge: PlanEdge; width: number; wallHeight: number; ridgeHeight: number; roofInset: number; segments: { u1: number; u2: number }[]; openings: ElevationOpening[] };
 
-export function openingHeights(o: PlanOpening) {
+export function openingHeights(o: PlanOpening, wallHeightFt = VIEW_ASSUMPTIONS.wallHeightFt) {
   const A = VIEW_ASSUMPTIONS;
   if (o.kind === "door") return { bottom: 0, top: A.doorHeightFt };
   if (o.kind === "garage") return { bottom: 0, top: A.garageDoorHeightFt };
   const spec = WINDOW_SPEC[o.style ?? "standard"];
-  const sill = o.sillFt ?? spec.sill; return { bottom: sill, top: Math.min(A.wallHeightFt - 0.5, sill + (o.heightFt ?? spec.height)) };
+  const sill = o.sillFt ?? spec.sill; return { bottom: sill, top: Math.min(wallHeightFt - 0.5, sill + (o.heightFt ?? spec.height)) };
 }
 
 /** Front elevation projected along the front edge, viewer's left at u = 0. */
-export function frontElevation(document: PlanDocument, edge: PlanEdge): ElevationModel {
+export function frontElevation(document: PlanDocument, edge: PlanEdge, wallHeightFt = VIEW_ASSUMPTIONS.wallHeightFt): ElevationModel {
   const b = planBounds(document); const A = VIEW_ASSUMPTIONS;
   const horizontal = edge === "bottom" || edge === "top";
   const reverse = edge === "top" || edge === "right"; // viewer's left is the max coordinate on these edges
@@ -119,20 +119,21 @@ export function frontElevation(document: PlanDocument, edge: PlanEdge): Elevatio
     const wall = walls.find((w) => w.id === o.wallId); if (!wall) continue;
     const placed = openingOnWall(o, wall, document.nodes); if (!placed) continue;
     const a = proj(placed.start), c = proj(placed.end);
-    openings.push({ id: o.id, kind: o.kind, style: o.style ?? "standard", u1: Math.min(a, c), u2: Math.max(a, c), ...openingHeights(o) });
+    openings.push({ id: o.id, kind: o.kind, style: o.style ?? "standard", u1: Math.min(a, c), u2: Math.max(a, c), ...openingHeights(o, wallHeightFt) });
   }
   const depth = horizontal ? b.height : b.width;
   // Hip roof assumption: ridge rises half the shorter plan dimension × pitch.
-  const ridgeHeight = A.wallHeightFt + Math.min(depth, width) / 2 * A.roofPitch;
-  return { edge, width, wallHeight: A.wallHeightFt, ridgeHeight, roofInset: Math.min(depth, width) / 2, segments, openings };
+  const ridgeHeight = wallHeightFt + Math.min(depth, width) / 2 * A.roofPitch;
+  return { edge, width, wallHeight: wallHeightFt, ridgeHeight, roofInset: Math.min(depth, width) / 2, segments, openings };
 }
 
 // ---------- Conceptual 3D ----------
 export type Face3D = { pts: [number, number, number][]; kind: "wall" | "roof" | "door" | "window" | "garage"; french?: boolean; depth: number; shade: number };
 
 /** Builds wall prisms, opening panels and a hip roof, rotated by yaw/pitch degrees and projected orthographically. */
-export function conceptual3D(document: PlanDocument, yawDeg: number, tiltDeg = 30, front: PlanEdge = "bottom") {
-  const A = VIEW_ASSUMPTIONS; const b = planBounds(document);
+export function conceptual3D(document: PlanDocument, yawDeg: number, tiltDeg = 30, front: PlanEdge = "bottom", options: { wallHeightFt?: number; baseElevationFt?: number; includeRoof?: boolean; bounds?: ReturnType<typeof planBounds> } = {}) {
+  const A = VIEW_ASSUMPTIONS; const b = options.bounds ?? planBounds(document);
+  const wallHeight = options.wallHeightFt ?? A.wallHeightFt, base = options.baseElevationFt ?? 0;
   const cx = (b.minX + b.maxX) / 2, cy = (b.minY + b.maxY) / 2;
   const frontAngle = { bottom: 0, right: 90, top: 180, left: 270 }[front];
   const yaw = (yawDeg + frontAngle) * Math.PI / 180, tilt = tiltDeg * Math.PI / 180;
@@ -153,10 +154,10 @@ export function conceptual3D(document: PlanDocument, yawDeg: number, tiltDeg = 3
     const a = nodes.get(w.a), c = nodes.get(w.b); if (!a || !c) continue;
     const len = Math.hypot(c.x - a.x, c.y - a.y); const nx = -(c.y - a.y) / len, ny = (c.x - a.x) / len;
     const shade = Math.abs(nx * Math.sin(yaw) - ny * Math.cos(yaw));
-    push([[a.x, a.y, 0], [c.x, c.y, 0], [c.x, c.y, A.wallHeightFt], [a.x, a.y, A.wallHeightFt]], "wall", { shade });
+    push([[a.x, a.y, base], [c.x, c.y, base], [c.x, c.y, base + wallHeight], [a.x, a.y, base + wallHeight]], "wall", { shade });
     const wallDepth = faces[faces.length - 1]!.depth;
     for (const o of document.openings.filter((item) => item.wallId === w.id)) {
-      const placed = openingOnWall(o, w, document.nodes); if (!placed) continue; const h = openingHeights(o);
+      const placed = openingOnWall(o, w, document.nodes); if (!placed) continue; const rawHeight = openingHeights(o, wallHeight), h = { bottom: rawHeight.bottom + base, top: rawHeight.top + base };
       // Nudge panels just outside the wall plane so they draw on top of it.
       const off = 0.06, sx = placed.start.x, sy = placed.start.y, ex = placed.end.x, ey = placed.end.y;
       const mx = (sx + ex) / 2, my = (sy + ey) / 2; const sgn = (mx - cx) * nx + (my - cy) * ny >= 0 ? 1 : -1; // outward face only
@@ -165,14 +166,14 @@ export function conceptual3D(document: PlanDocument, yawDeg: number, tiltDeg = 3
     }
   }
   // Hip roof over the drawing's bounding rectangle (concept assumption).
-  const o = A.overhangFt, z = A.wallHeightFt, run = Math.min(b.width, b.height) / 2, rz = z + run * A.roofPitch;
+  const o = A.overhangFt, z = base + wallHeight, run = Math.min(b.width, b.height) / 2, rz = z + run * A.roofPitch;
   const x0 = b.minX - o, x1 = b.maxX + o, y0 = b.minY - o, y1 = b.maxY + o;
   const r1: [number, number, number] = b.width >= b.height ? [b.minX + run, cy, rz] : [cx, b.minY + run, rz];
   const r2: [number, number, number] = b.width >= b.height ? [b.maxX - run, cy, rz] : [cx, b.maxY - run, rz];
-  if (b.width >= b.height) {
+  if (options.includeRoof !== false && b.width >= b.height) {
     push([[x0, y0, z], [x1, y0, z], r2, r1], "roof", { shade: 0.85 }); push([[x1, y1, z], [x0, y1, z], r1, r2], "roof", { shade: 0.6 });
     push([[x0, y1, z], [x0, y0, z], r1], "roof", { shade: 0.7 }); push([[x1, y0, z], [x1, y1, z], r2], "roof", { shade: 0.75 });
-  } else {
+  } else if (options.includeRoof !== false) {
     push([[x0, y0, z], [x1, y0, z], r1], "roof", { shade: 0.85 }); push([[x1, y1, z], [x0, y1, z], r2], "roof", { shade: 0.6 });
     push([[x0, y1, z], [x0, y0, z], r1, r2], "roof", { shade: 0.7 }); push([[x1, y0, z], [x1, y1, z], r2, r1], "roof", { shade: 0.75 });
   }

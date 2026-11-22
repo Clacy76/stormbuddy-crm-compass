@@ -15,7 +15,7 @@ export type Zone = "front" | "back";
 export type { ConceptRoom, ConceptProgram };
 export type ConceptMeta = PlanConcept;
 
-export type CreateIntent = { kind: "create"; bedrooms: number; fullBaths: number; halfBaths: number; targetLivingSqft: number; garageCars: 0 | 1 | 2 | 3; extras: ("office" | "dining" | "pantry" | "laundry")[]; unsupported: string[]; reply: string };
+export type CreateIntent = { kind: "create"; bedrooms: number; fullBaths: number; halfBaths: number; targetLivingSqft: number; garageCars: 0 | 1 | 2 | 3; extras: ("office" | "dining" | "pantry" | "laundry")[]; unsupported: string[]; reply: string; floor?: number };
 export type EditOp =
   | { op: "move_room"; room: string; to: "front" | "back" | "left" | "right" }
   | { op: "resize_room"; room: string; factor: number }
@@ -25,9 +25,10 @@ export type EditOp =
   | { op: "set_target"; sqft: number }
   | { op: "set_garage"; cars: 0 | 1 | 2 | 3 }
   | { op: "add_windows"; side: "front" | "back" | "left" | "right"; style: "french" | "standard"; count: number };
-export type EditIntent = { kind: "edit"; ops: EditOp[]; unsupported: string[]; reply: string };
+export type EditIntent = { kind: "edit"; ops: EditOp[]; unsupported: string[]; reply: string; floor?: number };
+export type FloorIntent = { kind: "floor"; action: "add"; floor?: number; duplicate: boolean; unsupported: string[]; reply: string };
 export type UnsupportedIntent = { kind: "unsupported"; unsupported: string[]; reply: string };
-export type PlanIntent = CreateIntent | EditIntent | UnsupportedIntent;
+export type PlanIntent = CreateIntent | EditIntent | FloorIntent | UnsupportedIntent;
 
 export const HALL_DEPTH = 4;
 export const MIN_TARGET = 600, MAX_TARGET = 6000;
