@@ -2,7 +2,7 @@
 
 ## Multi-story Plan Builder — Nov 22, 2026
 
-- [ ] Add Ground/Second/Third floor selection, names, heights/elevations, shared origin, optional below-floor outline, isolated native editing and whole-project undo.
+- [ ] Add arbitrary story counts, floor selection, names, heights/elevations, shared origin, optional below-floor outline, isolated native editing and whole-project undo; support typical-floor duplication and verify scale.
 - [ ] Preserve old one-story revisions and existing tenant/lead authorization, immutable revisions, additions and trade layers; add validated paired conceptual stair links and per-floor/total areas.
 - [ ] Add floor-aware PDF export and stacked conceptual elevation/3D; extend typed Stormy intents for explicit second/third-floor commands without cross-floor overwrites.
 - [ ] Run focused/full checks and signed-in fictional three-story plus legacy one-story browser verification; clean test data, commit and document preview-only release status.
