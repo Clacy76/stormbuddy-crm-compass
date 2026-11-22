@@ -1,8 +1,7 @@
 import { EMPTY_PLAN, normalizePlanDocument, summarizePlan, type PlanDocument, type PlanSummary } from "./concept-plan";
 import type { PlanTrades } from "./plan-trades-model";
 
-/** Multi-story project envelope. Each floor owns a complete legacy PlanDocument. */
-export const MAX_PROJECT_FLOORS = 100;
+/** Multi-story project envelope. Each floor owns a complete legacy PlanDocument. No product floor-count cap. */
 export const DEFAULT_FLOOR_HEIGHT_FT = 9;
 export const GROUND_FLOOR_ID = "floor-ground";
 export const PLAN_PROJECT_VERSION = 2 as const;
@@ -66,11 +65,11 @@ export function normalizePlanProject(input: unknown): PlanProject {
   if (value.version !== PLAN_PROJECT_VERSION || !Array.isArray(value.floors)) return singleFloorProject(normalizePlanDocument(input));
   const floors: PlanFloor[] = [];
   const ids = new Set<string>(), levels = new Set<number>();
-  for (const raw of value.floors.slice(0, MAX_PROJECT_FLOORS)) {
+  for (const raw of value.floors) {
     if (!raw || typeof raw !== "object") continue;
     const candidate = raw as Partial<PlanFloor>;
     const level = Math.floor(finite(candidate.level, -1));
-    if (level < 0 || level >= MAX_PROJECT_FLOORS || levels.has(level)) continue;
+    if (!Number.isSafeInteger(level) || level < 0 || levels.has(level)) continue;
     let id = safeId(candidate.id, `floor-${level}`);
     while (ids.has(id)) id = `${id}-x`.slice(0, 100);
     const previous = floors.at(-1);
@@ -94,7 +93,7 @@ export function normalizePlanProject(input: unknown): PlanProject {
   floors.sort((a, b) => a.level - b.level);
   const byId = new Map(floors.map((floor) => [floor.id, floor]));
   const stairIds = new Set<string>(), pairs = new Set<string>(), stairs: PlanStairLink[] = [];
-  for (const raw of (Array.isArray(value.stairs) ? value.stairs : []).slice(0, MAX_PROJECT_FLOORS)) {
+  for (const raw of (Array.isArray(value.stairs) ? value.stairs : [])) {
     if (!raw || typeof raw !== "object") continue;
     const candidate = raw as Partial<PlanStairLink>;
     const lowerFloorId = safeId(candidate.lowerFloorId), upperFloorId = safeId(candidate.upperFloorId);
@@ -112,6 +111,12 @@ export function serializePlanProject(project: PlanProject): PlanDocument | Seria
   const floor = normalized.floors[0]!;
   if (normalized.floors.length === 1 && !normalized.stairs.length && floor.level === 0 && floor.id === GROUND_FLOOR_ID && floor.name === "Ground Floor" && floor.elevationFt === 0 && floor.heightFt === DEFAULT_FLOOR_HEIGHT_FT && !floor.showBelow && !floor.scaleCheck) return floor.document;
   return normalized as SerializedPlanProject;
+}
+
+export function planSaveErrorMessage(error: unknown) {
+  const message = error instanceof Error ? error.message : String(error || "Could not save plan");
+  if (/413|payload|request entity|row size|statement size|storage (?:limit|quota)|too large/i.test(message)) return `This project reached a backend request or storage limit, not a story-count cap. Reduce per-floor complexity or split the concept into separate plans. Your edits remain open. Provider detail: ${message}`;
+  return message;
 }
 
 export function projectFloor(project: PlanProject, floorId: string) {
@@ -142,11 +147,9 @@ function remapDocument(document: PlanDocument, floorId: string): PlanDocument {
   next.walls = next.walls.map((wall) => ({ ...wall, id: wallIds.get(wall.id)!, a: nodeIds.get(wall.a)!, b: nodeIds.get(wall.b)! }));
   next.openings = next.openings.map((opening) => ({ ...opening, id: openingIds.get(opening.id)!, wallId: wallIds.get(opening.wallId)! }));
   next.labels = (next.labels ?? []).map((label) => ({ ...label, id: `${prefix}-L-${label.id}`.slice(0, 100) }));
-  next.additions = (next.additions ?? []).map((addition) => ({
-    ...addition, id: `${prefix}-A-${addition.id}`.slice(0, 100),
-    nodeIds: addition.nodeIds.map((id) => nodeIds.get(id) ?? id), wallIds: addition.wallIds.map((id) => wallIds.get(id) ?? id), openingIds: addition.openingIds.map((id) => openingIds.get(id) ?? id),
-    posts: addition.posts.map((post) => ({ ...post, id: `${prefix}-P-${post.id}`.slice(0, 100) })),
-  }));
+  // Typical copies share geometry only: private photo additions and plan-file underlays stay on their source floor.
+  next.additions = [];
+  next.underlay = null;
   if (next.concept) next.concept = { ...next.concept, fingerprint: "" };
   if (next.trades) {
     const trades: PlanTrades = copy(next.trades), itemIds = new Map(trades.items.map((item) => [item.id, `${prefix}-TI-${item.id}`.slice(0, 80)]));
@@ -159,7 +162,7 @@ function remapDocument(document: PlanDocument, floorId: string): PlanDocument {
 }
 
 export function addFloorAtLevel(project: PlanProject, level: number, duplicateSourceId?: string, id = `floor-${level}`): { project: PlanProject; floor?: PlanFloor; error?: string } {
-  if (!Number.isInteger(level) || level < 1 || level >= MAX_PROJECT_FLOORS) return { project, error: `Floor level must be between 2 and ${MAX_PROJECT_FLOORS}.` };
+  if (!Number.isSafeInteger(level) || level < 1) return { project, error: "Enter a valid story number of 2 or higher." };
   if (project.floors.some((floor) => floor.level === level || floor.id === id)) return { project, error: `${ordinalFloorName(level)} already exists; select it instead of replacing it.` };
   const maxLevel = Math.max(...project.floors.map((floor) => floor.level));
   if (level > maxLevel + 1) return { project, error: `Add ${ordinalFloorName(maxLevel + 1)} first so floor elevations stay continuous.` };

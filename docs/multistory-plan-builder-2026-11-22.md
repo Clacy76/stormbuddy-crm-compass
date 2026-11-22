@@ -3,7 +3,7 @@
 ## Delivered
 
 - `/dashboard/plan-builder` now has an active-floor selector, Add Floor, editable floor names, elevations and story heights, a shared X/Y origin, and an optional dashed outline of the floor below.
-- Story count is not limited to three. The validated document bound is 100 floors to prevent unreasonable documents. Basements are not included.
+- Story count is project-defined with no fixed product cap; browser memory and backend request/storage limits are reported if reached. Basements are not included. The later commercial-tower verification is documented in `commercial-tower-plan-builder-2026-11-22.md`.
 - Walls, rooms/closed areas, openings, photo additions, underlays and trade coordination remain inside each floor's native `PlanDocument`. Only the active floor is editable. Undo snapshots the whole project.
 - Repeat typical floor copies a selected floor into a requested range of new levels with fresh internal IDs and independently editable geometry. Existing floors are never overwritten.
 - Scale verification compares an independently known wall length with the drawn wall on each floor. It reports matches/mismatches without silently resizing geometry.

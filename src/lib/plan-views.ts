@@ -131,7 +131,7 @@ export function frontElevation(document: PlanDocument, edge: PlanEdge, wallHeigh
 export type Face3D = { pts: [number, number, number][]; kind: "wall" | "roof" | "door" | "window" | "garage"; french?: boolean; depth: number; shade: number };
 
 /** Builds wall prisms, opening panels and a hip roof, rotated by yaw/pitch degrees and projected orthographically. */
-export function conceptual3D(document: PlanDocument, yawDeg: number, tiltDeg = 30, front: PlanEdge = "bottom", options: { wallHeightFt?: number; baseElevationFt?: number; includeRoof?: boolean; bounds?: ReturnType<typeof planBounds> } = {}) {
+export function conceptual3D(document: PlanDocument, yawDeg: number, tiltDeg = 30, front: PlanEdge = "bottom", options: { wallHeightFt?: number; baseElevationFt?: number; includeRoof?: boolean; includeOpenings?: boolean; bounds?: ReturnType<typeof planBounds> } = {}) {
   const A = VIEW_ASSUMPTIONS; const b = options.bounds ?? planBounds(document);
   const wallHeight = options.wallHeightFt ?? A.wallHeightFt, base = options.baseElevationFt ?? 0;
   const cx = (b.minX + b.maxX) / 2, cy = (b.minY + b.maxY) / 2;
@@ -156,7 +156,7 @@ export function conceptual3D(document: PlanDocument, yawDeg: number, tiltDeg = 3
     const shade = Math.abs(nx * Math.sin(yaw) - ny * Math.cos(yaw));
     push([[a.x, a.y, base], [c.x, c.y, base], [c.x, c.y, base + wallHeight], [a.x, a.y, base + wallHeight]], "wall", { shade });
     const wallDepth = faces[faces.length - 1]!.depth;
-    for (const o of document.openings.filter((item) => item.wallId === w.id)) {
+    for (const o of options.includeOpenings === false ? [] : document.openings.filter((item) => item.wallId === w.id)) {
       const placed = openingOnWall(o, w, document.nodes); if (!placed) continue; const rawHeight = openingHeights(o, wallHeight), h = { bottom: rawHeight.bottom + base, top: rawHeight.top + base };
       // Nudge panels just outside the wall plane so they draw on top of it.
       const off = 0.06, sx = placed.start.x, sy = placed.start.y, ex = placed.end.x, ey = placed.end.y;

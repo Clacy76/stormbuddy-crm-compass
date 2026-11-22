@@ -17,7 +17,7 @@ export const Route = createFileRoute("/_authenticated/dashboard/plan-builder")({
   }),
   head: () => ({ meta: [
     { title: "Plan Builder · StormBuddy" },
-    { name: "description", content: "Draw and revise tenant-secured room addition and garage concept plans with exact dimensions, openings, calibrated underlays and scaled PDF export." },
+    { name: "description", content: "Draw tenant-secured home, multi-story commercial and tower concept plans with searchable floors, exact dimensions, openings and scaled PDF export." },
     { property: "og:title", content: "Plan Builder · StormBuddy" },
     { property: "og:description", content: "Concept drawings for customer review and estimating inside StormBuddy CRM." },
     { property: "og:type", content: "website" },
@@ -32,7 +32,7 @@ function PlanBuilderPage() {
   const plans = useQuery({ queryKey: ["concept-plans", active.companyId], queryFn: () => listConceptPlans({ data: { companyId: active.companyId } }), enabled: !plan && !lead && !creating });
   const editing = !!plan || !!lead || !!creating;
   return <div className="space-y-4">
-    <div className="flex flex-wrap items-start justify-between gap-3"><div><h1 className="flex items-center gap-2 font-display text-xl font-bold text-ink"><DraftingCompass className="h-6 w-6 text-primary" />Plan Builder</h1><p className="mt-1 max-w-3xl text-sm text-muted-foreground">Room addition and garage extension concept drawings for customer review and estimating. Exact user-entered dimensions and manual underlay calibration still require field verification; these are not construction documents.</p></div>{!editing && <Button asChild><Link to="/dashboard/plan-builder" search={{ new: true }}><FilePlus2 className="h-4 w-4" />New blank plan</Link></Button>}</div>
+    <div className="flex flex-wrap items-start justify-between gap-3"><div><h1 className="flex items-center gap-2 font-display text-xl font-bold text-ink"><DraftingCompass className="h-6 w-6 text-primary" />Plan Builder</h1><p className="mt-1 max-w-3xl text-sm text-muted-foreground">Home additions, multi-story commercial buildings and tower concept drawings for customer review and estimating. Search and edit project-defined floors independently; exact dimensions and underlay calibration still require field verification. These are not structural, code or construction documents.</p></div>{!editing && <Button asChild><Link to="/dashboard/plan-builder" search={{ new: true }}><FilePlus2 className="h-4 w-4" />New blank plan</Link></Button>}</div>
     {editing ? <ConceptPlanEditor key={plan ?? lead ?? "new"} {...(plan ? { planId: plan } : {})} {...(lead ? { leadId: lead } : {})} onCreated={(planId) => void navigate({ search: { plan: planId }, replace: true })} /> : <>
       {plans.isLoading && <Card className="p-6 text-sm text-muted-foreground">Loading recent plans…</Card>}
       {plans.error && <Card className="border-destructive/40 p-4 text-sm text-destructive">{plans.error.message}</Card>}

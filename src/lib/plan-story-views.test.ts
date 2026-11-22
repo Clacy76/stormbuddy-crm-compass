@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addFloorAtLevel, singleFloorProject, updateFloorDocument } from "./plan-floors";
+import { addFloorAtLevel, duplicateTypicalFloors, singleFloorProject, updateFloorDocument } from "./plan-floors";
 import { stackedConceptual3D, stackedFrontElevation } from "./plan-story-views";
 import type { PlanDocument } from "./concept-plan";
 
@@ -16,6 +16,17 @@ describe("stacked multi-story views", () => {
     expect(elevation.floors.map((floor) => floor.baseElevationFt)).toEqual([0, 9, 18]);
     expect(elevation.floors.map((floor) => floor.openings[0]!.bottom)).toEqual([3, 12, 21]);
     expect(elevation.ridgeHeight).toBeGreaterThan(27);
+  });
+
+  it("simplifies a 50-story tower while retaining active-floor openings", () => {
+    const ground = singleFloorProject(rectangle());
+    const project = duplicateTypicalFloors(ground, ground.floors[0]!.id, Array.from({ length: 49 }, (_, index) => index + 1)).project;
+    const active = project.floors[49]!;
+    const model = stackedConceptual3D(project, -30, 28, "bottom", { simplified: true, activeFloorId: active.id });
+    expect(model.floorIds).toHaveLength(50);
+    expect(model.simplified).toBe(true);
+    expect(model.faces.filter((face) => face.kind === "window")).toHaveLength(1);
+    expect(model.faces.filter((face) => face.kind === "wall")).toHaveLength(200);
   });
 
   it("uses a shared origin and puts a roof only on the top occupied story", () => {

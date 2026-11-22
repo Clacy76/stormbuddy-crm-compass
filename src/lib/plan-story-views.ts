@@ -23,16 +23,16 @@ export function stackedFrontElevation(project: PlanProject, edge: PlanEdge): Sta
 }
 
 /** Stacked conceptual massing from the same native floor documents; only the top story receives a roof. */
-export function stackedConceptual3D(project: PlanProject, yawDeg: number, tiltDeg = 30, front: PlanEdge = "bottom") {
+export function stackedConceptual3D(project: PlanProject, yawDeg: number, tiltDeg = 30, front: PlanEdge = "bottom", options: { simplified?: boolean; activeFloorId?: string } = {}) {
   const occupied = project.floors.filter((floor) => floor.document.walls.length);
   const bounds = occupied.length ? occupied.map((floor) => planBounds(floor.document)).reduce((all, b) => {
     const minX = Math.min(all.minX, b.minX), minY = Math.min(all.minY, b.minY), maxX = Math.max(all.maxX, b.maxX), maxY = Math.max(all.maxY, b.maxY);
     return { minX, minY, maxX, maxY, width: Math.max(1, maxX - minX), height: Math.max(1, maxY - minY) };
   }) : planBounds(project.floors[0]?.document ?? { nodes: [], walls: [], openings: [], underlay: null, gridInches: 3, orthogonalSnap: true });
   const topId = occupied.at(-1)?.id;
-  const models = occupied.map((floor) => conceptual3D(floor.document, yawDeg, tiltDeg, front, { wallHeightFt: floor.heightFt, baseElevationFt: floor.elevationFt, includeRoof: floor.id === topId, bounds }));
+  const models = occupied.map((floor) => conceptual3D(floor.document, yawDeg, tiltDeg, front, { wallHeightFt: floor.heightFt, baseElevationFt: floor.elevationFt, includeRoof: floor.id === topId, includeOpenings: !options.simplified || floor.id === options.activeFloorId, bounds }));
   const faces = models.flatMap((model) => model.faces).sort((a, b) => b.depth - a.depth);
-  return { faces, ridgeHeight: Math.max(0, ...models.map((model) => model.ridgeHeight)), floorIds: occupied.map((floor) => floor.id) };
+  return { faces, ridgeHeight: Math.max(0, ...models.map((model) => model.ridgeHeight)), floorIds: occupied.map((floor) => floor.id), simplified: options.simplified === true };
 }
 
 export function viewFrontFloor(project: PlanProject): PlanFloor | undefined {

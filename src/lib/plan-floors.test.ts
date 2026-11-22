@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { PlanDocument } from "./concept-plan";
 import { normalizePlanDocument, summarizePlan } from "./concept-plan";
-import { addFloorAtLevel, addStairLink, duplicateTypicalFloors, normalizePlanProject, removeStairLink, serializePlanProject, singleFloorProject, stairIssues, summarizeProject, updateFloorDocument, updateStairMarker, verifyFloorScale } from "./plan-floors";
+import { addFloorAtLevel, addStairLink, duplicateTypicalFloors, normalizePlanProject, planSaveErrorMessage, removeStairLink, serializePlanProject, singleFloorProject, stairIssues, summarizeProject, updateFloorDocument, updateStairMarker, verifyFloorScale } from "./plan-floors";
 
 function rectangle(width = 12, depth = 20): PlanDocument {
   return {
@@ -22,21 +22,19 @@ describe("multi-floor plan projects", () => {
     expect(serializePlanProject(project)).toEqual(normalized);
   });
 
-  it("supports arbitrary project story counts and isolates edits by floor", () => {
+  it("supports a 50-story project, isolates floors 2/3/50 and preserves totals after reload", () => {
     let project = singleFloorProject(rectangle());
-    for (let level = 1; level < 12; level++) {
-      const result = addFloorAtLevel(project, level);
-      expect(result.error).toBeUndefined(); project = result.project;
-    }
-    expect(project.floors).toHaveLength(12);
-    const second = project.floors[1]!;
-    project = updateFloorDocument(project, second.id, rectangle(8, 10));
-    expect(summarizePlan(project.floors[0]!.document).addedAreaSqft).toBe(240);
-    expect(summarizePlan(project.floors[1]!.document).addedAreaSqft).toBe(80);
-    expect(summarizeProject(project).totalAreaSqft).toBe(320);
+    const copies = duplicateTypicalFloors(project, project.floors[0]!.id, Array.from({ length: 49 }, (_, index) => index + 1));
+    expect(copies.errors).toEqual([]); project = copies.project;
+    expect(project.floors).toHaveLength(50);
+    project = updateFloorDocument(project, project.floors[1]!.id, rectangle(8, 10));
+    project = updateFloorDocument(project, project.floors[2]!.id, rectangle(6, 10));
+    project = updateFloorDocument(project, project.floors[49]!.id, rectangle(10, 10));
+    expect(summarizeProject(project).totalAreaSqft).toBe(11520);
     const reloaded = normalizePlanProject(JSON.parse(JSON.stringify(serializePlanProject(project))));
-    expect(reloaded.floors).toHaveLength(12);
-    expect(summarizePlan(reloaded.floors[1]!.document).addedAreaSqft).toBe(80);
+    expect(reloaded.floors).toHaveLength(50);
+    expect(reloaded.floors.map((floor) => summarizePlan(floor.document).addedAreaSqft)).toEqual([240, 80, 60, ...Array(46).fill(240), 100]);
+    expect(summarizeProject(reloaded).totalAreaSqft).toBe(11520);
   });
 
   it("duplicates typical floors independently with remapped native and trade IDs", () => {
@@ -82,5 +80,30 @@ describe("multi-floor plan projects", () => {
     const mismatch = verifyFloorScale(project, project.floors[0]!.id, "ab", 10);
     expect(mismatch.check?.status).toBe("mismatch");
     expect(mismatch.project.floors[0]!.document).toEqual(project.floors[0]!.document);
+  });
+
+  it("duplicates geometry without cloning private photo additions or file underlays", () => {
+    const sourceDocument: PlanDocument = { ...rectangle(), underlay: { fileId: "private-underlay", name: "Private.pdf", x: 0, y: 0, widthFt: 20, aspectRatio: 1.3, opacity: 0.35, calibrated: true }, additions: [{ id: "private-addition", type: "room", attachment: "attached", side: "back", widthFt: 12, depthFt: 12, heightFt: 9, offsetFt: 0, gapFt: 0, dimensionSource: "user_confirmed", footprint: { x: 0, y: 20, w: 12, h: 12 }, nodeIds: [], wallIds: [], openingIds: [], posts: [], request: "Private job photo", photoFileIds: ["private-photo"], conceptFileId: "private-concept", createdAt: "2026-11-22T00:00:00Z" }] };
+    const source = singleFloorProject(sourceDocument);
+    const result = duplicateTypicalFloors(source, source.floors[0]!.id, [1]);
+    expect(result.project.floors[0]!.document.underlay?.fileId).toBe("private-underlay");
+    expect(result.project.floors[0]!.document.additions?.[0]?.photoFileIds).toEqual(["private-photo"]);
+    expect(result.project.floors[1]!.document.underlay).toBeNull();
+    expect(result.project.floors[1]!.document.additions).toEqual([]);
+  });
+
+  it("keeps adjacent stairs valid on floor 50 and rejects non-adjacent tower links", () => {
+    const ground = singleFloorProject(rectangle());
+    let project = duplicateTypicalFloors(ground, ground.floors[0]!.id, Array.from({ length: 49 }, (_, index) => index + 1)).project;
+    const top = addStairLink(project, project.floors[48]!.id, project.floors[49]!.id);
+    expect(top.error).toBeUndefined(); project = top.project;
+    expect(stairIssues(project)).toEqual([]);
+    expect(addStairLink(project, project.floors[47]!.id, project.floors[49]!.id).error).toMatch(/adjacent/);
+  });
+
+  it("explains storage/request limits without presenting them as a story cap", () => {
+    expect(planSaveErrorMessage(new Error("413 payload too large"))).toMatch(/not a story-count cap/);
+    expect(planSaveErrorMessage(new Error("413 payload too large"))).toMatch(/edits remain open/);
+    expect(planSaveErrorMessage(new Error("Permission denied"))).toBe("Permission denied");
   });
 });

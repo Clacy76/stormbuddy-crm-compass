@@ -1,8 +1,14 @@
 # Storm Buddy optimization roadmap
 
+## Commercial tower and skyscraper concepts — Nov 22, 2026
+
+- [x] Removed the floor-count product cap and Stormy's 100-floor validation; added searchable/scrollable floors, range/count duplication and explicit storage/request-limit errors.
+- [x] Typical copies receive independent geometry/trade IDs but exclude private photo additions and file underlays; active-story editing, whole-project undo and immutable per-floor revision saving are preserved.
+- [x] Passed 1,068 tests/typecheck and fictional 3-story home plus 50-story tower browser checks: floors 2/3/50 edits, 360/5,000 sq ft totals, adjacent stairs, persistence, 3/50-page PDFs and real Stormy floor-50 targeting. Simplified tower elevation/3D passed. Preview-only; no publish. Evidence: docs/commercial-tower-plan-builder-2026-11-22.md.
+
 ## Multi-story Plan Builder — Nov 22, 2026
 
-- [x] Add arbitrary story counts (validated 100-floor document bound), floor selection, names, heights/elevations, shared origin, optional below-floor outline, isolated native editing and whole-project undo; support independent typical-floor duplication and non-mutating scale verification.
+- [x] Add project-defined story counts, floor selection, names, heights/elevations, shared origin, optional below-floor outline, isolated native editing and whole-project undo; support independent typical-floor duplication and non-mutating scale verification.
 - [x] Preserve old one-story revisions and existing tenant/lead authorization, immutable revisions, additions and trade layers; add validated paired conceptual stair links and per-floor/total areas.
 - [x] Add selected/all-floor PDF export and stacked conceptual elevation/rotatable 3D; extend typed Stormy intents for named floors and typical-floor copies without cross-floor overwrites.
 - [x] Passed 1,064 tests/typecheck and signed-in fictional five-floor drawing, isolation, stairs, undo, scale, views, save/reopen and five-page PDF checks; real Stormy added/duplicated floor six and saved revision two. Legacy one-story save/reopen and original storage shape passed. Preview-only; no publish. Evidence: docs/multistory-plan-builder-2026-11-22.md.
