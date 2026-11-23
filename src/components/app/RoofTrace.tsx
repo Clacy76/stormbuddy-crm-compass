@@ -17,12 +17,13 @@ import type { Tables } from "@/integrations/supabase/types";
 const COLORS = ["#FF783D", "#3B82F6", "#22C55E", "#A855F7", "#EAB308", "#EC4899", "#14B8A6", "#F97316"];
 
 /** Provider-separate multi-structure tracing. Uploaded ortho geometry never shares a Google map or imports Google guides. */
-export function RoofTrace({ companyId, leadId, measurement, onSaved, onClose }: {
+export function RoofTrace({ companyId, leadId, measurement, onSaved, onClose, diagnostics = false }: {
   companyId: string;
   leadId?: string | null | undefined;
   measurement: Tables<"roof_measurements">;
   onSaved: (row: Tables<"roof_measurements">) => void;
   onClose: () => void;
+  diagnostics?: boolean;
 }) {
   const segments = (Array.isArray(measurement.segments) ? measurement.segments : []) as unknown as ScanSegment[];
   const savedVisual = measurement.visual_source && !Array.isArray(measurement.visual_source) ? measurement.visual_source as unknown as VisualSourceSnapshot : null;
@@ -73,7 +74,7 @@ export function RoofTrace({ companyId, leadId, measurement, onSaved, onClose }: 
   const save = async () => {
     setSaving(true);
     try {
-      const row = await saveFn({ data: { companyId, leadRecId: leadId ?? "", sourceId: measurement.id, facets, edgeKinds } });
+      const row = await saveFn({ data: { companyId, leadRecId: leadId ?? "", sourceId: measurement.id, facets, edgeKinds, diagnostics: diagnostics === true } });
       toast.success(edgeTotals.complete ? "Independent ortho report and classified edges saved · original kept" : "Independent ortho area saved · edge review remains incomplete");
       onSaved(row);
     } catch (cause) { toast.error(cause instanceof Error ? cause.message : "Couldn't save traced report"); }
@@ -115,7 +116,7 @@ export function RoofTrace({ companyId, leadId, measurement, onSaved, onClose }: 
         </div>
 
         <div className="min-h-0 overflow-y-auto border-t p-3 lg:border-l lg:border-t-0">
-          <ImagerySourcesPanel companyId={companyId} sourceId={measurement.id} canEdit center={{ lat: measurement.lat, lng: measurement.lng }} onSelectionChange={onImagerySelection} />
+          <ImagerySourcesPanel diagnostics={diagnostics === true} companyId={companyId} sourceId={measurement.id} canEdit center={{ lat: measurement.lat, lng: measurement.lng }} onSelectionChange={onImagerySelection} />
           <p className="my-2 text-xs text-muted-foreground">Visual source: <strong>{imagerySelection.provider === "upload" ? "Licensed / user-owned ortho" : "Google Maps · authorization required"}</strong>. The original report stays unchanged; an uploaded-ortho correction imports no Google response, panels, building resource, or guides.</p>
           <div className="grid grid-cols-2 gap-2 text-sm">
             <Stat k="Traced roof area" v={`${fmtSqft(totals.sqft)} sq ft`} /><Stat k="Squares (no waste)" v={fmtSquares(squares(totals.sqft))} />

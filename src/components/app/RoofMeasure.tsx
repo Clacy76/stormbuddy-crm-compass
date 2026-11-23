@@ -85,6 +85,7 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
   const createOrtho = useServerFn(createUploadedRoofWorkspace);
   useEffect(() => { void accessFn({ data: { companyId } }).then(setAccess).catch(() => setAccess(null)); }, [companyId, accessFn]);
   const { data: platformRole } = useQuery({ queryKey: ["platform-role"], queryFn: () => getPlatformRole(), staleTime: 30000 });
+  const platformSuperAdmin = canManagePlatform(platformRole);
   useEffect(() => {
     let alive = true;
     setList([]); setError(null);
@@ -188,7 +189,7 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
   const startOrtho = async () => {
     setBusy(true);
     try {
-      const row = await createOrtho({ data: { companyId, leadRecId: leadId ?? "", address } });
+      const row = await createOrtho({ data: { companyId, leadRecId: leadId ?? "", address, diagnostics: true } });
       setList((current) => [row, ...current.filter((item) => item.id !== row.id)]); setSel(row.id); setEditing(false); openTrace();
     } catch (cause) { toast.error(cause instanceof Error ? cause.message : "Couldn't start the ortho workspace"); }
     finally { setBusy(false); }
@@ -197,7 +198,7 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
     if (!m) return;
     setReviewingBuilding(true);
     try {
-      const updated = await reviewBuilding({ data: { companyId, measurementId: m.id, status } });
+      const updated = await reviewBuilding({ data: { companyId, measurementId: m.id, status, diagnostics: true } });
       setList((current) => current.map((row) => row.id === updated.id ? updated : row));
       toast.success(status === "confirmed" ? "Building match confirmed · source geometry unchanged" : status === "rejected" ? "Building marked as not matching" : "Building returned to unverified");
     } catch (e) { toast.error(e instanceof Error ? e.message : "Couldn't review building match"); }
@@ -242,11 +243,11 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
             <h3 className="font-display text-xl font-bold text-ink">{m.formatted_address ?? m.address}</h3>
             <p className="text-xs text-muted-foreground">Report {m.id.slice(0, 8).toUpperCase()} · measured {new Date(m.created_at).toLocaleString()} · imagery {m.imagery_date ?? NA}{m.imagery_quality ? ` (${m.imagery_quality.toLowerCase()} quality)` : ""}</p>
             {m.message && <p className="text-xs text-muted-foreground">{m.message}</p>}
-            <p className="text-xs text-muted-foreground">{traced ? "Building scope: included manually labeled structures below." : "Building scope: one Google closest-building result; main-house identity and detached-roof coverage unverified. No automatic guest-house/shed discovery."}</p>
+            {platformSuperAdmin && <p className="text-xs text-muted-foreground">{traced ? "Building scope: included manually labeled structures below." : "Building scope: one Google closest-building result; main-house identity and detached-roof coverage unverified. No automatic guest-house/shed discovery."}</p>}
           </div>
           <div className="no-print flex flex-wrap gap-2">
             {canEdit && access?.googleAdjustments && planes.length > 0 && !editing && <Button size="sm" variant="outline" onClick={startEdit}><Move className="h-4 w-4" /> Adjust boxes</Button>}
-            {canEdit && (planes.length > 0 || m.provider === "Uploaded ortho workspace") && !editing && <Button size="sm" variant="outline" onClick={openTrace}><Map className="h-4 w-4" /> Trace on licensed imagery</Button>}
+            {platformSuperAdmin && canEdit && (planes.length > 0 || m.provider === "Uploaded ortho workspace") && !editing && <Button size="sm" variant="outline" onClick={openTrace}><Map className="h-4 w-4" /> Trace on licensed imagery</Button>}
             {editing && <>
               <Button size="sm" variant="outline" onClick={addBox} disabled={draft.length >= 60 || saving}><Plus className="h-4 w-4" /> Add box</Button>
               <Button size="sm" onClick={saveAdjustment} disabled={saving || draft.length === 0}><Check className="h-4 w-4" /> {saving ? "Saving…" : "Save as new report"}</Button>
@@ -258,7 +259,7 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
           </div>
         </div>
 
-        <CollapseSection title={`Source & building match · ${m.building_match_status}`} className="rounded-md border p-3 text-sm">
+        {platformSuperAdmin && <CollapseSection title={`Platform Super Admin · Source & building match · ${m.building_match_status}`} defaultExpanded={false} className="rounded-md border border-dashed p-3 text-sm">
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             <div><p className="text-xs text-muted-foreground">Requested address</p><p>{m.address}</p></div>
             <div><p className="text-xs text-muted-foreground">Resolved address</p><p>{m.formatted_address ?? NA}</p></div>
@@ -283,7 +284,7 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
             {canEdit && m.building_match_status !== "rejected" && <Button size="sm" variant="ghost" disabled={reviewingBuilding} onClick={() => void setBuildingStatus("rejected")}>Wrong building</Button>}
             <p className="text-xs text-muted-foreground">Review changes identity status only; it never changes area, edges, or the original response.</p>
           </div>
-        </CollapseSection>
+        </CollapseSection>}
 
         {!independentVisualSource && viewCenter && <GooglePropertyPictures key={m.id} lat={viewCenter.lat} lng={viewCenter.lng} address={m.formatted_address ?? m.address} imageryDate={m.imagery_date} />}
 
@@ -429,7 +430,7 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
 
         <p className="text-xs text-muted-foreground">Source: {m.provider}. Area is sloped roof area (sq m × 10.7639). Pitch is the area-weighted average. Planes under 2/12 count as flat. Verify on site before ordering materials.</p>
 
-        {canManagePlatform(platformRole) && <div className="no-print rounded-lg border border-dashed border-border bg-muted/20 p-3">
+        {platformSuperAdmin && <div className="no-print rounded-lg border border-dashed border-border bg-muted/20 p-3">
           <ImagerySourcesPanel diagnostics companyId={companyId} sourceId={m.id} canEdit={canEdit} center={{ lat: m.lat, lng: m.lng }} />
         </div>}
       </div>
@@ -444,14 +445,14 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
             {list.map((x, i) => <option key={x.id} value={x.id}>{quick ? `${x.formatted_address ?? x.address} · ` : i === 0 ? "Latest · " : ""}{new Date(x.created_at).toLocaleDateString()}{x.status !== "done" ? " (no data)" : ""}</option>)}
           </select>}
           {canEdit && <Button size="sm" disabled={busy || !address} onClick={() => void go()}>{busy ? "Working…" : m ? "Measure again" : "Measure roof"}</Button>}
-          {canEdit && <Button size="sm" variant="outline" disabled={busy || !address} onClick={() => void startOrtho()}><ImagePlus className="h-4 w-4" /> Start licensed ortho</Button>}
+          {platformSuperAdmin && canEdit && <Button size="sm" variant="outline" disabled={busy || !address} onClick={() => void startOrtho()}><ImagePlus className="h-4 w-4" /> Start licensed ortho</Button>}
           {canEdit && !access?.sandbox && access && !access.googleSolarUseReviewed && <p className="w-full text-xs text-muted-foreground">{GOOGLE_SOLAR_USE_REVIEW_MESSAGE}</p>}
         </div>
       {error && <div role="alert" className="mt-3 rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive"><p className="font-semibold">Measurement request needs attention</p><p className="mt-1">{error}</p><p className="mt-1 text-xs">No replacement report is created from a failed request. Earlier saved reports remain available.</p></div>}
-      {!m && <p className="mt-2 text-sm text-muted-foreground">{quick ? "Enter an address above, then choose Measure roof or Start licensed ortho. Nothing is tied to a customer until you save a lead." : `No measurement yet for ${address || "this address"}. Choose Measure roof for the provider report or Start licensed ortho to use permitted imagery.`}</p>}
+      {!m && <p className="mt-2 text-sm text-muted-foreground">{quick ? `Enter an address above, then choose Measure roof${platformSuperAdmin ? " or Start licensed ortho" : ""}. Nothing is tied to a customer until you save a lead.` : `No measurement yet for ${address || "this address"}. Choose Measure roof for the property report${platformSuperAdmin ? " or Start licensed ortho to use permitted imagery" : ""}.`}</p>}
       {m && !ok && <p className="mt-2 text-sm text-muted-foreground">{m.message}</p>}
       {tracing && m && ok && (
-        <RoofTrace companyId={companyId} leadId={leadId} measurement={m} onClose={() => setTracing(false)}
+        <RoofTrace diagnostics companyId={companyId} leadId={leadId} measurement={m} onClose={() => setTracing(false)}
           onSaved={(r) => { setList((p) => [r, ...p]); setSel(r.id); setTracing(false); }} />
       )}
       {ok && m && (

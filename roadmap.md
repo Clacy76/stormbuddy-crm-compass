@@ -1,5 +1,11 @@
 # Storm Buddy optimization roadmap
 
+## Embedded measurement technical-detail simplification — Nov 23, 2026
+
+- [x] Remove Source & building match, requested/resolved provider details, IDs, coordinates, building-review controls, licensed-source tracing entry, and all provider-selection UI from regular users' embedded CRM measurement report; preserve property address, automatic property imagery, measurements, and simple imagery status/retry.
+- [x] Keep the technical source/building and provider controls together for verified platform Super Admin only, with diagnostics-mode backend authorization on building review, ortho workspace creation, source selection/upload, and traced-report saves without weakening tenant/record checks.
+- [x] Verify the exact embedded lead view as a company owner and as platform Super Admin, run full tests and automatic build/typecheck, clean temporary fixtures, and keep preview-only. Evidence appended: docs/crm-lead-provider-diagnostics-access-2026-11-23.md. Preview only; no publish.
+
 ## Lead measurement provider diagnostics access — Nov 23, 2026
 
 - [x] Hid Image Resource Provider View from every non-platform-Super-Admin role in the CRM lead embedded measurement report; exposed it to Super Admin only as a deferred, collapsed admin control after the ordinary property imagery and results.

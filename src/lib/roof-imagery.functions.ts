@@ -41,13 +41,14 @@ export const getImageryAccess = createServerFn({ method: "POST" })
 /** Starts a provider-independent measurement without geocoding, Solar, Google imagery, or an existing scan. */
 export const createUploadedRoofWorkspace = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: { companyId: string; leadRecId?: string; address: string }) => {
+  .inputValidator((data: { companyId: string; leadRecId?: string; address: string; diagnostics?: boolean }) => {
     if (!uuid(data.companyId)) throw new Error("Invalid company");
     const address = String(data.address ?? "").trim();
     if (address.length < 5 || address.length > 200) throw new Error("Enter a full street address");
-    return { companyId: data.companyId, leadRecId: String(data.leadRecId ?? "").slice(0, 80), address };
+    return { companyId: data.companyId, leadRecId: String(data.leadRecId ?? "").slice(0, 80), address, diagnostics: data.diagnostics === true };
   })
   .handler(async ({ data, context }) => {
+    if (data.diagnostics) await requirePlatformSuperAdmin(context);
     await permission(context.supabase, data.companyId, "edit");
     const recent = await context.supabase.from("roof_measurements").select("*").eq("company_id", data.companyId).eq("provider", "Uploaded ortho workspace").eq("address", data.address).gte("created_at", new Date(Date.now() - 120_000).toISOString()).order("created_at", { ascending: false }).limit(1);
     const existing = recent.data?.find((row) => data.leadRecId ? row.lead_rec_id === data.leadRecId : !row.lead_rec_id);

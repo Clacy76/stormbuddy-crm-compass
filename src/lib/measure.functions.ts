@@ -9,6 +9,7 @@ import type { Json } from "@/integrations/supabase/types";
 import { measurementProviderError } from "@/lib/measure-errors";
 import { measurementAccess } from "@/lib/billing-bridge";
 import { internalToolAccess } from "@/lib/internal-demo";
+import { requirePlatformSuperAdmin } from "@/lib/platform-admin";
 
 async function googleRequestError(response: Response, operation: string): Promise<Error> {
   const body = await response.text();
@@ -179,7 +180,7 @@ export const saveAdjustedRoof = createServerFn({ method: "POST" })
 /** Saves a map-traced correction (facet polygons drawn over satellite imagery). Areas are recomputed server-side from lat/lng geometry; client-sent areas are ignored. No Google call, so it doesn't count against the daily limit. */
 export const saveTracedRoof = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { companyId: string; leadRecId?: string; sourceId: string; facets: TraceFacet[]; edgeKinds?: Record<string, TraceEdgeKindInput> }) => {
+  .inputValidator((d: { companyId: string; leadRecId?: string; sourceId: string; facets: TraceFacet[]; edgeKinds?: Record<string, TraceEdgeKindInput>; diagnostics?: boolean }) => {
     if (!/^[0-9a-f-]{36}$/i.test(d.companyId)) throw new Error("Invalid company");
     if (!/^[0-9a-f-]{36}$/i.test(d.sourceId)) throw new Error("Invalid source report");
     const input = Array.isArray(d.facets) ? d.facets : [];
@@ -195,9 +196,10 @@ export const saveTracedRoof = createServerFn({ method: "POST" })
     })) as TraceFacet[];
     const err = traceFacetError(facets) ?? traceEdgeInputError(facets, d.edgeKinds ?? {});
     if (err) throw new Error(err);
-    return { companyId: d.companyId, leadRecId: String(d.leadRecId ?? "").slice(0, 80), sourceId: d.sourceId, facets, edgeKinds: d.edgeKinds ?? {} };
+    return { companyId: d.companyId, leadRecId: String(d.leadRecId ?? "").slice(0, 80), sourceId: d.sourceId, facets, edgeKinds: d.edgeKinds ?? {}, diagnostics: d.diagnostics === true };
   })
   .handler(async ({ data, context }) => {
+    if (data.diagnostics) await requirePlatformSuperAdmin(context);
     const { data: ok } = await context.supabase.rpc("has_perm", { _company: data.companyId, _area: "leads", _action: "edit" });
     if (!ok) throw new Error("You don't have permission to adjust measurements");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -274,12 +276,13 @@ export const saveTracedRoof = createServerFn({ method: "POST" })
 /** Records a person's review of Google's closest-building match without changing source geometry. */
 export const setRoofBuildingMatch = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { companyId: string; measurementId: string; status: "unverified" | "confirmed" | "rejected" }) => {
+  .inputValidator((d: { companyId: string; measurementId: string; status: "unverified" | "confirmed" | "rejected"; diagnostics?: boolean }) => {
     if (!/^[0-9a-f-]{36}$/i.test(d.companyId) || !/^[0-9a-f-]{36}$/i.test(d.measurementId)) throw new Error("Invalid measurement");
     if (!["unverified", "confirmed", "rejected"].includes(d.status)) throw new Error("Invalid building-match status");
-    return { companyId: d.companyId, measurementId: d.measurementId, status: d.status };
+    return { companyId: d.companyId, measurementId: d.measurementId, status: d.status, diagnostics: d.diagnostics === true };
   })
   .handler(async ({ data, context }) => {
+    if (data.diagnostics) await requirePlatformSuperAdmin(context);
     const { data: ok } = await context.supabase.rpc("has_perm", { _company: data.companyId, _area: "leads", _action: "edit" });
     if (!ok) throw new Error("You don't have permission to review this building");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
