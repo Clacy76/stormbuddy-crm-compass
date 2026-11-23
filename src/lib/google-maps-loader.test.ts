@@ -65,8 +65,8 @@ describe("roof Google Maps loader", () => {
     await expect(loadRoofGoogleMaps("browser-key", undefined)).rejects.toThrow(GOOGLE_MAP_AUTH_MESSAGE);
   });
 
-  it("identifies the managed-key custom-domain blocker without making a request", async () => {
-    expect(googleMapsHostMessage("newlook.stormbuddy.co")).toBe(GOOGLE_MAP_AUTH_MESSAGE);
+  it("lets Google evaluate customer-owned keys on the custom domain instead of permanently blocking the hostname", () => {
+    expect(googleMapsHostMessage("newlook.stormbuddy.co")).toBeNull();
     expect(googleMapsHostMessage("id-preview--example.lovable.app")).toBeNull();
   });
 });

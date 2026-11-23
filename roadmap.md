@@ -4,6 +4,7 @@
 
 - [x] Replaced the lead Overview's keyless Google iframe with the existing supported satellite viewer, without touching standalone BuddyScope or other map paths. Leads without coordinates reuse the latest authorized saved-measurement building/property center rather than guessing or making another geocoder request.
 - [x] Passed 6 focused and 1,076 full tests, typecheck/build and signed-in read-only checks of Tiffany Antony's CRM lead Overview and saved report: both supported viewers present, no lead/report keyless iframe, 1,343 sq ft and three roof shapes preserved, provider failure/retry available and zero page errors.
+- [x] Removed the shared loader's permanent newlook.stormbuddy.co hostname block so a future customer-owned authorized key can work; Google still evaluates and rejects the currently managed key on unauthorized origins.
 - [ ] GOOGLE ORIGIN ACCEPTANCE — actual satellite tiles remain NOT VERIFIED because live Google rendering is unavailable in this sandbox. Owner must validate display/pan/zoom on the authorized Lovable preview; newlook.stormbuddy.co still needs a customer-owned browser key. Preview only; no publish.
 
 ## Supported Google satellite in saved CRM measurements — Nov 23, 2026

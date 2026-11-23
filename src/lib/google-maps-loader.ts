@@ -7,8 +7,9 @@ const authListeners = new Set<(message: string) => void>();
 
 export const GOOGLE_MAP_AUTH_MESSAGE = "Google Maps authorization failed. Check the browser key's API access and website allowlist. The managed key supports Lovable preview domains; newlook.stormbuddy.co needs a customer-owned browser key that allows that domain.";
 
-export function googleMapsHostMessage(hostname: string): string | null {
-  if (hostname === "newlook.stormbuddy.co") return GOOGLE_MAP_AUTH_MESSAGE;
+export function googleMapsHostMessage(_hostname: string): string | null {
+  // A hostname alone cannot determine authorization: a customer-owned key may allow this custom domain.
+  // Let Google evaluate the configured key and report gm_authFailure instead of permanently blocking the host here.
   return null;
 }
 
