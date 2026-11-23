@@ -1,5 +1,15 @@
 # Storm Buddy optimization roadmap
 
+## BuddyScope image display — Nov 23, 2026
+
+- [ ] Inspect the uploaded BuddyScope screenshots and identify the failing image/provider path; distinguish the standalone BuddyScope project from this CRM before making any change.
+
+## Google property picture availability — Nov 23, 2026
+
+- [x] Inventoried measurement selector/report, lead property map, screenshot-import verification, storm-map pin panel, exterior measurements, licensed tracing/upload flow, backend scan/imagery functions, APIs and database routines; preserved provider separation and tracing restrictions.
+- [x] Replaced the pin panel's rejected key-based Street View embed with the verified keyless satellite picture and direct Street View alternative; Google pictures stay off independent uploaded-imagery reports.
+- [x] Passed all 1,071 tests, typecheck and build; signed-in visual checks passed for Tiffany's measurement and a real map pin, with zero rejected keyed requests. Street View opened Google correctly but reported no imagery at the checked John Test property, so availability remains address-dependent. Preview-only; no publish.
+
 ## Commercial tower and skyscraper concepts — Nov 22, 2026
 
 - [x] Removed the floor-count product cap and Stormy's 100-floor validation; added searchable/scrollable floors, range/count duplication and explicit storage/request-limit errors.

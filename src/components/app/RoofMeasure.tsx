@@ -276,7 +276,7 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
 
         <div className="no-print"><ImagerySourcesPanel companyId={companyId} sourceId={m.id} canEdit={canEdit} center={{ lat: m.lat!, lng: m.lng! }} /></div>
 
-        {typeof m.lat === "number" && typeof m.lng === "number" && <GooglePropertyPictures lat={m.lat} lng={m.lng} address={m.formatted_address ?? m.address} imageryDate={m.imagery_date} />}
+        {visualSource?.provider !== "upload" && m.provider !== "Uploaded ortho workspace" && typeof m.lat === "number" && typeof m.lng === "number" && <GooglePropertyPictures lat={m.lat} lng={m.lng} address={m.formatted_address ?? m.address} imageryDate={m.imagery_date} />}
 
         <div className="grid gap-4 lg:grid-cols-5">
           <CollapseSection title="Roof geometry · provider-separate" className="lg:col-span-3">

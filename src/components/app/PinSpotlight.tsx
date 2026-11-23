@@ -10,26 +10,19 @@ import { useCrm } from "@/components/app/CrmContext";
 import { usePerms } from "@/lib/dash-role";
 import { useGeocodeLead } from "@/lib/lead-geocode";
 import { AddressAutocomplete } from "@/components/app/AddressAutocomplete";
-
-const KEY = import.meta.env["VITE_LOVABLE_CONNECTOR_GOOGLE_MAPS_BROWSER_KEY"] as string | undefined;
-
-/** The managed browser key only answers for deployed StormBuddy hosts, not the local dev preview. */
-const embeddable = () => {
-  const h = window.location.hostname;
-  return !/-devserver-.*\.lovableproject\.com$/.test(h) && !/^localhost$/.test(h) && !/^127\.0\.0\.1$/.test(h);
-};
+import { googleSatelliteEmbedUrl, googleStreetViewUrl } from "@/lib/google-property-imagery";
 
 /** Side panel for a pin the roofer clicked: who lives there, what hail did, the street outside, and a way to correct the address the pin sits on. */
 export function PinSpotlight({ pin, onClose, onMoved }: { pin: Pin; onClose: () => void; onMoved?: (lat: number, lng: number) => void }) {
-  const [canEmbed, setCanEmbed] = useState(false);
   const { leads, saveRecord, adoptLead } = useCrm();
   const canEdit = usePerms()("leads", "edit") !== "none";
   const geocodeLead = useGeocodeLead();
   const [draft, setDraft] = useState(pin.address);
   const [busy, setBusy] = useState(false);
-  useEffect(() => { setCanEmbed(!!KEY && embeddable()); }, []);
   useEffect(() => { setDraft(pin.address); }, [pin.id, pin.address]);
-  const pano = `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${pin.lat},${pin.lng}`;
+  const point = { lat: pin.lat, lng: pin.lng };
+  const satellite = googleSatelliteEmbedUrl(point);
+  const pano = googleStreetViewUrl(point);
   const maps = `https://www.google.com/maps/search/?api=1&query=${pin.lat},${pin.lng}`;
   const hit = pin.hit;
   // Lead pins carry the lead's record id; knock zones and checked addresses don't.
@@ -94,12 +87,13 @@ export function PinSpotlight({ pin, onClose, onMoved }: { pin: Pin; onClose: () 
           </div>
         ) : <p className="text-[11px] text-muted-foreground">Your role can't change lead addresses. Ask the company owner to correct it.</p>)}
 
-        {canEmbed && KEY
-          ? <iframe title={`Street view of ${pin.address || pin.name}`} src={`https://www.google.com/maps/embed/v1/streetview?key=${KEY}&location=${pin.lat},${pin.lng}&heading=0&pitch=0`} className="h-48 w-full rounded-lg border border-border" loading="lazy" referrerPolicy="strict-origin-when-cross-origin" />
-          : <div className="grid h-28 place-items-center rounded-lg border border-dashed border-border bg-muted/40 px-3 text-center text-xs text-muted-foreground">Street view opens in Google Maps.</div>}
+        {satellite
+          ? <iframe data-testid="pin-google-satellite-view" title={`Google satellite picture of ${pin.address || pin.name}`} src={satellite} className="h-48 w-full rounded-lg border border-border" loading="lazy" referrerPolicy="no-referrer-when-downgrade" allowFullScreen />
+          : <div className="grid h-28 place-items-center rounded-lg border border-dashed border-border bg-muted/40 px-3 text-center text-xs text-muted-foreground">Correct this pin's coordinates to load its Google property picture.</div>}
+        <p className="text-[11px] text-muted-foreground">Google satellite picture · Street View opens separately in Google Maps.</p>
         <div className="flex gap-2">
           {leadId && <Button asChild size="sm" className="flex-1"><Link to="/dashboard/leads/$leadId" params={{ leadId }}><ArrowRight className="h-3.5 w-3.5" />Open lead</Link></Button>}
-          <Button asChild size="sm" variant={leadId ? "outline" : "hero"} className={leadId ? "" : "flex-1"}><a href={pano} target="_blank" rel="noreferrer"><ExternalLink className="h-3.5 w-3.5" />Street view</a></Button>
+          {pano && <Button asChild size="sm" variant={leadId ? "outline" : "hero"} className={leadId ? "" : "flex-1"}><a href={pano} target="_blank" rel="noreferrer"><ExternalLink className="h-3.5 w-3.5" />Street view</a></Button>}
           <Button asChild size="sm" variant="outline"><a href={maps} target="_blank" rel="noreferrer">Map</a></Button>
         </div>
       </CardContent>
