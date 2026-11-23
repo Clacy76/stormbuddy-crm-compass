@@ -2,7 +2,8 @@
 
 ## BuddyScope image display — Nov 23, 2026
 
-- [ ] Inspect the uploaded BuddyScope screenshots and identify the failing image/provider path; distinguish the standalone BuddyScope project from this CRM before making any change.
+- [x] Inspected all three uploaded screenshots and the separate Buddy Scope project's read-only source at commit `4a125283`: Maps JavaScript workspace, Street View, report static imagery and satellite panel counting all depend on the rejected website browser key; saved measurements and uploaded photos are unaffected.
+- [ ] BUDDYSCOPE PROJECT FOLLOW-UP — that separate project must be opened for its own repair. Display-only satellite can reuse the keyless picture viewer without enabling tracing; report export and AI panel counting need an authorized image-source path rather than an iframe substitute. No BuddyScope code, credentials, provider settings or deployment changed here.
 
 ## Google property picture availability — Nov 23, 2026
 
