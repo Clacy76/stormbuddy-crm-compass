@@ -9,7 +9,7 @@ export function CollapseSection({ title, children, actions, className = "", head
   return (
     <section className={`min-w-0 ${className}`}>
       <div className={`flex flex-wrap items-center justify-between gap-2 ${headingClassName}`}>
-        <Button variant="ghost" size="sm" className="h-auto min-h-9 min-w-0 justify-start whitespace-normal text-left font-display font-bold text-ink" aria-expanded={expanded} aria-controls={id} onClick={() => setExpanded((value) => { const next = !value; onExpandedChange?.(next); return next; })}>
+        <Button variant="ghost" size="sm" className="h-auto min-h-9 min-w-0 justify-start whitespace-normal text-left font-display font-bold text-ink" aria-expanded={expanded} aria-controls={id} onClick={() => { const next = !expanded; setExpanded(next); onExpandedChange?.(next); }}>
           <ChevronDown className={`h-4 w-4 shrink-0 transition-transform motion-reduce:transition-none ${expanded ? "rotate-180" : ""}`} />
           <span className="min-w-0">{title}</span>
         </Button>

@@ -17,7 +17,7 @@ describe('platform access', () => {
     await expect(requirePlatformSuperAdmin(context)).rejects.toThrow('Platform Super Admin access required');
     expect(canManagePlatform('owner')).toBe(false);
     expect(canManagePlatform('admin')).toBe(false);
-    expect(canManagePlatform('salesperson')).toBe(false);
+    expect(canManagePlatform('sales')).toBe(false);
   });
   it('fails provider diagnostics closed when platform-role verification fails', async () => {
     const context = { supabase: { rpc: async () => ({ data: null, error: new Error('unavailable') }) } };

@@ -2,9 +2,11 @@
 
 ## Lead measurement provider diagnostics access — Nov 23, 2026
 
-- [ ] Hide Image Resource Provider View from every non-platform-Super-Admin role in the CRM lead embedded measurement report; expose it to Super Admin only as a deferred, collapsed admin control after the ordinary property imagery and results.
-- [ ] Add server-side is_super_admin enforcement to diagnostics-mode workspace reads, selection saves and reference uploads while retaining existing record/tenant permission checks and ordinary tracing/property-picture access.
-- [ ] Verify platform Super Admin versus company owner and sales rep, ordinary property-picture/error states, focused/full tests, typecheck/build and preview; keep the Google repair scoped to the CRM lead embedded measurements view and do not publish.
+- [x] Hid Image Resource Provider View from every non-platform-Super-Admin role in the CRM lead embedded measurement report; exposed it to Super Admin only as a deferred, collapsed admin control after the ordinary property imagery and results.
+- [x] Added server-side is_super_admin enforcement to diagnostics-mode workspace reads, selection saves, reference uploads and deletion while retaining existing record/tenant permission checks and ordinary tracing/property-picture access.
+- [x] Passed 1,079 tests, automatic typecheck/build and signed-in fictional owner/sales/Super Admin checks; direct sales diagnostics reads/saves/uploads were denied, ordinary workspace retrieval remained allowed, and Super Admin made zero diagnostics requests before expanding and one after. Evidence: docs/crm-lead-provider-diagnostics-access-2026-11-23.md. Preview only; no publish.
+- [x] Uploaded screenshot follow-up: current lead report has no provider-placeholder text over the roof-geometry canvas and presents the separate Google property picture/error/retry above it; no provider overlay or measured-geometry change.
+- [x] Removed the temporary fictional measurement and owner/sales registrations and memberships; cleanup query confirmed zero remaining test rows. Actual Google tile acceptance remains NOT VERIFIED in this sandbox.
 
 ## CRM lead inline Google imagery — Nov 23, 2026
 
