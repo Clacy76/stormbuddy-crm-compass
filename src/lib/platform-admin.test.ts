@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canOpenPlatformCrm, canReadPlatform, canManagePlatform, platformInviteLink, platformInviteStatus, signedInDestination, summarizeStatuses } from './platform-admin';
+import { canOpenPlatformCrm, canReadPlatform, canManagePlatform, platformInviteLink, platformInviteStatus, requirePlatformSuperAdmin, signedInDestination, summarizeStatuses } from './platform-admin';
 describe('platform access', () => {
   it('uses the canonical live origin for copied administrator invitations', () => {
     expect(platformInviteLink('AB'.repeat(32))).toBe(`https://newlook.stormbuddy.co/admin-invite/${'AB'.repeat(32)}`);
@@ -8,6 +8,21 @@ describe('platform access', () => {
   it('owner and company admin are not platform administrators', () => { expect(canReadPlatform('owner')).toBe(false); expect(canManagePlatform('admin')).toBe(false); });
   it('partners read analytics but cannot manage access', () => { expect(canReadPlatform('partner')).toBe(true); expect(canManagePlatform('partner')).toBe(false); });
   it('super admins can manage access', () => expect(canManagePlatform('super_admin')).toBe(true));
+  it('allows a verified platform super admin to open provider diagnostics', async () => {
+    const context = { supabase: { rpc: async () => ({ data: true, error: null }) } };
+    await expect(requirePlatformSuperAdmin(context)).resolves.toBeUndefined();
+  });
+  it('denies provider diagnostics to company owners, admins and reps without a platform super-admin role', async () => {
+    const context = { supabase: { rpc: async () => ({ data: false, error: null }) } };
+    await expect(requirePlatformSuperAdmin(context)).rejects.toThrow('Platform Super Admin access required');
+    expect(canManagePlatform('owner')).toBe(false);
+    expect(canManagePlatform('admin')).toBe(false);
+    expect(canManagePlatform('salesperson')).toBe(false);
+  });
+  it('fails provider diagnostics closed when platform-role verification fails', async () => {
+    const context = { supabase: { rpc: async () => ({ data: null, error: new Error('unavailable') }) } };
+    await expect(requirePlatformSuperAdmin(context)).rejects.toThrow('Platform Super Admin access required');
+  });
   it('only super admins can open an owner CRM workspace', () => {
     expect(canOpenPlatformCrm('super_admin')).toBe(true);
     expect(canOpenPlatformCrm('partner')).toBe(false);

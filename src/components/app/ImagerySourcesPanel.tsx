@@ -42,14 +42,16 @@ function fileDetails(file: File): Promise<{ dataBase64: string; pixelWidth: numb
 }
 
 /** Shared CRM/Buddy Scope-style source selection: workspace choices never mutate the saved measurement. */
-export function ImagerySourcesPanel({ companyId, sourceId, canEdit, center, onSelectionChange }: {
+export function ImagerySourcesPanel({ companyId, sourceId, canEdit, center, onSelectionChange, diagnostics = false }: {
   companyId: string;
   sourceId: string;
   canEdit: boolean;
   center: { lat: number | null; lng: number | null };
   onSelectionChange?: (selection: ImagerySelection, reference: ImageryReferenceView | null) => void;
+  diagnostics?: boolean;
 }) {
   const [selection, setSelection] = useState<ImagerySelection>(defaultSelection);
+  const [expanded, setExpanded] = useState(!diagnostics);
   const [references, setReferences] = useState<ImageryReferenceView[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -75,7 +77,7 @@ export function ImagerySourcesPanel({ companyId, sourceId, canEdit, center, onSe
   const load = useCallback(async () => {
     setLoading(true); setError(null);
     try {
-      const result = await loadFn({ data: { companyId, sourceId } });
+      const result = await loadFn({ data: { companyId, sourceId, diagnostics } });
       const next = result.selection as ImagerySelection;
       const refs = result.references as ImageryReferenceView[];
       setSelection(next); setReferences(refs);
@@ -86,8 +88,8 @@ export function ImagerySourcesPanel({ companyId, sourceId, canEdit, center, onSe
       onSelectionChange?.(next, refs.find((reference) => reference.id === next.referenceId) ?? null);
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Couldn't load imagery sources"); }
     finally { setLoading(false); }
-  }, [companyId, sourceId, loadFn, onSelectionChange]);
-  useEffect(() => { void load(); }, [load]);
+  }, [companyId, sourceId, diagnostics, loadFn, onSelectionChange]);
+  useEffect(() => { if (!diagnostics || expanded) void load(); }, [diagnostics, expanded, load]);
 
   const chooseProvider = (provider: "google_maps" | "upload") => {
     if (!canEdit || (provider === "google_maps" && !access?.googleTracing)) return;
@@ -107,7 +109,7 @@ export function ImagerySourcesPanel({ companyId, sourceId, canEdit, center, onSe
         };
       }
       const next: ImagerySelection = { ...selection, calibration };
-      await saveFn({ data: { companyId, sourceId, provider: next.provider, referenceId: next.referenceId, coverageReview: next.coverageReview, calibration } });
+      await saveFn({ data: { companyId, sourceId, provider: next.provider, referenceId: next.referenceId, coverageReview: next.coverageReview, calibration, diagnostics } });
       setSelection(next); onSelectionChange?.(next, selectedReference);
       toast.success(next.provider === "upload" && !calibration ? "Visual-only comparison saved · tracing over this upload stays disabled" : "Imagery comparison saved · old measurements unchanged");
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Couldn't save imagery selection"); }
@@ -122,7 +124,7 @@ export function ImagerySourcesPanel({ companyId, sourceId, canEdit, center, onSe
       const result = await uploadFn({ data: {
         companyId, sourceId, name: file.name, mime: file.type, ...details,
         captureDate: captureDate || undefined, scaleDescription: scaleDescription || undefined, projection: projection || undefined,
-        attribution, permissionConfirmed: permission,
+        attribution, permissionConfirmed: permission, diagnostics,
       } });
       await load();
       setSelection((current) => ({ provider: "upload", referenceId: result.id, coverageReview: current.coverageReview, calibration: null }));
@@ -132,7 +134,7 @@ export function ImagerySourcesPanel({ companyId, sourceId, canEdit, center, onSe
     finally { setUploading(false); }
   };
 
-  return <CollapseSection title="Imagery sources" className="rounded-md border p-3 text-sm">
+  return <CollapseSection title={diagnostics ? "Image Resource Provider View · Platform Super Admin" : "Imagery sources"} defaultExpanded={!diagnostics} onExpandedChange={setExpanded} className="rounded-md border p-3 text-sm">
     <p className="text-xs text-muted-foreground">Provider views stay separate. Selection never changes an old measurement and is not a remeasurement or accuracy claim. Google tracing is disabled unless applicable rights are verified; uploaded ortho imagery is never overlaid on Google.</p>
     <p className="mt-1 text-xs text-muted-foreground">Rights references: <a href="https://cloud.google.com/maps-platform/terms" target="_blank" rel="noreferrer" className="text-primary underline">Google Maps Terms §3.2.3(c,e)</a> · <a href="https://cloud.google.com/maps-platform/terms/maps-service-terms/" target="_blank" rel="noreferrer" className="text-primary underline">Solar Terms §20</a> · <a href="https://developer.nearmap.com/docs/coverage-api" target="_blank" rel="noreferrer" className="text-primary underline">Nearmap Coverage</a> / <a href="https://developer.nearmap.com/docs/tile-api" target="_blank" rel="noreferrer" className="text-primary underline">Tile API</a>.</p>
     <div className="mt-2 grid gap-2 sm:grid-cols-2">

@@ -9,6 +9,13 @@ export function platformInviteLink(token: string) {
 export function canReadPlatform(role: string | null | undefined) { return role === 'super_admin' || role === 'partner'; }
 export function canManagePlatform(role: string | null | undefined) { return role === 'super_admin'; }
 export function canOpenPlatformCrm(role: string | null | undefined) { return canManagePlatform(role); }
+
+/** Server-side guard for platform-private diagnostics; company owner/admin roles never satisfy it. */
+export async function requirePlatformSuperAdmin(context: { supabase: any }) {
+  const { data, error } = await context.supabase.rpc('is_super_admin');
+  if (error || data !== true) throw new Error('Platform Super Admin access required');
+}
+
 export function summarizeStatuses(rows: { status: string }[]) {
   return rows.reduce<Record<string, number>>((counts, row) => { counts[row.status] = (counts[row.status] ?? 0) + 1; return counts; }, {});
 }

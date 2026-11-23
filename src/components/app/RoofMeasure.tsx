@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
+import { useQuery } from "@tanstack/react-query";
 import { Check, ChevronDown, ImagePlus, Map, Maximize2, Minimize2, Move, Plus, RotateCcw, RotateCw, ZoomIn, ZoomOut, Scan, Printer, Ruler, Download, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -18,6 +19,8 @@ import type { TracedEdge, TraceEdgeTotals } from "@/lib/roof-edges";
 import { Card } from "@/components/ui/card";
 import { CollapseSection } from "@/components/app/CollapseSection";
 import { ImagerySourcesPanel } from "@/components/app/ImagerySourcesPanel";
+import { getPlatformRole } from "@/lib/platform-admin.functions";
+import { canManagePlatform } from "@/lib/platform-admin";
 import { GooglePropertyPictures } from "@/components/app/GooglePropertyPictures";
 import { measurementDisplayCenter } from "@/lib/google-property-imagery";
 import type { VisualSourceSnapshot } from "@/lib/roof-imagery";
@@ -81,6 +84,7 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
   const accessFn = useServerFn(getImageryAccess);
   const createOrtho = useServerFn(createUploadedRoofWorkspace);
   useEffect(() => { void accessFn({ data: { companyId } }).then(setAccess).catch(() => setAccess(null)); }, [companyId, accessFn]);
+  const { data: platformRole } = useQuery({ queryKey: ["platform-role"], queryFn: () => getPlatformRole(), staleTime: 30000 });
   useEffect(() => {
     let alive = true;
     setList([]); setError(null);
@@ -281,8 +285,6 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
           </div>
         </CollapseSection>
 
-        <div className="no-print"><ImagerySourcesPanel companyId={companyId} sourceId={m.id} canEdit={canEdit} center={{ lat: m.lat!, lng: m.lng! }} /></div>
-
         {!independentVisualSource && viewCenter && <GooglePropertyPictures key={m.id} lat={viewCenter.lat} lng={viewCenter.lng} address={m.formatted_address ?? m.address} imageryDate={m.imagery_date} />}
 
         <div className="grid gap-4 lg:grid-cols-5">
@@ -426,6 +428,10 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
         </CollapseSection>
 
         <p className="text-xs text-muted-foreground">Source: {m.provider}. Area is sloped roof area (sq m × 10.7639). Pitch is the area-weighted average. Planes under 2/12 count as flat. Verify on site before ordering materials.</p>
+
+        {canManagePlatform(platformRole) && <div className="no-print rounded-lg border border-dashed border-border bg-muted/20 p-3">
+          <ImagerySourcesPanel diagnostics companyId={companyId} sourceId={m.id} canEdit={canEdit} center={{ lat: m.lat, lng: m.lng }} />
+        </div>}
       </div>
     </div>
   );

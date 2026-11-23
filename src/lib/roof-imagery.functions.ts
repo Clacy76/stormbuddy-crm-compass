@@ -4,6 +4,7 @@ import { calibrationError, imageryBytesMatchMime, type CoverageReview, type Imag
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "@/integrations/supabase/types";
 import { GOOGLE_TRACING_RIGHTS_MESSAGE, imageryRightsFromFlags } from "./imagery-rights";
+import { requirePlatformSuperAdmin } from "./platform-admin";
 
 const uuid = (value: unknown) => /^[0-9a-f-]{36}$/i.test(String(value ?? ""));
 const coverageValues: CoverageReview[] = ["not_reviewed", "complete", "partial", "obstructed"];
@@ -64,11 +65,12 @@ export const createUploadedRoofWorkspace = createServerFn({ method: "POST" })
 
 export const getRoofImageryWorkspace = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: { companyId: string; sourceId: string }) => {
+  .inputValidator((data: { companyId: string; sourceId: string; diagnostics?: boolean }) => {
     if (!uuid(data.companyId) || !uuid(data.sourceId)) throw new Error("Invalid measurement imagery workspace");
-    return { companyId: data.companyId, sourceId: data.sourceId };
+    return { companyId: data.companyId, sourceId: data.sourceId, diagnostics: data.diagnostics === true };
   })
   .handler(async ({ data, context }) => {
+    if (data.diagnostics) await requirePlatformSuperAdmin(context);
     await permission(context.supabase, data.companyId, "view");
     const [{ data: source }, { data: workspace }, { data: references }] = await Promise.all([
       context.supabase.from("roof_measurements").select("id").eq("id", data.sourceId).eq("company_id", data.companyId).maybeSingle(),
@@ -98,7 +100,7 @@ export const getRoofImageryWorkspace = createServerFn({ method: "POST" })
 
 export const uploadRoofImageryReference = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: { companyId: string; sourceId: string; name: string; mime: string; dataBase64: string; pixelWidth: number; pixelHeight: number; captureDate?: string | undefined; scaleDescription?: string | undefined; projection?: string | undefined; attribution: string; permissionConfirmed: boolean }) => {
+  .inputValidator((data: { companyId: string; sourceId: string; name: string; mime: string; dataBase64: string; pixelWidth: number; pixelHeight: number; captureDate?: string | undefined; scaleDescription?: string | undefined; projection?: string | undefined; attribution: string; permissionConfirmed: boolean; diagnostics?: boolean }) => {
     if (!uuid(data.companyId) || !uuid(data.sourceId)) throw new Error("Invalid measurement imagery workspace");
     if (!["image/png", "image/jpeg", "image/webp"].includes(data.mime)) throw new Error("Upload a PNG, JPEG or WebP reference image");
     if (typeof data.dataBase64 !== "string" || data.dataBase64.length < 10 || data.dataBase64.length > 8_200_000) throw new Error("Reference image must be smaller than 6 MB");
@@ -114,9 +116,11 @@ export const uploadRoofImageryReference = createServerFn({ method: "POST" })
       companyId: data.companyId, sourceId: data.sourceId, name, mime: data.mime, dataBase64: data.dataBase64,
       pixelWidth, pixelHeight, captureDate, scaleDescription: String(data.scaleDescription ?? "").trim().slice(0, 300) || null,
       projection: String(data.projection ?? "").trim().slice(0, 200) || null, attribution,
+      diagnostics: data.diagnostics === true,
     };
   })
   .handler(async ({ data, context }) => {
+    if (data.diagnostics) await requirePlatformSuperAdmin(context);
     await permission(context.supabase, data.companyId, "edit");
     const { data: source } = await context.supabase.from("roof_measurements").select("id").eq("id", data.sourceId).eq("company_id", data.companyId).maybeSingle();
     if (!source) throw new Error("Measurement not found");
@@ -143,11 +147,12 @@ export const uploadRoofImageryReference = createServerFn({ method: "POST" })
 
 export const deleteRoofImageryReference = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: { companyId: string; referenceId: string }) => {
+  .inputValidator((data: { companyId: string; referenceId: string; diagnostics?: boolean }) => {
     if (!uuid(data.companyId) || !uuid(data.referenceId)) throw new Error("Invalid uploaded reference");
-    return { companyId: data.companyId, referenceId: data.referenceId };
+    return { companyId: data.companyId, referenceId: data.referenceId, diagnostics: data.diagnostics === true };
   })
   .handler(async ({ data, context }) => {
+    if (data.diagnostics) await requirePlatformSuperAdmin(context);
     await permission(context.supabase, data.companyId, "edit");
     const { data: reference } = await context.supabase.from("roof_imagery_references").select("id,storage_path").eq("id", data.referenceId).eq("company_id", data.companyId).maybeSingle();
     if (!reference) throw new Error("Uploaded reference not found");
@@ -166,7 +171,7 @@ export const deleteRoofImageryReference = createServerFn({ method: "POST" })
 
 export const saveRoofImagerySelection = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: { companyId: string; sourceId: string; provider: ImageryProvider; referenceId?: string | undefined; coverageReview: CoverageReview; calibration?: UploadCalibration | null | undefined }) => {
+  .inputValidator((data: { companyId: string; sourceId: string; provider: ImageryProvider; referenceId?: string | undefined; coverageReview: CoverageReview; calibration?: UploadCalibration | null | undefined; diagnostics?: boolean }) => {
     if (!uuid(data.companyId) || !uuid(data.sourceId)) throw new Error("Invalid measurement imagery workspace");
     if (!providerValues.includes(data.provider)) throw new Error("Unknown imagery provider");
     if (!coverageValues.includes(data.coverageReview)) throw new Error("Unknown roof-coverage review status");
@@ -177,9 +182,11 @@ export const saveRoofImagerySelection = createServerFn({ method: "POST" })
       companyId: data.companyId, sourceId: data.sourceId, provider: data.provider,
       referenceId: data.referenceId ?? null, coverageReview: data.coverageReview,
       calibration: data.provider === "upload" ? calibrationInput(data.calibration) : null,
+      diagnostics: data.diagnostics === true,
     };
   })
   .handler(async ({ data, context }) => {
+    if (data.diagnostics) await requirePlatformSuperAdmin(context);
     await permission(context.supabase, data.companyId, "edit");
     if (data.provider === "google_maps" && !imageryRightsFromFlags(process.env).googleTracing) throw new Error(GOOGLE_TRACING_RIGHTS_MESSAGE);
     const { data: source } = await context.supabase.from("roof_measurements").select("id").eq("id", data.sourceId).eq("company_id", data.companyId).maybeSingle();

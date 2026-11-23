@@ -1,5 +1,11 @@
 # Storm Buddy optimization roadmap
 
+## Lead measurement provider diagnostics access — Nov 23, 2026
+
+- [ ] Hide Image Resource Provider View from every non-platform-Super-Admin role in the CRM lead embedded measurement report; expose it to Super Admin only as a deferred, collapsed admin control after the ordinary property imagery and results.
+- [ ] Add server-side is_super_admin enforcement to diagnostics-mode workspace reads, selection saves and reference uploads while retaining existing record/tenant permission checks and ordinary tracing/property-picture access.
+- [ ] Verify platform Super Admin versus company owner and sales rep, ordinary property-picture/error states, focused/full tests, typecheck/build and preview; keep the Google repair scoped to the CRM lead embedded measurements view and do not publish.
+
 ## CRM lead inline Google imagery — Nov 23, 2026
 
 - [x] Replaced the lead Overview's keyless Google iframe with the existing supported satellite viewer, without touching standalone BuddyScope or other map paths. Leads without coordinates reuse the latest authorized saved-measurement building/property center rather than guessing or making another geocoder request.
