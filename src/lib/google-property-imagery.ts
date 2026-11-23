@@ -1,0 +1,34 @@
+export interface GooglePropertyPoint {
+  lat: number;
+  lng: number;
+}
+
+export const GOOGLE_PROPERTY_ZOOM = 20;
+
+export function validGooglePropertyPoint(point: GooglePropertyPoint): boolean {
+  return Number.isFinite(point.lat) && Number.isFinite(point.lng)
+    && Math.abs(point.lat) <= 85 && Math.abs(point.lng) <= 180;
+}
+
+/** The same keyless, picture-only satellite embed already used on lead property maps. */
+export function googleSatelliteEmbedUrl(point: GooglePropertyPoint) {
+  if (!validGooglePropertyPoint(point)) return null;
+  const params = new URLSearchParams({
+    q: `${point.lat},${point.lng}`,
+    z: String(GOOGLE_PROPERTY_ZOOM),
+    t: "k",
+    output: "embed",
+  });
+  return `https://maps.google.com/maps?${params.toString()}`;
+}
+
+/** Street View opens directly in Google Maps; no panorama is substituted for the property picture. */
+export function googleStreetViewUrl(point: GooglePropertyPoint) {
+  if (!validGooglePropertyPoint(point)) return null;
+  const params = new URLSearchParams({
+    api: "1",
+    map_action: "pano",
+    viewpoint: `${point.lat},${point.lng}`,
+  });
+  return `https://www.google.com/maps/@?${params.toString()}`;
+}

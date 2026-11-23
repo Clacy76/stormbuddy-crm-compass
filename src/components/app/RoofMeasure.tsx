@@ -18,6 +18,7 @@ import type { TracedEdge, TraceEdgeTotals } from "@/lib/roof-edges";
 import { Card } from "@/components/ui/card";
 import { CollapseSection } from "@/components/app/CollapseSection";
 import { ImagerySourcesPanel } from "@/components/app/ImagerySourcesPanel";
+import { GooglePropertyPictures } from "@/components/app/GooglePropertyPictures";
 import type { VisualSourceSnapshot } from "@/lib/roof-imagery";
 import { panelCorners, solarLayout } from "@/lib/solar-layout";
 import type { Tables } from "@/integrations/supabase/types";
@@ -274,6 +275,8 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
         </CollapseSection>
 
         <div className="no-print"><ImagerySourcesPanel companyId={companyId} sourceId={m.id} canEdit={canEdit} center={{ lat: m.lat!, lng: m.lng! }} /></div>
+
+        {typeof m.lat === "number" && typeof m.lng === "number" && <GooglePropertyPictures lat={m.lat} lng={m.lng} address={m.formatted_address ?? m.address} imageryDate={m.imagery_date} />}
 
         <div className="grid gap-4 lg:grid-cols-5">
           <CollapseSection title="Roof geometry · provider-separate" className="lg:col-span-3">
