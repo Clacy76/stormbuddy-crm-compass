@@ -19,6 +19,7 @@ import { Card } from "@/components/ui/card";
 import { CollapseSection } from "@/components/app/CollapseSection";
 import { ImagerySourcesPanel } from "@/components/app/ImagerySourcesPanel";
 import { GooglePropertyPictures } from "@/components/app/GooglePropertyPictures";
+import { measurementDisplayCenter } from "@/lib/google-property-imagery";
 import type { VisualSourceSnapshot } from "@/lib/roof-imagery";
 import { panelCorners, solarLayout } from "@/lib/solar-layout";
 import type { Tables } from "@/integrations/supabase/types";
@@ -124,11 +125,17 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
   const sourceCenter = (m?.source_building_center && !Array.isArray(m.source_building_center) ? m.source_building_center : null) as { lat?: number; lng?: number } | null;
   const traceMetadata = (m?.trace_metadata && !Array.isArray(m.trace_metadata) ? m.trace_metadata : null) as { tracingImageryNote?: string } | null;
   const visualSource = (m?.visual_source && !Array.isArray(m.visual_source) ? m.visual_source : null) as VisualSourceSnapshot | null;
+  const independentVisualSource = visualSource?.provider === "upload" || m?.provider === "Uploaded ortho workspace";
+  const viewCenter = measurementDisplayCenter(
+    typeof m?.lat === "number" && typeof m?.lng === "number" ? { lat: m.lat, lng: m.lng } : null,
+    sourceCenter,
+    !independentVisualSource,
+  );
 
   // Corner dragging: convert pointer position to lat/lng and move the active corner.
   useEffect(() => {
-    if (!drag || !m?.lat || !m?.lng) return;
-    const cLat = m.lat, cLng = m.lng;
+    if (!drag || !viewCenter) return;
+    const cLat = viewCenter.lat, cLng = viewCenter.lng;
     const move = (e: PointerEvent) => {
       const svg = svgRef.current; if (!svg) return;
       const matrix = svg.getScreenCTM(); if (!matrix) return;
@@ -153,7 +160,7 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
     return () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); };
-  }, [drag, m?.lat, m?.lng]);
+  }, [drag, viewCenter?.lat, viewCenter?.lng]);
 
   const goRef = useRef<() => void>(() => {});
   // Auto-measure when the parent signals an address was picked from suggestions.
@@ -200,8 +207,8 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
 
   const startEdit = () => { setDraft(m?.provider === "Hand-adjusted from Google Solar API scan" ? planes : singleAdjustmentBox(planes)); setEditing(true); };
   const addBox = () => {
-    if (!m?.lat || !m?.lng) return;
-    const cLat = m.lat, cLng = m.lng;
+    if (!viewCenter) return;
+    const cLat = viewCenter.lat, cLng = viewCenter.lng;
     setDraft((d) => [...d, {
       pitchDegrees: d.length ? avgPitchDegrees(d.map((p) => ({ pitchDegrees: p.pitchDegrees, areaM2: Math.max(1, boxGroundM2(p.sw, p.ne)) }))) : 26.565,
       azimuthDegrees: 0, areaM2: 0, groundAreaM2: 0,
@@ -276,32 +283,32 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
 
         <div className="no-print"><ImagerySourcesPanel companyId={companyId} sourceId={m.id} canEdit={canEdit} center={{ lat: m.lat!, lng: m.lng! }} /></div>
 
-        {visualSource?.provider !== "upload" && m.provider !== "Uploaded ortho workspace" && typeof m.lat === "number" && typeof m.lng === "number" && <GooglePropertyPictures lat={m.lat} lng={m.lng} address={m.formatted_address ?? m.address} imageryDate={m.imagery_date} />}
+        {!independentVisualSource && viewCenter && <GooglePropertyPictures key={m.id} lat={viewCenter.lat} lng={viewCenter.lng} address={m.formatted_address ?? m.address} imageryDate={m.imagery_date} />}
 
         <div className="grid gap-4 lg:grid-cols-5">
           <CollapseSection title="Roof geometry · provider-separate" className="lg:col-span-3">
+            <p className="mb-2 text-xs text-muted-foreground">Geometry only — centered on the saved building when available. Use Google satellite imagery above for the real property picture and imagery zoom. These saved roof outlines remain separate from provider maps.</p>
             <TransformWrapper key={m.id} minScale={1} maxScale={6} wheel={{ step: 0.08 }} panning={{ excluded: ["roof-handle"] }} doubleClick={{ disabled: true }} onTransform={(_, state) => setZoom(state.scale)}>
               {({ zoomIn, zoomOut, resetTransform }) => <>
-                <div className="no-print mb-2 flex items-center gap-1" role="toolbar" aria-label="Roof view zoom">
-                  <Button size="icon" variant="outline" title="Zoom in" aria-label="Zoom in roof" disabled={zoom >= 6} onClick={() => zoomIn()}><ZoomIn className="h-4 w-4" /></Button>
-                  <Button size="icon" variant="outline" title="Zoom out" aria-label="Zoom out roof" disabled={zoom <= 1} onClick={() => zoomOut()}><ZoomOut className="h-4 w-4" /></Button>
+                <div className="no-print mb-2 flex items-center gap-1" role="toolbar" aria-label="Roof geometry zoom">
+                  <Button size="icon" variant="outline" title="Zoom in geometry" aria-label="Zoom in roof geometry" disabled={zoom >= 6} onClick={() => zoomIn()}><ZoomIn className="h-4 w-4" /></Button>
+                  <Button size="icon" variant="outline" title="Zoom out geometry" aria-label="Zoom out roof geometry" disabled={zoom <= 1} onClick={() => zoomOut()}><ZoomOut className="h-4 w-4" /></Button>
                   <Button size="icon" variant="outline" title="Reset roof view" aria-label="Reset roof view" onClick={() => resetTransform()}><Scan className="h-4 w-4" /></Button>
                   <span className="ml-2 text-xs tabular-nums text-muted-foreground" aria-label="Roof zoom level">{Math.round(zoom * 100)}%</span>
                 </div>
-                <div className="overflow-hidden rounded-md border bg-muted" aria-label="Roof image viewport">
+                <div className="overflow-hidden rounded-md border bg-muted" aria-label="Roof geometry viewport">
                   <TransformComponent wrapperStyle={{ width: "100%", aspectRatio: `${IMG_W}/${IMG_H}` }} contentStyle={{ width: "100%", height: "100%" }}>
                     <div className="relative h-full w-full">
-                      <div className="absolute inset-0 grid place-items-center bg-muted p-4 text-center text-xs text-muted-foreground"><p>Provider imagery is kept in separate source views. Saved roof geometry remains visible here without combining Google and non-Google maps.</p></div>
-                      {typeof m.lat === "number" && typeof m.lng === "number" && shown.length > 0 && (
+                      {viewCenter && shown.length > 0 && (
                         <svg ref={svgRef} viewBox={`0 0 ${IMG_W} ${IMG_H}`} className="absolute inset-0 h-full w-full touch-none">
                           {shown.map((p, i) => {
-                            if (typeof m.lat !== "number" || typeof m.lng !== "number") return null;
-                            const a = px(p.ne.lat, p.sw.lng, m.lat, m.lng), b = px(p.sw.lat, p.ne.lng, m.lat, m.lng);
+                            if (!viewCenter) return null;
+                            const a = px(p.ne.lat, p.sw.lng, viewCenter.lat, viewCenter.lng), b = px(p.sw.lat, p.ne.lng, viewCenter.lat, viewCenter.lng);
                             const cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2;
                             const corners = [a, { x: b.x, y: a.y }, b, { x: a.x, y: b.y }];
                             const c = COLORS[i % COLORS.length];
                             return <g key={i} data-roof-box={i + 1} transform={`rotate(${p.rotationDegrees ?? 0} ${cx} ${cy})`}>
-                              {!editing && p.path ? <polygon points={p.path.map((v) => { const pos = px(v.lat, v.lng, m.lat ?? 0, m.lng ?? 0); return `${pos.x},${pos.y}`; }).join(" ")} fill={c} fillOpacity={p.included === false || p.source === "google-seeded" ? 0.03 : 0.18} stroke={c} strokeWidth={1.5} strokeDasharray={p.included === false || p.source === "google-seeded" ? "5 3" : undefined} /> : <rect x={a.x} y={a.y} width={Math.max(1, b.x - a.x)} height={Math.max(1, b.y - a.y)} fill={c} fillOpacity={editing ? 0.1 : 0.18} stroke={c} strokeWidth={editing ? 2.5 : 1.5} strokeDasharray={editing ? "5 3" : undefined} />}
+                              {!editing && p.path ? <polygon points={p.path.map((v) => { const pos = px(v.lat, v.lng, viewCenter?.lat ?? 0, viewCenter?.lng ?? 0); return `${pos.x},${pos.y}`; }).join(" ")} fill={c} fillOpacity={p.included === false || p.source === "google-seeded" ? 0.03 : 0.18} stroke={c} strokeWidth={1.5} strokeDasharray={p.included === false || p.source === "google-seeded" ? "5 3" : undefined} /> : <rect x={a.x} y={a.y} width={Math.max(1, b.x - a.x)} height={Math.max(1, b.y - a.y)} fill={c} fillOpacity={editing ? 0.1 : 0.18} stroke={c} strokeWidth={editing ? 2.5 : 1.5} strokeDasharray={editing ? "5 3" : undefined} />}
                               <text x={cx} y={cy} textAnchor="middle" dominantBaseline="middle" fontSize={11} fontWeight={700} className="fill-background stroke-foreground" strokeWidth={2.5} paintOrder="stroke">{i + 1}{p.structure ? ` · ${p.structure}` : ""}</text>
                               {editing && <>
                                 {corners.map((pt, ci) => <circle key={ci} aria-label={`Resize box ${i + 1} corner ${ci + 1}`} cx={pt.x} cy={pt.y} r={7 / Math.sqrt(zoom)} className="roof-handle fill-background stroke-primary cursor-move" strokeWidth={2.5 / zoom} onPointerDown={(e) => { e.preventDefault(); e.stopPropagation(); setDrag({ i, corner: ci }); }} />)}
@@ -310,7 +317,7 @@ export function RoofMeasure({ companyId, leadId, address, canEdit, focusReport =
                               </>}
                             </g>;
                           })}
-                          {showSolar && layout && layout.panels.slice(0, solarN).map((sp, k) => <polygon key={`sp${k}`} data-solar-panel={k + 1} points={panelCorners(sp, layout.panelHeightM, layout.panelWidthM).map((v) => { const pos = px(v.lat, v.lng, m.lat ?? 0, m.lng ?? 0); return `${pos.x},${pos.y}`; }).join(" ")} className="fill-primary stroke-primary-foreground" fillOpacity={0.85} strokeWidth={0.6} pointerEvents="none" />)}
+                          {showSolar && layout && layout.panels.slice(0, solarN).map((sp, k) => <polygon key={`sp${k}`} data-solar-panel={k + 1} points={panelCorners(sp, layout.panelHeightM, layout.panelWidthM).map((v) => { const pos = px(v.lat, v.lng, viewCenter?.lat ?? 0, viewCenter?.lng ?? 0); return `${pos.x},${pos.y}`; }).join(" ")} className="fill-primary stroke-primary-foreground" fillOpacity={0.85} strokeWidth={0.6} pointerEvents="none" />)}
                         </svg>
                       )}
                     </div>

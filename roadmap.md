@@ -1,5 +1,13 @@
 # Storm Buddy optimization roadmap
 
+## Supported Google satellite in saved CRM measurements — Nov 23, 2026
+
+- [x] Traced Leads → lead overview → Roof measurements → Open measurements: saved roof totals and geometry are independent of imagery; the blank geometry panel is an intentional provider-separation fallback, while the temporary property-picture panel used a keyless embed rather than the configured Maps JavaScript API.
+- [x] Replaced only the CRM measurement picture viewer with the configured supported Maps JavaScript satellite map, centered on the saved building/property coordinates, with real pan/zoom, attribution, loading/provider/no-tile states, retry/wider-view actions and no geometry overlays or synthetic imagery.
+- [x] Found and corrected the second root cause: Solar planes/panels were projected around the geocoder instead of their saved building center, placing Tiffany's three shapes off-screen. Moved geometry explanatory text outside its zoom canvas without changing saved coordinates or calculations.
+- [x] Passed 38 focused and 1,076 full tests, typecheck/build and signed-in read-only lead/saved-report checks with Google requests deliberately blocked: totals unchanged, three shapes visible, supported loader and retry confirmed, no measurement keyless request and zero page errors. Evidence: docs/crm-measurement-google-satellite-2026-11-23.md.
+- [ ] GOOGLE ORIGIN ACCEPTANCE — actual tile rendering cannot be live-tested in this sandbox. Owner must validate satellite display/pan/zoom on the authorized Lovable preview. The managed key remains unauthorized on newlook.stormbuddy.co; that domain needs a customer-owned browser key before a separately approved release. Preview only; no publish.
+
 ## BuddyScope image display — Nov 23, 2026
 
 - [x] Inspected all three uploaded screenshots and the separate Buddy Scope project's read-only source at commit `4a125283`: Maps JavaScript workspace, Street View, report static imagery and satellite panel counting all depend on the rejected website browser key; saved measurements and uploaded photos are unaffected.
