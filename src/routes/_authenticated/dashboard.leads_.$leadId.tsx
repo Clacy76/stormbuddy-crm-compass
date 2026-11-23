@@ -18,6 +18,8 @@ import { SalesWorkflow } from "@/components/app/SalesWorkflow";
 import { RoofMeasure } from "@/components/app/RoofMeasure";
 import { ExteriorMeasure } from "@/components/app/ExteriorMeasure";
 import { CollapseSection } from "@/components/app/CollapseSection";
+import { GooglePropertyPictures } from "@/components/app/GooglePropertyPictures";
+import { measurementDisplayCenter, type GooglePropertyPoint } from "@/lib/google-property-imagery";
 import { LeadMaterials } from "@/components/app/LeadMaterials";
 import { ProductionHandoffDialog } from "@/components/app/ProductionHandoffDialog";
 import { JobWarrantyCenter } from "@/components/app/JobWarrantyCenter";
@@ -104,6 +106,48 @@ function LeadWorkspace() {
     void supabase.from("roof_measurements").select("squares,squares_waste,waste_pct,pitch_degrees,facets,provider,created_at").eq("company_id", active.companyId).eq("lead_rec_id", lead.id).not("squares", "is", null).order("created_at", { ascending: false }).limit(1)
       .then(({ data }) => setRoofM((data?.[0] as RoofRow | undefined) ?? null));
   }, [lead?.id, active.companyId]);
+  const leadLat = typeof lead?.lat === "number" ? lead.lat : null;
+  const leadLng = typeof lead?.lng === "number" ? lead.lng : null;
+  const leadPropertyPoint = measurementDisplayCenter(
+    leadLat !== null && leadLng !== null ? { lat: leadLat, lng: leadLng } : null,
+    null,
+    false,
+  );
+  const hasLeadPropertyPoint = leadPropertyPoint !== null;
+  const [measurementPropertyPoint, setMeasurementPropertyPoint] = useState<GooglePropertyPoint | null>(null);
+  const [propertyPointLoading, setPropertyPointLoading] = useState(false);
+  const [propertyPointError, setPropertyPointError] = useState(false);
+  const [propertyPointRetry, setPropertyPointRetry] = useState(0);
+  useEffect(() => {
+    let alive = true;
+    setMeasurementPropertyPoint(null);
+    setPropertyPointError(false);
+    if (!lead || hasLeadPropertyPoint) {
+      setPropertyPointLoading(false);
+      return () => { alive = false; };
+    }
+    setPropertyPointLoading(true);
+    void supabase.from("roof_measurements").select("lat,lng,source_building_center")
+      .eq("company_id", active.companyId).eq("lead_rec_id", lead.id)
+      .order("created_at", { ascending: false }).limit(20)
+      .then(({ data, error: locationError }) => {
+        if (!alive) return;
+        if (locationError) {
+          setPropertyPointError(true);
+        } else {
+          for (const row of data ?? []) {
+            const geocoder = typeof row.lat === "number" && typeof row.lng === "number" ? { lat: row.lat, lng: row.lng } : null;
+            const building = row.source_building_center && !Array.isArray(row.source_building_center)
+              ? row.source_building_center as { lat?: number; lng?: number }
+              : null;
+            const center = measurementDisplayCenter(geocoder, building);
+            if (center) { setMeasurementPropertyPoint(center); break; }
+          }
+        }
+        setPropertyPointLoading(false);
+      });
+    return () => { alive = false; };
+  }, [lead?.id, active.companyId, hasLeadPropertyPoint, propertyPointRetry]);
   const [tick, setTick] = useState(0);
   useEffect(() => {
     if (measurements && lead) roofRef.current?.scrollIntoView({ block: "center" });
@@ -241,13 +285,26 @@ function LeadWorkspace() {
     </Card>
   );
 
+  const propertyPoint = leadPropertyPoint ?? measurementPropertyPoint;
+
   const mapCard = (
     <Card className="p-4">
       <div className="flex items-center justify-between gap-2"><h2 className="font-display text-sm font-bold text-ink">Property location</h2>
         <Link to="/dashboard/storm" search={{ address: lead.address }} className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"><CloudLightning className="h-3.5 w-3.5" />Storm report</Link></div>
-      <div className="mt-3 overflow-hidden rounded-lg border border-border">
-        <iframe title={`Map of ${lead.address}`} className="block h-48 w-full" loading="lazy" referrerPolicy="no-referrer-when-downgrade"
-          src={`https://maps.google.com/maps?q=${encodeURIComponent(lead.lat != null && lead.lng != null ? `${lead.lat},${lead.lng}` : lead.address)}&z=17&t=k&output=embed`} />
+      <div className="mt-3">
+        {propertyPoint
+          ? <GooglePropertyPictures key={`${lead.id}-${propertyPoint.lat}-${propertyPoint.lng}`} lat={propertyPoint.lat} lng={propertyPoint.lng} address={lead.address} variant="lead" />
+          : propertyPointLoading
+            ? <div className="rounded-md border bg-muted/30 p-4 text-sm" role="status">Loading the saved property location…</div>
+            : propertyPointError
+              ? <div className="rounded-md border border-destructive/40 bg-destructive/10 p-4 text-sm" role="alert">
+                  <p className="font-medium">The saved property location could not be loaded.</p>
+                  <Button size="sm" variant="outline" className="mt-3" onClick={() => setPropertyPointRetry((value) => value + 1)}>Retry saved location</Button>
+                </div>
+              : <div className="rounded-md border border-amber-500/40 bg-amber-500/10 p-4 text-sm" role="status">
+                  <p className="font-medium">Property imagery needs a verified map location.</p>
+                  <p className="mt-1 text-xs text-muted-foreground">This lead has no valid saved coordinates or measurement center, so Storm Buddy will not guess where to center Google imagery. Correct the property pin from the Storm Center or lead-import address review, then reopen this page.</p>
+                </div>}
       </div>
       <Link to="/dashboard/storm" search={{ address: lead.address }} className="mt-2 flex items-center justify-center gap-1.5 rounded-md border border-primary/40 bg-primary/5 px-3 py-2 text-xs font-semibold text-primary hover:bg-primary/10"><CloudLightning className="h-4 w-4" />Open storm history for this address</Link>
       <div className="mt-4 grid gap-2">

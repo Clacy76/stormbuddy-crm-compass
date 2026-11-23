@@ -1,5 +1,11 @@
 # Storm Buddy optimization roadmap
 
+## CRM lead inline Google imagery — Nov 23, 2026
+
+- [x] Replaced the lead Overview's keyless Google iframe with the existing supported satellite viewer, without touching standalone BuddyScope or other map paths. Leads without coordinates reuse the latest authorized saved-measurement building/property center rather than guessing or making another geocoder request.
+- [x] Passed 6 focused and 1,076 full tests, typecheck/build and signed-in read-only checks of Tiffany Antony's CRM lead Overview and saved report: both supported viewers present, no lead/report keyless iframe, 1,343 sq ft and three roof shapes preserved, provider failure/retry available and zero page errors.
+- [ ] GOOGLE ORIGIN ACCEPTANCE — actual satellite tiles remain NOT VERIFIED because live Google rendering is unavailable in this sandbox. Owner must validate display/pan/zoom on the authorized Lovable preview; newlook.stormbuddy.co still needs a customer-owned browser key. Preview only; no publish.
+
 ## Supported Google satellite in saved CRM measurements — Nov 23, 2026
 
 - [x] Traced Leads → lead overview → Roof measurements → Open measurements: saved roof totals and geometry are independent of imagery; the blank geometry panel is an intentional provider-separation fallback, while the temporary property-picture panel used a keyless embed rather than the configured Maps JavaScript API.

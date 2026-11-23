@@ -18,12 +18,14 @@ function canRetryProviderError(message: string) {
 }
 
 /** Supported Google Maps picture-only view. Roof geometry and editing stay in their separate report canvas. */
-export function GooglePropertyPictures({ lat, lng, address, imageryDate }: {
+export function GooglePropertyPictures({ lat, lng, address, imageryDate, variant = "measurement" }: {
   lat: number;
   lng: number;
   address: string;
   imageryDate?: string | null;
+  variant?: "measurement" | "lead";
 }) {
+  const isLead = variant === "lead";
   const point = { lat, lng };
   const streetViewUrl = googleStreetViewUrl(point);
   const propertyUrl = googleMapsPropertyUrl(point);
@@ -96,13 +98,15 @@ export function GooglePropertyPictures({ lat, lng, address, imageryDate }: {
 
   return (
     <CollapseSection
-      title={<span className="inline-flex items-center gap-2"><Satellite className="h-4 w-4" />Google satellite imagery</span>}
+      title={<span className="inline-flex items-center gap-2"><Satellite className="h-4 w-4" />{isLead ? "Google property imagery" : "Google satellite imagery"}</span>}
       className="rounded-md border p-3"
       actions={<Button asChild size="sm" variant="outline" className="no-print">
         <a href={streetViewUrl} target="_blank" rel="noreferrer"><MapPin className="h-4 w-4" />Open Street View<ExternalLink className="h-3.5 w-3.5" /></a>
       </Button>}
     >
-      <p className="text-xs text-muted-foreground">Picture-only provider view centered on the saved building center when available, otherwise the saved property coordinates. Google's controls pan and zoom the actual satellite imagery; no roof outlines, tracing, uploaded imagery, or geometry overlays are placed on it.</p>
+      <p className="text-xs text-muted-foreground">{isLead
+        ? "Picture-only provider view centered on this lead's saved property coordinates or measurement building center. Google's controls pan and zoom the actual satellite imagery; no roof outlines, tracing, uploaded imagery, or geometry overlays are placed on it."
+        : "Picture-only provider view centered on the saved building center when available, otherwise the saved property coordinates. Google's controls pan and zoom the actual satellite imagery; no roof outlines, tracing, uploaded imagery, or geometry overlays are placed on it."}</p>
 
       <div className="mt-3" aria-live="polite">
         {status === "loading" && <p role="status" className="rounded-md bg-muted/50 p-2 text-xs text-muted-foreground">Loading Google satellite imagery at zoom {zoom}…</p>}
@@ -118,7 +122,7 @@ export function GooglePropertyPictures({ lat, lng, address, imageryDate }: {
         </div>}
         {status === "provider_error" && <div role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm">
           <p className="font-medium">Google could not provide the satellite map.</p>
-          <p className="mt-1 text-xs text-muted-foreground">{error} Saved roof totals, reports, and geometry are unchanged.</p>
+          <p className="mt-1 text-xs text-muted-foreground">{error} {isLead ? "The lead record and saved property location are unchanged." : "Saved roof totals, reports, and geometry are unchanged."}</p>
           <div className="mt-2 flex flex-wrap gap-2 no-print">
             {error && canRetryProviderError(error) && <Button size="sm" variant="outline" onClick={() => setRetry((value) => value + 1)}><RefreshCw className="h-4 w-4" />Retry imagery</Button>}
             <Button asChild size="sm" variant="outline"><a href={propertyUrl} target="_blank" rel="noreferrer">Open in Google Maps<ExternalLink className="h-3.5 w-3.5" /></a></Button>
@@ -127,7 +131,7 @@ export function GooglePropertyPictures({ lat, lng, address, imageryDate }: {
       </div>
 
       <div ref={containerRef} data-testid="google-satellite-map" role="region" aria-label={`Interactive Google satellite imagery of ${address}`} className="mt-3 h-[320px] w-full overflow-hidden rounded-md border bg-muted sm:h-[420px]" />
-      <p className="mt-2 text-xs text-muted-foreground">Google's logo, copyright, and imagery attribution remain inside the provider map. Google does not supply a capture date for this view here.{imageryDate ? ` The ${imageryDate} Solar imagery date applies only to the numerical roof scan, not necessarily to this picture.` : " The numerical roof scan has no saved imagery date."}</p>
+      <p className="mt-2 text-xs text-muted-foreground">Google's logo, copyright, and imagery attribution remain inside the provider map. Google does not supply a capture date for this view here.{isLead ? "" : imageryDate ? ` The ${imageryDate} Solar imagery date applies only to the numerical roof scan, not necessarily to this picture.` : " The numerical roof scan has no saved imagery date."}</p>
     </CollapseSection>
   );
 }
