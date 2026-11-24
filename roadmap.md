@@ -2,9 +2,10 @@
 
 ## Gmail send-only — Nov 24, 2026
 
-- [ ] Inspect current client, send-only consent and basic identity gateway support without consent or email.
-- [ ] Disable Gmail read/sync/reply-sharing paths; preserve Outlook and stored data; implement authorized PDF sends with durable duplicate protection.
-- [ ] Update help/privacy and reconnect guidance; run provider, tenant and no-email browser checks; document scoped preview release and Google owner blockers.
+- [x] Inspected current linked custom client/offline support and authenticated authorization start: exactly gmail.send + userinfo.email, unchanged gateway callback; no Google consent or email. Existing grant returns reconnect, not verified basic identity.
+- [x] Removed Gmail read/sync/reply-sharing paths in preview; preserved Outlook and stored data; added caller-authorized saved business PDFs and durable one-send reservations used by proposal and Gmail sender.
+- [x] Updated help/privacy/catalog/status and reconnect guidance; 59 focused and 1,114 full tests passed, automatic build OK, signed-in fictional saved-PDF reviews/direct denials/mobile passed with zero page errors; fixtures cleaned. Evidence: docs/gmail-send-only-2026-11-24.md. Preview-only; no publication.
+- [ ] GOOGLE / RELEASE — owner must securely confirm the linked client's Google branding/audience/send-only approval and run fresh no-email consent/basic-identity forwarding check; existing gateway docs do not prove /oauth2/v2/userinfo forwarding. Real sends and scoped public deployment need separate authorization; old production read/sync code remains until that approved release. No grants revoked.
 
 ## Embedded measurement technical-detail simplification — Nov 23, 2026
 
