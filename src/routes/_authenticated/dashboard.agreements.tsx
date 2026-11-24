@@ -9,6 +9,7 @@ import { useCompany } from "@/lib/company";
 import { demoPageMeta } from "@/lib/page-meta";
 import { sendForSignature } from "@/lib/documents.functions";
 import { DOC_TEMPLATES, fillTemplate, docStatusLabel } from "@/lib/documents";
+import { BusinessDocumentEmail } from "@/components/app/BusinessDocumentEmail";
 
 export const Route = createFileRoute("/_authenticated/dashboard/agreements")({
   head: () => demoPageMeta("Documents & Contracts", "Build contracts from templates, send signing links and track signatures."),
@@ -123,6 +124,7 @@ function DocumentCenter() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="flex items-center gap-2 font-semibold"><FileSignature className="h-4 w-4" />{sel.title} · {docStatusLabel(sel.status)}</h2>
           <div className="flex flex-wrap items-center gap-2 text-sm">
+            <BusinessDocumentEmail companyId={companyId} kind="document" id={sel.id} recipient={sel.signer_email} />
             {sel.status !== "signed" && sel.status !== "voided" && <>
               <label className="text-xs">Link valid <select value={days} onChange={(e) => setDays(Number(e.target.value))} className="rounded border bg-background px-1">{[3, 7, 14, 30].map((n) => <option key={n} value={n}>{n} days</option>)}</select></label>
               <button disabled={busy} onClick={() => doSend(sel)} className="flex items-center gap-1 rounded-md bg-primary px-3 py-1.5 text-primary-foreground"><Send className="h-4 w-4" />{sel.sent_at ? "Resend" : "Send for signature"}</button>

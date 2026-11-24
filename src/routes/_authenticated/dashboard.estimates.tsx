@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ArrowLeft, ArrowRight, DraftingCompass, FilePlus2, FileText, Pencil, Plus, Search } from "lucide-react";
 import { toast } from "sonner";
 import { EstimateBuilder, type EstimateRecord } from "@/components/app/EstimateBuilder";
+import { BusinessDocumentEmail } from "@/components/app/BusinessDocumentEmail";
 import { useCrm } from "@/components/app/CrmContext";
 import { usePerms } from "@/lib/dash-role";
 import { useCompany } from "@/lib/company";
@@ -119,6 +120,7 @@ function EstimatesPage() {
         void navigate({ search: { open: saved.id }, replace: false });
       }} />
       {selectedEstimate && <section className="rounded-lg border border-border bg-card p-4"><h2 className="font-display font-bold">Next step is optional</h2><p className="mt-1 text-sm text-muted-foreground">{selectedEstimate.status === "completed" ? "The reviewed estimate is complete. Create a customer proposal only when you choose; items and totals transfer without sending, signing, invoicing or charging." : "Drafts cannot become proposals. Finish every applicable checklist item and the explicit human review first."}</p><Button className="mt-3" disabled={!canCreate || createProposal.isPending || selectedEstimate.status !== "completed" || !estimateCanComplete(selectedEstimate.details)} onClick={() => createProposal.mutate(selectedEstimate)}><FilePlus2 className="h-4 w-4" />{createProposal.isPending ? "Creating proposal…" : "Create Proposal from Completed Estimate"}</Button></section>}
+      {selectedEstimate && <BusinessDocumentEmail companyId={companyId} kind="estimate" id={selectedEstimate.id} recipient={selectedLead.email ?? ""} />}
     </> : creating ? <section className="rounded-lg border border-border bg-card p-4">
       <h2 className="font-display text-lg font-bold">Pick a lead for the estimate</h2><p className="mt-1 text-sm text-muted-foreground">The estimate builder opens immediately with this customer and property.</p>
       <div className="relative mt-4 max-w-xl"><Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" /><Input aria-label="Search leads for estimate" className="pl-9" placeholder="Search lead name, address or rep…" value={selectorQuery} onChange={(event) => setSelectorQuery(event.target.value)} /></div>

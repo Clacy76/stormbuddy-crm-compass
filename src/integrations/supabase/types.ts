@@ -219,6 +219,7 @@ export type Database = {
           connection_key_ciphertext: string
           connector_id: string
           created_at: string
+          gmail_send_only_at: string | null
           id: string
           mailbox_email: string | null
           reconnect_required: boolean
@@ -229,6 +230,7 @@ export type Database = {
           connection_key_ciphertext: string
           connector_id: string
           created_at?: string
+          gmail_send_only_at?: string | null
           id?: string
           mailbox_email?: string | null
           reconnect_required?: boolean
@@ -239,6 +241,7 @@ export type Database = {
           connection_key_ciphertext?: string
           connector_id?: string
           created_at?: string
+          gmail_send_only_at?: string | null
           id?: string
           mailbox_email?: string | null
           reconnect_required?: boolean
@@ -2519,6 +2522,56 @@ export type Database = {
             foreignKeyName: "first_on_door_entitlements_company_id_fkey"
             columns: ["company_id"]
             isOneToOne: true
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      gmail_send_attempts: {
+        Row: {
+          actual_sender: string
+          company_id: string
+          completed_at: string | null
+          content_hash: string
+          created_at: string
+          error_message: string | null
+          id: string
+          idempotency_key: string
+          outcome: string
+          provider_message_id: string | null
+          user_id: string
+        }
+        Insert: {
+          actual_sender: string
+          company_id: string
+          completed_at?: string | null
+          content_hash: string
+          created_at?: string
+          error_message?: string | null
+          id?: string
+          idempotency_key: string
+          outcome?: string
+          provider_message_id?: string | null
+          user_id: string
+        }
+        Update: {
+          actual_sender?: string
+          company_id?: string
+          completed_at?: string | null
+          content_hash?: string
+          created_at?: string
+          error_message?: string | null
+          id?: string
+          idempotency_key?: string
+          outcome?: string
+          provider_message_id?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gmail_send_attempts_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
             referencedRelation: "companies"
             referencedColumns: ["id"]
           },

@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { buildGmailRaw, buildGraphMessage, encodeHeader, gmailSendReceipt, isMailConnector, isEmail, validateOutgoing, type MailAttachment, type MailConnector } from "./mail-format";
+import { buildGraphMessage, isMailConnector, isEmail, validateOutgoing, type MailAttachment, type MailConnector } from "./mail-format";
 import { providerCall } from "./mail.functions";
 import { duplicateDelivery, proposalContentHash, safeSenderName, settleProviderAttempt, verifiedReplyTo, type ProposalDeliveryMode, type ProposalDeliveryRecord } from "./proposal-delivery";
 
@@ -27,7 +27,7 @@ async function deliveryOptions(ctx: { supabase: any; userId: string }, companyId
     replyTo,
     providers: (["google_mail", "microsoft_outlook"] as const).map((connector) => {
       const connection = connections.find((row) => row.connector_id === connector);
-      return { connector, connected: !!connection && !connection.reconnect_required, email: connection?.mailbox_email ?? null, reconnectRequired: !!connection?.reconnect_required };
+      return { connector, connected: !!connection && !connection.reconnect_required && (connector !== "google_mail" || !!connection.gmail_send_only_at), email: connection?.mailbox_email ?? null, reconnectRequired: !!connection?.reconnect_required || (connector === "google_mail" && !!connection && !connection.gmail_send_only_at) };
     }),
     stormBuddy: {
       providerConfigured: !!process.env['LOVABLE_API_KEY'],
@@ -82,7 +82,8 @@ export const sendProposalEmail = createServerFn({ method: "POST" }).middleware([
     if (data.mode === "connected_mailbox" && !isMailConnector(data.connector)) throw new Error("Choose the connected Gmail or Outlook mailbox.");
     const msg = validateOutgoing({ to: [data.to], subject: data.subject, text: data.text, attachments: data.attachments ?? [] });
     if (msg.to.length !== 1) throw new Error("Proposal delivery requires exactly one customer recipient.");
-    const recipient = msg.to[0]!;
+    const recipient = msg.to[0];
+    if (!recipient) throw new Error("Add a recipient.");
     const [{ data: proposal, error: proposalError }, options] = await Promise.all([
       context.supabase.from("proposals").select("id,company_id,lead_rec_id,customer,summary").eq("id", data.proposalId).eq("company_id", data.companyId).eq("lead_rec_id", data.leadId).single(),
       deliveryOptions(context, data.companyId),
@@ -111,7 +112,7 @@ export const sendProposalEmail = createServerFn({ method: "POST" }).middleware([
         return { ok: false, duplicate: false, outcome: "rejected", canFallback: true, error: "The selected mailbox is disconnected or has no verified address. Reconnect it or explicitly choose Storm Buddy delivery.", actualSender: null, recipient: recipient, replyTo: null, sentAt: null, providerOutcome: "mailbox_disconnected" };
       }
       actualSender = `${options.companyName} <${mailbox.email}>`;
-      replyTo = options.replyTo ?? mailbox.email;
+      replyTo = connector === "google_mail" ? mailbox.email : options.replyTo ?? mailbox.email;
     } else {
       connector = "stormbuddy";
       if (!options.stormBuddy.providerConfigured) throw new Error("Storm Buddy delivery is not configured: the managed email service key is missing. Reconnect a mailbox or ask the platform owner to finish email setup.");
@@ -158,12 +159,10 @@ export const sendProposalEmail = createServerFn({ method: "POST" }).middleware([
       const fromEmail = actualSender.match(/<([^>]+)>$/)?.[1] ?? "";
       const providerMsg = { ...msg, replyTo: replyTo ?? undefined };
       if (mailConnector === "google_mail") {
-        const response = await providerCall(context.userId, mailConnector, "/gmail/v1/users/me/messages/send", {
-          method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ raw: buildGmailRaw({ ...providerMsg, from: `${encodeHeader(options.companyName)} <${fromEmail}>` }) }),
-        }, "send the proposal");
-        const receipt = gmailSendReceipt(await response.json());
-        return { providerMessageId: receipt.id, providerOutcome: "gmail_accepted" };
+        const { sendGmailOnce } = await import("./gmail-outbox.server");
+        const result = await sendGmailOnce({ userId: context.userId, companyId: data.companyId, key: data.idempotencyKey, email: fromEmail, message: providerMsg }, (path, init) => providerCall(context.userId, "google_mail", path, init, "send the proposal"));
+        if (!result.ok) throw Object.assign(new Error(result.error ?? "This send is already being processed; no duplicate sent."), result.outcome === "rejected" ? { providerStatus: 409 } : {});
+        return { providerMessageId: result.providerId, providerOutcome: "gmail_accepted" };
       }
       await providerCall(context.userId, mailConnector, "/me/sendMail", {
         method: "POST", headers: { "Content-Type": "application/json" },
@@ -192,7 +191,7 @@ export const sendProposalEmail = createServerFn({ method: "POST" }).middleware([
         company_id: data.companyId, user_id: context.userId, connector_id: connector,
         provider_message_id: settlement.providerMessageId ?? `stormbuddy-${delivery.id}`, provider_thread_id: null,
         direction: "out" as const, from_addr: actualSender, to_addrs: recipient, subject: msg.subject, snippet: msg.text.slice(0, 200),
-        sent_at: completedAt, lead_id: data.leadId, shared: !!data.share,
+        sent_at: completedAt, lead_id: data.leadId, shared: connector !== "google_mail" && !!data.share,
       });
       if (copyError) { saved = false; console.error(`Proposal provider accepted delivery ${delivery.id}, but CRM copy failed: ${copyError.message}`); }
     }

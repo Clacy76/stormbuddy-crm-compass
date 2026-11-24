@@ -10,6 +10,7 @@ export async function saveConnectionKeyForUser(userId: string, connectorId: stri
   const { error } = await db.from("app_user_connections").upsert({
     user_id: userId, connector_id: connectorId, connection_key_ciphertext: encryptConnectionKey(connectionAPIKey),
     mailbox_email: mailboxEmail, reconnect_required: false, updated_at: new Date().toISOString(),
+    ...(connectorId === "google_mail" ? { gmail_send_only_at: new Date().toISOString() } : {}),
   }, { onConflict: "user_id,connector_id" });
   if (error) throw error;
 }
@@ -23,7 +24,7 @@ export async function getConnectionKeyForUser(userId: string, connectorId: strin
 
 export async function listConnectionStatus(userId: string) {
   const db = await admin();
-  const { data, error } = await db.from("app_user_connections").select("connector_id, mailbox_email, reconnect_required, updated_at").eq("user_id", userId);
+  const { data, error } = await db.from("app_user_connections").select("connector_id, mailbox_email, reconnect_required, updated_at, gmail_send_only_at").eq("user_id", userId);
   if (error) throw error;
   return data ?? [];
 }

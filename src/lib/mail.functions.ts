@@ -1,7 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { buildGmailRaw, buildGraphMessage, canChangeSharing, gmailSendReceipt, GOOGLE_MAIL_SCOPES, isMailConnector, mailProviderError, validateOutgoing, type MailConnector, type OutgoingMail } from "@/lib/mail-format";
+import { buildGraphMessage, canChangeSharing, GOOGLE_MAIL_SCOPES, isMailConnector, mailProviderError, validateOutgoing, type MailConnector, type OutgoingMail } from "@/lib/mail-format";
+import { assertGmailNewMessage, assertGmailOperation, GOOGLE_IDENTITY_PATH, verifiedGoogleEmail } from "./gmail-send-only";
 
 const GATEWAY = "https://connector-gateway.lovable.dev";
 const SCOPES: Record<MailConnector, string[]> = {
@@ -16,6 +17,7 @@ export class MailProviderRequestError extends Error {
 }
 
 export async function providerCall(userId: string, connector: MailConnector, path: string, init?: RequestInit, action = "complete the mailbox request") {
+  if (connector === "google_mail") assertGmailOperation(path, init?.method ?? "GET");
   const { getConnectionKeyForUser, markReconnect } = await import("@/lib/appUserConnections.server");
   const { callAsAppUser, appUserReconnectRequired } = await import("@/integrations/lovable/appUserConnector");
   const key = await getConnectionKeyForUser(userId, connector);
@@ -40,17 +42,17 @@ export const getMailStatus = createServerFn({ method: "GET" }).middleware([requi
     encryptionReady: !!process.env['APP_USER_CONNECTION_KEY_SECRET'],
     providers: (["google_mail", "microsoft_outlook"] as const).map((c) => {
       const r = rows.find((x) => x.connector_id === c);
-      return { connector: c, configured: !!clientKey(c), connected: !!r, email: r?.mailbox_email ?? null, reconnectRequired: !!r?.reconnect_required, signature: sigs?.find((s) => s.connector_id === c)?.signature ?? "" };
+      return { connector: c, configured: !!clientKey(c), connected: !!r, email: r?.mailbox_email ?? null, reconnectRequired: !!r?.reconnect_required, sendOnlyReconnect: c === "google_mail" && !!r && !r.gmail_send_only_at, signature: sigs?.find((s) => s.connector_id === c)?.signature ?? "" };
     }),
   };
 });
 
 /** Verifies the saved grant with a profile-only request; never lists or reads mailbox messages. */
 export const checkMailConnection = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator(connectorInput).handler(async ({ data, context }) => {
-  const path = data.connector === "google_mail" ? "/gmail/v1/users/me/profile" : "/me?$select=mail,userPrincipalName";
+  const path = data.connector === "google_mail" ? GOOGLE_IDENTITY_PATH : "/me?$select=mail,userPrincipalName";
   const res = await providerCall(context.userId, data.connector, path, undefined, "verify the connection");
   const profile = await res.json() as { emailAddress?: string; mail?: string; userPrincipalName?: string };
-  return { ok: true as const, email: profile.emailAddress ?? profile.mail ?? profile.userPrincipalName ?? null };
+  return { ok: true as const, email: data.connector === "google_mail" ? verifiedGoogleEmail(profile) : profile.mail ?? profile.userPrincipalName ?? null };
 });
 
 export const startMailConnect = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator(connectorInput).handler(async ({ data, context }) => {
@@ -76,7 +78,7 @@ export const completeMailConnect = createServerFn({ method: "POST" }).middleware
     const { connectionAPIKey, connectorId } = await exchangeAppUserOAuthCode(GATEWAY, data.code);
     if (connectorId !== data.connector) throw new Error("Connection returned the wrong mailbox type.");
     let email: string | null = null;
-    const path = data.connector === "google_mail" ? "/gmail/v1/users/me/profile" : "/me?$select=mail,userPrincipalName";
+    const path = data.connector === "google_mail" ? GOOGLE_IDENTITY_PATH : "/me?$select=mail,userPrincipalName";
     const res = await callAsAppUser({ gatewayBaseUrl: GATEWAY, connectionAPIKey, connectorId, path, requiredScopes: SCOPES[data.connector] });
     if (await appUserReconnectRequired(res)) throw new Error("MAIL_PROFILE: The mailbox grant needs to be renewed.");
     if (!res.ok) {
@@ -84,7 +86,7 @@ export const completeMailConnect = createServerFn({ method: "POST" }).middleware
       throw new Error(`MAIL_PROFILE: Mailbox profile verification failed [${res.status}].`);
     }
     const j = await res.json();
-    email = j.emailAddress ?? j.mail ?? j.userPrincipalName ?? null;
+    email = data.connector === "google_mail" ? verifiedGoogleEmail(j) : j.mail ?? j.userPrincipalName ?? null;
     await saveConnectionKeyForUser(context.userId, connectorId, connectionAPIKey, email);
     return { ok: true, email };
   });
@@ -119,24 +121,33 @@ export const saveMailSignature = createServerFn({ method: "POST" }).middleware([
     return { ok: true };
   });
 
-type SendInput = OutgoingMail & { connector: string; companyId: string; leadId?: string | null; share?: boolean; replyToProviderId?: string | null; threadId?: string | null };
+type SendInput = OutgoingMail & { connector: string; companyId: string; leadId?: string | null; share?: boolean; replyToProviderId?: string | null; threadId?: string | null; idempotencyKey?: string; document?: { kind: "estimate" | "invoice" | "document"; id: string } };
 
 export const sendMail = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
   .inputValidator((i: SendInput) => ({ ...i, ...connectorInput(i) }))
   .handler(async ({ data, context }) => {
     const { data: member } = await context.supabase.rpc("is_member", { _company: data.companyId });
     if (!member) throw new Error("You are not a member of this company.");
+    if (data.connector === "google_mail") {
+      assertGmailNewMessage(data);
+      const { authorizeBusinessMail } = await import("./business-document.server");
+      await authorizeBusinessMail(context, data.companyId, data.document, data.leadId);
+      await (await import("./sandbox.server")).denySandbox(context.userId, "sendMail", data.companyId);
+    }
     const { data: sig } = await context.supabase.from("mail_settings").select("signature").eq("user_id", context.userId).eq("connector_id", data.connector).maybeSingle();
     const msg = validateOutgoing({ ...data, signature: sig?.signature ?? "" });
     let providerId = `local-${crypto.randomUUID()}`;
     let threadId = data.threadId ?? null;
     if (data.connector === "google_mail") {
-      const res = await providerCall(context.userId, "google_mail", "/gmail/v1/users/me/messages/send", {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ raw: buildGmailRaw(msg), ...(threadId ? { threadId } : {}) }),
-      }, "send the email");
-      const receipt = gmailSendReceipt(await res.json());
-      providerId = receipt.id;
-      threadId = receipt.threadId ?? threadId;
+      const { listConnectionStatus } = await import("./appUserConnections.server");
+      const account = (await listConnectionStatus(context.userId)).find((r) => r.connector_id === "google_mail");
+      if (!account?.mailbox_email || account.reconnect_required || !account.gmail_send_only_at) throw new Error("Reconnect Gmail for send-only access before sending. Existing saved data is unchanged.");
+      const { sendGmailOnce } = await import("./gmail-outbox.server");
+      const result = await sendGmailOnce({ userId: context.userId, companyId: data.companyId, key: data.idempotencyKey ?? "", email: account.mailbox_email, message: msg, record: data.document ?? data.leadId ?? null }, (path, init) => providerCall(context.userId, "google_mail", path, init, "send the email"));
+      if (!result.ok) throw new Error(result.error ?? "This send is already being processed. Check Gmail Sent; no duplicate was sent.");
+      if (result.duplicate) return { ok: true as const, providerAccepted: true as const, saved: true, duplicate: true, attachments: msg.attachments?.length ?? 0 };
+      providerId = result.providerId ?? providerId;
+      threadId = null;
     } else if (data.replyToProviderId) {
       const g = buildGraphMessage(msg);
       await providerCall(context.userId, "microsoft_outlook", `/me/messages/${encodeURIComponent(data.replyToProviderId)}/reply`, {
@@ -145,7 +156,7 @@ export const sendMail = createServerFn({ method: "POST" }).middleware([requireSu
     } else {
       await providerCall(context.userId, "microsoft_outlook", "/me/sendMail", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(buildGraphMessage(msg)) }, "send the email");
     }
-    const share = !!data.share && !!data.leadId;
+    const share = data.connector !== "google_mail" && !!data.share && !!data.leadId;
     const { error: saveError } = await context.supabase.from("mail_messages").insert({
       company_id: data.companyId, user_id: context.userId, connector_id: data.connector, provider_message_id: providerId, provider_thread_id: threadId,
       direction: "out", to_addrs: [...msg.to, ...(msg.cc ?? [])].join(", "), subject: msg.subject, snippet: msg.text.slice(0, 200),
@@ -160,20 +171,12 @@ export const sendMail = createServerFn({ method: "POST" }).middleware([requireSu
 export const syncMail = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
   .inputValidator((i: { connector: string; companyId: string }) => ({ ...connectorInput(i), companyId: String(i.companyId) }))
   .handler(async ({ data, context }) => {
+    if (data.connector === "google_mail") throw new Error("Gmail is send-only. Replies arrive in Gmail; Outlook syncing is unchanged.");
     const { data: member } = await context.supabase.rpc("is_member", { _company: data.companyId });
     if (!member) throw new Error("You are not a member of this company.");
     type Row = { provider_message_id: string; provider_thread_id: string | null; direction: "in" | "out"; from_addr: string | null; to_addrs: string | null; subject: string | null; snippet: string | null; sent_at: string | null };
     const rows: Row[] = [];
-    if (data.connector === "google_mail") {
-      const list = await (await providerCall(context.userId, "google_mail", "/gmail/v1/users/me/messages?maxResults=15&q=in:inbox OR in:sent")).json();
-      const ids: string[] = (list.messages ?? []).map((m: { id: string }) => m.id);
-      // Small page, sequential to stay well inside Gmail quotas.
-      for (const id of ids) {
-        const m = await (await providerCall(context.userId, "google_mail", `/gmail/v1/users/me/messages/${id}?format=metadata&metadataHeaders=From&metadataHeaders=To&metadataHeaders=Subject&metadataHeaders=Date`)).json();
-        const h = (n: string) => (m.payload?.headers ?? []).find((x: { name: string }) => x.name.toLowerCase() === n.toLowerCase())?.value ?? null;
-        rows.push({ provider_message_id: m.id, provider_thread_id: m.threadId ?? null, direction: (m.labelIds ?? []).includes("SENT") ? "out" : "in", from_addr: h("From"), to_addrs: h("To"), subject: h("Subject"), snippet: m.snippet ?? null, sent_at: m.internalDate ? new Date(Number(m.internalDate)).toISOString() : null });
-      }
-    } else {
+    {
       const sel = "$select=id,conversationId,subject,bodyPreview,from,toRecipients,receivedDateTime,sentDateTime&$top=15&$orderby=receivedDateTime desc";
       for (const [folder, dir] of [["inbox", "in"], ["sentitems", "out"]] as const) {
         const j = await (await providerCall(context.userId, "microsoft_outlook", `/me/mailFolders/${folder}/messages?${sel}`)).json();
@@ -195,6 +198,7 @@ export const setMailSharing = createServerFn({ method: "POST" }).middleware([req
   .handler(async ({ data, context }) => {
     const { data: row } = await context.supabase.from("mail_messages").select("id, company_id, user_id, provider_thread_id, connector_id").eq("id", data.id).maybeSingle();
     if (!row || !canChangeSharing(row, context.userId, data.share, data.leadId)) throw new Error("Only the mailbox owner can change sharing.");
+    if (row.connector_id === "google_mail") throw new Error("Gmail thread sharing is no longer available. Existing saved records have not been deleted.");
     // Share or unshare this conversation only inside the selected company.
     let q = context.supabase.from("mail_messages").update({ shared: data.share, lead_id: data.share ? data.leadId : null }).eq("company_id", row.company_id).eq("user_id", context.userId);
     q = row.provider_thread_id ? q.eq("connector_id", row.connector_id).eq("provider_thread_id", row.provider_thread_id) : q.eq("id", row.id);

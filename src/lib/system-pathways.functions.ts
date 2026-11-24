@@ -52,7 +52,7 @@ export const getSystemPathways = createServerFn({ method: "POST" })
 
     const [companies, mail, meetings, suppliers, qxo, qbo, agents, numbers, keys, uploads, measurements, hail, bindings, outbox, renquest, campaigns, credits, supplements, entitlements, documents] = await Promise.all([
       companyScoped(a.from("companies").select("id,name"), scope),
-      userScoped(a.from("app_user_connections").select("user_id,connector_id,reconnect_required,created_at,updated_at"), scope, memberUserIds),
+      userScoped(a.from("app_user_connections").select("user_id,connector_id,reconnect_required,gmail_send_only_at,created_at,updated_at"), scope, memberUserIds),
       companyScoped(a.from("company_meeting_connections").select("company_id,host_user_id,provider,reconnect_required,created_at,updated_at"), scope),
       companyScoped(a.from("supplier_connections").select("company_id,supplier,environment,status,verified_at,last_verified_at,last_error,updated_at,submit_enabled"), scope),
       companyScoped(a.from("qxo_connections").select("company_id,environment,verified_at,updated_at"), scope),
@@ -88,7 +88,7 @@ export const getSystemPathways = createServerFn({ method: "POST" })
         userId: row.user_id,
         provider: row.connector_id as typeof MAIL_PROVIDERS[number],
         companyId: null,
-        state: row.reconnect_required ? "reconnect-required" as const : "connected" as const,
+        state: row.reconnect_required || (row.connector_id === "google_mail" && !row.gmail_send_only_at) ? "reconnect-required" as const : "connected" as const,
         connectedAt: row.created_at,
         updatedAt: row.updated_at,
       }] : []),
@@ -146,14 +146,15 @@ export const getSystemPathways = createServerFn({ method: "POST" })
       const gmail = connector === "google_mail";
       const rows = mailRows.filter((row) => row.connector_id === connector);
       const setup = setupState([gmail ? "GOOGLE_MAIL_APP_USER_CONNECTOR_CLIENT_API_KEY" : "MICROSOFT_OUTLOOK_APP_USER_CONNECTOR_CLIENT_API_KEY", "APP_USER_CONNECTION_KEY_SECRET"]);
-      const connectedAt = latestTimestamp(rows.map((row) => row.created_at));
+      const connectedAt = latestTimestamp(rows.map((row) => gmail ? row.gmail_send_only_at : row.created_at));
+      const reconnectNeeded = rows.filter((row) => row.reconnect_required || (gmail && !row.gmail_send_only_at)).length;
       add({
-        ...base(connector, gmail ? "Gmail · per-user mailbox" : "Outlook · per-user mailbox", "Email & documents", "/dashboard/email", "Open Email", gmail ? "Platform owner + each Google user" : "Platform owner + each Microsoft 365 user"),
+        ...base(connector, gmail ? "Gmail · per-user send-only" : "Outlook · per-user mailbox", "Email & documents", "/dashboard/email", "Open Email", gmail ? "Platform owner + each Google user" : "Platform owner + each Microsoft 365 user"),
         runtime: "in-runtime", providerEnvironment: gmail ? "Google OAuth · owner app audience controls apply" : "Microsoft 365 OAuth", ...setup,
-        connection: connectionFromRows(readFailed("mail"), rows, rows.some((row) => row.reconnect_required)),
-        connectionDetail: readFailed("mail") ? "Connection inventory unavailable." : `${rows.length} connected account${rows.length === 1 ? "" : "s"}; ${rows.filter((row) => row.reconnect_required).length} need reconnection. Mailbox contents were not read.`,
-        ...historicalTest(connectedAt, "A profile-only provider check succeeded when the saved connection was created. It was not rechecked on this page load."),
-        nextAction: gmail ? "Owner: keep the exact Storm Buddy Google client/scopes allowed for each user. User: Email → Connect Gmail; Microsoft 365 addresses must use Outlook instead." : "User: Email → Connect Outlook with their own Microsoft 365 account. No Outlook connection is evidence of Teams access.",
+        connection: connectionFromRows(readFailed("mail"), rows, reconnectNeeded > 0),
+        connectionDetail: readFailed("mail") ? "Connection inventory unavailable." : `${rows.length} saved account${rows.length === 1 ? "" : "s"}; ${reconnectNeeded} need reconnection${gmail ? " for send-only access" : ""}. Mailbox contents were not read.`,
+        ...historicalTest(connectedAt, gmail ? "Basic verified Google email succeeded at new send-only connection time. Older grants are not proof of this; production approval remains unverified. No provider call runs on this page." : "A profile-only provider check succeeded when the saved connection was created. It was not rechecked on this page load."),
+        nextAction: gmail ? "Owner: confirm sending + verified-email identity and Google audience/branding/production approval for the linked Storm Buddy client. User: reconnect once for sending only; replies stay in Gmail. Old Google permissions are not automatically revoked. Public rollout remains pending." : "User: Email → Connect Outlook with their own Microsoft 365 account. No Outlook connection is evidence of Teams access.",
         lastError: null,
       });
     }

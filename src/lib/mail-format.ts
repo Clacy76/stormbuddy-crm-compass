@@ -4,11 +4,11 @@ export type MailConnector = (typeof MAIL_CONNECTORS)[number];
 export const MAIL_LABEL: Record<MailConnector, string> = { google_mail: "Gmail / Google Workspace", microsoft_outlook: "Outlook / Microsoft 365" };
 export const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024; // total, before encoding
 export const GOOGLE_APP_USER_CALLBACK = "https://connector-gateway.lovable.dev/api/v1/app-users/oauth2/callback";
-// Gmail's profile already verifies the mailbox address. Do not request unused
-// Google identity scopes or broader mailbox modify/full-access permissions.
+// Basic email identity verifies From without reading Gmail's mailbox profile.
+// No name/avatar/openid scope is needed for the v2 userinfo email response.
 export const GOOGLE_MAIL_SCOPES = [
-  "https://www.googleapis.com/auth/gmail.readonly",
   "https://www.googleapis.com/auth/gmail.send",
+  "https://www.googleapis.com/auth/userinfo.email",
 ] as const;
 
 /** Turns OAuth/provider failures into safe, actionable guidance without echoing gateway responses. */
@@ -17,12 +17,12 @@ export function mailConnectError(connector: MailConnector, failure: unknown) {
   const code = raw.replace(/^MAIL_OAUTH:/, "").toLowerCase();
   if (raw.includes("lasting access") || raw.includes("offline access")) return raw;
   if (raw.startsWith("MAIL_PROFILE:")) return connector === "google_mail"
-    ? "Google authorized the account, but StormBuddy could not verify the Gmail profile. Nothing was saved. Reconnect after the Google Cloud owner confirms the app's audience and Gmail verification."
+    ? "Google authorized the account, but StormBuddy could not verify its sending address. Nothing was saved. Reconnect after the owner confirms Google account identity access and send-only approval."
     : "Microsoft authorized the account, but StormBuddy could not verify the Outlook profile. Nothing was saved. Reconnect after the Microsoft app owner confirms delegated User.Read permission and Microsoft Graph access.";
   if (connector === "google_mail") {
     if (code.includes("redirect_uri_mismatch")) return `Google's OAuth client does not recognize its callback. The Google Cloud project owner must register exactly ${GOOGLE_APP_USER_CALLBACK}; do not substitute a StormBuddy domain.`;
-    if (code.includes("invalid_scope")) return "Google rejected the requested Gmail read/send permissions. The Google Cloud project owner must review the OAuth consent screen and Gmail API scopes; StormBuddy has not connected or read the mailbox.";
-    if (code.includes("access_denied")) return "Google denied this account before connection. If Google clearance covers Storm Buddy's configured Gmail client and read/send scopes, the owner should confirm that same client is in Production and this account fits its audience; no new verification request is needed. If clearance covers a different client, the secure Gmail connector still needs that approved client. No mailbox was connected.";
+    if (code.includes("invalid_scope")) return "Google rejected send-only or account-address permission. The app owner must review Google setup. Storm Buddy has not connected or read the mailbox.";
+    if (code.includes("access_denied")) return "Google denied this account before connection. The owner must confirm Storm Buddy's linked Google app is verified for send-only permissions and account identity, is in Production, and allows this account. Previous approval is not proof of the new permissions. No mailbox was connected.";
     if (code.includes("unverified_app")) return "Google reports that this app's verification is incomplete. The Google Cloud project owner must complete Google's Gmail API verification; do not bypass the warning. No mailbox was connected.";
     if (code.includes("verification") || code.includes("testing")) return "Google blocked this connection because its audience or Gmail verification is incomplete. The Google Cloud project owner must review Testing/Test users or publish and verify the app. No mailbox was connected.";
     if (code.includes("closed before finishing")) return `${raw} If Google showed “Access blocked” or “Access unavailable” (even if it names lovable.dev, the secure callback address), Storm Buddy's own Google app has not allowed the account you chose yet; use the Google setup help below before reconnecting. If your business address is on Microsoft 365, use Connect Outlook instead.`;
@@ -83,6 +83,10 @@ export function validateOutgoing(m: OutgoingMail): OutgoingMail {
   if (attachments.length > 10) throw new Error("Attach up to 10 files.");
   if (attachmentBytes(attachments) > MAX_ATTACHMENT_BYTES) throw new Error("Attachments are larger than 10 MB in total.");
   for (const a of attachments) if (!/^[A-Za-z0-9+/]*={0,2}$/.test(a.base64)) throw new Error(`Attachment "${a.name}" could not be read.`);
+  for (const a of attachments) if (a.type && !/^[\w.+-]+\/[\w.+-]+$/.test(a.type)) throw new Error("Attachment type is invalid.");
+  if (m.replyTo && !isEmail(m.replyTo)) throw new Error("Reply address is invalid.");
+  if (m.from && /[\r\n]/.test(m.from)) throw new Error("Sender is invalid.");
+  if (m.inReplyTo && /[\r\n]/.test(m.inReplyTo)) throw new Error("Reply reference is invalid.");
   return { ...m, to, cc, subject, attachments };
 }
 

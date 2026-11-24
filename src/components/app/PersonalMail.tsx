@@ -103,12 +103,12 @@ export function MailConnections({ companyId }: { companyId: string }) {
   if (isLoading || !data) return <p className="text-sm text-muted-foreground">Checking your mailbox connections…</p>;
   return (
     <div className="space-y-3">
-      <p className="text-sm text-muted-foreground">Optional: connect to send from your own work address and sync replies. Proposal email can instead use <b>Send via Storm Buddy</b> with a verified company Reply-To. Your mailbox stays private to you; a conversation is visible to teammates only after you choose <b>Share to CRM</b> on a lead. <Link to="/privacy" className="text-primary underline">Privacy & Google data use</Link></p>
+      <p className="text-sm text-muted-foreground">Connect Gmail to send documents and PDFs from your own address. Replies arrive in Gmail; Storm Buddy does not read your Gmail inbox. Outlook keeps its separate reply-sync option. <Link to="/privacy" className="text-primary underline">Privacy & Google data use</Link></p>
       {data.providers.map((p) => (
         <div key={p.connector} className="rounded-md border border-border bg-card p-4">
           <div className="flex flex-wrap items-center gap-2">
             <Mail className="h-4 w-4" /><span className="font-semibold">{MAIL_LABEL[p.connector]}</span>
-            {p.connected ? (p.reconnectRequired ? <Badge variant="destructive">Needs reconnect</Badge> : <Badge>Connected{p.email ? ` · ${p.email}` : ""}</Badge>) : <Badge variant="outline">{p.configured ? "Not connected" : "Setup required"}</Badge>}
+            {p.connected ? (p.reconnectRequired || p.sendOnlyReconnect ? <Badge variant="destructive">Reconnect for {p.sendOnlyReconnect ? "send-only" : "access"}</Badge> : <Badge>Connected{p.email ? ` · ${p.email}` : ""}</Badge>) : <Badge variant="outline">{p.configured ? "Not connected" : "Setup required"}</Badge>}
             <span className="ml-auto flex flex-wrap items-center justify-end gap-2">
               {!p.configured && <span className="text-xs text-muted-foreground">Owner must link the existing {p.connector === "google_mail" ? "Gmail" : "Microsoft Outlook"} connector to this CRM</span>}
               <Button size="sm" disabled={!p.configured || busy !== null} title={!p.configured ? "Unavailable until the account owner links the existing connector to this CRM." : undefined} onClick={() => connect(p.connector, p.connected)}>{p.connected ? "Reconnect" : p.connector === "google_mail" ? "Connect Gmail" : "Connect Outlook"}</Button>
@@ -117,6 +117,7 @@ export function MailConnections({ companyId }: { companyId: string }) {
             </span>
           </div>
           <p className="mt-2 text-xs text-muted-foreground">{p.connector === "google_mail" ? "Works with Gmail and Google Workspace addresses. A business address on Microsoft 365 — including Microsoft 365 bought through GoDaddy — uses Connect Outlook instead." : "Works only with mailboxes hosted by Microsoft (Microsoft 365, including Microsoft 365 bought through GoDaddy, or Outlook.com). An address hosted elsewhere — such as one.com, cPanel, Yahoo, or GoDaddy Workspace Email — can't connect here even if you read it in the Outlook program."}</p>
+          {p.connector === "google_mail" && <p className="mt-2 text-sm text-muted-foreground">Authorize sending only. Replies arrive in Gmail. If you connected before this change, reconnect once after the owner completes Google setup. Reconnecting does not automatically remove Google's older permissions; review Storm Buddy access in your Google account separately. Your saved records stay unchanged.</p>}
           <div className="mt-3 border-t pt-3">
             <AlertDialog>
               <AlertDialogTrigger asChild><Button size="sm" variant="ghost" className="h-8 px-0 text-destructive" disabled={busy === p.connector}>Delete saved mailbox data</Button></AlertDialogTrigger>
@@ -131,7 +132,7 @@ export function MailConnections({ companyId }: { companyId: string }) {
           {p.connector === "google_mail" && <details className="mt-3 rounded-md border border-border bg-muted/30 p-3 text-xs">
             <summary className="cursor-pointer font-medium">Google says “Access unavailable” or mentions verification?</summary>
             <div className="mt-2 space-y-2 text-muted-foreground">
-              <p>Google clearance applies to a specific OAuth client and its approved scopes. Storm Buddy's live connection uses the configured Gmail client, the secure connector callback, and Gmail read/send only.</p>
+              <p>Google clearance applies to a specific app and approved permissions. This send-only connection requests sending and your verified account address, not inbox access. The public release still requires owner confirmation of Google setup.</p>
               <p>If clearance covers that exact client and those scopes, the owner should open <a className="underline" href="https://console.cloud.google.com/auth/audience" target="_blank" rel="noreferrer">Google Auth Platform → Audience</a> and confirm the same client is in <b>Production</b> and this account fits its audience. Do not submit another verification request for an already-approved configuration.</p>
               <p>If clearance covers a different client, the workspace's secure Gmail connector still needs the approved client. If the app remains in <b>Testing</b>, only its approved test users can connect.</p>
               <p>If Google's message names <b>lovable.dev</b>, that is only the secure callback address. The block still comes from Storm Buddy's own Google app — the project that owns the client ID shown in the Google page's address — so any test user must be added there, not to a Lovable project.</p>
@@ -166,7 +167,7 @@ const readFile = (f: File) => new Promise<MailAttachment>((res, rej) => { const 
 export function LeadEmail({ companyId, leadId, leadEmail, userId, initialSubject = "", initialBody = "", proposalId }: { companyId: string; leadId: string; leadEmail?: string | undefined; userId?: string | undefined; initialSubject?: string; initialBody?: string; proposalId?: number }) {
   const qc = useQueryClient();
   const { data: status } = useMailStatus();
-  const connected = status?.providers.filter((p) => p.connected && !p.reconnectRequired) ?? [];
+  const connected = status?.providers.filter((p) => p.connected && !p.reconnectRequired && !p.sendOnlyReconnect) ?? [];
   const [from, setFrom] = useState<MailConnector | "">("");
   const [to, setTo] = useState(leadEmail ?? "");
   const [subject, setSubject] = useState(initialSubject);
@@ -177,6 +178,7 @@ export function LeadEmail({ companyId, leadId, leadEmail, userId, initialSubject
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
   const [rows, setRows] = useState<Row[]>([]);
+  const sendAttempt = useRef<{ fingerprint: string; key: string } | null>(null);
   useEffect(() => { if (!from && connected[0]) setFrom(connected[0].connector); }, [connected, from]);
 
   const load = useCallback(async () => {
@@ -193,7 +195,9 @@ export function LeadEmail({ companyId, leadId, leadEmail, userId, initialSubject
     setSendError(null);
     try {
       const attachments = await Promise.all(files.map(readFile));
-      const result = await sendMail({ data: { connector: from, companyId, leadId, share, to: to.split(/[,;]/), subject, text, attachments, replyToProviderId: reply?.connector_id === from ? reply.provider_message_id : null, threadId: reply?.connector_id === from ? reply.provider_thread_id : null } });
+      const fingerprint = JSON.stringify([from, companyId, leadId, to, subject, text, attachments]);
+      if (sendAttempt.current?.fingerprint !== fingerprint) sendAttempt.current = { fingerprint, key: crypto.randomUUID() };
+      const result = await sendMail({ data: { connector: from, companyId, leadId, share: from !== "google_mail" && share, to: to.split(/[,;]/), subject, text, attachments, idempotencyKey: sendAttempt.current.key, replyToProviderId: from === "microsoft_outlook" && reply?.connector_id === from ? reply.provider_message_id : null, threadId: from === "microsoft_outlook" && reply?.connector_id === from ? reply.provider_thread_id : null } });
       if (result.saved) toast.success("Email accepted by your mail provider and saved in StormBuddy");
       else toast.warning("Your mail provider accepted the email, but StormBuddy could not save its CRM copy. Check Sent before retrying so you do not send a duplicate.");
       setText(""); setFiles([]); setReply(null); setSubject("");
@@ -208,7 +212,7 @@ export function LeadEmail({ companyId, leadId, leadEmail, userId, initialSubject
   }
 
   async function refresh() {
-    try { for (const p of connected) await syncMail({ data: { connector: p.connector, companyId } }); await load(); toast.success("Mail refreshed"); }
+    try { for (const p of connected.filter((p) => p.connector === "microsoft_outlook")) await syncMail({ data: { connector: p.connector, companyId } }); await load(); toast.success("Outlook mail refreshed"); }
     catch (e) { toast.error((e as Error).message.replace(/^RECONNECT: /, "")); await qc.invalidateQueries({ queryKey: STATUS_KEY }); }
   }
 
@@ -233,19 +237,20 @@ export function LeadEmail({ companyId, leadId, leadEmail, userId, initialSubject
           </select></div>
         <div><Label htmlFor="mail-to">To</Label><Input id="mail-to" value={to} onChange={(e) => setTo(e.target.value)} /></div>
       </div>
+      {from === "google_mail" && <p className="text-sm text-muted-foreground">Replies arrive in Gmail. Storm Buddy sends new messages and PDFs only.</p>}
       {reply && <p className="text-xs text-muted-foreground">Replying to “{reply.subject}” · <button className="underline" onClick={() => setReply(null)}>cancel</button></p>}
       <div><Label htmlFor="mail-subject">Subject</Label><Input id="mail-subject" value={subject} onChange={(e) => setSubject(e.target.value)} /></div>
       <div><Label htmlFor="mail-body">Message</Label><Textarea id="mail-body" rows={5} value={text} onChange={(e) => setText(e.target.value)} /><p className="mt-1 text-xs text-muted-foreground">Your saved signature is added automatically.</p></div>
       <div className="flex flex-wrap items-center gap-3">
         <label className="inline-flex cursor-pointer items-center gap-1 text-sm"><Paperclip className="h-4 w-4" />Attach<input type="file" multiple className="sr-only" onChange={(e) => setFiles(Array.from(e.target.files ?? []))} /></label>
         {files.length > 0 && <span className="text-xs text-muted-foreground">{files.map((f) => f.name).join(", ")}</span>}
-        <label className="inline-flex items-center gap-1 text-sm"><input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} />Share this conversation to the lead</label>
+        {from !== "google_mail" && <label className="inline-flex items-center gap-1 text-sm"><input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} />Share this conversation to the lead</label>}
         <Button className="ml-auto" size="sm" disabled={sending || !to || !subject} onClick={send}><Send className="h-4 w-4" />{sending ? "Sending…" : "Send"}</Button>
       </div>
       {sendError && <div role="alert" className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive"><p className="font-semibold">Email was not reported as sent</p><p className="mt-1">{sendError}</p><p className="mt-2 text-xs">Open Email settings to check or reconnect the mailbox. Do not retry an unconfirmed provider response until you have checked the mailbox's Sent folder.</p></div>}
       <div className="flex items-center justify-between border-t border-border pt-3">
-        <p className="text-sm font-semibold">Conversations</p>
-        <Button size="sm" variant="outline" onClick={refresh}><RefreshCw className="h-4 w-4" />Check for replies</Button>
+        <p className="text-sm font-semibold">Saved email records</p>
+        {connected.some((p) => p.connector === "microsoft_outlook") && <Button size="sm" variant="outline" onClick={refresh}><RefreshCw className="h-4 w-4" />Check Outlook replies</Button>}
       </div>
       {rows.length === 0 ? <p className="text-sm text-muted-foreground">No emails with this customer yet.</p> : <ul className="space-y-2">
         {rows.map((m) => <li key={m.id} className="rounded-md border border-border p-2 text-sm">
@@ -257,8 +262,8 @@ export function LeadEmail({ companyId, leadId, leadEmail, userId, initialSubject
           </div>
           <p className="mt-1 text-xs text-muted-foreground">{m.direction === "in" ? m.from_addr : `To ${m.to_addrs}`} — {m.snippet}</p>
           {m.user_id === userId && <div className="mt-1 flex gap-3 text-xs">
-            {m.connector_id !== "stormbuddy" && <button className="underline" onClick={() => { setReply(m); setFrom(m.connector_id as MailConnector); setSubject(m.subject?.startsWith("Re:") ? m.subject : `Re: ${m.subject ?? ""}`); }}>Reply</button>}
-            <button className="underline" onClick={() => toggleShare(m)}>{m.shared ? "Make private" : "Share to CRM"}</button>
+            {m.connector_id === "microsoft_outlook" && <Button size="sm" variant="ghost" onClick={() => { setReply(m); setFrom("microsoft_outlook"); setSubject(m.subject?.startsWith("Re:") ? m.subject : `Re: ${m.subject ?? ""}`); }}>Reply</Button>}
+            {m.connector_id !== "google_mail" && <Button size="sm" variant="ghost" onClick={() => toggleShare(m)}>{m.shared ? "Make private" : "Share to CRM"}</Button>}
           </div>}
         </li>)}
       </ul>}

@@ -29,6 +29,7 @@ import { EMPTY_LEDGER, normalizeLedger, type Ledger } from '@/lib/stormy-finance
 import { apAging, applyCredit, applyPayment, arAging, bookId, cashByMonth, cashCollected, invoiceBalance, invoiceCredits, invoiceNet, invoicePaid, invoiceStatus, newInvoice, r2, type Aging } from '@/lib/accounting-ledger';
 import { supabase } from '@/integrations/supabase/client';
 import { InvoiceDocument } from '@/components/app/InvoiceDocument';
+import { BusinessDocumentEmail } from '@/components/app/BusinessDocumentEmail';
 import { printProposal } from '@/components/app/ProposalBuilder';
 import { invoiceLogoFileError } from '@/lib/invoice-branding';
 import { uploadCompanyLogo } from '@/lib/profile-settings.functions';
@@ -629,7 +630,7 @@ function Books({ role, payroll }: { role: Role; payroll: boolean }) {
                 {previewInvoiceId && (() => {
                   const invoice = invoices.find((item) => item.id === previewInvoiceId);
                   if (!invoice) return <p role="alert" className="mt-3 text-sm text-destructive">That invoice is no longer in the saved ledger.</p>;
-                  return <div className="mt-4 space-y-3"><div className="flex justify-end"><Button size="sm" variant="outline" onClick={() => printProposal(`invoice-print-${invoice.id}`)}><Printer className="h-4 w-4" />Print / PDF</Button></div><div id={`invoice-print-${invoice.id}`}><InvoiceDocument invoice={invoice} company={active.name} logoUrl={logoUrl || undefined} today={TODAY} /></div></div>;
+                  return <div className="mt-4 space-y-3"><div className="flex flex-wrap justify-end gap-2"><BusinessDocumentEmail companyId={companyId} kind="invoice" id={invoice.id} /><Button size="sm" variant="outline" onClick={() => printProposal(`invoice-print-${invoice.id}`)}><Printer className="h-4 w-4" />Print / PDF</Button></div><div id={`invoice-print-${invoice.id}`}><InvoiceDocument invoice={invoice} company={active.name} logoUrl={logoUrl || undefined} today={TODAY} /></div></div>;
                 })()}
               </section>
 

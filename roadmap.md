@@ -1,5 +1,11 @@
 # Storm Buddy optimization roadmap
 
+## Gmail send-only — Nov 24, 2026
+
+- [ ] Inspect current client, send-only consent and basic identity gateway support without consent or email.
+- [ ] Disable Gmail read/sync/reply-sharing paths; preserve Outlook and stored data; implement authorized PDF sends with durable duplicate protection.
+- [ ] Update help/privacy and reconnect guidance; run provider, tenant and no-email browser checks; document scoped preview release and Google owner blockers.
+
 ## Embedded measurement technical-detail simplification — Nov 23, 2026
 
 - [x] Remove Source & building match, requested/resolved provider details, IDs, coordinates, building-review controls, licensed-source tracing entry, and all provider-selection UI from regular users' embedded CRM measurement report; preserve property address, automatic property imagery, measurements, and simple imagery status/retry.

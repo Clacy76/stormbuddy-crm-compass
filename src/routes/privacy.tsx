@@ -1,5 +1,4 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/privacy")({
@@ -32,9 +31,9 @@ function PrivacyPolicy() {
       </header>
       <article className="mx-auto max-w-4xl space-y-9 px-5 py-10 sm:py-14">
         <div>
-          <p className="text-sm font-medium text-muted-foreground">Effective November 16, 2026</p>
+          <p className="text-sm font-medium text-muted-foreground">Send-only update · November 24, 2026 · pending public release</p>
           <h1 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">Privacy Policy & Google API Data Use</h1>
-          <p className="mt-4 leading-7 text-muted-foreground">This policy describes the current StormBuddy CRM service at newlook.stormbuddy.co, including its optional Gmail and Google Workspace connection. It distinguishes information belonging to a company workspace from information in a user’s private mailbox.</p>
+          <p className="mt-4 leading-7 text-muted-foreground">This policy describes StormBuddy CRM and its optional Gmail and Google Workspace connection. The send-only update is in review before public release; older saved Gmail records are retained, not represented as live inbox access.</p>
         </div>
 
         <Section title="Who StormBuddy serves and what it processes">
@@ -45,24 +44,24 @@ function PrivacyPolicy() {
         <Section title="Google permissions requested">
           <p>The current Gmail integration requests only these Gmail API permissions:</p>
           <ul className="list-disc space-y-2 pl-5">
-            <li><strong className="text-foreground">Gmail read-only</strong> (<code>gmail.readonly</code>): verify the connected Gmail address and, when you select Sync now, retrieve recent inbox and sent-message identifiers, headers, dates, thread identifiers, labels, and snippets.</li>
-            <li><strong className="text-foreground">Gmail send</strong> (<code>gmail.send</code>): send a new message or reply only after you choose the recipients, content, optional attachments, and Send or Reply action.</li>
+            <li><strong className="text-foreground">Gmail send</strong> (<code>https://www.googleapis.com/auth/gmail.send</code>): send a new business email with reviewed content and optional PDFs or other attachments only after an explicit Send confirmation.</li>
+            <li><strong className="text-foreground">Verified account email</strong> (<code>https://www.googleapis.com/auth/userinfo.email</code>): obtain the verified Google account address for the sender and replies, without reading Gmail.</li>
           </ul>
-          <p>StormBuddy does not request Gmail modify, permanent-delete, settings, or full-mailbox permissions for this integration. It does not request separate Google profile name or avatar scopes. The connected email address is obtained from Gmail’s profile response.</p>
+          <p>The send-only integration does not request Gmail read, search, receive, sync, compose/draft, modify, delete, settings, or full-mailbox permissions. It does not request Google name/avatar permissions or use Gmail’s mailbox profile endpoint. Replies remain in Gmail. Reconnecting with narrower requested permissions does not prove that Google revoked previously broader grants; users can review and remove old access in their Google Account separately.</p>
         </Section>
 
         <Section title="How Gmail data is used">
           <ul className="list-disc space-y-2 pl-5">
-            <li>Display the connected address and recent private mailbox rows to the user who connected the mailbox.</li>
-            <li>Send or reply to email at that user’s explicit action.</li>
-            <li>Link a conversation to a CRM lead only when the mailbox owner explicitly shares that thread.</li>
-            <li>Maintain connection, reconnect, sharing, and deletion state needed to operate those features.</li>
+            <li>Display the connected, verified sending address to that user.</li>
+            <li>Send reviewed proposals, estimates, invoices, contracts, and other business documents as PDFs or selected attachments at that user’s explicit action.</li>
+            <li>Maintain an encrypted per-user connection, reconnect status, company-scoped send audit and duplicate-prevention receipt.</li>
+            <li>Retain historical saved records without new Gmail sync or thread-sharing operations.</li>
           </ul>
-          <p>The current sync retrieves metadata and snippets, not message bodies or inbox attachments. Attachments are processed only when the user selects files for an outgoing email. StormBuddy does not use Gmail data for advertising, sell Gmail data, or use it to make eligibility or credit decisions.</p>
+          <p>No Gmail inbox bodies, headers, snippets, threads, or incoming attachments are retrieved by the send-only connection. Outgoing attachments are prepared from authorized saved business records or user-selected files; the send audit stores content hashes and provider receipts, not attachment files. Provider acceptance is not proof of recipient delivery. StormBuddy does not use Gmail data for advertising, sell it, or use it to make eligibility or credit decisions.</p>
         </Section>
 
-        <Section title="Private mailboxes and explicit thread sharing">
-          <p>Saved mailbox rows are private to the mailbox owner by default. When the owner shares a thread to a lead, StormBuddy stores the lead link and permits authorized members of that same company who have lead-view access to read the shared rows. Unsharing the thread removes that company visibility. Company membership and lead permissions are enforced by server-side database rules.</p>
+        <Section title="Private connections and historical records">
+          <p>Connecting Gmail does not expose an inbox to any teammate. New Gmail thread-sharing and replies in CRM are disabled. Existing saved records remain under their existing private or explicitly shared company/lead permissions; none are silently deleted or made public by this change. Company membership and record permissions are enforced server-side.</p>
           <p>A separate saved copy is maintained for each company workspace. Connecting the same mailbox in another company does not grant either company access to the other company’s private or shared CRM records.</p>
         </Section>
 
@@ -73,7 +72,7 @@ function PrivacyPolicy() {
 
         <Section title="Storage, service providers, and transfers">
           <p>StormBuddy uses Lovable Cloud for application hosting, authentication, and database storage, and Lovable’s connector gateway to mediate Google OAuth and Gmail API requests. Google processes mailbox data under its own terms. StormBuddy stores the per-user connection handle encrypted with AES-256-GCM; provider access tokens remain with the connector gateway and are not returned to the browser.</p>
-          <p>Information is transferred to these providers only as needed to provide the requested service. StormBuddy does not sell Gmail data. Company-authorized lead sharing is the explicit in-product sharing described above, not a transfer of the whole mailbox.</p>
+          <p>Information is transferred to these providers only to verify the user's account address and provide explicitly requested sending. StormBuddy does not sell Gmail data or transfer a whole inbox.</p>
         </Section>
 
         <Section title="Retention, disconnect, and deletion">
@@ -83,7 +82,7 @@ function PrivacyPolicy() {
         </Section>
 
         <Section title="Security and your choices">
-          <p>StormBuddy uses authenticated server functions, tenant-scoped database rules, per-user mailbox ownership rules, encrypted connection handles, and explicit sharing controls. You can choose not to connect Gmail, sync only when you request it, share or unshare individual threads, disconnect, delete saved mailbox copies, or request account deletion.</p>
+          <p>StormBuddy uses authenticated server functions, tenant-scoped database rules, per-user connection ownership, encrypted connection handles, and durable duplicate-prevention reservations. You can choose not to connect Gmail, review every send, reconnect for send-only permissions, explicitly disconnect, delete historical saved copies, or request account deletion. Outlook's separate reply sync is not changed by this update.</p>
           <p>No online service can guarantee absolute security. If you believe an account or mailbox connection is unauthorized, disconnect it and contact StormBuddy support.</p>
         </Section>
 

@@ -4,23 +4,24 @@ import { buildGmailRaw, buildGraphMessage, canChangeSharing, encodeHeader, gmail
 const dec = (raw: string) => new TextDecoder().decode(Uint8Array.from(atob(raw.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0)));
 
 describe("mail format", () => {
-  it("requests exactly Gmail read/sync and explicit-send scopes", () => {
+  it("requests exactly Gmail send and necessary verified-email identity", () => {
     expect(GOOGLE_MAIL_SCOPES).toEqual([
-      "https://www.googleapis.com/auth/gmail.readonly",
       "https://www.googleapis.com/auth/gmail.send",
+      "https://www.googleapis.com/auth/userinfo.email",
     ]);
   });
   it("does not request unused identity or broader mailbox permissions", () => {
-    expect(GOOGLE_MAIL_SCOPES).not.toContain("https://www.googleapis.com/auth/userinfo.email");
+    expect(GOOGLE_MAIL_SCOPES).not.toContain("https://www.googleapis.com/auth/gmail.readonly");
+    expect(GOOGLE_MAIL_SCOPES).not.toContain("https://www.googleapis.com/auth/gmail.compose");
     expect(GOOGLE_MAIL_SCOPES).not.toContain("https://www.googleapis.com/auth/userinfo.profile");
     expect(GOOGLE_MAIL_SCOPES).not.toContain("https://www.googleapis.com/auth/gmail.modify");
     expect(GOOGLE_MAIL_SCOPES).not.toContain("https://mail.google.com/");
   });
   it("checks the cleared client and audience without demanding duplicate verification", () => {
     const message = mailConnectError("google_mail", new Error("MAIL_OAUTH:access_denied"));
-    expect(message).toContain("same client is in Production");
-    expect(message).toContain("no new verification request is needed");
-    expect(message).toContain("different client");
+    expect(message).toContain("send-only");
+    expect(message).toContain("Production");
+    expect(message).toContain("verified");
     expect(message).toContain("No mailbox was connected");
   });
   it("distinguishes an unverified-app response from a callback mismatch", () => {
