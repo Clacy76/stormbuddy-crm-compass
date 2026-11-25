@@ -2,6 +2,8 @@
 
 ## Lead-linked appointment and inspection scheduling — Nov 25, 2026
 
+- [x] Made every valid Calendar month-grid date box a full-cell native button with hover/focus and keyboard/touch support; event cards are separate with propagation stopped, and adjacent-month boundary blanks are inert.
+- [x] Verified blank-space/date-number/event clicks, Enter/Space, previous/next month boundaries and mobile with isolated QA; 1,136 tests, focused reruns, typecheck/build and zero browser errors passed; fixtures removed, no saves/notifications, preview-only.
 - [x] Carried authorized stable lead IDs through direct lead, next-task, Sales Workflow, production, global Calendar, Stormy and sandbox-phone scheduling; client/contact/property/rep snapshots reset on lead changes, and ambiguous same-name legacy rows never auto-attach.
 - [x] Reused one accessible create/edit editor with immediate company-scoped saves; signed-in desktop/mobile QA verified direct prefill, global picker, same-name isolation, rapid switching, save/reload/reschedule and lead display. Zero notifications; all isolated fixtures deleted.
 - [x] Passed 54 focused and 1,133 full tests, typecheck and automatic build; preview-only with no publication.
