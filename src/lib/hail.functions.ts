@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { fromHex, tileCells, tilesAround, type HailCell } from "@/lib/mrms";
-import { largestHailNear } from "@/lib/hail-cells";
+import { cleanBounds, largestHailNear, tilesForBounds, viewportCells, type ViewBounds } from "@/lib/hail-cells";
 import { milesBetween, validLatLng } from "@/lib/noaa";
 import { HAIL_BANDS_MILES } from "@/lib/hail-calibrate";
 import { mrmsDayBands } from "@/lib/hail-history";
@@ -35,16 +35,18 @@ export function freshTiles<T extends { valid_at: string | null }>(rows: T[], now
 /** Live radar hail (last 24h, NOAA MRMS): map cells around the company area plus the size at each watched home. */
 export const getLiveHail = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: { center: { lat: number; lng: number }; points: { id: string; lat: number; lng: number }[] }) => {
+  .inputValidator((input: { center: { lat: number; lng: number }; points: { id: string; lat: number; lng: number }[]; bounds?: ViewBounds }) => {
     const ok = (p: { lat: number; lng: number }) => Number.isFinite(p?.lat) && Number.isFinite(p?.lng) && Math.abs(p.lat) <= 90 && Math.abs(p.lng) <= 180;
     if (!ok(input?.center)) throw new Error("Bad center");
     const points = (Array.isArray(input.points) ? input.points : []).filter(ok).slice(0, 2000).map((p) => ({ id: String(p.id).slice(0, 80), lat: p.lat, lng: p.lng }));
-    return { center: { lat: input.center.lat, lng: input.center.lng }, points };
+    return { center: { lat: input.center.lat, lng: input.center.lng }, points, bounds: cleanBounds(input.bounds) };
   })
   .handler(async ({ data, context }) => {
     const keys = new Map<string, { lat: number; lon: number }>();
     for (const t of tilesAround(data.center.lat, data.center.lng, COMPANY_AREA_MILES)) keys.set(`${t.lat},${t.lon}`, t);
     for (const p of data.points) for (const t of tilesAround(p.lat, p.lng, AT_HOME_MILES)) keys.set(`${t.lat},${t.lon}`, t);
+    const view = data.bounds ? tilesForBounds(data.bounds) : null;
+    for (const t of view?.tiles ?? []) keys.set(`${t.lat},${t.lon}`, t);
     const lats = [...new Set([...keys.values()].map((k) => k.lat))];
     const lons = [...new Set([...keys.values()].map((k) => k.lon))];
     const { data: rows, error } = await context.supabase.from("hail_live").select("tile_lat,tile_lon,cells,valid_at").in("tile_lat", lats).in("tile_lon", lons);
@@ -63,12 +65,12 @@ export const getLiveHail = createServerFn({ method: "POST" })
       if (best) hits.push({ id: p.id, ...best });
     }
     // Map layer: full-resolution 0.01° cells (no thinning, which widened paths by up to 3x).
-    const mapCells: HailCell[] = [];
-    let truncated = false;
-    for (const t of tilesAround(data.center.lat, data.center.lng, COMPANY_AREA_MILES)) for (const c of byTile.get(`${t.lat},${t.lon}`) ?? []) {
-      if (mapCells.length >= MAP_CELL_CAP) { truncated = true; break; }
-      mapCells.push(c);
-    }
+    // With a viewport, the map gets exactly the viewed area (largest sizes kept if capped); otherwise the company area.
+    const mapTiles = view?.tiles ?? tilesAround(data.center.lat, data.center.lng, COMPANY_AREA_MILES);
+    const pool = mapTiles.flatMap((t) => byTile.get(`${t.lat},${t.lon}`) ?? []);
+    const picked = data.bounds ? viewportCells(pool, data.bounds, MAP_CELL_CAP) : viewportCells(pool, { south: -90, west: -180, north: 90, east: 180 }, MAP_CELL_CAP);
+    const mapCells = picked.cells;
+    const truncated = picked.truncated || !!view?.clamped;
     return { cells: mapCells, truncated, hits, validAt, lastValidAt, stale, staleTiles: staleCount, error: stale ? "Radar hail is out of date; stale cells and address alerts are paused." : staleCount > 0 ? `${staleCount} radar hail ${staleCount === 1 ? "tile is" : "tiles are"} out of date; only fresh cells are shown.` : null as string | null };
   });
 
@@ -124,11 +126,11 @@ export const getKnockZones = createServerFn({ method: "POST" })
 /** Stored MRMS archive day (convective day D = 12:00 UTC D → 12:00 UTC D+1) for the viewed area; never live radar. */
 export const getDayHail = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: { center: { lat: number; lng: number }; day: string }) => {
+  .inputValidator((input: { center: { lat: number; lng: number }; day: string; bounds?: ViewBounds }) => {
     const lat = Number(input?.center?.lat), lng = Number(input?.center?.lng);
     if (!validLatLng(lat, lng)) throw new Error("Bad center");
     if (typeof input?.day !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(input.day)) throw new Error("Bad day");
-    return { center: { lat, lng }, day: input.day };
+    return { center: { lat, lng }, day: input.day, bounds: cleanBounds(input.bounds) };
   })
   .handler(async ({ data, context }) => {
     const { data: status, error: statusError } = await context.supabase.from("hail_ingest").select("status").eq("day", data.day).maybeSingle();
@@ -136,16 +138,18 @@ export const getDayHail = createServerFn({ method: "POST" })
     if (!status || !["done", "v2"].includes(status.status)) {
       return { cells: [] as HailCell[], truncated: false, available: false, reason: status?.status === "missing" ? "NOAA has no MRMS archive file for this day." : "Radar history for this day has not been stored yet." };
     }
-    const tiles = tilesAround(data.center.lat, data.center.lng, COMPANY_AREA_MILES);
+    const view = data.bounds ? tilesForBounds(data.bounds) : null;
+    const tiles = view?.tiles ?? tilesAround(data.center.lat, data.center.lng, COMPANY_AREA_MILES);
     const lats = [...new Set(tiles.map((t) => t.lat))], lons = [...new Set(tiles.map((t) => t.lon))];
     const { data: rows, error } = await context.supabase.from("hail_tiles").select("tile_lat,tile_lon,cells").eq("day", data.day).in("tile_lat", lats).in("tile_lon", lons);
     if (error) { console.error(error); return { cells: [] as HailCell[], truncated: false, available: false, reason: "Stored radar history could not be read." }; }
-    const cells: HailCell[] = []; let truncated = false;
-    for (const r of rows ?? []) for (const c of tileCells(r.tile_lat, r.tile_lon, fromHex(r.cells as unknown as string))) {
+    const wanted = new Set(tiles.map((t) => `${t.lat},${t.lon}`));
+    const pool: HailCell[] = [];
+    for (const r of rows ?? []) {
+      if (!wanted.has(`${r.tile_lat},${r.tile_lon}`)) continue;
       // Stored history keeps small cells for calibration; the map uses the same ≥0.5" floor as live radar.
-      if (c.inches < 0.5) continue;
-      if (cells.length >= MAP_CELL_CAP) { truncated = true; break; }
-      cells.push(c);
+      for (const c of tileCells(r.tile_lat, r.tile_lon, fromHex(r.cells as unknown as string))) if (c.inches >= 0.5) pool.push(c);
     }
-    return { cells, truncated, available: true, reason: null as string | null };
+    const picked = viewportCells(pool, data.bounds ?? { south: -90, west: -180, north: 90, east: 180 }, MAP_CELL_CAP);
+    return { cells: picked.cells, truncated: picked.truncated || !!view?.clamped, total: picked.total, available: true, reason: null as string | null };
   });

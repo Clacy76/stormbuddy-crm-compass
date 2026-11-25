@@ -4,7 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { CloudHail, Layers3, Pause, Play, SkipBack, SkipForward, X } from "lucide-react";
 import { getDayHail, getLiveHail } from "@/lib/hail.functions";
 import { HAIL_SCALE, hailBand } from "@/lib/hail-colors";
-import { archiveDayLabel, cellLookup, cellRuns, radarPeriodLabel } from "@/lib/hail-cells";
+import { archiveDayLabel, cellLookup, cellRuns, footprintEdges, mainSwathExtent, radarPeriodLabel, type ViewBounds } from "@/lib/hail-cells";
 import type { Layer, LayerGroup, Map as LeafletMap, Marker, TileLayer } from "leaflet";
 import "leaflet/dist/leaflet.css";
 import type { HailCell } from "@/lib/mrms";
@@ -39,6 +39,7 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
   const [bundle, setBundle] = useState<MapBundle | null>(null);
   const radarRef = useRef<TileLayer | null>(null);
   const mapRef = useRef<LeafletMap | null>(null);
+  const hailRendererRef = useRef<import("leaflet").Canvas | null>(null);
   const [baseName, setBaseName] = useState<BaseName>("Terrain");
   const [showPrecip, setShowPrecip] = useState(true);
   const [showHail, setShowHail] = useState(true);
@@ -55,7 +56,10 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
   const raisedIdRef = useRef<string | null>(null);
   const focusRef = useRef(focus); focusRef.current = focus;
   const weatherModeRef = useRef(weatherMode); weatherModeRef.current = weatherMode;
-  const layerVisibility = weatherLayerVisibility(weatherMode, { precipitation: showPrecip, hailEstimates: showHail, reports: showReports, warnings: showWarnings });
+  // A past date shows only that date's stored hail: today's rain radar would be clutter from a different day.
+  const hailHistorical = !!hailDay && /^\d{4}-\d{2}-\d{2}$/.test(hailDay);
+  const chosenLayers = weatherLayerVisibility(weatherMode, { precipitation: showPrecip, hailEstimates: showHail, reports: showReports, warnings: showWarnings });
+  const layerVisibility = hailHistorical ? { ...chosenLayers, precipitation: false } : chosenLayers;
   const visibleReports = useMemo(() => reportsForWeatherMode(reports, weatherMode), [reports, weatherMode]);
   const visibleAlerts = useMemo(() => weatherMode === "all" ? alerts : [], [alerts, weatherMode]);
   const focusedReport = focus?.eventId ? visibleReports.find((report) => stormReportEventId(report) === focus.eventId) : undefined;
@@ -65,17 +69,21 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
   const selectRef = useRef(onSelectPin); selectRef.current = onSelectPin;
   const readyRef = useRef(onReady); readyRef.current = onReady;
   const viewRef = useRef<{ center: [number, number]; zoom: number }>(home ? { center: [home.lat, home.lng], zoom: 9 } : { center: [38.5, -96], zoom: 4 });
-  const [hailCenter, setHailCenter] = useState({ lat: viewRef.current.center[0], lng: viewRef.current.center[1] });
+  const [hailView, setHailView] = useState<{ lat: number; lng: number; bounds: ViewBounds | undefined }>({ lat: viewRef.current.center[0], lng: viewRef.current.center[1], bounds: undefined });
+  const hailCenter = { lat: hailView.lat, lng: hailView.lng };
   const fetchHail = useServerFn(getLiveHail);
   // A historical day must never show the latest rolling radar as that day's hail.
-  const hailHistorical = !!hailDay && /^\d{4}-\d{2}-\d{2}$/.test(hailDay);
-  const mapHail = useQuery({ queryKey: ["map-hail", hailCenter.lat, hailCenter.lng], queryFn: () => fetchHail({ data: { center: hailCenter, points: [] } }), staleTime: 4 * 60_000, refetchInterval: 5 * 60_000, retry: 1, enabled: !hailHistorical });
+  const mapHail = useQuery({ queryKey: ["map-hail", hailView], queryFn: () => fetchHail({ data: { center: hailCenter, points: [], ...(hailView.bounds ? { bounds: hailView.bounds } : {}) } }), staleTime: 4 * 60_000, refetchInterval: 5 * 60_000, retry: 1, enabled: !hailHistorical });
   const fetchDayHail = useServerFn(getDayHail);
-  const dayHail = useQuery({ queryKey: ["map-day-hail", hailDay, hailCenter.lat, hailCenter.lng], queryFn: () => fetchDayHail({ data: { center: hailCenter, day: hailDay! } }), staleTime: 30 * 60_000, retry: 1, enabled: hailHistorical });
+  const dayHail = useQuery({ queryKey: ["map-day-hail", hailDay, hailView], queryFn: () => fetchDayHail({ data: { center: hailCenter, day: hailDay!, ...(hailView.bounds ? { bounds: hailView.bounds } : {}) } }), placeholderData: (previous, query) => query?.queryKey[1] === hailDay ? previous : undefined, staleTime: 30 * 60_000, retry: 1, enabled: hailHistorical });
+  // Company-area read used once per selected date to frame its actual stored cells, wherever the map is looking.
+  const dayArea = useQuery({ queryKey: ["map-day-hail-area", hailDay, Math.round(viewRef.current.center[0]), Math.round(viewRef.current.center[1])], queryFn: () => fetchDayHail({ data: { center: { lat: viewRef.current.center[0], lng: viewRef.current.center[1] }, day: hailDay! } }), staleTime: 30 * 60_000, retry: 1, enabled: hailHistorical });
   const visibleHail = hailHistorical ? (dayHail.data?.cells ?? []) : (mapHail.data?.cells ?? (mapHail.isLoading ? liveHail : []));
   const hailValidAt = mapHail.data?.validAt ?? mapHail.data?.lastValidAt ?? null;
   const hailStale = mapHail.isError || !!mapHail.data?.stale;
   const hailTruncated = !!mapHail.data?.truncated;
+  const hailLoading = hailHistorical ? dayHail.isLoading : mapHail.isLoading;
+  const hailUnavailable = hailHistorical ? (dayHail.isError ? "Stored radar history could not be loaded." : dayHail.data && !dayHail.data.available ? dayHail.data.reason : null) : null;
   const hailError = mapHail.isError ? "Radar hail could not be loaded; no hail cells are shown for this view." : mapHail.data?.error ?? null;
 
   const [catalog, setCatalog] = useState<RadarCatalog | null>(null);
@@ -106,6 +114,8 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
       if (disposed || !element.current) return;
       map = L.map(element.current, { center: viewRef.current.center, zoom: viewRef.current.zoom, minZoom: 1, maxZoom: 19, zoomSnap: 0.25, zoomDelta: 0.5, scrollWheelZoom: false });
       mapRef.current = map;
+      // Dev-only handle so browser checks can project known coordinates onto the rendered hail canvas.
+      if (import.meta.env.DEV) (element.current as HTMLDivElement & { __stormMap?: LeafletMap }).__stormMap = map;
       element.current.addEventListener("wheel", onWheel, { passive: false });
       const data = " · NOAA SPC/NWS/MRMS";
       const bases: Record<BaseName, Layer> = {
@@ -119,13 +129,16 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
         Dark: darkMapLayer(),
       };
       const hail = L.layerGroup(), warnings = L.layerGroup(), reportLayer = L.layerGroup(), pinLayer = L.layerGroup(), focusLayer = L.layerGroup();
-      const hp = map.createPane("hail"); hp.style.opacity = "0.72"; hp.style.zIndex = "390"; hp.style.pointerEvents = "none";
+      const hp = map.createPane("hail"); hp.style.opacity = "1"; hp.style.zIndex = "390"; hp.style.pointerEvents = "none";
       // Leaflet stacks markers by screen height, so the clicked pin needs its own pane to be truly on top.
       const sp = map.createPane("selected-pin"); sp.style.zIndex = "640";
+      // Hail is requested for exactly the viewed area (snapped outward to 0.25° so small pans reuse the response).
       const updateHailCenter = () => {
-        const center = map!.getCenter();
+        const center = map!.getCenter(), b = map!.getBounds();
         const lat = Math.round(center.lat * 2) / 2, lng = Math.round(center.lng * 2) / 2;
-        setHailCenter((previous) => previous.lat === lat && previous.lng === lng ? previous : { lat, lng });
+        const q = (v: number, up: boolean) => (up ? Math.ceil(v * 4) : Math.floor(v * 4)) / 4;
+        const bounds = { south: q(b.getSouth(), false), west: q(b.getWest(), false), north: q(b.getNorth(), true), east: q(b.getEast(), true) };
+        setHailView((p) => p.lat === lat && p.lng === lng && p.bounds && p.bounds.south === bounds.south && p.bounds.west === bounds.west && p.bounds.north === bounds.north && p.bounds.east === bounds.east ? p : { lat, lng, bounds });
       };
       map.on("moveend", updateHailCenter);
       map.on("click", (e) => pickRef.current?.(e.latlng.lat, e.latlng.lng));
@@ -155,7 +168,7 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
       if (element.current) element.current.removeEventListener("wheel", onWheel);
       if (hoverFrame) cancelAnimationFrame(hoverFrame);
       if (resizeFrame) cancelAnimationFrame(resizeFrame);
-      resize?.disconnect(); map?.remove(); mapRef.current = null; radarRef.current = null;
+      resize?.disconnect(); map?.remove(); mapRef.current = null; hailRendererRef.current = null; radarRef.current = null;
     };
   }, []);
 
@@ -240,13 +253,31 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
     if (!bundle) return;
     const { L, map, hail } = bundle;
     hail.clearLayers();
-    const renderer = L.canvas({ pane: "hail", padding: 0.25 });
+    // One canvas renderer for the life of the map; a new one per redraw left stale canvases stacked in the pane.
+    const renderer = hailRendererRef.current ??= L.canvas({ pane: "hail", padding: 0.25 });
     const css = getComputedStyle(map.getContainer());
-    for (const run of cellRuns(visibleHail)) L.rectangle(run.bounds, { renderer, stroke: false, fillColor: css.getPropertyValue(`--hail-${run.band}`).trim(), fillOpacity: 1, interactive: false, pane: "hail" }).addTo(hail);
+    // Filled exact 0.01° MRMS squares (same-band row merges only), translucent so streets stay readable,
+    // plus the exact outer/inner edge of their union so the swath reads clearly on any basemap.
+    for (const run of cellRuns(visibleHail)) L.rectangle(run.bounds, { renderer, stroke: false, fillColor: css.getPropertyValue(`--hail-${run.band}`).trim(), fillOpacity: 0.62, interactive: false, pane: "hail" }).addTo(hail);
+    const edges = footprintEdges(visibleHail);
+    if (edges.length) L.polyline(edges, { renderer, color: css.getPropertyValue("--hail-6").trim(), weight: 1.6, opacity: 0.95, interactive: false, pane: "hail" }).addTo(hail);
     hoverLookupRef.current = layerVisibility.hailEstimates ? cellLookup(visibleHail) : () => 0;
     if (layerVisibility.hailEstimates) hail.addTo(map); else hail.remove();
     setHoverHail(0);
   }, [bundle, visibleHail, layerVisibility.hailEstimates, themeVersion]);
+
+  // Selecting a past date or a radar hail detection always turns the hail footprint back on.
+  useEffect(() => { if (hailHistorical || focus?.source === "radar" || focus?.source === "mixed") setShowHail(true); }, [hailDay, focus?.key]);
+
+  // Fit a newly selected past date to its actual stored cells (unless a selected storm already framed the map).
+  const fittedDayRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!bundle || !hailHistorical || fittedDayRef.current === hailDay || !dayArea.data?.available) return;
+    fittedDayRef.current = hailDay!;
+    const extent = mainSwathExtent(dayArea.data.cells);
+    if (!extent || focusRef.current?.bounds?.length) return;
+    bundle.map.fitBounds(extent, { padding: [36, 36], maxZoom: 11, animate: false });
+  }, [bundle, hailDay, dayArea.data]);
 
   useEffect(() => {
     if (!bundle) return;
@@ -427,6 +458,12 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
         <p className="mt-3 border-t border-border pt-2 text-muted-foreground">Ctrl/Cmd + scroll to zoom. On touch screens, drag and pinch the map.</p>
       </section>}
     </div>
+
+    {layerVisibility.hailEstimates && <section aria-label="Hail size legend" data-hail-cells={visibleHail.length} className="sb-map-panel absolute right-3 top-14 z-[595] w-[min(15rem,calc(100%-4.5rem))] px-2.5 py-2 text-[10px]">
+      <div className="flex items-center justify-between gap-2 font-bold"><span className="truncate">{hailHistorical ? `Hail · ${hailDay}` : "Hail · last 24 h"}</span><span className="shrink-0 font-semibold text-muted-foreground">MRMS est.</span></div>
+      <div className="mt-1 grid grid-cols-7 gap-0.5">{HAIL_SCALE.map((s, i) => <div key={s.label} className="text-center"><div className="h-2.5 rounded-[2px] border border-border" style={{ background: `var(--hail-${i + 1})` }} /><div className="mt-0.5 leading-none">{s.label}</div></div>)}</div>
+      <p className="mt-1 leading-snug text-muted-foreground">{hailLoading ? "Loading hail footprint…" : hailUnavailable ? `${hailUnavailable} Not a no-hail result.` : visibleHail.length ? `${visibleHail.length.toLocaleString()} radar cells in view${(hailHistorical ? dayHail.data?.truncated : hailTruncated) ? " · largest shown, zoom in for all" : ""}` : hailHistorical ? "No stored cells ≥0.50″ in this view." : "No radar hail cells in this view."}</p>
+    </section>}
 
     {statusMessages.length > 0 && <div role="status" className="sb-map-control absolute left-1/2 top-14 z-[590] w-max max-w-[calc(100%-1rem)] -translate-x-1/2 px-3 py-2 text-center text-[11px] text-warning-ink">{statusMessages.join(" ")}</div>}
 
