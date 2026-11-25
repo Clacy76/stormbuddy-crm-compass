@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ExternalLink, Search } from "lucide-react";
+import { Ban, ExternalLink, Search } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -75,7 +75,7 @@ export function FeatureInventory() {
                   <p className="mt-2 text-sm text-muted-foreground">{feature.description}</p>
                   <p className="mt-2 text-xs"><span className="font-semibold">Access:</span> {feature.access}</p>
                   {feature.note && <p className="mt-1 text-xs text-warning-ink"><span className="font-semibold">Limit / next step:</span> {feature.note}</p>}
-                  {feature.to && <a href={feature.to} className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-ink-primary underline underline-offset-2">Open related screen<ExternalLink className="h-3 w-3" /></a>}
+                  {feature.to?.startsWith("/dashboard/plan-builder") ? <span role="link" aria-disabled="true" title="Plan Builder is coming soon" className="mt-2 inline-flex cursor-not-allowed items-center gap-1 text-xs font-semibold text-muted-foreground"><Ban className="h-3 w-3" aria-hidden="true" />Coming Soon</span> : feature.to && <a href={feature.to} className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-ink-primary underline underline-offset-2">Open related screen<ExternalLink className="h-3 w-3" /></a>}
                 </article>
               ))}
             </div>
