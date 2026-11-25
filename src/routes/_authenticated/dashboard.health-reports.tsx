@@ -19,9 +19,14 @@ import {
   validateInspectionPhoto,
   type InspectionAttachment,
 } from "@/lib/inspection-photos";
+import { INSPECTION_CONDITIONS, inspectionsForLead, normalizeReport, withInspectionLead, type HealthReport } from "@/lib/inspections";
 
 export const Route = createFileRoute("/_authenticated/dashboard/health-reports")({
-  validateSearch: (s: Record<string, unknown>) => ({ lead: typeof s["lead"] === "string" ? (s["lead"] as string) : undefined }),
+  validateSearch: (s: Record<string, unknown>): { lead?: string; inspection?: string; new?: boolean } => ({
+    ...(typeof s["lead"] === "string" && s["lead"] ? { lead: s["lead"] } : {}),
+    ...(typeof s["inspection"] === "string" && s["inspection"] ? { inspection: s["inspection"] } : {}),
+    ...(s["new"] === true || s["new"] === "true" ? { new: true } : {}),
+  }),
   head: () => ({ meta: [
     { title: "Property Inspection · StormBuddy" },
     { name: "description", content: "Create customer-ready property inspections with photos, roof condition and recommended work." },
@@ -32,21 +37,8 @@ export const Route = createFileRoute("/_authenticated/dashboard/health-reports")
   component: HealthReports,
 });
 
-const CONDITIONS = ["Good", "Fair", "Poor", "Needs replacement"] as const;
+const CONDITIONS = INSPECTION_CONDITIONS;
 const DAMAGE = ["Hail impacts", "Wind-lifted shingles", "Missing shingles", "Granule loss", "Damaged flashing", "Gutter damage", "Soft spots / decking", "Leaks / interior staining"];
-
-export interface HealthReport {
-  id: string; leadId: string; customer: string; address: string; date: string; inspector: string;
-  condition: (typeof CONDITIONS)[number]; damage: string[]; notes: string; measurements: string; recommended: string;
-  /** Original embedded photos remain supported for existing inspection records. */
-  photos: string[];
-  /** New photos live in private storage and are bound to this inspection ID. */
-  attachments?: InspectionAttachment[];
-}
-
-function normalizeReport(report: HealthReport): HealthReport {
-  return { ...report, damage: report.damage ?? [], photos: report.photos ?? [], attachments: report.attachments ?? [] };
-}
 
 /** Converts selected photos to a bounded JPEG for private storage and reliable PDF rendering. */
 async function preparePhoto(file: File): Promise<{ file: File; dataUrl: string }> {
@@ -121,13 +113,16 @@ export function reportPdf(r: HealthReport, company: string, mode: "save" | "prin
 
 function HealthReports() {
   const { active, userId, displayName } = useCompany();
-  const { leads } = useCrm();
+  const { leads, loaded: leadsLoaded } = useCrm();
   const perms = usePerms();
   const search = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const handledRequest = useRef("");
   const cameraInput = useRef<HTMLInputElement>(null);
   const uploadInput = useRef<HTMLInputElement>(null);
   const savedIds = useRef<Set<string>>(new Set());
   const [list, setList] = useState<HealthReport[]>([]);
+  const [reportsLoaded, setReportsLoaded] = useState(false);
   const [draft, setDraft] = useState<HealthReport | null>(null);
   const [photoUrls, setPhotoUrls] = useState<Record<string, string>>({});
   const [preview, setPreview] = useState<{ src: string; name: string; attachment?: InspectionAttachment } | null>(null);
@@ -151,24 +146,43 @@ function HealthReports() {
 
   const blank = (leadId = ""): HealthReport => {
     const l = leads.find((x) => x.id === leadId);
-    return { id: `HR-${Date.now()}`, leadId, customer: l?.name ?? "", address: l?.address ?? "", date: new Date().toISOString().slice(0, 10), inspector: displayName, condition: "Fair", damage: [], notes: "", measurements: "", recommended: "", photos: [], attachments: [] };
+    const report: HealthReport = { id: `HR-${Date.now()}`, leadId, customer: l?.name ?? "", address: l?.address ?? "", date: new Date().toISOString().slice(0, 10), inspector: displayName, condition: "Fair", damage: [], notes: "", measurements: "", recommended: "", photos: [], attachments: [] };
+    return l ? withInspectionLead(report, l) : report;
   };
 
   const load = async () => {
+    setReportsLoaded(false);
     const { data, error } = await supabase.from("crm_records").select("data").eq("company_id", active.companyId).eq("kind", "health_reports").order("created_at", { ascending: false });
-    if (error) { toast.error("Couldn't load inspections."); return; }
+    if (error) { setReportsLoaded(true); toast.error("Couldn't load inspections."); return; }
     const reports = (data ?? []).map((r) => normalizeReport(r.data as unknown as HealthReport));
     savedIds.current = new Set(reports.map((report) => report.id));
     setList(reports);
+    setReportsLoaded(true);
   };
   useEffect(() => { void load(); }, [active.companyId]);
-  useEffect(() => { if (search.lead && leads.length && !draft) setDraft(blank(search.lead)); }, [search.lead, leads.length]);
   const canCreate = perms("health_reports", "create") !== "none";
   const canEdit = perms("health_reports", "edit") !== "none";
+  useEffect(() => {
+    const requestKey = `${search.lead ?? ""}|${search.inspection ?? ""}|${search.new ? "new" : ""}`;
+    if (!requestKey.replace(/[|]/g, "")) { handledRequest.current = ""; return; }
+    if (!reportsLoaded || !leadsLoaded || handledRequest.current === requestKey) return;
+    handledRequest.current = requestKey;
+    if (search.inspection) {
+      const report = list.find((item) => item.id === search.inspection && (!search.lead || item.leadId === search.lead));
+      if (report) setDraft(normalizeReport(report));
+      else toast.error("That inspection was not found for this authorized lead.");
+      return;
+    }
+    if (search.new) {
+      if (search.lead && !leads.some((lead) => lead.id === search.lead)) toast.error("That lead is not available in your company access. Choose an authorized lead instead.");
+      else setDraft(blank(search.lead));
+    }
+  }, [reportsLoaded, leadsLoaded, list, leads, search.lead, search.inspection, search.new]);
 
   const persistDraft = async (report: HealthReport): Promise<HealthReport> => {
-    if (!report.address.trim()) throw new Error("Add the property address before saving or adding photos.");
-    const normalized = normalizeReport(report);
+    const lead = leads.find((item) => item.id === report.leadId);
+    if (!lead) throw new Error("Choose an authorized lead before saving or adding photos.");
+    const normalized = normalizeReport(withInspectionLead(report, lead));
     const exists = savedIds.current.has(normalized.id);
     const q = exists
       ? supabase.from("crm_records").update({ data: normalized as unknown as Json, updated_at: new Date().toISOString() }).eq("company_id", active.companyId).eq("kind", "health_reports").eq("rec_id", normalized.id).select("rec_id")
@@ -185,8 +199,9 @@ function HealthReports() {
     setSaving(true);
     try {
       await requireSession();
-      await persistDraft(draft);
-      toast.success("Inspection saved");
+      const saved = await persistDraft(draft);
+      toast.success("Inspection saved to the linked lead");
+      void navigate({ search: { lead: saved.leadId, inspection: saved.id }, replace: true });
       setDraft(null);
     } catch (cause) {
       toast.error(cause instanceof Error ? cause.message : "Couldn't save this inspection.");
@@ -313,6 +328,13 @@ function HealthReports() {
     } finally { setPdfBusy(""); }
   };
 
+  const visibleList = search.lead ? inspectionsForLead(list, search.lead) : list;
+  const closeDraft = () => {
+    const leadId = draft?.leadId || search.lead;
+    setDraft(null);
+    if (search.inspection || search.new) void navigate({ search: leadId ? { lead: leadId } : {}, replace: true });
+  };
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-2">
@@ -320,19 +342,19 @@ function HealthReports() {
           <h2 className="font-display text-xl font-bold text-ink">Property Inspection</h2>
           <p className="mt-1 text-sm text-muted-foreground">Visual inspections linked to your leads. Not a certified engineering assessment.</p>
         </div>
-        {canCreate && !draft && <Button onClick={() => setDraft(blank(search.lead))}>New inspection</Button>}
+        {canCreate && !draft && <Button onClick={() => setDraft(blank(search.lead && leads.some((lead) => lead.id === search.lead) ? search.lead : ""))}>New inspection</Button>}
       </div>
 
-      {draft && <Panel title="Inspection" action={<Button variant="ghost" size="sm" onClick={() => setDraft(null)}>Close</Button>}>
+      {draft && <Panel title="Inspection" action={<div className="flex items-center gap-1">{draft.leadId && leads.some((lead) => lead.id === draft.leadId) && <Button variant="ghost" size="sm" asChild><Link to="/dashboard/leads/$leadId" params={{ leadId: draft.leadId }}>Back to linked lead</Link></Button>}<Button variant="ghost" size="sm" onClick={closeDraft}>Close</Button></div>}>
         <div className="grid gap-3 md:grid-cols-2">
           <label className="text-sm">Lead
-            <select className="mt-1 w-full rounded-md border border-input bg-background px-2 py-2 text-sm" value={draft.leadId} onChange={(e) => { const l = leads.find((x) => x.id === e.target.value); set({ leadId: e.target.value, customer: l?.name ?? draft.customer, address: l?.address ?? draft.address }); }}>
-              <option value="">Not linked</option>{leads.map((l) => <option key={l.id} value={l.id}>{l.name} · {l.address}</option>)}
+            <select required aria-label="Inspection lead" className="mt-1 w-full rounded-md border border-input bg-background px-2 py-2 text-sm" value={draft.leadId} onChange={(e) => { const l = leads.find((x) => x.id === e.target.value); if (l) setDraft((current) => current ? withInspectionLead(current, l) : current); }}>
+              <option value="" disabled>Choose an authorized lead</option>{leads.map((l) => <option key={l.id} value={l.id}>{l.name} · {l.address}</option>)}
             </select>
           </label>
           <label className="text-sm">Inspection date<Input type="date" className="mt-1" value={draft.date} onChange={(e) => set({ date: e.target.value })} /></label>
-          <label className="text-sm">Customer<Input className="mt-1" value={draft.customer} onChange={(e) => set({ customer: e.target.value })} /></label>
-          <label className="text-sm">Property address<Input className="mt-1" value={draft.address} onChange={(e) => set({ address: e.target.value })} /></label>
+          <label className="text-sm">Customer<Input className="mt-1" value={draft.customer} readOnly aria-readonly="true" /></label>
+          <label className="text-sm">Property address<Input className="mt-1" value={draft.address} readOnly aria-readonly="true" /></label>
           <label className="text-sm">Inspector<Input className="mt-1" value={draft.inspector} onChange={(e) => set({ inspector: e.target.value })} /></label>
           <label className="text-sm">Roof condition
             <select className="mt-1 w-full rounded-md border border-input bg-background px-2 py-2 text-sm" value={draft.condition} onChange={(e) => set({ condition: e.target.value as HealthReport["condition"] })}>{CONDITIONS.map((c) => <option key={c}>{c}</option>)}</select>
@@ -375,13 +397,13 @@ function HealthReports() {
         <div className="mt-4 flex flex-wrap gap-2"><Button disabled={saving || photoBusy} onClick={() => void save()}>{saving && <Loader2 className="animate-spin" />}Save inspection</Button><Button variant="outline" disabled={!!pdfBusy || photoBusy} onClick={() => void exportPdf(draft, "save")}>{pdfBusy === `${draft.id}-save` && <Loader2 className="animate-spin" />}Preview PDF</Button></div>
       </Panel>}
 
-      <Panel title={`Saved inspections (${list.length})`}>
-        {list.length === 0 ? <p className="text-sm text-muted-foreground">No inspections yet.</p> :
-          <ul className="divide-y divide-border">{list.map((r) => <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
+      <Panel title={`Saved inspections${search.lead ? " for this lead" : ""} (${visibleList.length})`}>
+        {visibleList.length === 0 ? <p className="text-sm text-muted-foreground">No inspections yet{search.lead ? " for this lead" : ""}.</p> :
+          <ul className="divide-y divide-border">{visibleList.map((r) => <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
             <div><p className="font-semibold">{r.address}</p><p className="text-xs text-muted-foreground">{r.customer} · {r.date} · {r.condition} · {inspectionPhotoCount(r)} photo(s)</p></div>
             <div className="flex flex-wrap gap-2">
               {perms("health_reports", "export") !== "none" && <><Button size="sm" variant="outline" disabled={!!pdfBusy} onClick={() => void exportPdf(r, "print")}>{pdfBusy === `${r.id}-print` && <Loader2 className="animate-spin" />}Print</Button><Button size="sm" variant="outline" disabled={!!pdfBusy} onClick={() => void exportPdf(r, "save")}>{pdfBusy === `${r.id}-save` && <Loader2 className="animate-spin" />}Download PDF</Button></>}
-              {canEdit && <Button size="sm" variant="ghost" onClick={() => setDraft(normalizeReport(r))}>Edit</Button>}
+              {canEdit && <Button size="sm" variant="ghost" onClick={() => void navigate({ search: { lead: r.leadId, inspection: r.id } })}>Open</Button>}
               {r.leadId && <Button size="sm" variant="ghost" asChild><Link to="/dashboard/proposals">Proposal</Link></Button>}
             </div>
           </li>)}</ul>}

@@ -1,6 +1,6 @@
 import { StormyAvatarProvider } from "@/components/app/StormyAvatarContext";
 import { createFileRoute, Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
-import { ChevronDown, ChevronRight, Star } from "lucide-react";
+import { Ban, ChevronDown, ChevronRight, Star } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useDashRole, usePerms } from "@/lib/dash-role";
 import { canSeePage } from "@/lib/permissions";
@@ -55,12 +55,14 @@ function Workspace() {
   return <CrmProvider key={company.active.companyId}><LanguageProvider><StormWatchProvider><SupportProvider><WorkspaceShell /></SupportProvider></StormWatchProvider></LanguageProvider></CrmProvider>;
 }
 
-function DashboardNavButton({ item, label, path }: { item: DashboardNavItem; label: string; path: string }) {
+function DashboardNavButton({ item, label, path, comingSoon = false }: { item: DashboardNavItem; label: string; path: string; comingSoon?: boolean }) {
   const { isMobile, setOpenMobile } = useSidebar();
+  if (comingSoon) return <SidebarMenuButton disabled aria-disabled="true" tooltip={`${label} — Coming Soon`} className="cursor-not-allowed opacity-70"><Ban /><span className="min-w-0 truncate">{label}</span><span className="ml-auto text-[10px]">Coming Soon</span></SidebarMenuButton>;
   return <SidebarMenuButton asChild isActive={isNavigationPathActive(path, item.to)} tooltip={label}><Link to={item.to as never} translate="no" title={label} onClick={() => { if (isMobile) setOpenMobile(false); }}><item.icon /><span className="min-w-0 truncate">{label}</span></Link></SidebarMenuButton>;
 }
 
 function WorkspaceShell() {
+  const { isSuperAdmin } = useCompany();
   const navigate = useNavigate();
   useEffect(() => installNativeScreenshotShareReceiver(() => { void navigate({ to: "/dashboard/leads" }); }), [navigate]);
   const path = useRouterState({ select: (s) => s.location.pathname });
@@ -92,7 +94,7 @@ function WorkspaceShell() {
   const renderGroup = (group: DashboardNavGroup, bottom = false) => <Collapsible key={group.label} open={openGroups[group.label] ?? false} onOpenChange={(open) => setOpenGroups((current) => ({ ...current, [group.label]: open }))} className="group/collapsible">
     <SidebarGroup className={bottom ? "mt-auto py-0.5" : "py-0.5"}>
       <SidebarGroupLabel asChild><CollapsibleTrigger translate="no" title={t(group.label)} className="flex w-full min-w-0 items-center gap-2 text-sm font-semibold text-sidebar-foreground"><group.icon className="h-4 w-4 shrink-0" /><span className="min-w-0 flex-1 truncate text-left">{t(group.label)}</span><ChevronDown className="h-4 w-4 shrink-0 transition-transform group-data-[state=open]/collapsible:rotate-180" /></CollapsibleTrigger></SidebarGroupLabel>
-      <CollapsibleContent><SidebarGroupContent><SidebarMenu>{pinnedNavigationFirst(group.items, pins).map((n) => <SidebarMenuItem key={n.to}><DashboardNavButton item={n} label={t(n.label)} path={path} /><SidebarMenuAction translate="no" aria-label={`${pins.includes(n.to) ? t("Unpin") : t("Pin")} ${t(n.label)}`} title={t(n.label)} onClick={() => toggle(n.to)}><Star className={pins.includes(n.to) ? "fill-sidebar-primary text-sidebar-primary" : ""} /></SidebarMenuAction></SidebarMenuItem>)}</SidebarMenu></SidebarGroupContent></CollapsibleContent>
+      <CollapsibleContent><SidebarGroupContent><SidebarMenu>{pinnedNavigationFirst(group.items, pins).map((n) => <SidebarMenuItem key={n.to}><DashboardNavButton item={n} label={t(n.label)} path={path} comingSoon={n.to === "/dashboard/plan-builder" && !isSuperAdmin} />{!(n.to === "/dashboard/plan-builder" && !isSuperAdmin) && <SidebarMenuAction translate="no" aria-label={`${pins.includes(n.to) ? t("Unpin") : t("Pin")} ${t(n.label)}`} title={t(n.label)} onClick={() => toggle(n.to)}><Star className={pins.includes(n.to) ? "fill-sidebar-primary text-sidebar-primary" : ""} /></SidebarMenuAction>}</SidebarMenuItem>)}</SidebarMenu></SidebarGroupContent></CollapsibleContent>
     </SidebarGroup>
   </Collapsible>;
   const allowed = canSeePage(path, perms);
@@ -143,7 +145,7 @@ function WorkspaceShell() {
                 {path !== "/dashboard" && <><ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground" /><span className="truncate font-semibold text-ink" title={current ? t(current.label) : undefined}>{current ? t(current.label) : ""}</span></>}
               </nav>
               <div className="ml-auto flex items-center gap-2 [&>*]:shrink-0">
-                <GlobalSearch items={displayNav} recent={recent} />
+                <GlobalSearch items={displayNav} recent={recent} comingSoonPaths={isSuperAdmin ? [] : ["/dashboard/plan-builder"]} />
                 <CreateMenu perms={perms} />
                 <AccountMenu />
                 <NotificationBell />
@@ -153,7 +155,7 @@ function WorkspaceShell() {
                 <ThemeToggle />
               </div>
             </header>
-            <main className={`min-w-0 flex-1 p-4 md:p-5 ${planEditor ? "lg:flex lg:h-[calc(100dvh-3.5rem)] lg:min-h-0 lg:flex-initial lg:flex-col lg:overflow-hidden" : ""}`}><SandboxBanner />{allowed ? <CrmScreenshot key={path} path={path}><Outlet /></CrmScreenshot> : <Restricted what={current ? t(current.label) : "this page"} />}</main>
+            <main className={`min-w-0 flex-1 p-4 md:p-5 ${planEditor && isSuperAdmin ? "lg:flex lg:h-[calc(100dvh-3.5rem)] lg:min-h-0 lg:flex-initial lg:flex-col lg:overflow-hidden" : ""}`}><SandboxBanner />{allowed ? <CrmScreenshot key={path} path={path}><Outlet /></CrmScreenshot> : <Restricted what={current ? t(current.label) : "this page"} />}</main>
           </div>
         </div>
         <SupportWidget />

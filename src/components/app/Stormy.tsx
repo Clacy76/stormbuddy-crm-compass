@@ -243,7 +243,7 @@ function EnabledStormy() {
           done({ ok: false, reason: `No lead found at ${text(ri.address)}. Offer to create the lead first.` });
           return;
         }
-        if (ri.report === "health_report") navigate({ to: "/dashboard/health-reports", search: { lead: lead.id } });
+        if (ri.report === "health_report") navigate({ to: "/dashboard/health-reports", search: { lead: lead.id, new: true } });
         else navigate({ to: "/dashboard/leads/$leadId", params: { leadId: lead.id }, search: { measurements: true } });
         done({ ok: true, opened: ri.report, lead: lead.name, address: lead.address });
         return;

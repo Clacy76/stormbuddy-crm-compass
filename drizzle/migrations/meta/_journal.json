@@ -974,6 +974,13 @@
       "when": 1795558039900,
       "tag": "0138_gmail_send_only_outbox",
       "breakpoints": true
+    },
+    {
+      "idx": 139,
+      "version": "7",
+      "when": 1795622303557,
+      "tag": "0139_authorize_property_inspection_leads",
+      "breakpoints": true
     }
   ]
 }

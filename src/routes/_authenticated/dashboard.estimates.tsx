@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { ArrowLeft, ArrowRight, DraftingCompass, FilePlus2, FileText, Pencil, Plus, Search } from "lucide-react";
+import { ArrowLeft, ArrowRight, FilePlus2, FileText, Pencil, Plus, Search } from "lucide-react";
 import { toast } from "sonner";
 import { EstimateBuilder, type EstimateRecord } from "@/components/app/EstimateBuilder";
 import { BusinessDocumentEmail } from "@/components/app/BusinessDocumentEmail";
@@ -15,6 +15,7 @@ import { normalizeAddress } from "@/lib/field-intake";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { getConceptPlanEstimateSource } from "@/lib/concept-plan.functions";
+import { PlanBuilderLink } from "@/components/app/PlanBuilderAccess";
 import { Input } from "@/components/ui/input";
 
 export const Route = createFileRoute("/_authenticated/dashboard/estimates")({
@@ -40,7 +41,7 @@ export const Route = createFileRoute("/_authenticated/dashboard/estimates")({
 const street = (address: string) => normalizeAddress(address.split(",")[0] ?? address);
 
 function EstimatesPage() {
-  const { active, userId } = useCompany();
+  const { active, userId, isSuperAdmin } = useCompany();
   const { leads, jobs, loaded } = useCrm();
   const perms = usePerms();
   const queryClient = useQueryClient();
@@ -111,7 +112,7 @@ function EstimatesPage() {
     </div>
 
     {showBuilder && selectedLead ? <>
-      <div className="flex flex-wrap items-center justify-between gap-2"><Button variant="ghost" size="sm" onClick={backToList}><ArrowLeft className="h-4 w-4" />Back to estimates</Button><Button variant="outline" size="sm" asChild><Link to="/dashboard/plan-builder" search={{ lead: selectedLead.id }}><DraftingCompass className="h-4 w-4" />Open Plan Builder</Link></Button></div>
+      <div className="flex flex-wrap items-center justify-between gap-2"><Button variant="ghost" size="sm" onClick={backToList}><ArrowLeft className="h-4 w-4" />Back to estimates</Button><PlanBuilderLink leadId={selectedLead.id} isSuperAdmin={isSuperAdmin} /></div>
       {planSourceQuery.isLoading && <p className="rounded bg-muted/40 p-3 text-sm text-muted-foreground">Loading the saved plan revision for review…</p>}
       {planSourceQuery.error && <p className="rounded bg-destructive/10 p-3 text-sm text-destructive">{planSourceQuery.error.message}</p>}
       <EstimateBuilder key={`${selectedLead.id}:${selectedEstimate?.id ?? "new"}`} leadId={selectedLead.id} jobId={selectedEstimate?.job_rec_id ?? selectedJob?.id ?? null} who={{ customer: selectedLead.name, address: selectedLead.address }} {...(selectedEstimate ? { estimate: selectedEstimate } : {})} {...(planSourceQuery.data ? { planSource: planSourceQuery.data } : {})} onCancel={backToList} onSaved={(saved) => {

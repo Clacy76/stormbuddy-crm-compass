@@ -12,7 +12,7 @@ import { preferredCompanyId } from "@/lib/internal-demo";
 
 export interface Membership { companyId: string; name: string; role: DashRole; isSandbox: boolean }
 interface CompanyState {
-  userId: string; email: string; displayName: string;
+  userId: string; email: string; displayName: string; isSuperAdmin: boolean;
   companies: Membership[]; active: Membership;
   setActive: (id: string) => void; refresh: () => Promise<void>;
   overrides: Override[]; reloadPermissions: () => Promise<void>;
@@ -70,7 +70,7 @@ export function CompanyProvider({ children }: { children: ReactNode }) {
   if (!companies || !user) return <div className="flex min-h-screen items-center justify-center text-sm text-muted-foreground">Loading your account…</div>;
   const active = companies.find((c) => c.companyId === activeId);
   if (!active) return <Onboarding email={user.email} onCheck={refresh} onDone={async (id) => { localStorage.setItem(KEY, id); setActiveId(id); await refresh(); }} />;
-  return <Ctx.Provider value={{ userId: user.id, email: user.email, displayName: user.name, companies, active, setActive, refresh, overrides, reloadPermissions }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ userId: user.id, email: user.email, displayName: user.name, isSuperAdmin: platformRole === "super_admin", companies, active, setActive, refresh, overrides, reloadPermissions }}>{children}</Ctx.Provider>;
 }
 
 export function useCompany() {

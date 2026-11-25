@@ -28,7 +28,7 @@ export function SalesWorkflow({ lead, hasReport, hasMeasurements, hasEstimate, h
   const steps: { label: string; done: boolean; action: React.ReactNode }[] = [
     { label: "Lead", done: true, action: null },
     { label: "Appointment", done: hasAppt, action: <Link className="text-primary underline" to="/dashboard/calendar" search={{ new: true, lead: lead.id, category: "Inspection" }}>Schedule</Link> },
-    { label: "Property Inspection", done: hasReport, action: <Link className="text-primary underline" to="/dashboard/health-reports" search={{ lead: lead.id }}>Create</Link> },
+    { label: "Property Inspection", done: hasReport, action: <Link className="text-primary underline" to="/dashboard/health-reports" search={{ lead: lead.id, new: true }}>Create</Link> },
     { label: "Measurements", done: hasMeasurements, action: <Link className="text-primary underline" to="/dashboard/leads/$leadId" params={{ leadId: lead.id }} search={{ measurements: true }}>Roof measurement</Link> },
     { label: "Estimate", done: hasEstimate, action: <Link className="text-primary underline" to="/dashboard/estimates" search={{ new: true, lead: lead.id }}>Estimate</Link> },
     { label: "Proposal", done: hasProposal, action: <Link className="text-primary underline" to="/dashboard/proposals" search={{ lead: lead.id }}>Proposals</Link> },

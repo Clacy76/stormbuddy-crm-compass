@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { Plus, Search } from "lucide-react";
+import { Ban, Plus, Search } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Input } from "@/components/ui/input";
@@ -82,7 +82,7 @@ export function CreateMenu({ perms }: { perms: Perms }) {
 }
 
 /** Global search across pages the signed-in role may open, using the displayed locale. */
-export function GlobalSearch({ items, recent = [] }: { items: readonly NavEntry[]; recent?: readonly string[] }) {
+export function GlobalSearch({ items, recent = [], comingSoonPaths = [] }: { items: readonly NavEntry[]; recent?: readonly string[]; comingSoonPaths?: readonly string[] }) {
   const { lang } = useLang();
   const t = (label: string) => shellText(lang, label);
   const [open, setOpen] = useState(false);
@@ -101,7 +101,9 @@ export function GlobalSearch({ items, recent = [] }: { items: readonly NavEntry[
         <Input autoFocus placeholder={t("Type a page name…")} value={q} onChange={(e) => setQ(e.target.value)} className="mb-2" />
         <div className="flex flex-col">
           {results.length === 0 && <p className="px-2 py-3 text-sm text-muted-foreground">{t("No pages match.")}</p>}
-          {results.map((i) => (
+          {results.map((i) => comingSoonPaths.includes(i.to) ? (
+            <button key={i.to} type="button" disabled aria-disabled="true" className="flex cursor-not-allowed items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-muted-foreground opacity-70"><Ban className="h-4 w-4 shrink-0" /><span className="min-w-0 flex-1 truncate">{i.label}</span><span className="text-xs">Coming Soon</span></button>
+          ) : (
             <Link key={i.to} to={i.to as never} onClick={() => { setOpen(false); setQ(""); }} className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
               <i.icon className="h-4 w-4 shrink-0 text-muted-foreground" /><span className="min-w-0 truncate" title={i.label}>{i.label}</span>
             </Link>

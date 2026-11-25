@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { CalendarDays, MapPin, Trash2, UserRound } from "lucide-react";
+import { CalendarDays, ClipboardCheck, MapPin, Trash2, UserRound } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -98,6 +98,7 @@ export function AppointmentEditor({
             <div><Label htmlFor="appt-time">Time</Label><Input id="appt-time" type="time" value={form.time} onChange={(e) => set({ time: e.target.value })} required disabled={saving} /><p className="mt-1 text-[11px] text-muted-foreground">Local time · {shownTimeZone}</p></div>
           </div>
           <div><Label htmlFor="appt-category">Appointment type</Label><select id="appt-category" value={form.category} onChange={(e) => set({ category: e.target.value })} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" disabled={saving}>{appointmentCategories.map((category) => <option key={category}>{category}</option>)}</select></div>
+          {!isNew && form.category === "Inspection" && selectedLead && <Button type="button" variant="outline" asChild className="w-full"><Link to="/dashboard/health-reports" search={{ lead: selectedLead.id }}><ClipboardCheck className="h-4 w-4" />Open Property Inspections for {selectedLead.name}</Link></Button>}
           <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row">
             <Button type="submit" className="min-h-11 flex-1" disabled={!selectedLead || saving}>{saving ? "Saving…" : isNew ? "Save appointment" : "Save changes"}</Button>
             {onDelete && <Button type="button" variant="outline" className="min-h-11" disabled={saving} onClick={() => onDelete(form.id)}><Trash2 className="h-4 w-4" />Remove</Button>}
