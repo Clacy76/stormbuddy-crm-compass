@@ -264,13 +264,13 @@ const openEstimate = tool({
 });
 
 const addAppointment = tool({
-  description: "Put an appointment on the calendar — inspections, follow-ups, meetings, deliveries. Use whenever the roofer asks to schedule, book or set something.",
+  description: "Put a lead's appointment on the calendar. Call findLead first and pass its exact authorized leadId; never identify the client by name alone.",
   inputSchema: z.object({
     title: z.string().describe("What the appointment is, e.g. 'Roof inspection'"),
-    client: z.string().describe("Who it is with").optional(),
+    leadId: z.string().describe("Exact authorized lead id returned by findLead"),
     date: z.string().describe("ISO date, yyyy-mm-dd"),
     time: z.string().describe("24-hour time, e.g. 09:00"),
-    category: z.string().describe("Inspection, Meeting, Delivery, Follow-up, etc.").optional(),
+    category: z.string().describe("Inspection, Repair, Installation, Replacement, Maintenance, Consultation, Emergency or Other").optional(),
   }),
 });
 
@@ -570,7 +570,7 @@ What you can do, and when to do it:
 - Pipeline counts, stages, follow-ups, open proposals, sold jobs -> call pipelineQuestion. Give exact counts and say which filter you used.
 - "How much money are we making?" / revenue, expenses, profit, payroll totals -> financeReport (owners/office). "Pay Johnny $6,000" / "pay the labor company $5,000" -> recordPayroll (ask payee type if unclear); say plainly it is recorded in the ledger as scheduled and money is NOT sent. Tasks/to-dos/delegation -> listTasks, addTask, completeTask.
 - "How are we doing?" / any numbers question -> call businessReport. If asked for something in notAvailable, say StormBuddy doesn't track it yet. Never estimate money.
-- Scheduling: call calendarAvailability for the day first, mention conflicts and suggest open times. Then call addAppointment or rescheduleAppointment; the chat shows the person a Confirm button and nothing changes until they press it. If they decline, say nothing was changed.
+- Scheduling: call findLead and use its exact authorized leadId, then call calendarAvailability for the day, mention conflicts and suggest open times. Then call addAppointment with that leadId or rescheduleAppointment; never associate by a name alone. The chat shows the person a Confirm button and nothing changes until they press it. If they decline, say nothing was changed.
 - Training / "how do I" -> call trainingPaths and give the links; never claim to know their course progress.
 - "Pull / show measurements" or "open a property inspection" (including the older phrase "health report") -> if no address was given, ask "What's the address?" Then call openLeadReport. If no lead matches, say so and offer to create the lead.
 - "Show me / open / take me to" something -> call openPage with the matching page.

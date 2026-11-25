@@ -41,6 +41,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { jobStages, usd, type Lead, type LeadStatus } from "@/lib/demo-data";
 import { PROPERTY_TYPES, propertyTypeLabel, type PropertyType } from "@/lib/lead-address";
 import { canManageVendors } from "@/lib/permissions";
+import { appointmentsForLead } from "@/lib/appointments";
 
 /** Panels on the lead page the user can reorder. "map", "who" and "activity" share a row when adjacent. */
 const LEAD_WIDGETS = ["roof", "roadmap", "map", "who", "activity", "rooms", "portal"] as const;
@@ -78,7 +79,7 @@ function LeadWorkspace() {
   const { leadId } = Route.useParams();
   const { measurements, measurementQuery } = Route.useSearch();
   const roofRef = useRef<HTMLDivElement>(null);
-  const { leads, setLeads, jobs, setJobs, events, setEvents, clients, loaded, saveRecord } = useCrm();
+  const { leads, setLeads, jobs, setJobs, events, setEvents, loaded, saveRecord } = useCrm();
   const { active, displayName, userId } = useCompany();
   const perms = usePerms();
   const canEdit = perms("leads", "edit") !== "none";
@@ -188,7 +189,8 @@ function LeadWorkspace() {
   const update = (patch: Partial<Lead & Note>) => setLeads((p) => p.map((x) => (x.id === lead.id ? { ...x, ...patch } : x)));
   const street = (a: string) => normalizeAddress(a.split(",")[0] ?? a);
   const job = jobs.find((j) => street(j.address) === street(lead.address));
-  const appts = events.filter((e) => e.client === lead.name);
+  const appts = appointmentsForLead(events, lead, leads);
+  const scheduleSearch = { new: true, lead: lead.id, category: "Inspection" } as const;
   const photoCount = uploads.reduce((n, u) => n + u.photos.length, 0) + reports.reduce((n, r) => n + (r.photos?.length ?? 0), 0);
   const jobType: JobType = lead.jobType ?? "retail";
   const facts: WorkspaceFacts = {
@@ -253,7 +255,7 @@ function LeadWorkspace() {
   const actionLink = (id: string) => {
     const cls = "inline-flex items-center gap-1.5 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground";
     const label = <>{next?.label} <ChevronRight className="h-4 w-4" /></>;
-    if (id === "inspection") return <Link className={cls} to="/dashboard/calendar">{label}</Link>;
+    if (id === "inspection") return <Link className={cls} to="/dashboard/calendar" search={scheduleSearch}>{label}</Link>;
     if (id === "report") return <Link className={cls} to="/dashboard/health-reports" search={{ lead: lead.id }}>{label}</Link>;
     if (id === "estimate") return <Link className={cls} to="/dashboard/estimates" search={{ new: true, lead: lead.id }}>{label}</Link>;
     if (id === "proposal") return <button type="button" className={cls} onClick={() => setSection("sales")}>{label}</button>;
@@ -336,7 +338,7 @@ function LeadWorkspace() {
               <span className="min-w-0"><span className="font-semibold text-ink group-hover:text-primary">{upcoming.date} {upcoming.time}</span><span className="ml-1 text-muted-foreground">{upcoming.title}</span></span>
               <Pencil className="h-3.5 w-3.5 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
             </button>
-          ) : <Link to="/dashboard/calendar" className="mt-0.5 inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"><CalendarDays className="h-3.5 w-3.5" />Schedule one</Link>}
+          ) : <Link to="/dashboard/calendar" search={scheduleSearch} className="mt-0.5 inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"><CalendarDays className="h-3.5 w-3.5" />Schedule one</Link>}
         </div>
         <div className="rounded-lg border border-border/60 bg-muted/30 px-3 py-2"><p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Still needed</p>{outstanding.length ? <div className="mt-1 flex flex-wrap gap-1">{outstanding.map((o) => {
           const cls = "inline-flex items-center gap-1 rounded-full border border-primary/40 bg-primary/5 px-2 py-0.5 text-xs font-semibold text-primary hover:bg-primary/10";
@@ -487,7 +489,7 @@ function LeadWorkspace() {
             </WbBinder>
             <WbSlip title="Next appointment">
               {upcoming ? <button type="button" onClick={() => setEditEvent(upcoming)} className="wbk-row w-full text-left"><CalendarDays className="h-5 w-5 shrink-0" /><span><b className="block">{upcoming.title}</b>{upcoming.date} · {upcoming.time}</span></button>
-                : <p className="wbk-muted">Nothing scheduled. <Link to="/dashboard/calendar" className="wbk-link">Schedule one</Link></p>}
+                : <p className="wbk-muted">Nothing scheduled. <Link to="/dashboard/calendar" search={scheduleSearch} className="wbk-link">Schedule one</Link></p>}
             </WbSlip>
           </div>
           {perms("jobs") !== "none" && <div id="lead-materials" className="xl:col-span-2 scroll-mt-24"><LeadMaterials jobId={job?.id ?? null} squares={orderSquares} canCreateJob={canCreateJob} onHandOff={handOff} /></div>}
@@ -536,7 +538,7 @@ function LeadWorkspace() {
             </CollapseSection>
           </Card>
           <div className="grid gap-4 md:grid-cols-3">
-            <Panel icon={CalendarDays} title="Appointments" empty="None scheduled" items={appts.map((a) => `${a.date} ${a.time} · ${a.title}`)} action={<Link className="text-xs text-primary underline" to="/dashboard/calendar">Schedule</Link>} />
+            <Panel icon={CalendarDays} title="Appointments" empty="None scheduled" items={appts.map((a) => `${a.date} ${a.time} · ${a.title}`)} action={<Link className="text-xs text-primary underline" to="/dashboard/calendar" search={scheduleSearch}>Schedule</Link>} />
             <Panel icon={ClipboardCheck} title="Property Inspections" empty="None yet" items={reports.map((r) => `${r.date} · ${r.condition}`)} action={<Link className="text-xs text-primary underline" to="/dashboard/health-reports" search={{ lead: lead.id }}>Create</Link>} />
             <Panel icon={ScanLine} title="Measurements" empty="None yet" items={uploads.filter((u) => Object.keys(u.measurements).length).map((u) => Object.entries(u.measurements).slice(0, 3).map(([k, v]) => `${k}: ${String(v)}`).join(" · "))} action={<Button variant="link" size="sm" onClick={() => roofRef.current?.scrollIntoView({ block: "center" })}>Roof measurement</Button>} />
           </div>
@@ -605,7 +607,7 @@ function LeadWorkspace() {
         </Card>
       )}
 
-      <AppointmentEditor event={editEvent} clients={clients.map((c) => c.name)} open={!!editEvent} onOpenChange={(o) => { if (!o) setEditEvent(null); }} onSave={(ev) => { setEvents((p) => p.map((x) => (x.id === ev.id ? ev : x))); setEditEvent(null); }} onDelete={(id) => { setEvents((p) => p.filter((x) => x.id !== id)); setEditEvent(null); }} />
+      <AppointmentEditor event={editEvent} leads={leads} open={!!editEvent} onOpenChange={(o) => { if (!o) setEditEvent(null); }} onSave={async (ev) => { if (!await saveRecord("appointments", ev.id, ev)) return; setEvents((p) => p.map((x) => (x.id === ev.id ? ev : x))); setEditEvent(null); toast.success("Appointment changes saved"); }} onDelete={(id) => { setEvents((p) => p.filter((x) => x.id !== id)); setEditEvent(null); }} />
 
       {/* Saved proposals open in a modal on this page, so the user never leaves the lead. */}
       <Dialog open={openProp != null} onOpenChange={(o) => { if (!o) setOpenProp(null); }}>

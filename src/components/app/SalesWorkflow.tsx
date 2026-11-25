@@ -7,15 +7,16 @@ import { usePerms } from "@/lib/dash-role";
 import { useCompany } from "@/lib/company";
 import { getProductionHandoffs } from "@/lib/production.functions";
 import type { Lead } from "@/lib/demo-data";
+import { appointmentsForLead } from "@/lib/appointments";
 
 /** Lead → appointment → property inspection → measurements → estimate → proposal → signature → production → commission. */
 export function SalesWorkflow({ lead, hasReport, hasMeasurements, hasEstimate, hasProposal, docSigned }: { lead: Lead; hasReport: boolean; hasMeasurements: boolean; hasEstimate: boolean; hasProposal: boolean; docSigned: boolean }) {
-  const { events, jobs } = useCrm();
+  const { events, jobs, leads } = useCrm();
   const { active } = useCompany();
   const listHandoffs = useServerFn(getProductionHandoffs);
   const [productionApproved, setProductionApproved] = useState(false);
   const perms = usePerms();
-  const hasAppt = events.some((e) => e.client === lead.name);
+  const hasAppt = appointmentsForLead(events, lead, leads).length > 0;
   const job = jobs.find((j) => j.address === lead.address);
   useEffect(() => {
     setProductionApproved(false);
@@ -26,7 +27,7 @@ export function SalesWorkflow({ lead, hasReport, hasMeasurements, hasEstimate, h
   }, [active.companyId, job, listHandoffs]);
   const steps: { label: string; done: boolean; action: React.ReactNode }[] = [
     { label: "Lead", done: true, action: null },
-    { label: "Appointment", done: hasAppt, action: <Link className="text-primary underline" to="/dashboard/calendar">Schedule</Link> },
+    { label: "Appointment", done: hasAppt, action: <Link className="text-primary underline" to="/dashboard/calendar" search={{ new: true, lead: lead.id, category: "Inspection" }}>Schedule</Link> },
     { label: "Property Inspection", done: hasReport, action: <Link className="text-primary underline" to="/dashboard/health-reports" search={{ lead: lead.id }}>Create</Link> },
     { label: "Measurements", done: hasMeasurements, action: <Link className="text-primary underline" to="/dashboard/leads/$leadId" params={{ leadId: lead.id }} search={{ measurements: true }}>Roof measurement</Link> },
     { label: "Estimate", done: hasEstimate, action: <Link className="text-primary underline" to="/dashboard/estimates" search={{ new: true, lead: lead.id }}>Estimate</Link> },

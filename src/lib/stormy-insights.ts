@@ -8,7 +8,7 @@ import type { Role } from "./permissions";
 export const JOB_STAGES = ["Sold", "Materials", "Scheduled", "In Progress", "Inspection", "Invoiced"] as const;
 export interface JobRec { id: string; customer?: string; address?: string; type?: string; stage?: number; crew?: string; value?: number; start?: string }
 export interface LeadRec { id: string; name?: string; address?: string; status?: string; rep?: string; value?: number; created?: string; source?: string }
-export interface EventRec { id: string; title?: string; date?: string; time?: string; category?: string; client?: string; duration?: number }
+export interface EventRec { id: string; leadId?: string; title?: string; date?: string; time?: string; category?: string; client?: string; duration?: number }
 export interface ProposalRec { id: number | string; customer?: string; address?: string; created_at?: string; lead_rec_id?: string | null }
 
 const lc = (s?: string) => (s ?? "").toLowerCase();

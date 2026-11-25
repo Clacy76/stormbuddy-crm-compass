@@ -52,9 +52,10 @@ export const runDemoCall = createServerFn({ method: "POST" }).middleware([requir
       notes: [`SIMULATED — no real call was placed.`, s.hail && `Sample hail: ${s.hail.inches}" on ${s.hail.date} (${s.hail.source}).`, roof && `Sample BuddyScope report (demo): ~${roof.sqft} sq ft, ${roof.facets} facets, pitch ${roof.pitch_degrees}°.`].filter(Boolean).join(" ") } });
   }
   if (r.createsAppointment && s.appointment) {
+    if (!leadId) return { error: "No demo lead is linked, so no appointment was created." };
     apptId = `DEMO-A-${stamp}`;
     const d = new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10);
-    await db.from("crm_records").insert({ company_id: companyId, kind: "appointments", rec_id: apptId, owner_id: context.userId, data: { id: apptId, title: `Inspection REQUEST — ${s.caller.name} (simulated, unconfirmed)`, date: d, time: s.appointment.split(" ").slice(1).join(" ") || "10:00 AM", client: s.caller.name, category: "Inspection", duration: 60 } });
+    await db.from("crm_records").insert({ company_id: companyId, kind: "appointments", rec_id: apptId, owner_id: context.userId, data: { id: apptId, leadId, title: `Inspection REQUEST — ${s.caller.name} (simulated, unconfirmed)`, date: d, time: s.appointment.split(" ").slice(1).join(" ") || "10:00 AM", client: s.caller.name, address: s.caller.address, phone: s.caller.phone, category: "Inspection", duration: 60 } });
   }
   await db.from("sandbox_events").insert({ user_id: context.userId, company_id: companyId, event: "phone_demo", detail: { scenario: s.id, title: s.title, product: r.product, agent: r.agentName, outcome: r.outcome, eligibility: r.eligibility, transcript: r.transcript, leadId, apptId, suppressed: r.suppress ? s.caller.phone : null, simulated: true } });
   return { result: r, leadId, apptId, roof, hail: s.hail ?? null, callerName: s.caller.name };

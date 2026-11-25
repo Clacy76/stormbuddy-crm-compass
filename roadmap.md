@@ -1,5 +1,11 @@
 # Storm Buddy optimization roadmap
 
+## Lead-linked appointment and inspection scheduling — Nov 25, 2026
+
+- [x] Carried authorized stable lead IDs through direct lead, next-task, Sales Workflow, production, global Calendar, Stormy and sandbox-phone scheduling; client/contact/property/rep snapshots reset on lead changes, and ambiguous same-name legacy rows never auto-attach.
+- [x] Reused one accessible create/edit editor with immediate company-scoped saves; signed-in desktop/mobile QA verified direct prefill, global picker, same-name isolation, rapid switching, save/reload/reschedule and lead display. Zero notifications; all isolated fixtures deleted.
+- [x] Passed 54 focused and 1,133 full tests, typecheck and automatic build; preview-only with no publication.
+
 ## Gmail send-only — Nov 24, 2026
 
 - [x] Inspected current linked custom client/offline support and authenticated authorization start: exactly gmail.send + userinfo.email, unchanged gateway callback; no Google consent or email. Existing grant returns reconnect, not verified basic identity.

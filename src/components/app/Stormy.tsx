@@ -37,6 +37,8 @@ import { conflicts, validAppointment } from "@/lib/stormy-insights";
 import { isTrustedStormyLink } from "@/lib/stormy-links";
 import { usePerms } from "@/lib/dash-role";
 import { canManageVendors, VENDOR_MANAGEMENT_PATHS } from "@/lib/permissions";
+import { createAppointment } from "@/lib/appointments";
+import { appointmentCategories } from "@/components/app/AppointmentEditor";
 
 const stormyLinkSafety = {
   enabled: true,
@@ -161,7 +163,7 @@ function EnabledStormy() {
         const inp = input as Record<string, string | undefined>;
         const ev = toolCall.toolName === "rescheduleAppointment" ? crmRef.current.events.find((e) => e.id === inp["id"]) : undefined;
         const summary =
-          toolCall.toolName === "addAppointment" ? `Book "${text(inp["title"])}"${inp["client"] ? ` with ${text(inp["client"])}` : ""} on ${text(inp["date"])} at ${text(inp["time"])}?`
+          toolCall.toolName === "addAppointment" ? `Book "${text(inp["title"])}" for ${crmRef.current.leads.find((lead) => lead.id === inp["leadId"])?.name ?? "the selected lead"} on ${text(inp["date"])} at ${text(inp["time"])}?`
           : toolCall.toolName === "rescheduleAppointment" ? `Move "${ev?.title ?? inp["id"]}" from ${ev ? `${ev.date} ${ev.time}` : "?"} to ${text(inp["date"])} at ${text(inp["time"])}?`
           : toolCall.toolName === "addLead" ? `Add lead ${text(inp["name"])} at ${[text(inp["street"]), text(inp["city"]), [text(inp["state"]), text(inp["zip"])].filter(Boolean).join(" ")].filter(Boolean).join(", ")}?`
           : toolCall.toolName === "updateLead" ? `Update ${crmRef.current.leads.find((l) => l.id === inp["leadId"])?.name ?? inp["leadId"]}: ${Object.entries(inp).filter(([k, v]) => k !== "leadId" && v !== undefined && v !== "").map(([k, v]) => `${k} → ${v}`).join(", ")}?`
@@ -362,22 +364,27 @@ function EnabledStormy() {
       }
 
       if (toolCall.toolName === "addAppointment") {
-        const inp = input as { title?: string; client?: string; date?: string; time?: string; category?: string };
+        const inp = input as { title?: string; leadId?: string; date?: string; time?: string; category?: string };
         const title = text(inp.title);
         const date = text(inp.date);
         const time = text(inp.time);
+        const lead = crmRef.current.leads.find((item) => item.id === text(inp.leadId));
+        if (!lead) { done({ ok: false, reason: "Choose an exact authorized lead with findLead first. No appointment was created." }); return; }
         if (!title || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !time) {
           done({ ok: false, reason: "Need a title, a date (yyyy-mm-dd) and a time before I can put it on the calendar." });
           return;
         }
         const clash = conflicts(crmRef.current.events, date, time);
         const id = `E-${Date.now().toString().slice(-6)}`;
-        const appointment = { id, title, date, time, category: text(inp.category) || "Appointment", client: text(inp.client) || "—" };
+        const requestedCategory = text(inp.category);
+        const category = appointmentCategories.includes(requestedCategory) ? requestedCategory : "Other";
+        const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || undefined;
+        const appointment = { ...createAppointment({ id, lead, date, time, category, ...(timeZone ? { timeZone } : {}) }), title };
         const saved = await crmRef.current.saveRecord("appointments", id, appointment);
         if (!saved) { done({ ok: false, reason: "The appointment was not saved. Reconnect and try again." }); return; }
         crmRef.current.setEvents((prev) => [...prev, appointment]);
-        toast.success(`${title} added to the calendar for ${date} at ${time}`);
-        done({ ok: true, id, title, date, time, overlapsWith: clash.map((c) => c.title) });
+        toast.success(`${title} added to the calendar for ${lead.name} on ${date} at ${time}`);
+        done({ ok: true, id, leadId: lead.id, client: lead.name, title, date, time, overlapsWith: clash.map((c) => c.title) });
         return;
       }
 

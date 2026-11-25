@@ -1,7 +1,22 @@
 import { leads } from "@/lib/demo-data";
 
 export interface ClientProperty { id: string; name: string; address: string; lat: number; lng: number; monitored: boolean; affected: boolean; harbor: "Not connected" | "Connected (demo)"; }
-export interface CalendarEvent { id: string; title: string; date: string; time: string; category: string; client: string; }
+export interface CalendarEvent {
+  id: string;
+  title: string;
+  date: string;
+  time: string;
+  category: string;
+  client: string;
+  /** Stable company lead association; older name-only records remain readable. */
+  leadId?: string;
+  address?: string;
+  phone?: string;
+  email?: string;
+  assignee?: string;
+  /** IANA zone used for the entered local date/time; legacy events use the viewer's zone. */
+  timeZone?: string;
+}
 export interface PrivateVendor { id: string; name: string; contact: string; email: string; phone: string; category: string; requests: string[]; }
 export interface ClientMessage { id: string; sender: "client" | "roofer"; text: string; }
 export const clientProperties: ClientProperty[] = leads.slice(0, 6).map((l, i) => ({
