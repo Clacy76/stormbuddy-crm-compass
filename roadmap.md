@@ -1,5 +1,12 @@
 # Storm Buddy optimization roadmap
 
+## Current email capability and Arturo blocker — Nov 25, 2026
+
+- [x] Verified production `d446ec2` includes send-only Gmail; preview `0dfccf5` has three later inspection/appointment commits. Reported Send via Storm Buddy, Gmail, and Outlook separately without sending email or reading mailbox contents.
+- [x] Inspected current connector scopes/linkage and every distinct Arturo/Curtis connection and company membership. Arturo has no personal-mail connection on any identity; Curtis Outlook profile verification passes and Gmail needs reconnect. Official docs and safe non-consent checks neither prove nor disprove identity forwarding, so the conditional custom-OAuth fallback was not triggered.
+- [x] Prepared the exact owner steps, updated current status evidence, removed stale Outlook linkage guidance, and passed 52 focused checks/typecheck plus signed-in browser checks. Fresh Gmail authorization reached Google's Sign in page with exact send-only scopes/callback and stopped before consent; nothing was published.
+- [ ] GOOGLE FRESH CONSENT — Curtis must complete Email → Reconnect Gmail with `gmail.send` + `userinfo.email` to establish whether basic identity forwarding succeeds; stop after verified identity, with no email send. Google audience/verification remains owner-unverified. Immediate Arturo action remains Email → Connect Outlook from his company-owning CRM login.
+
 ## Inspection lead linkage and Plan Builder Coming Soon — Nov 25, 2026
 
 - [ ] Audit and repair Property Inspection launch, persistence, photos/findings/reports, lead history, Calendar links and cross-company rejection using stable authorized lead IDs.

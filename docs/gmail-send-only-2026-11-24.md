@@ -1,5 +1,53 @@
 # Gmail send-only — November 24, 2026
 
+## Current production and Arturo diagnosis — November 25, 2026
+
+### Actual release state
+
+- Read-only production HTML metadata at both `https://newlook.stormbuddy.co` and `https://stormbuddy-crm-compass.lovable.app` reports source commit **`d446ec2389ad41c13b583a6eaba17111c2262548`**, committed November 25 at 15:21:17 UTC. This release already includes send-only commits `7c5fc0e` and `31b990c`; the earlier statement that production still showed “Read and sync” is historical, not current.
+- Live `/oauth/gmail` and `/privacy` both return HTTP 200 with send-only/replies guidance and no “Read and sync” copy.
+- Current preview source is `0dfccf5`. The three commits after production are appointment linking, whole-cell Calendar dates, and the inspection lead guard; this email review did not publish them or any other work.
+
+### Can each sender send now?
+
+| Sender | Current evidence | Honest state |
+|---|---|---|
+| **Send via Storm Buddy** | `notify.stormbuddy.co` is Active. Managed delivery history contains accepted `sent` events to `arturo@tothshield.com` on November 18 and `turomags@gmail.com` on November 19. | The sender pipeline has accepted real app emails, but acceptance is not recipient-delivery proof. Proposal delivery still requires a verified company Reply-To and cannot include attachments. Top Of The House Professionals and Arturo Roofing currently have no verified Reply-To. |
+| **Curtis — Outlook** | Connector is linked and configured. A live profile-only check succeeded for `curtismlacy@yahoo.com`; no messages were listed or read. | Connected and authorized at profile level. No new send or recipient-delivery claim was made. |
+| **Curtis — Gmail** | Existing older grant is marked reconnect required and the live identity-only check returned the reconnect state. | Not currently usable. Fresh send-only consent is required. |
+| **Arturo — Gmail or Outlook** | No `app_user_connections` row exists for any of the three distinct Arturo-related CRM identities. | Neither personal sender is connected. This is a missing connection, not evidence of a bad password or a mailbox-sync failure. |
+| **All Gmail sends** | `gmail_send_attempts` has zero accepted, rejected, unconfirmed, or in-progress rows. | No Gmail send has been attempted through the new send-only implementation. Do not call it working from tests or an authorization URL. |
+
+### Arturo account ownership — kept separate
+
+- `arturo@stormbuddy.co`: confirmed CRM identity, owner of **Top Of The House Professionals**; no personal mailbox connected.
+- `turomags@gmail.com`: separate confirmed CRM identity, owner of **Arturo Roofing**, last signed in November 22; no personal mailbox connected. It is not merged with another identity or used to infer a role.
+- `arturo@tothshield.com`: confirmed CRM identity but no company membership and no personal mailbox connected; last signed in November 14.
+- `stormbuddyhq@gmail.com`: no CRM auth/profile/company/mailbox record was found. Prior Google Testing/403 evidence for that Google account does not establish a current CRM connection or Google audience setting.
+
+**Immediate remediation:** for Top Of The House Professionals, Arturo should sign in with `arturo@stormbuddy.co`, open **Email → Connect Outlook**, and authorize `arturo@tothshield.com` through Microsoft. For Arturo Roofing, use the separate `turomags@gmail.com` CRM login. Do not use Gmail for the Microsoft 365-hosted business mailbox. Live settings: https://newlook.stormbuddy.co/dashboard/email. No account was signed into by the agent and no consent was completed on Arturo's behalf.
+
+### Gmail identity contract — still the only fresh-consent blocker
+
+- The authorization request remains exactly `gmail.send` plus `userinfo.email`; the Outlook request remains independent and unchanged. On November 25 a fresh authenticated start reached Google's live **Sign in** page with exactly those scopes and the registered gateway callback. The browser stopped before account entry or consent; this validates only the handoff, not identity forwarding or sending.
+- Official public Lovable documentation and the retrieved connector contract do not establish whether `GET /oauth2/v2/userinfo` is forwarded by the `google_mail` App User Connector. They only establish Gmail proxy examples and per-connection scope enforcement.
+- A safe unauthenticated route comparison returned the same gateway HTTP 401 missing-workspace-key response for `/oauth2/v2/userinfo`, Gmail profile, and Gmail send. This proves authentication occurs before provider forwarding; it does **not** prove identity forwarding works or is unsupported.
+- Curtis's old grant fails before provider identity verification and Arturo has no grant, so there is no existing fresh credential suitable for a non-consent identity probe. No unsupported-route conclusion is justified, so no parallel custom OAuth client was invented under the conditional fallback authorization.
+- Google Cloud branding, External/Internal audience, Testing test-user membership, Production status, and Gmail send-only verification remain **owner-unverified**. The app cannot inspect those settings. A 403 Testing message is a provider/audience issue, not automatically a user mistake.
+- The one remaining Gmail acceptance step is a real owner-authorized fresh connection with `gmail.send` + `userinfo.email`, stopping after verified identity with no email send. If that returns a route-not-supported result, the previously authorized dedicated secure server-side send-only OAuth alternative is the next implementation step; if Google denies access first, its exact audience/verification message remains the blocker.
+
+### All user-facing/background send paths checked
+
+- Lead messages and attachments: `PersonalMail.tsx` → authenticated `sendMail`; Gmail requires fresh send-only consent, Outlook uses `/me/sendMail` and preserves its separate reply path.
+- Estimate, invoice, contract/document PDFs: `BusinessDocumentEmail.tsx` → caller-authorized saved PDF + `sendMail`; Gmail only.
+- Saved proposals: `ProposalEmailComposer.tsx` → `sendProposalEmail`; explicit Storm Buddy versus connected Gmail/Outlook choice, durable outcomes and no silent sender fallback.
+- Signing invitations: `documents.functions.ts` → fixed managed `signing-invite` template.
+- Crew invitations: `crew.functions.ts` → fixed managed `crew-invite` template.
+- Team invitations: `team.functions.ts` → fixed managed `team-invite` template.
+- Managed sender implementation: `email-templates/send-email.ts` uses `noreply@notify.stormbuddy.co`; there are no email cron jobs or custom email queues. Active domain status alone is not delivery evidence.
+
+No mailbox contents were read, no emails were sent, no consent/revocation/disconnection occurred, no customer records were changed, and nothing was published during this November 25 diagnosis. The temporary QA Super Admin grant left by the interrupted Plan Builder check was revoked; no real user's role changed.
+
 ## A. Requested outcome and scope
 
 Curtis authorized simplifying **personal Gmail/Google Workspace to sending business documents and PDFs only**. Replies stay in Gmail. Outlook reply syncing, Teams, Zoom, supplier, visual/design and other workflows are unchanged. No provider consent, real recipient send, Google app publication/verification submission, credential rotation, revocation, or CRM app publication occurred.

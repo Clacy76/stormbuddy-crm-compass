@@ -142,8 +142,8 @@ export function MailConnections({ companyId }: { companyId: string }) {
           {p.connector === "microsoft_outlook" && <details className="mt-3 rounded-md border border-border bg-muted/30 p-3 text-xs">
             <summary className="cursor-pointer font-medium">Microsoft connection setup help</summary>
             <div className="mt-2 space-y-2 text-muted-foreground">
-              <p>The account owner must link the existing Microsoft Outlook App User Connector client to this CRM. Connecting it in workspace settings alone does not supply this project's secure client configuration.</p>
-              <p>The Microsoft app must allow the intended work, school, or personal accounts, use the secure connector callback, and include delegated <b>User.Read</b>, <b>Mail.Read</b>, <b>Mail.Send</b>, and <b>offline_access</b>. Some organizations also require administrator consent.</p>
+              <p>The Microsoft connection service is linked to this CRM. Choose <b>Connect Outlook</b> above and sign in with the Microsoft-hosted mailbox you want to send from; a business address on Microsoft 365 belongs here, not in Gmail.</p>
+              <p>If Microsoft denies access, the Microsoft app owner must confirm the intended work, school, or personal account types, the secure connector callback, and delegated <b>User.Read</b>, <b>Mail.Read</b>, <b>Mail.Send</b>, and <b>offline_access</b>. Some organizations also require administrator consent.</p>
               <p>Storm Buddy verifies only the profile after consent; it does not read mailbox messages during connection. Never send a Microsoft password or client secret through chat.</p>
             </div>
           </details>}
