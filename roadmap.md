@@ -9,9 +9,10 @@
 
 ## Inspection lead linkage and Plan Builder Coming Soon — Nov 25, 2026
 
-- [ ] Audit and repair Property Inspection launch, persistence, photos/findings/reports, lead history, Calendar links and cross-company rejection using stable authorized lead IDs.
-- [ ] Cover Plan Builder with a crossed-circle Coming Soon experience for standard users across dashboard, navigation, Stormy and direct routes while preserving data/code and any existing Super Admin preview.
-- [ ] Verify isolated QA desktop/mobile, Modern/Workbench, wrong-company denial, tests/typecheck/build; clean fixtures and commit preview-only.
+- [x] Audit and repair Property Inspection launch, persistence, photos/findings/reports, lead history, Calendar links and cross-company rejection using stable authorized lead IDs.
+- [x] Cover Plan Builder with a crossed-circle Coming Soon experience for standard users across dashboard, navigation, Stormy and direct routes while preserving data/code and any existing Super Admin preview.
+- [x] Verify isolated QA desktop/mobile, Modern/Workbench, wrong-company denial, tests/typecheck/build; clean fixtures and commit preview-only.
+- [ ] INTERNAL SUPER ADMIN PLAN BUILDER PREVIEW — not verified in browser; temporary QA grant revoked and QA fixtures removed.
 
 ## Lead-linked appointment and inspection scheduling — Nov 25, 2026
 
