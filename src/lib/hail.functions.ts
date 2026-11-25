@@ -120,3 +120,32 @@ export const getKnockZones = createServerFn({ method: "POST" })
     const zones = knockZones([...byDay].map(([day, cells]) => ({ day, cells })), today, data.claimMonths, data.warnDays);
     return { zones: zones.slice(0, 40), from, to, today };
   });
+
+/** Stored MRMS archive day (convective day D = 12:00 UTC D → 12:00 UTC D+1) for the viewed area; never live radar. */
+export const getDayHail = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { center: { lat: number; lng: number }; day: string }) => {
+    const lat = Number(input?.center?.lat), lng = Number(input?.center?.lng);
+    if (!validLatLng(lat, lng)) throw new Error("Bad center");
+    if (typeof input?.day !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(input.day)) throw new Error("Bad day");
+    return { center: { lat, lng }, day: input.day };
+  })
+  .handler(async ({ data, context }) => {
+    const { data: status, error: statusError } = await context.supabase.from("hail_ingest").select("status").eq("day", data.day).maybeSingle();
+    if (statusError) { console.error(statusError); return { cells: [] as HailCell[], truncated: false, available: false, reason: "Stored radar history could not be read." }; }
+    if (!status || !["done", "v2"].includes(status.status)) {
+      return { cells: [] as HailCell[], truncated: false, available: false, reason: status?.status === "missing" ? "NOAA has no MRMS archive file for this day." : "Radar history for this day has not been stored yet." };
+    }
+    const tiles = tilesAround(data.center.lat, data.center.lng, COMPANY_AREA_MILES);
+    const lats = [...new Set(tiles.map((t) => t.lat))], lons = [...new Set(tiles.map((t) => t.lon))];
+    const { data: rows, error } = await context.supabase.from("hail_tiles").select("tile_lat,tile_lon,cells").eq("day", data.day).in("tile_lat", lats).in("tile_lon", lons);
+    if (error) { console.error(error); return { cells: [] as HailCell[], truncated: false, available: false, reason: "Stored radar history could not be read." }; }
+    const cells: HailCell[] = []; let truncated = false;
+    for (const r of rows ?? []) for (const c of tileCells(r.tile_lat, r.tile_lon, fromHex(r.cells as unknown as string))) {
+      // Stored history keeps small cells for calibration; the map uses the same ≥0.5" floor as live radar.
+      if (c.inches < 0.5) continue;
+      if (cells.length >= MAP_CELL_CAP) { truncated = true; break; }
+      cells.push(c);
+    }
+    return { cells, truncated, available: true, reason: null as string | null };
+  });

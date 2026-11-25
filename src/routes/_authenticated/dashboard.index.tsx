@@ -94,7 +94,7 @@ function useHailReturn(loaded: boolean, sig: string) {
     if (!sig || sig === before) return;
     if (before !== null && before !== "") return;
     let seen = "";
-    try { seen = sessionStorage.getItem("sb-hail-seen") ?? ""; } catch { /* ignore */ }
+    try { seen = localStorage.getItem("sb-hail-seen") ?? ""; } catch { /* ignore */ }
     if (seen === sig) return;
     setFlash(true);
     const t = window.setTimeout(() => setFlash(false), 16000);
@@ -102,7 +102,7 @@ function useHailReturn(loaded: boolean, sig: string) {
   }, [loaded, sig]);
   const dismiss = () => {
     setFlash(false);
-    try { sessionStorage.setItem("sb-hail-seen", sig); } catch { /* ignore */ }
+    try { localStorage.setItem("sb-hail-seen", sig); } catch { /* ignore */ }
   };
   return { flash, dismiss };
 }
@@ -155,12 +155,13 @@ function Overview() {
   ], home), liveHail, liveHailAt), [todayQ.data, hailQ.data, simulated, liveHail, liveHailAt, home]);
   const hail = activity.items;
   const hailTop = hail[0];
-  const hailAreas = useMemo(() => stormAffectedAreas(activity), [activity]);
+  const hailAreas = useMemo(() => stormAffectedAreas(activity, home), [activity, home]);
+  const nearestHailMiles = useMemo(() => { const m = hailAreas.map((a) => a.miles).filter((v): v is number => v != null); return m.length ? Math.min(...m) : null; }, [hailAreas]);
   const hailOverview = useMemo(() => stormAreasOverviewSearch(hailAreas), [hailAreas]);
   const hailLoading = hailQ.isLoading || todayQ.isLoading || liveHailLoading;
   const hailError = [todayQ.data?.error, hailQ.data?.error, liveHailError].filter(Boolean).join(" ");
   const hailStatus = hailDataState({ loading: hailLoading, error: !!hailError, stale: liveHailStale, areaCount: hailAreas.length });
-  const hailSig = hailTop ? `${hail.length}|${hailTop.location}|${hailTop.state}|${hailTop.magnitude}` : "";
+  const hailSig = hailTop ? `${liveHailAt ?? ""}|${hailAreas.length}|${hailTop.location}|${hailTop.state}|${hailTop.magnitude}` : "";
   const { flash: hailFlash, dismiss: clearHailFlash } = useHailReturn(!hailLoading, hailSig);
   const repColors = useMemo(() => repColorMap(repRoster(leads)), [leads]);
   const [importFocus, setImportFocus] = useState<StormMapFocus | null>(null);
@@ -222,7 +223,7 @@ function Overview() {
         ) : !hailOpen ? (
           <div className="absolute left-14 top-14 z-[500] flex max-w-[calc(100%-5rem)] items-start gap-1">
             <Button size="sm" variant="outline" aria-label={hailAreas.length > 1 ? `View overview of ${hailAreas.length} hail affected areas` : "View selected hail detection"} onClick={() => { if (hailOverview) void navigate({ to: "/dashboard/storm", search: hailOverview }); }} className="flex h-auto max-w-full flex-wrap items-center gap-2 rounded-lg bg-card/90 px-3 py-1 text-[11px] font-bold text-ink-primary backdrop-blur-sm sb-hail-flash">
-              Hail detected{hailTop && <span className="font-semibold text-foreground">· {hailAreas.length} {hailAreas.length === 1 ? "area" : "areas"} · up to {formatMagnitude(hailTop).replace(" hail", "")}{hailTop.source === "radar" ? " estimated" : " reported"}</span>}
+              Hail detected{hailTop && <span className="font-semibold text-foreground">· {hailAreas.length} {hailAreas.length === 1 ? "detection" : "separate detections"} · up to {formatMagnitude(hailTop).replace(" hail", "")}{hailTop.source === "radar" ? " estimated" : " reported"}{nearestHailMiles != null ? ` · nearest ${Math.round(nearestHailMiles)} mi` : ""}</span>}
               {hailFlash && <span className="sb-hail-dot rounded-full bg-kpi-orange/25 px-1.5 py-0.5 text-[9px] font-extrabold uppercase text-kpi-orange">New</span>}
             </Button>
             <Button size="icon" variant="outline" aria-label="Show hail affected areas" aria-expanded={hailOpen} onClick={() => setHailOpen(true)} className="h-8 w-8 shrink-0 bg-card/90"><ChevronDown className="h-4 w-4" /></Button>
@@ -230,11 +231,11 @@ function Overview() {
         ) : (
         <section aria-label="Hail Affected Areas" className="absolute left-14 top-14 z-[700] flex max-h-[calc(100%-4.5rem)] w-[min(22rem,calc(100%-5rem))] flex-col overflow-hidden rounded-lg border border-border bg-card/95 p-3 text-xs shadow-lift backdrop-blur-sm sb-hail-flash">
           <Button size="sm" variant="ghost" aria-expanded={hailOpen} onClick={() => setHailOpen(false)} className="flex h-auto w-full justify-between gap-2 p-0 text-left text-xs font-bold text-ink-primary">Hail Affected Areas<ChevronUp className="h-3.5 w-3.5 shrink-0" /></Button>
-          <p className="mt-1 text-muted-foreground">{activity.spotterReports} company-area spotter {activity.spotterReports === 1 ? "report" : "reports"} · today/yesterday; {activity.radarCells} radar cells · rolling 24h.{liveHailAt ? ` NOAA MRMS source ${formatLocalDateTime(liveHailAt)}.` : ""} Radar sizes are estimates.</p>
+          <p className="mt-1 text-muted-foreground">{activity.spotterReports} company-area spotter {activity.spotterReports === 1 ? "report" : "reports"} · today/yesterday; {activity.radarCells} radar cells · 24-hour window{liveHailAt ? ` ending ${formatLocalDateTime(liveHailAt)} (NOAA MRMS product end time; hail may have fallen any time in the prior 24 h)` : ""}. Area is 250 mi around the company. Radar sizes are estimates.</p>
           {hailError && <p role="status" className="mt-2 rounded-md bg-warning/15 p-2 text-warning-ink">{hailError} Available non-stale data remains listed.</p>}
           <div className="mt-2 min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain">
             {hailAreas.slice(0, 30).map((area) => <Link key={area.report.eventId} to="/dashboard/storm" search={stormFocusSearch(area.report)} onClick={clearHailFlash} aria-label={`View ${area.label}, ${formatMagnitude(area.report)}`} className="flex items-start justify-between gap-2 rounded-md bg-muted px-2 py-2 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-              <span className="min-w-0"><span className="block font-semibold text-foreground">{area.label}</span><span className="mt-0.5 block text-[10px] text-muted-foreground">{area.report.source === "radar" ? `NOAA MRMS source ${formatLocalDateTime(area.report.observedAt)}` : `${area.report.source === "simulated" ? "SIMULATED TEST · " : "SPC report · "}${formatReportDateTime(area.report)}`}</span></span>
+              <span className="min-w-0"><span className="block font-semibold text-foreground">{area.label}</span><span className="mt-0.5 block text-[10px] text-muted-foreground">{area.report.source === "radar" ? `NOAA MRMS 24 h window ending ${formatLocalDateTime(area.report.observedAt)}` : `${area.report.source === "simulated" ? "SIMULATED TEST · " : "SPC report · "}${formatReportDateTime(area.report)}`}</span></span>
               <span className="shrink-0 font-semibold text-ink-primary">{formatMagnitude(area.report).replace(" hail", "")}</span>
             </Link>)}
           </div>

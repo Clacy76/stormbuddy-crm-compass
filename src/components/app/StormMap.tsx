@@ -2,9 +2,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { CloudHail, Layers3, Pause, Play, SkipBack, SkipForward, X } from "lucide-react";
-import { getLiveHail } from "@/lib/hail.functions";
+import { getDayHail, getLiveHail } from "@/lib/hail.functions";
 import { HAIL_SCALE, hailBand } from "@/lib/hail-colors";
-import { cellLookup, cellRuns, radarPeriodLabel } from "@/lib/hail-cells";
+import { archiveDayLabel, cellLookup, cellRuns, radarPeriodLabel } from "@/lib/hail-cells";
 import type { Layer, LayerGroup, Map as LeafletMap, Marker, TileLayer } from "leaflet";
 import "leaflet/dist/leaflet.css";
 import type { HailCell } from "@/lib/mrms";
@@ -34,7 +34,7 @@ const BASE_NAMES: BaseName[] = ["Terrain", "Light", "Street", "Satellite + label
 const RADAR_OPACITY = 0.82;
 
 /** Shared Storm Center / Command Center weather map. Leaflet and provider catalogs load only after hydration. */
-export function StormMap({ reports, alerts, pins, focus, home, height = 520, onPick, onSelectPin, onReady, onClearFocus, onWeatherModeChange, liveHail = [], weatherMode = "all" }: { onPick?: (lat: number, lng: number) => void; onSelectPin?: (pin: MapPin) => void; onReady?: () => void; onClearFocus?: () => void; onWeatherModeChange?: (mode: WeatherFocusMode) => void; liveHail?: HailCell[]; reports: StormReport[]; alerts: WeatherAlert[]; pins: MapPin[]; focus: StormMapFocus | null; home?: { lat: number; lng: number; address: string }; height?: number | string; weatherMode?: WeatherFocusMode }) {
+export function StormMap({ reports, alerts, pins, focus, home, height = 520, onPick, onSelectPin, onReady, onClearFocus, onWeatherModeChange, liveHail = [], weatherMode = "all", hailDay }: { hailDay?: string | undefined; onPick?: (lat: number, lng: number) => void; onSelectPin?: (pin: MapPin) => void; onReady?: () => void; onClearFocus?: () => void; onWeatherModeChange?: (mode: WeatherFocusMode) => void; liveHail?: HailCell[]; reports: StormReport[]; alerts: WeatherAlert[]; pins: MapPin[]; focus: StormMapFocus | null; home?: { lat: number; lng: number; address: string }; height?: number | string; weatherMode?: WeatherFocusMode }) {
   const element = useRef<HTMLDivElement>(null);
   const [bundle, setBundle] = useState<MapBundle | null>(null);
   const radarRef = useRef<TileLayer | null>(null);
@@ -67,8 +67,12 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
   const viewRef = useRef<{ center: [number, number]; zoom: number }>(home ? { center: [home.lat, home.lng], zoom: 9 } : { center: [38.5, -96], zoom: 4 });
   const [hailCenter, setHailCenter] = useState({ lat: viewRef.current.center[0], lng: viewRef.current.center[1] });
   const fetchHail = useServerFn(getLiveHail);
-  const mapHail = useQuery({ queryKey: ["map-hail", hailCenter.lat, hailCenter.lng], queryFn: () => fetchHail({ data: { center: hailCenter, points: [] } }), staleTime: 4 * 60_000, refetchInterval: 5 * 60_000, retry: 1 });
-  const visibleHail = mapHail.data?.cells ?? (mapHail.isLoading ? liveHail : []);
+  // A historical day must never show the latest rolling radar as that day's hail.
+  const hailHistorical = !!hailDay && /^\d{4}-\d{2}-\d{2}$/.test(hailDay);
+  const mapHail = useQuery({ queryKey: ["map-hail", hailCenter.lat, hailCenter.lng], queryFn: () => fetchHail({ data: { center: hailCenter, points: [] } }), staleTime: 4 * 60_000, refetchInterval: 5 * 60_000, retry: 1, enabled: !hailHistorical });
+  const fetchDayHail = useServerFn(getDayHail);
+  const dayHail = useQuery({ queryKey: ["map-day-hail", hailDay, hailCenter.lat, hailCenter.lng], queryFn: () => fetchDayHail({ data: { center: hailCenter, day: hailDay! } }), staleTime: 30 * 60_000, retry: 1, enabled: hailHistorical });
+  const visibleHail = hailHistorical ? (dayHail.data?.cells ?? []) : (mapHail.data?.cells ?? (mapHail.isLoading ? liveHail : []));
   const hailValidAt = mapHail.data?.validAt ?? mapHail.data?.lastValidAt ?? null;
   const hailStale = mapHail.isError || !!mapHail.data?.stale;
   const hailTruncated = !!mapHail.data?.truncated;
@@ -401,7 +405,8 @@ export function StormMap({ reports, alerts, pins, focus, home, height = 520, onP
         {weatherMode !== "wind" && <div><div className="flex items-center justify-between gap-2 font-semibold"><span>24-hour maximum hail estimate</span><span>NOAA MRMS</span></div><div className="mt-1 grid grid-cols-7 gap-1">{HAIL_SCALE.map((s, i) => <div key={s.label} className="text-center"><div className="h-2.5 rounded-sm" style={{ background: `var(--hail-${i + 1})` }} /><div className="mt-0.5 text-[9px]">{s.label}</div></div>)}</div><p className="mt-1 text-muted-foreground">Raw 0.01° (~1 km) MESH cells, to 0.05″. No gap filling, inferred tracks or report-based polygons. Estimates are not observed hail paths or verified damage.</p></div>}
         <p><strong>Points:</strong> preliminary NOAA SPC ground reports with source time. Fixed-size dots are not affected areas.</p>
         {weatherMode === "all" && <p><strong>Outlined areas:</strong> current NWS warnings/watches; expired alerts are removed.</p>}
-        {weatherMode !== "wind" && <div className="rounded-md border border-border bg-muted/60 p-2"><strong>{hailValidAt ? radarPeriodLabel(hailValidAt, hailStale) : mapHail.isLoading ? "Loading NOAA MRMS hail estimates…" : hailError ? "Radar hail footprint unavailable" : "No stored MRMS hail cells in this view"}</strong><p className="mt-1 text-muted-foreground">{visibleHail.length ? `${visibleHail.length.toLocaleString()} cells in this response` : mapHail.isLoading ? "Loading viewed-area hail cells…" : hailError ? "No hail cells shown because the source is unavailable or stale." : "No stored MRMS hail cells in this view; this is not an all-clear forecast."}{hailTruncated ? " · Response capped; zoom in for the complete viewed area." : ""}</p></div>}
+        {weatherMode !== "wind" && hailHistorical && <div className="rounded-md border border-border bg-muted/60 p-2"><strong>{archiveDayLabel(hailDay!)}</strong><p className="mt-1 text-muted-foreground">{dayHail.isLoading ? "Loading stored hail estimates for this day…" : dayHail.isError ? "Radar history unavailable; no hail cells are shown." : dayHail.data && !dayHail.data.available ? `${dayHail.data.reason} No hail cells are shown; this is not a no-hail result.` : visibleHail.length ? `${visibleHail.length.toLocaleString()} stored cells ≥0.50" near this view${dayHail.data?.truncated ? " · capped; zoom in" : ""}. Latest live radar is hidden while a past date is selected.` : "No stored MRMS cells ≥0.50\" near this view for this day. Radar estimates are not ground reports."}</p></div>}
+        {weatherMode !== "wind" && !hailHistorical && <div className="rounded-md border border-border bg-muted/60 p-2"><strong>{hailValidAt ? radarPeriodLabel(hailValidAt, hailStale) : mapHail.isLoading ? "Loading NOAA MRMS hail estimates…" : hailError ? "Radar hail footprint unavailable" : "No stored MRMS hail cells in this view"}</strong><p className="mt-1 text-muted-foreground">{visibleHail.length ? `${visibleHail.length.toLocaleString()} cells in this response` : mapHail.isLoading ? "Loading viewed-area hail cells…" : hailError ? "No hail cells shown because the source is unavailable or stale." : "No stored MRMS hail cells in this view; this is not an all-clear forecast."}{hailTruncated ? " · Response capped; zoom in for the complete viewed area." : ""}</p></div>}
       </div>
     </section>}
 

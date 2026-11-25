@@ -264,7 +264,7 @@ function Storm() {
             {[0, 1, 1.75, 2.5].map((v) => <option key={v} value={v}>{v ? `${v}"+` : "Any"}</option>)}
           </select>
         </label>}
-        <span className="text-xs text-muted-foreground">{weatherMode === "wind" ? "Wind-only SPC ground reports · precipitation, hail estimates and warnings are hidden." : <>{liveHailError ?? (liveHailAt ? `Company-area MRMS: ${liveHail.length} cells · NOAA source time ${formatLocalDateTime(liveHailAt)}` : "Loading company-area MRMS hail estimates…")} Map hail follows the viewed area · rolling 24-hour maximum.</>}</span>
+        <span className="text-xs text-muted-foreground">{weatherMode === "wind" ? "Wind-only SPC ground reports · precipitation, hail estimates and warnings are hidden." : <>{day !== "today" ? `Map hail shows the stored MRMS archive for the selected day, not the latest radar.` : <>{liveHailError ?? (liveHailAt ? `Company-area MRMS: ${liveHail.length} cells · 24-hour window ending ${formatLocalDateTime(liveHailAt)}` : "Loading company-area MRMS hail estimates…")} Map hail follows the viewed area · rolling 24-hour maximum.</>}</>}</span>
       </CardContent></Card>
 
       {active.isSandbox && simulated.length > 0 && <div className="flex flex-wrap items-center gap-3 rounded-md border-2 border-dashed border-primary bg-primary/10 p-3 text-sm">
@@ -278,7 +278,7 @@ function Storm() {
       <div ref={mapSection} className="scroll-mt-16 grid gap-4 lg:h-[calc(100vh-6rem)] lg:min-h-[560px] lg:grid-cols-[1fr_320px]">
         <div className="min-w-0 h-[520px] lg:sticky lg:top-2 lg:h-full lg:self-start"><ClientOnly fallback={<div className="h-[520px] rounded-lg border border-border bg-muted" />}>
           <Suspense fallback={<div className="h-[520px] rounded-lg border border-border bg-muted" />}>
-            <StormMap reports={reports} alerts={alerts} pins={pins} focus={focus} home={home} liveHail={liveHail} weatherMode={weatherMode} onWeatherModeChange={selectWeatherMode} height="100%" onReady={() => setMapReady(true)} onClearFocus={() => setFocus(null)} onPick={(lat, lng) => void pickPoint(lat, lng)} onSelectPin={(p) => { setSelectedId(p.id); go(p.lat, p.lng, 16); }} />
+            <StormMap reports={reports} alerts={alerts} pins={pins} focus={focus} home={home} liveHail={liveHail} hailDay={/^\d/.test(day) ? day : day === "yesterday" ? new Date(Date.now() - 86400_000).toISOString().slice(0, 10) : undefined} weatherMode={weatherMode} onWeatherModeChange={selectWeatherMode} height="100%" onReady={() => setMapReady(true)} onClearFocus={() => setFocus(null)} onPick={(lat, lng) => void pickPoint(lat, lng)} onSelectPin={(p) => { setSelectedId(p.id); go(p.lat, p.lng, 16); }} />
           </Suspense>
         </ClientOnly></div>
         <div className="min-w-0 space-y-4 lg:h-full lg:overflow-y-auto lg:overscroll-contain lg:pr-1">

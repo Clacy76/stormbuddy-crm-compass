@@ -84,6 +84,14 @@ export function stormFocusSearch(report: StormReport): StormFocusQuery {
   };
 }
 
+/** MRMS 24-hour products carry an end (reference) time; hail may have fallen anywhere in the preceding 24 hours. */
+export function sourceTimeLabel(source: StormFocusSource | undefined, at: string | undefined) {
+  if (!at || !Number.isFinite(Date.parse(at))) return "Source time unavailable";
+  if (source !== "radar") return `Source time ${formatLocalDateTime(at)}`;
+  const start = new Date(Date.parse(at) - 24 * 3600_000).toISOString();
+  return `Observation window ${formatLocalDateTime(start)} – ${formatLocalDateTime(at)} (product end time, not the hail time)`;
+}
+
 /** Build the same selected-event map state for deep links and in-page report lists. */
 export function stormQueryMapFocus(query: Partial<StormFocusQuery> & { lat: number; lng: number }, key: number) {
   const bounds = decodeStormFocusBounds(query.bounds);
@@ -94,14 +102,17 @@ export function stormQueryMapFocus(query: Partial<StormFocusQuery> & { lat: numb
       : query.source === "mixed"
         ? "Mixed hail overview · each area retains its own source; points and estimates remain distinct"
         : "NOAA SPC preliminary ground report";
-  const geometry = query.source === "mixed" && bounds
+  const overview = typeof query.event === "string" && query.event.startsWith("hail-overview:");
+  const geometry = overview && bounds
+    ? "Camera view spanning separate detections only; this box is not one storm, a storm track or an affected area."
+    : query.source === "mixed" && bounds
     ? "Overview camera bounds fit the supplied report points and radar detection bounds; points and bounding boxes are not damage footprints."
     : bounds && query.source === "radar"
       ? "Fitted to the supplied radar detection bounds; no storm track or damage footprint inferred."
       : !bounds
         ? "Fixed-size report point; no affected-area polygon inferred."
         : null;
-  const detail = [sourceLabel, query.at ? `Source time ${formatLocalDateTime(query.at)}` : "Source time unavailable", geometry].filter(Boolean).join(" · ");
+  const detail = [sourceLabel, sourceTimeLabel(query.source, query.at), geometry].filter(Boolean).join(" · ");
   const weatherMode = parseWeatherFocusMode(query.weather) ?? weatherModeForKind(query.kind);
   return {
     lat: query.lat,

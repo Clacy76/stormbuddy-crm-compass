@@ -72,3 +72,10 @@ export function radarPeriodLabel(validAt: string | null, stale: boolean) {
   const t = `${d.toISOString().slice(0, 10)} ${d.toISOString().slice(11, 16)} UTC`;
   return stale ? `Radar hail footprint OUT OF DATE · last update ${t}` : `Radar hail footprint (NOAA MRMS MESH) · 24 h ending ${t}`;
 }
+
+/** Stored archive day label: MRMS convective day D covers 12:00 UTC D to 12:00 UTC D+1 (same as SPC report days). */
+export function archiveDayLabel(day: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return "Radar hail history unavailable";
+  const next = new Date(`${day}T12:00:00Z`); next.setUTCDate(next.getUTCDate() + 1);
+  return `Stored NOAA MRMS hail · ${day} 12:00 UTC – ${next.toISOString().slice(0, 10)} 12:00 UTC`;
+}

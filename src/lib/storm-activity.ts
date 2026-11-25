@@ -57,6 +57,8 @@ export interface StormAffectedArea {
   report: StormReport;
   label: string;
   cellCount: number;
+  /** Nearest distance from the company location, when known. */
+  miles?: number;
 }
 
 function stableHash(value: string) {
@@ -68,10 +70,17 @@ function stableHash(value: string) {
 const gridKey = (lat: number, lng: number) => `${Math.round(lat * 100)}:${Math.round(lng * 100)}`;
 
 /**
+ * MRMS MESH swaths are often sparse along a diagonal (cells skipping one grid column),
+ * so one storm split into several 8-connected "areas" (Nov 25 2026: one Catskills swath
+ * became 4 of 9 dashboard areas). Cells separated by at most one empty 0.01° cell are one detection.
+ */
+export const RADAR_AREA_GAP_CELLS = 2;
+
+/**
  * Group edge/corner-adjacent MRMS cells only for navigation. The resulting bounds
  * are camera/selection bounds, never an inferred storm track or damage footprint.
  */
-function radarAreas(items: ActivityItem[]): StormAffectedArea[] {
+function radarAreas(items: ActivityItem[], home?: { lat: number; lng: number }): StormAffectedArea[] {
   const unique = new Map<string, ActivityItem>();
   for (const item of items) {
     if (item.source === "radar" && validLatLng(item.lat, item.lng)) unique.set(gridKey(item.lat, item.lng), item);
@@ -89,7 +98,7 @@ function radarAreas(items: ActivityItem[]): StormAffectedArea[] {
       const current = stack.pop()!;
       component.push(current);
       const lat = Math.round(current.lat * 100), lng = Math.round(current.lng * 100);
-      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      for (let dy = -RADAR_AREA_GAP_CELLS; dy <= RADAR_AREA_GAP_CELLS; dy++) for (let dx = -RADAR_AREA_GAP_CELLS; dx <= RADAR_AREA_GAP_CELLS; dx++) {
         if (!dy && !dx) continue;
         const key = `${lat + dy}:${lng + dx}`;
         const next = unique.get(key);
@@ -103,9 +112,11 @@ function radarAreas(items: ActivityItem[]): StormAffectedArea[] {
     const identity = stableHash(component.map(stormReportEventId).sort().join("|"));
     const lat = (south + north) / 2, lng = (west + east) / 2;
     // Coordinates are factual fallbacks; do not infer a city/state from a filename or nearest place.
+    const miles = home && validLatLng(home.lat, home.lng) ? Math.min(...component.map((c) => milesBetween(home.lat, home.lng, c.lat, c.lng))) : undefined;
+    const away = miles != null ? ` · ${Math.round(miles)} mi from company` : "";
     const location = component.length === 1
-      ? `Radar cell at ${top.lat.toFixed(2)}, ${top.lng.toFixed(2)}`
-      : `Radar area · ${component.length} cells · center ${lat.toFixed(3)}, ${lng.toFixed(3)}`;
+      ? `Radar cell at ${top.lat.toFixed(2)}, ${top.lng.toFixed(2)}${away}`
+      : `Radar area · ${component.length} cells · center ${lat.toFixed(3)}, ${lng.toFixed(3)}${away}`;
     const report: StormReport = {
       ...top,
       lat,
@@ -115,21 +126,27 @@ function radarAreas(items: ActivityItem[]): StormAffectedArea[] {
       comments: "Adjacent NOAA MRMS cells grouped only for navigation; bounds are not a verified damage footprint.",
       eventId: `mrms-area:${top.observedAt ?? "unknown"}:${identity}`,
     };
-    areas.push({ report, label: location, cellCount: component.length });
+    areas.push({ report, label: location, cellCount: component.length, ...(miles != null ? { miles } : {}) });
   }
   return areas;
 }
 
 /** Individual verified report points plus separately selectable adjacent-cell radar areas. */
-export function stormAffectedAreas(activity: ReturnType<typeof stormActivity>): StormAffectedArea[] {
+export function stormAffectedAreas(activity: ReturnType<typeof stormActivity>, home?: { lat: number; lng: number }): StormAffectedArea[] {
   const reports = new Map<string, StormAffectedArea>();
   for (const report of activity.items) {
     if (report.source === "radar" || !validLatLng(report.lat, report.lng)) continue;
     const label = [report.location, report.county ? `${report.county} Co.` : "", report.state].filter(Boolean).join(", ");
     const eventId = stormReportEventId(report);
-    reports.set(eventId, { report: { ...report, eventId }, label, cellCount: 0 });
+    const miles = home && validLatLng(home.lat, home.lng) ? milesBetween(home.lat, home.lng, report.lat, report.lng) : undefined;
+    reports.set(eventId, { report: { ...report, eventId }, label, cellCount: 0, ...(miles != null ? { miles } : {}) });
   }
-  return [...reports.values(), ...radarAreas(activity.items)].sort((a, b) => Number(b.report.magnitude) - Number(a.report.magnitude) || Date.parse(b.report.observedAt ?? "") - Date.parse(a.report.observedAt ?? ""));
+  return [...reports.values(), ...radarAreas(activity.items, home)].sort((a, b) => Number(b.report.magnitude) - Number(a.report.magnitude) || Date.parse(b.report.observedAt ?? "") - Date.parse(a.report.observedAt ?? ""));
+}
+
+function nearestLabel(areas: StormAffectedArea[]) {
+  const miles = areas.map((a) => a.miles).filter((m): m is number => m != null && Number.isFinite(m));
+  return miles.length ? ` · nearest ${Math.round(Math.min(...miles))} mi` : "";
 }
 
 /** Fit all real points/detection bounds for overview; a single point stays a point. */
@@ -153,7 +170,7 @@ export function stormAreasOverviewSearch(areas: StormAffectedArea[]): StormFocus
     weather: "hail",
     ...(days.size === 1 ? { day: [...days][0]! } : {}),
     ...(times.length ? { at: times[times.length - 1]! } : {}),
-    title: `${sources.has("simulated") ? "SIMULATED TEST INCLUDED · " : ""}${areas.length} hail affected areas · up to ${(Number(largest.report.magnitude) / 100).toFixed(2)}"`,
+    title: `${sources.has("simulated") ? "SIMULATED TEST INCLUDED · " : ""}${areas.length} separate hail detections · up to ${(Number(largest.report.magnitude) / 100).toFixed(2)}"${nearestLabel(areas)}`,
     bounds: [south, west, north, east].map((n) => n.toFixed(5)).join(","),
   };
 }
