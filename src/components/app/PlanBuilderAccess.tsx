@@ -1,13 +1,11 @@
 import { Link } from "@tanstack/react-router";
-import { Ban, DraftingCompass } from "lucide-react";
+import { Ban } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 
-export function PlanBuilderLink({ leadId, isSuperAdmin, size = "sm" }: { leadId?: string; isSuperAdmin: boolean; size?: "sm" | "default" }) {
-  if (!isSuperAdmin) {
-    return <Button type="button" size={size} variant="outline" disabled aria-disabled="true" title="Plan Builder is coming soon"><Ban className="h-4 w-4" />Plan Builder · Coming Soon</Button>;
-  }
-  return <Button size={size} variant="outline" asChild><Link to="/dashboard/plan-builder" search={leadId ? { lead: leadId } : {}}><DraftingCompass className="h-4 w-4" />Open Plan Builder</Link></Button>;
+// Coming Soon for every role, including platform Super Admin. The direct route stays available to Super Admin for maintenance only.
+export function PlanBuilderLink({ size = "sm" }: { leadId?: string; isSuperAdmin?: boolean; size?: "sm" | "default" }) {
+  return <Button type="button" size={size} variant="outline" disabled aria-disabled="true" title="Plan Builder is coming soon"><Ban className="h-4 w-4" />Plan Builder · Coming Soon</Button>;
 }
 
 export function PlanBuilderComingSoon() {
