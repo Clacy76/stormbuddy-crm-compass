@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowLeft, ArrowRight, FileText, Loader2, Minus, Package, Plus, Save, Search, Send, ShoppingCart, Trash2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, ExternalLink, FileText, Loader2, Minus, Package, Plus, Save, Search, Send, ShoppingCart, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -49,6 +49,10 @@ type OrderRow = {
 };
 type CatalogItem = Awaited<ReturnType<typeof supplierSearch>>["items"][number];
 const money = (value: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(value);
+
+// Shortcut to the established legacy ordering workflow. Plain anchor, new tab:
+// no job, session, supplier credential or order payload is passed.
+const LEGACY_ORDERING_URL = "https://app.stormbuddy.co/admin/material-order/store";
 
 function Materials() {
   const { jobs } = useCrm();
@@ -163,7 +167,7 @@ function Materials() {
   const startNew = () => { setOrderId(undefined); setCart([]); setOrder({ po: "", reference: "", date: "", time: "AM", method: "Delivery", address: "", notes: "", deliveryService: "", contactName: "", contactEmail: "", contactPhone: "" }); setJob(search.job ?? ""); setStep(1); setConfirm(false); setResults([]); };
 
   return <div className="space-y-4">
-    <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-xl font-bold">Material Order</h2><p className="text-sm text-muted-foreground">Real job drafts, verified supplier setup and explicit submission.</p></div><div className="flex items-center gap-2"><Badge variant="outline">Step {step} of 2</Badge><Button type="button" size="sm" variant="outline" onClick={startNew}><Plus />New order</Button></div></div>
+    <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-xl font-bold">Material Order</h2><p className="text-sm text-muted-foreground">Real job drafts, verified supplier setup and explicit submission.</p></div><div className="flex items-center gap-2"><Badge variant="outline">Step {step} of 2</Badge><Button asChild size="sm" variant="outline"><a href={LEGACY_ORDERING_URL} target="_blank" rel="noopener noreferrer">Open Material Ordering<ExternalLink className="h-3.5 w-3.5" /></a></Button><Button type="button" size="sm" variant="outline" onClick={startNew}><Plus />New order</Button></div></div>
     {status?.simulated && <p className="rounded-md border-2 border-dashed border-primary bg-primary/10 p-3 text-sm"><strong>ISOLATED TRAINING WORKSPACE.</strong> QXO products, prices and submissions are fictional simulations. No supplier is contacted.</p>}
     <div className="flex flex-wrap gap-2">{SUPPLIERS.map((name) => { const row = statusRows.find((s) => s.supplier === name); return <Button key={name} type="button" variant={supplier === name ? "default" : "outline"} className="h-auto flex-col items-start py-2" onClick={() => { setSupplier(name); setResults([]); setCatalogMessage(null); setConfirm(false); }}><span>{name}</span><span className="text-[10px] font-normal opacity-80">{row?.simulated ? "Training simulation" : row?.verified && row.authReady ? `Verified · ${row.environmentLabel}` : "Setup required · drafts available"}</span></Button>; })}</div>
     {status && <SupplierSettings companyId={companyId} row={status} onRefresh={refreshStatus} />}
