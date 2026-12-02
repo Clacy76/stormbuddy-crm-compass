@@ -34,3 +34,8 @@ G. Known issues: counterpart key/tenant configuration, active partner, deployed 
 H. Risks: local key presence alone enables attempting the existing action; remote rejection still fails closed before emailing. No auth or role controls weakened.
 I. Release: not published; no release authorization inferred. No owner assignment changed; current owner assignment not re-audited in this turn.
 J. Next: counterpart secure setup, then approved synthetic/QA-mailbox proof before real invitations.
+## Retest — December 2, 2026, 18:10 UTC
+
+After the owner reported saving both HarborShield entries, the same harmless signed GETs (`/consent` and `/messages`, made-up customer ID) against https://newlook.harborshield360.com still returned HTTP 401 `unknown partner`. CRM side confirmed: portal address set, key present and at least 32 characters without edge whitespace, company ID equals `2fd64296-23c1-480c-949f-3212decc7955`.
+
+Per counterpart source (snapshot f4767ec9, `src/lib/renquest/partner-auth.server.ts`), `unknown partner` is returned before the key is compared: the live site found no key for this company. That means `RENQUEST_TENANT_STORMBUDDY` does not equal the company ID exactly, an entry name is misspelled, or the live site has not picked up the saved entries. Whether the two keys match is therefore still NOT VERIFIED (a mismatch would show as `bad signature`). HarborShield's preview copy requires sign-in and could not be compared. No invitation, email, message, write call, code change or publish.
