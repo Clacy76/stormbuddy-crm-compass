@@ -185,8 +185,8 @@ function HealthReports() {
     const normalized = normalizeReport(withInspectionLead(report, lead));
     const exists = savedIds.current.has(normalized.id);
     const q = exists
-      ? supabase.from("crm_records").update({ data: normalized as unknown as Json, updated_at: new Date().toISOString() }).eq("company_id", active.companyId).eq("kind", "health_reports").eq("rec_id", normalized.id).select("rec_id")
-      : supabase.from("crm_records").insert({ company_id: active.companyId, kind: "health_reports", rec_id: normalized.id, data: normalized as unknown as Json, owner_id: userId }).select("rec_id");
+      ? supabase.from("crm_records").update({ data: normalized as unknown as NonNullable<Json>, updated_at: new Date().toISOString() }).eq("company_id", active.companyId).eq("kind", "health_reports").eq("rec_id", normalized.id).select("rec_id")
+      : supabase.from("crm_records").insert({ company_id: active.companyId, kind: "health_reports", rec_id: normalized.id, data: normalized as unknown as NonNullable<Json>, owner_id: userId }).select("rec_id");
     const { error, data } = await q;
     if (error || !data?.length) throw new Error("Couldn't save this inspection — your role may not allow it.");
     savedIds.current.add(normalized.id);

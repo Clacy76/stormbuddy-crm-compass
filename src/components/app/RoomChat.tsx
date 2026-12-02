@@ -1,14 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Paperclip, Search, Send } from "lucide-react";
 import { toast } from "sonner";
+import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
+import { syncHarborChat } from "@/lib/harborshield-chat.functions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
-type Msg = { id: string; author_id: string; author_name: string; author_side: string; body: string; attachment_path: string | null; attachment_name: string | null; created_at: string };
+type Msg = { id: string; author_id: string; author_name: string; author_side: string; body: string; attachment_path: string | null; attachment_name: string | null; created_at: string; external_origin?: string | null };
 
 /** One shared conversation, used by both StormBuddy (side "contractor") and HarborShield 360 (side "homeowner"/"guest"). */
-export function RoomChat({ roomId, companyId, side, myName }: { roomId: string; companyId: string; side: "contractor" | "homeowner" | "guest"; myName: string }) {
+/** harborLeadId is passed only for a lead's direct Customer chat on the staff side; it lets that one thread exchange messages with the separate HarborShield 360 app when the connection is set up. */
+export function RoomChat({ roomId, companyId, side, myName, harborLeadId }: { roomId: string; companyId: string; side: "contractor" | "homeowner" | "guest"; myName: string; harborLeadId?: string }) {
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [text, setText] = useState("");
   const [q, setQ] = useState("");
@@ -20,6 +23,31 @@ export function RoomChat({ roomId, companyId, side, myName }: { roomId: string; 
   const [loadingOlder, setLoadingOlder] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
+  const syncHarbor = useServerFn(syncHarborChat);
+  const [harbor, setHarbor] = useState("");
+  const bridged = side === "contractor" && !!harborLeadId;
+
+  const runHarborSync = useCallback(async () => {
+    if (!bridged || !harborLeadId) return null;
+    try {
+      const result = await syncHarbor({ data: { companyId, leadId: harborLeadId } });
+      setHarbor(result.state);
+      return result;
+    } catch { setHarbor("error"); return null; }
+  }, [bridged, harborLeadId, companyId, syncHarbor]);
+
+  // Checks HarborShield 360 only while this chat is open, and stops entirely when the lead is not connected.
+  useEffect(() => {
+    if (!bridged) return;
+    let stopped = false; let timer: ReturnType<typeof setTimeout> | undefined;
+    const tick = async () => {
+      const result = document.hidden ? { state: "active" } : await runHarborSync();
+      if (stopped) return;
+      if (result && (result.state === "active" || result.state === "awaiting_homeowner")) timer = setTimeout(() => void tick(), 30000);
+    };
+    void tick();
+    return () => { stopped = true; if (timer) clearTimeout(timer); };
+  }, [bridged, runHarborSync]);
 
   const sign = useCallback(async (list: Msg[]) => {
     const paths = list.map((m) => m.attachment_path).filter((p): p is string => !!p);
@@ -89,6 +117,11 @@ export function RoomChat({ roomId, companyId, side, myName }: { roomId: string; 
     setError("");
     setText(""); setMsgs((p) => (p.some((x) => x.id === data.id) ? p : [...p, data as Msg])); void sign([data as Msg]);
     if (fileRef.current) fileRef.current.value = "";
+    if (bridged && (harbor === "active" || harbor === "awaiting_homeowner")) {
+      const result = await runHarborSync();
+      if (result?.state === "active" && result.undelivered > 0) toast.warning("Saved here, but HarborShield 360 has not confirmed it yet. It will be tried again while this chat is open.");
+      if (result?.state === "stopped") toast.warning("Saved here. The HarborShield 360 connection has ended, so it was not sent there.");
+    }
   };
 
   const shown = useMemo(() => (q ? msgs.filter((m) => `${m.body} ${m.author_name} ${m.attachment_name ?? ""}`.toLowerCase().includes(q.toLowerCase())) : msgs), [msgs, q]);
@@ -96,6 +129,7 @@ export function RoomChat({ roomId, companyId, side, myName }: { roomId: string; 
   return (
     <div className="flex max-h-[19rem] min-h-0 flex-col rounded-lg border border-border bg-card">
       {msgs.length > 0 && <div className="flex items-center gap-2 border-b border-border p-2"><Search className="h-4 w-4 text-muted-foreground" /><Input aria-label="Search messages" className="h-8" placeholder="Search this conversation" value={q} onChange={(e) => setQ(e.target.value)} /></div>}
+      {bridged && (harbor === "active" || harbor === "awaiting_homeowner" || harbor === "stopped") && <p role="status" className="border-b border-border px-3 py-1.5 text-xs text-muted-foreground">{harbor === "active" ? "Connected to the HarborShield 360 app. Your text messages go to the homeowner there, and their replies appear here. Photos and files stay in this CRM." : harbor === "awaiting_homeowner" ? "Waiting for the homeowner to accept in the HarborShield 360 app. Messages sent now are delivered once they do." : "The HarborShield 360 app connection has ended. Messages stay in this CRM only."}</p>}
       {error && <p role="alert" className="border-b border-destructive/30 bg-destructive/5 px-3 py-2 text-xs text-destructive">{error}</p>}
       <div className="min-h-[2.75rem] flex-1 space-y-2 overflow-y-auto p-3">
         {hasMore && !q && <Button type="button" size="sm" variant="ghost" className="w-full" disabled={loadingOlder} onClick={() => void loadOlder()}>{loadingOlder ? "Loading earlier messages…" : "Load earlier messages"}</Button>}
@@ -105,7 +139,7 @@ export function RoomChat({ roomId, companyId, side, myName }: { roomId: string; 
           return (
             <div key={m.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
               <div className={`max-w-[80%] rounded-lg px-3 py-2 text-sm ${mine ? "bg-primary text-primary-foreground" : "bg-muted text-foreground"}`}>
-                <p className={`text-[11px] font-semibold ${mine ? "text-primary-foreground/80" : "text-muted-foreground"}`}>{m.author_name || (m.author_side === "contractor" ? "Contractor" : "Customer")} · {new Date(m.created_at).toLocaleString()}</p>
+                <p className={`text-[11px] font-semibold ${mine ? "text-primary-foreground/80" : "text-muted-foreground"}`}>{m.author_name || (m.author_side === "contractor" ? "Contractor" : "Customer")} · {new Date(m.created_at).toLocaleString()}{m.external_origin === "harborshield" ? " · via HarborShield 360 app" : ""}</p>
                 {m.body && <p className="whitespace-pre-wrap">{m.body}</p>}
                 {m.attachment_path && (urls[m.attachment_path]
                   ? (/\.pdf$/i.test(m.attachment_path) ? <a className="underline" href={urls[m.attachment_path]} target="_blank" rel="noreferrer">{m.attachment_name}</a> : <a href={urls[m.attachment_path]} target="_blank" rel="noreferrer"><img src={urls[m.attachment_path]} alt={m.attachment_name ?? "Photo"} className="mt-1 max-h-48 rounded" /></a>)

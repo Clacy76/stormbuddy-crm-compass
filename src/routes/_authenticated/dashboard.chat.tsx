@@ -82,7 +82,7 @@ function RoomInbox() {
         <Button size="sm" variant="ghost" className="mb-2 self-start md:hidden" onClick={() => setMobile(false)}><ArrowLeft />Conversations</Button>
         {current ? <>
           <div className="mb-3 flex items-center justify-between"><h2 className="font-bold">{leadName(current.lead_rec_id)} · {current.kind === "direct" ? "Customer chat" : current.name}</h2><Link className="text-sm underline" to="/dashboard/leads/$leadId" params={{ leadId: current.lead_rec_id }}>Open lead</Link></div>
-          <RoomChat key={current.id} roomId={current.id} companyId={active.companyId} side="contractor" myName={displayName || active.name} />
+          <RoomChat key={current.id} roomId={current.id} companyId={active.companyId} side="contractor" myName={displayName || active.name} {...(current.kind === "direct" ? { harborLeadId: current.lead_rec_id } : {})} />
         </> : <p className="m-auto text-sm text-muted-foreground">Select a conversation.</p>}
       </section>
     </div>

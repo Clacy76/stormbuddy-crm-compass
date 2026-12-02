@@ -57,7 +57,7 @@ function CustomerProgress() {
   const saveStages = async (next: RoadmapStage[], successMessage: string) => {
     if (!lead) return false;
     setSaving(true);
-    const { error } = await supabase.from("project_roadmaps").upsert({ company_id: active.companyId, lead_rec_id: lead.id, stages: next as unknown as Json, updated_by: userId, updated_at: new Date().toISOString() });
+    const { error } = await supabase.from("project_roadmaps").upsert({ company_id: active.companyId, lead_rec_id: lead.id, stages: next as unknown as NonNullable<Json>, updated_by: userId, updated_at: new Date().toISOString() });
     setSaving(false);
     if (error) { toast.error(`Progress was not saved: ${error.message}`); return false; }
     setRoadmaps((current) => ({ ...current, [lead.id]: next }));

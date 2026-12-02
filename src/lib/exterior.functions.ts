@@ -37,7 +37,7 @@ export const saveExteriorMeasurement = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: row, error } = await supabaseAdmin.from("exterior_measurements").insert({
       company_id: data.companyId, lead_rec_id: data.leadRecId, roof_measurement_id: data.roofMeasurementId, structure: data.structure,
-      kind: data.kind, source: data.source, inputs: inputs as unknown as Json, results: results as unknown as Json, created_by: context.userId,
+      kind: data.kind, source: data.source, inputs: inputs as unknown as NonNullable<Json>, results: results as unknown as NonNullable<Json>, created_by: context.userId,
     }).select("*").single();
     if (error) throw new Error(error.message);
     return row;

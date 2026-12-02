@@ -981,6 +981,13 @@
       "when": 1795622303557,
       "tag": "0139_authorize_property_inspection_leads",
       "breakpoints": true
+    },
+    {
+      "idx": 140,
+      "version": "7",
+      "when": 1796228033995,
+      "tag": "0140_harborshield_chat_bridge",
+      "breakpoints": true
     }
   ]
 }

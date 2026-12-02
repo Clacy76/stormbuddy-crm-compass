@@ -113,8 +113,8 @@ export function CrmProvider({ children }: { children: ReactNode }) {
         for (const [id, v] of changed) {
           const isNew = !(id in before);
           const q = isNew
-            ? supabase.from("crm_records").insert({ company_id: companyId, kind, rec_id: id, data: v as Json })
-            : supabase.from("crm_records").update({ data: v as Json, updated_at: new Date().toISOString() }).eq("company_id", companyId).eq("kind", kind).eq("rec_id", id);
+            ? supabase.from("crm_records").insert({ company_id: companyId, kind, rec_id: id, data: v as NonNullable<Json> })
+            : supabase.from("crm_records").update({ data: v as NonNullable<Json>, updated_at: new Date().toISOString() }).eq("company_id", companyId).eq("kind", kind).eq("rec_id", id);
           const { error } = await q;
           if (error) failed = true; else before[id] = JSON.stringify(v);
         }
@@ -137,8 +137,8 @@ export function CrmProvider({ children }: { children: ReactNode }) {
     const before = saved.current[kind];
     const isNew = !(id in before);
     const query = isNew
-      ? supabase.from("crm_records").insert({ company_id: companyId, kind, rec_id: id, data: value as Json })
-      : supabase.from("crm_records").update({ data: value as Json, updated_at: new Date().toISOString() }).eq("company_id", companyId).eq("kind", kind).eq("rec_id", id);
+      ? supabase.from("crm_records").insert({ company_id: companyId, kind, rec_id: id, data: value as NonNullable<Json> })
+      : supabase.from("crm_records").update({ data: value as NonNullable<Json>, updated_at: new Date().toISOString() }).eq("company_id", companyId).eq("kind", kind).eq("rec_id", id);
     const { error } = await query;
     if (error) { toast.error("This change was not saved. Check your connection and permissions."); return false; }
     before[id] = JSON.stringify(value);

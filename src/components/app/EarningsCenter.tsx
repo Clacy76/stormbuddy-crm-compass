@@ -40,7 +40,7 @@ export function useCommissions() {
     let rows = data ?? [];
     if (!rows.length && active.isSandbox && canAdjustPay(active.role) && !seedingCompanies.has(active.companyId)) {
       seedingCompanies.add(active.companyId);
-      const seed = commissionSeed.map(({ id: _id, ...c }) => ({ company_id: active.companyId, rep_name: c.rep, data: c as unknown as Json }));
+      const seed = commissionSeed.map(({ id: _id, ...c }) => ({ company_id: active.companyId, rep_name: c.rep, data: c as unknown as NonNullable<Json> }));
       const ins = await supabase.from("commissions").insert(seed).select("id, rep_user_id, rep_name, data");
       if (ins.error) toast.error("Couldn't prepare the sandbox commission examples");
       rows = ins.data ?? [];
@@ -272,7 +272,7 @@ export function CommissionReviews({ role }: { role: string }) {
   const update = async (id: string, f: (c: Commission) => Commission): Promise<boolean> => {
     const c = list.find((x) => x.id === id); if (!c) return false;
     const { id: _id, repUserId: _r, ...rest } = f(c) as Row;
-    const { error } = await supabase.from("commissions").update({ data: rest as unknown as Json, updated_at: new Date().toISOString() }).eq("id", id);
+    const { error } = await supabase.from("commissions").update({ data: rest as unknown as NonNullable<Json>, updated_at: new Date().toISOString() }).eq("id", id);
     if (error) { toast.error(error.message); return false; }
     await reload(); return true;
   };

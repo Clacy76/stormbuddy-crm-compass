@@ -685,3 +685,9 @@ Approved plan: .lovable/plan/storm-buddy-platform-optimization-plan-2026-11-01.m
 
 - [x] Draft with Stormy in Plan Builder (typed intent + deterministic one-story concept geometry, undo/save, voice) — preview only
 - [x] Draft with Stormy: French windows on the front, front orientation, front elevation + conceptual 3D — preview only
+
+## HarborShield 360 customer chat bridge (Dec 2, 2026)
+- [x] Read-only audit: lead Customer chat was CRM-only; zero bindings, links or cross-app messages; live CRM callbacks 503, live HarborShield partner endpoints 401 unsigned.
+- [x] CRM side built and switched off: tenant-header signed sender, post/read messages, connect action, open-chat sync, migration 0140 (dedupe fields, chat links, deliveries, service-only ingest). 15 contract tests, rolled-back database check (saved once, repeat ignored, refused before connect and after revoke), signed-in browser check of chat and lead panel. Preview only.
+- [ ] Owner setup: choose first company; add HARBORSHIELD_PORTAL_ORIGIN, HARBORSHIELD_PARTNER_SECRET, HARBORSHIELD_CHAT_COMPANY_ID here and RENQUEST_TENANT_STORMBUDDY + RENQUEST_SECRET_STORMBUDDY (same secret) in the HarborShield 360 project.
+- [ ] After setup: harmless signed read for a made-up customer, then fictional company/homeowner round trip in both apps (send, reply, resend, revoke, second company) and cleanup. NOT VERIFIED until then: any signed call, HarborShield live secrets/partner row, enrolment flow in the live HarborShield app.

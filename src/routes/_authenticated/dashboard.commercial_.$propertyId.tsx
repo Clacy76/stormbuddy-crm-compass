@@ -206,7 +206,7 @@ function SectionEditor({ section, companyId, onSaved, onDeleted }: { section: Se
     const { error } = await supabase.from("commercial_sections").update({
       name: d.name.trim(), roof_system: d.roof_system, area_sqft: Number(d.area_sqft), slope: d.slope, deck: d.deck, insulation: d.insulation,
       cover_board: d.cover_board, perimeter_lf: Number(d.perimeter_lf), penetrations: Number(d.penetrations), drains: Number(d.drains),
-      condition: d.condition, notes: d.notes, warranty: w as Json, takeoff: { assumptions: assume, overrides } as unknown as Json,
+      condition: d.condition, notes: d.notes, warranty: w as NonNullable<Json>, takeoff: { assumptions: assume, overrides } as unknown as NonNullable<Json>,
     }).eq("id", section.id);
     setBusy(false);
     if (error) { toast.error(error.message); return; }
@@ -348,7 +348,7 @@ function ProposalPanel({ propertyName, address, buildings, sections, proposal, c
   };
   const save = async () => {
     setBusy(true);
-    const row = { title, lines: lines as unknown as Json, scope_notes: scope, exclusions: excl };
+    const row = { title, lines: lines as unknown as NonNullable<Json>, scope_notes: scope, exclusions: excl };
     const { error } = proposal
       ? await supabase.from("commercial_proposals").update(row).eq("id", proposal.id)
       : await supabase.from("commercial_proposals").insert({ ...row, company_id: companyId, property_id: propertyId, created_by: userId });

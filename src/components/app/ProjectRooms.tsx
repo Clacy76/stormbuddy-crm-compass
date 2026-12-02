@@ -175,7 +175,7 @@ export function ProjectRooms({ companyId, leadId, myName, canEdit }: { companyId
           </div>
         )}
         {link && <p className="break-all rounded bg-muted p-2 text-xs">{link}</p>}
-        <RoomChat key={room.id} roomId={room.id} companyId={companyId} side="contractor" myName={myName} />
+        <RoomChat key={room.id} roomId={room.id} companyId={companyId} side="contractor" myName={myName} {...(room.kind === "direct" ? { harborLeadId: leadId } : {})} />
       </>}
       </div>}
     </Card>

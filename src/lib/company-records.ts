@@ -47,7 +47,7 @@ export function useCompanyRecord<T>(kind: RecordKind, seed: T, liveSeed?: T): [T
     if (!loaded || !dirty.current) return;
     const t = setTimeout(() => {
       if(!navigator.onLine){toast.error('Offline: changes are not saved. Keep this screen open and reconnect before saving again.');return;}
-      supabase.from("company_records").upsert({ company_id: active.companyId, kind, data: value as unknown as Json, updated_at: new Date().toISOString(), updated_by: userId })
+      supabase.from("company_records").upsert({ company_id: active.companyId, kind, data: value as unknown as NonNullable<Json>, updated_at: new Date().toISOString(), updated_by: userId })
         .then(({ error }) => { if (error) {console.error(`Save ${kind} failed`, error.message);toast.error('Changes were not saved. Keep this screen open and retry while connected.');} });
     }, 500);
     return () => clearTimeout(t);

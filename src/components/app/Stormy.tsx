@@ -198,7 +198,7 @@ function EnabledStormy() {
           if (!r.ok) { done(r); return; }
           next = r.list; result = { ok: true, done: i["id"] };
         }
-        const { error: saveErr } = await supabase.from("company_records").upsert({ company_id: companyId, kind, data: next as Json, updated_at: new Date().toISOString(), updated_by: userId });
+        const { error: saveErr } = await supabase.from("company_records").upsert({ company_id: companyId, kind, data: next as NonNullable<Json>, updated_at: new Date().toISOString(), updated_by: userId });
         if (saveErr) { done({ ok: false, reason: "Not saved — your role can't change these records, or the connection dropped." }); return; }
         toast.success(toolCall.toolName === "recordPayroll" ? "Payout recorded in the ledger (not sent)" : "Task list updated");
         done(result);

@@ -52,7 +52,7 @@ export function CustomerPortal({ companyId, leadId, label, address, email, canEd
 
   const save = async (next: RoadmapStage[], nextUpdates = updates) => {
     setStages(next); setUpdates(nextUpdates);
-    const { error } = await supabase.from("project_roadmaps").upsert({ company_id: companyId, lead_rec_id: leadId, stages: next as unknown as Json, updates: nextUpdates as unknown as Json, updated_at: new Date().toISOString() });
+    const { error } = await supabase.from("project_roadmaps").upsert({ company_id: companyId, lead_rec_id: leadId, stages: next as unknown as NonNullable<Json>, updates: nextUpdates as unknown as NonNullable<Json>, updated_at: new Date().toISOString() });
     if (error) toast.error("Couldn't save the roadmap"); else toast.success("Homeowner roadmap updated");
   };
 

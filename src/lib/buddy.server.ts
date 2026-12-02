@@ -107,7 +107,7 @@ async function saveConversation(a: ChatAuth, messages: UIMessage[]) {
   try {
     const { error } = await db(a.token)
       .from("buddy_conversation")
-      .upsert({ id: convId(a), company_id: a.companyId, user_id: a.userId, data: repair(messages) as unknown as Json, updated_at: new Date().toISOString() }, { onConflict: "id" });
+      .upsert({ id: convId(a), company_id: a.companyId, user_id: a.userId, data: repair(messages) as unknown as NonNullable<Json>, updated_at: new Date().toISOString() }, { onConflict: "id" });
     if (error) console.error("buddy: could not save the chat", error.message);
   } catch (error) {
     console.error("buddy: could not save the chat", error);
