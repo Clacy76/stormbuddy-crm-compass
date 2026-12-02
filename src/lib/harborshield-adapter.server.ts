@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { harborSignature, partnerMessagesSchema, RENQUEST_PATHS, validPortalOrigin, type ChatCursor, type PartnerMessage } from '@/lib/harborshield-contract';
+import { harborSignature, partnerMessagesSchema, RENQUEST_PATHS, validHarborInviteUrl, validPortalOrigin, type ChatCursor, type PartnerMessage } from '@/lib/harborshield-contract';
 export type HarborConfig = { origin?: string; secret?: string; tenantId?: string; deployedAuthVerified: boolean; syncEnabled: boolean };
 type Ready = { origin: string; secret: string; tenantId: string };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -55,7 +55,12 @@ export async function inviteHomeowner(config: HarborConfig, payload: { external_
   if (!result.ok) return { state: result.status >= 500 ? 'ambiguous' as const : 'failed' as const, status: result.status };
   const parsed = inviteResult.safeParse(result.json);
   if (!parsed.success) return { state: 'ambiguous' as const };
-  return { state: 'delivered' as const, linkId: parsed.data.link_id, status: parsed.data.status, inviteUrl: parsed.data.invite_url ?? null };
+  // A link is trusted only when it is HarborShield's own invitation page on the configured address; anything else is never shown or emailed.
+  const raw = parsed.data.invite_url ?? null;
+  const inviteUrl = raw ? validHarborInviteUrl(raw, target.origin) : null;
+  if (raw && !inviteUrl) return { state: 'untrusted' as const };
+  if (!inviteUrl && parsed.data.status !== 'linked') return { state: 'ambiguous' as const };
+  return { state: 'delivered' as const, linkId: parsed.data.link_id, status: parsed.data.status, inviteUrl };
 }
 const postResult = z.object({ message_id: z.string().min(1), duplicate: z.boolean().optional() }).passthrough();
 /** The CRM message's own ID is the idempotency key, so sending it again can never create a second copy. */

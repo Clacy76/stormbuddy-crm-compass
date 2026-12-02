@@ -67,3 +67,49 @@ export function outboundCandidates(rows: OutboundRow[], deliveries: DeliveryRow[
     return !d || (d.state !== 'delivered' && d.attempts < CHAT_MAX_ATTEMPTS);
   }).slice(0, limit);
 }
+
+/** HarborShield 360 homeowner invitation: link trust, enablement blockers and the status staff see on a lead. */
+export const HARBOR_INVITE_PATH = /^\/invite\/[a-f0-9]{48}$/;
+/** Only HarborShield's own invitation page on the configured portal address is ever shown, copied or emailed. */
+export function validHarborInviteUrl(value: string | null | undefined, portalOrigin: string | undefined) {
+  const origin = validPortalOrigin(portalOrigin);
+  if (!origin || !value) return null;
+  try {
+    const url = new URL(value);
+    return url.origin === origin && !url.username && !url.password && !url.search && !url.hash && HARBOR_INVITE_PATH.test(url.pathname) ? url.href : null;
+  } catch { return null; }
+}
+export type HarborInviteBlocker = 'portal_address' | 'signing_secret' | 'company_not_chosen' | 'other_company';
+/** Names what is missing, never a value. Empty means invitations can be issued for this company. */
+export function harborInviteBlockers(companyId: string, env: Record<string, string | undefined>): HarborInviteBlocker[] {
+  const blockers: HarborInviteBlocker[] = [];
+  if (!validPortalOrigin(env['HARBORSHIELD_PORTAL_ORIGIN']?.trim())) blockers.push('portal_address');
+  if ((env['HARBORSHIELD_PARTNER_SECRET'] ?? '').length < 32) blockers.push('signing_secret');
+  const tenant = env['HARBORSHIELD_CHAT_COMPANY_ID']?.trim().toLowerCase();
+  if (!tenant || !uuid.safeParse(tenant).success) blockers.push('company_not_chosen');
+  else if (tenant !== companyId.toLowerCase()) blockers.push('other_company');
+  return blockers;
+}
+export const HARBOR_INVITE_ACTIONS = {
+  issued: 'harborshield_invite_link_issued', linked: 'harborshield_invite_linked', refused: 'harborshield_invite_refused',
+  emailAccepted: 'harborshield_invite_email_accepted', emailFailed: 'harborshield_invite_email_failed', emailBlocked: 'harborshield_invite_email_blocked',
+} as const;
+export type HarborInviteEvent = { action: string; detail: string | null; at: string };
+export type HarborInviteStage = 'not_set_up' | 'not_invited' | 'link_ready' | 'linked' | 'enrolled' | 'ended';
+export type HarborInviteEmail = 'not_sent' | 'accepted' | 'failed' | 'blocked';
+/** Events belong to one CRM homeowner link (detail starts with its ID), so an older invitation never colours a newer one. */
+export function harborInviteStatus(input: { blockers: HarborInviteBlocker[]; linkId: string | null; events: HarborInviteEvent[]; chatState: string | null }): { stage: HarborInviteStage; email: HarborInviteEmail; emailAt: string | null; emailAttempts: number } {
+  const A = HARBOR_INVITE_ACTIONS;
+  const mine = input.linkId ? input.events.filter(e => (e.detail ?? '').startsWith(input.linkId!)).sort((a, b) => Date.parse(a.at) - Date.parse(b.at)) : [];
+  const mails = mine.filter(e => e.action === A.emailAccepted || e.action === A.emailFailed || e.action === A.emailBlocked);
+  const lastMail = mails[mails.length - 1];
+  const email: HarborInviteEmail = !lastMail ? 'not_sent' : lastMail.action === A.emailAccepted ? 'accepted' : lastMail.action === A.emailFailed ? 'failed' : 'blocked';
+  const links = mine.filter(e => e.action === A.issued || e.action === A.linked || e.action === A.refused);
+  const lastLink = links[links.length - 1];
+  const stage: HarborInviteStage = input.chatState === 'stopped' || lastLink?.action === A.refused ? 'ended'
+    : input.chatState === 'active' ? 'enrolled'
+    : lastLink?.action === A.linked ? 'linked'
+    : lastLink ? 'link_ready'
+    : input.blockers.length ? 'not_set_up' : 'not_invited';
+  return { stage, email, emailAt: lastMail?.at ?? null, emailAttempts: mails.length };
+}

@@ -121,3 +121,27 @@ Supersedes "Do not bridge existing chat" above only for the tenant-bound path de
 - In: HarborShield never pushes. While a staff member has the chat open (30 s interval, paused when the tab is hidden) the CRM reads with the `(created_at,id)` cursor and saves only `sender_type=homeowner`, `origin=harborshield` messages once via service-only `harborshield_chat_ingest`.
 - Stop: CRM "Remove access" revokes the binding (existing trigger); HarborShield 403/404 after an active connection sets the chat link to `stopped`. Saved history is kept.
 - Not built: background fetch, attachments, HarborShield-side changes.
+
+## Lead → Invite to HarborShield 360 (2026-12-02 UTC, preview only)
+Verified against HarborShield snapshot `1d5f2621`. No signed call, email or database migration was made.
+
+### What was wrong
+- The lead panel's "Invite homeowner" built `https://<this CRM>/join/<token>`: a Storm Buddy project-page link under a HarborShield 360 label. Signed out, it led to the Storm Buddy Login page.
+- That button never sent email. The only verification email in the path was the Storm Buddy sign-in page's optional "invitation setup link" (`requestAuthorizedInviteLink` → Cloud Auth one-time link, default auth sender). Auth logs show no such request, so no verification email was ever issued for the two pending invitations.
+- App email (`notify.stormbuddy.co`) is Active; it was simply not used by this path.
+
+### What the lead now does
+- `Send invitation` and `Copy HarborShield link` (`HarborInvite.tsx` → `issueHarborInvite`). Both call HarborShield's existing signed `POST /api/public/renquest/v1/customers/invite` with headers `x-renquest-partner: stormbuddy`, `x-renquest-tenant: <company uuid>`, `x-renquest-timestamp`, `x-renquest-signature` and body `{external_customer_id: crm:<company>:h:<link>, email, name, external_tenant_id, external_property_id: crm:<company>:p:<property>, external_lead_id: crm:<company>:l:<lead>}`. Response `{link_id, status, invite_url}` is unchanged.
+- The returned link is used only when it is `https://<HARBORSHIELD_PORTAL_ORIGIN>/invite/<48 hex>` (`validHarborInviteUrl`); any other address is refused as `untrusted_link`. No Storm Buddy link is substituted.
+- Existing invitations: same email reuses the CRM homeowner link and binding, and HarborShield renews the 14-day expiry on the same invitation. A different email starts a new homeowner link (new external customer ID). `status: linked` returns no link and reports the homeowner as already connected. HTTP 403 (homeowner-revoked) is reported as ended; only the homeowner can re-authorize.
+- Email: `harborshield-invite` app email, one per press (`harborshield-invite-<link>-<attempt>` idempotency key), sent only after HarborShield confirmed the invitation.
+- Email ownership is verified by HarborShield: its `claimInvite` requires a confirmed account email equal to the invited email. The CRM adds no bypass.
+- Status comes from `access_audit` rows per homeowner link (`harborshield_invite_link_issued|linked|refused|email_accepted|email_failed|email_blocked`) plus the chat link state: Not switched on → Not invited → Waiting for homeowner (email: not sent / handed to email service / not accepted / blocked) → Email confirmed · connected → Connected · property chosen, or Ended by homeowner. "Handed to email service" is never shown as delivered or verified.
+- Enrolment receipt: HarborShield has no sender for the CRM's `/api/public/harborshield/events` receiver. `linked` is read from the invite response; `enrolled` from the first successful signed message read (existing chat bridge).
+- The old Storm Buddy project-page link remains, relabelled as such.
+
+### Blocks enablement
+1. This project: secret `HARBORSHIELD_PARTNER_SECRET` (32+ characters) is not set. `HARBORSHIELD_PORTAL_ORIGIN` and `HARBORSHIELD_CHAT_COMPANY_ID` are set.
+2. HarborShield 360 project: `RENQUEST_TENANT_STORMBUDDY` = the chosen company ID and `RENQUEST_SECRET_STORMBUDDY` = the same secret; an active `integration_partners` row with slug `stormbuddy`; `/invite/$token` and the invite endpoint published at the configured address. None verified from here.
+3. HarborShield's own sign-up confirmation email (its auth sender) is outside this project and unverified.
+4. Publishing this CRM preview.

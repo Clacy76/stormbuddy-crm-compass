@@ -74,3 +74,80 @@ describe('HarborShield customer chat bridge', () => {
     expect(outboundCandidates(rows, deliveries, '2026-12-02T00:00:00Z').map(r => r.id)).toEqual(['a', 'h']);
   });
 });
+import { inviteHomeowner } from './harborshield-adapter.server';
+import { HARBOR_INVITE_ACTIONS, harborInviteBlockers, harborInviteStatus, validHarborInviteUrl } from './harborshield-contract';
+import { TEMPLATES } from './email-templates/registry';
+describe('HarborShield 360 homeowner invitation', () => {
+  const env = { HARBORSHIELD_PORTAL_ORIGIN: 'https://portal.example.com', HARBORSHIELD_PARTNER_SECRET: 'synthetic-only-test-secret-32-characters', HARBORSHIELD_CHAT_COMPANY_ID: company };
+  const token = 'ab'.repeat(24);
+  const payload = { external_customer_id: `crm:${company}:h:${link}`, email: 'pat@example.com', name: 'Pat Example', external_tenant_id: company, external_property_id: `crm:${company}:p:${property}` };
+  const ok = (body: unknown, status = 200) => vi.fn().mockResolvedValue(new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } }));
+  const A = HARBOR_INVITE_ACTIONS;
+  const at = (n: number) => `2026-12-02T10:0${n}:00Z`;
+
+  it('accepts only the HarborShield invitation page on the configured address', () => {
+    const origin = 'https://portal.example.com';
+    expect(validHarborInviteUrl(`${origin}/invite/${token}`, origin)).toBe(`${origin}/invite/${token}`);
+    expect(validHarborInviteUrl(`https://newlook.stormbuddy.co/join/${token}`, origin)).toBeNull();
+    expect(validHarborInviteUrl(`https://evil.example/invite/${token}`, origin)).toBeNull();
+    expect(validHarborInviteUrl(`${origin}/auth?next=/invite/${token}`, origin)).toBeNull();
+    expect(validHarborInviteUrl(`${origin}/invite/${token}?next=//evil.example`, origin)).toBeNull();
+    expect(validHarborInviteUrl(`http://portal.example.com/invite/${token}`, origin)).toBeNull();
+    expect(validHarborInviteUrl(`${origin}/invite/${token}`, undefined)).toBeNull();
+  });
+  it('names each missing setting and stays off for any other company', () => {
+    expect(harborInviteBlockers(company, env)).toEqual([]);
+    expect(harborInviteBlockers(company, {})).toEqual(['portal_address', 'signing_secret', 'company_not_chosen']);
+    expect(harborInviteBlockers(company, { ...env, HARBORSHIELD_PARTNER_SECRET: 'short' })).toEqual(['signing_secret']);
+    expect(harborInviteBlockers(property, env)).toEqual(['other_company']);
+  });
+  it('makes no request while a setting is missing', async () => {
+    const fetcher = vi.fn();
+    const { HARBORSHIELD_PARTNER_SECRET: _omit, ...withoutSecret } = env;
+    expect((await inviteHomeowner(harborChatConfig(company, withoutSecret), payload, fetcher)).state).toBe('held');
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+  it('signs the invite for this company and returns the HarborShield link', async () => {
+    const fetcher = ok({ link_id: 'remote-link', status: 'pending', invite_url: `https://portal.example.com/invite/${token}` });
+    const result = await inviteHomeowner(harborChatConfig(company, env), payload, fetcher);
+    expect(result).toMatchObject({ state: 'delivered', status: 'pending', inviteUrl: `https://portal.example.com/invite/${token}` });
+    const [url, init] = fetcher.mock.calls[0] as [string, { body: string; headers: Record<string, string> }];
+    expect(url).toBe('https://portal.example.com/api/public/renquest/v1/customers/invite');
+    expect(init.headers['x-renquest-partner']).toBe('stormbuddy');
+    expect(init.headers['x-renquest-tenant']).toBe(company);
+    expect(init.headers['x-renquest-signature']).toBe(await harborSignature(env.HARBORSHIELD_PARTNER_SECRET, init.headers['x-renquest-timestamp'] ?? '', 'POST', '/api/public/renquest/v1/customers/invite', init.body));
+    expect(JSON.parse(init.body)).toEqual(payload);
+  });
+  it('never passes on a link from another address or a Storm Buddy sign-in link', async () => {
+    expect((await inviteHomeowner(harborChatConfig(company, env), payload, ok({ link_id: 'x', status: 'pending', invite_url: `https://evil.example/invite/${token}` }))).state).toBe('untrusted');
+    expect((await inviteHomeowner(harborChatConfig(company, env), payload, ok({ link_id: 'x', status: 'pending', invite_url: `https://newlook.stormbuddy.co/join/${token}` }))).state).toBe('untrusted');
+    expect((await inviteHomeowner(harborChatConfig(company, env), payload, ok({ link_id: 'x', status: 'pending', invite_url: null }))).state).toBe('ambiguous');
+  });
+  it('reports an already linked homeowner without a link, and a homeowner-ended connection as refused', async () => {
+    expect(await inviteHomeowner(harborChatConfig(company, env), payload, ok({ link_id: 'x', status: 'linked', invite_url: null }))).toMatchObject({ state: 'delivered', status: 'linked', inviteUrl: null });
+    expect((await inviteHomeowner(harborChatConfig(company, env), payload, ok({ error: 'connection revoked' }, 403))).state).toBe('refused');
+    expect((await inviteHomeowner(harborChatConfig(company, env), payload, ok({ error: 'unknown partner' }, 401))).state).toBe('failed');
+  });
+  it('keeps pending, accepted, failed, blocked and linked states apart', () => {
+    const status = (events: { action: string; detail: string; at: string }[], chatState: string | null = null, blockers: ReturnType<typeof harborInviteBlockers> = []) => harborInviteStatus({ blockers, linkId: link, events, chatState });
+    expect(status([], null, ['signing_secret'])).toMatchObject({ stage: 'not_set_up', email: 'not_sent' });
+    expect(status([])).toMatchObject({ stage: 'not_invited', email: 'not_sent', emailAttempts: 0 });
+    expect(status([{ action: A.issued, detail: link, at: at(1) }])).toMatchObject({ stage: 'link_ready', email: 'not_sent' });
+    expect(status([{ action: A.issued, detail: link, at: at(1) }, { action: A.emailAccepted, detail: link, at: at(2) }])).toMatchObject({ stage: 'link_ready', email: 'accepted', emailAt: at(2), emailAttempts: 1 });
+    expect(status([{ action: A.emailAccepted, detail: link, at: at(2) }, { action: A.issued, detail: link, at: at(1) }, { action: A.emailFailed, detail: `${link}:domain_not_verified`, at: at(3) }])).toMatchObject({ stage: 'link_ready', email: 'failed', emailAttempts: 2 });
+    expect(status([{ action: A.issued, detail: link, at: at(1) }, { action: A.emailBlocked, detail: link, at: at(2) }]).email).toBe('blocked');
+    expect(status([{ action: A.issued, detail: link, at: at(1) }, { action: A.emailAccepted, detail: link, at: at(2) }, { action: A.linked, detail: link, at: at(3) }])).toMatchObject({ stage: 'linked', email: 'accepted' });
+    expect(status([{ action: A.linked, detail: link, at: at(3) }], 'active').stage).toBe('enrolled');
+    expect(status([{ action: A.issued, detail: link, at: at(1) }, { action: A.refused, detail: link, at: at(2) }]).stage).toBe('ended');
+    expect(status([{ action: A.linked, detail: link, at: at(3) }], 'stopped').stage).toBe('ended');
+  });
+  it('an accepted email is never shown as a verified homeowner, and an older invitation never colours a new one', () => {
+    expect(harborInviteStatus({ blockers: [], linkId: link, events: [{ action: A.emailAccepted, detail: link, at: at(1) }], chatState: null }).stage).toBe('not_invited');
+    expect(harborInviteStatus({ blockers: [], linkId: link, events: [{ action: A.linked, detail: property, at: at(1) }, { action: A.emailAccepted, detail: property, at: at(2) }], chatState: null })).toMatchObject({ stage: 'not_invited', email: 'not_sent' });
+  });
+  it('registers the invitation email with a HarborShield subject', () => {
+    const entry = TEMPLATES['harborshield-invite'];
+    expect(entry).toBeDefined();
+    expect(typeof entry?.subject === 'function' ? entry.subject({ companyName: 'Example Roofing' }) : entry?.subject).toBe('Example Roofing invited you to HarborShield 360');
+  });
+});

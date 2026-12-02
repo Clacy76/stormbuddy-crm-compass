@@ -1,5 +1,11 @@
 # Storm Buddy optimization roadmap
 
+## Lead → Invite to HarborShield 360 — Dec 2, 2026
+
+- [x] Traced the lead invite: it produced a Storm Buddy /join link (Storm Buddy Login) and sent no email; no verification email was ever requested. App email domain is Active.
+- [x] Added Send invitation / Copy HarborShield link using HarborShield's signed invite service, link-origin validation, explicit handling of existing/linked/ended invitations, the harborshield-invite app email and accurate per-link status. Old Storm Buddy page link relabelled. Evidence: docs/harborshield-integration-contract.md.
+- [x] 24 focused and 1,156 full tests, build OK, signed-in preview check of the disabled state. Preview only; no signed call, email or migration.
+- [ ] SIGNING SECRET — owner adds HARBORSHIELD_PARTNER_SECRET here and RENQUEST_SECRET_STORMBUDDY + RENQUEST_TENANT_STORMBUDDY in HarborShield 360 (active stormbuddy partner row, invite page published). Then run a made-up homeowner round trip before any real invitation.
 ## Current email capability and Arturo blocker — Nov 25, 2026
 
 - [x] Verified production `d446ec2` includes send-only Gmail; preview `0dfccf5` has three later inspection/appointment commits. Reported Send via Storm Buddy, Gmail, and Outlook separately without sending email or reading mailbox contents.

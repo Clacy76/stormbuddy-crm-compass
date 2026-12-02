@@ -2,6 +2,7 @@ import { template as signingInvite } from './signing-invite'
 import { template as crewInvite } from './crew-invite'
 import { template as teamInvite } from './team-invite'
 import { template as proposalDelivery } from './proposal-delivery'
+import { template as harborshieldInvite } from './harborshield-invite'
 import type { ComponentType } from 'react'
 
 export interface TemplateEntry {
@@ -26,6 +27,7 @@ export const TEMPLATES: Record<string, TemplateEntry> = {
   'crew-invite': crewInvite,
   'team-invite': teamInvite,
   'proposal-delivery': proposalDelivery,
+  'harborshield-invite': harborshieldInvite,
   // Add templates here as they are created, e.g.:
   // 'welcome': welcomeTemplate,
 }

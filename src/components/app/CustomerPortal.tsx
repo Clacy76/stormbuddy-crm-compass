@@ -11,6 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { normalizeRoadmap, setCurrent, type RoadmapStage, type RoadmapUpdate } from "@/lib/roadmap";
 import { PropertyMonitoring } from "@/components/app/PropertyMonitoring";
 import { HarborSyncPanel } from "@/components/app/HarborSyncPanel";
+import { HarborInvite } from "@/components/app/HarborInvite";
 
 type Link = { id: string; email: string; accepted_at: string | null; revoked_at: string | null; expires_at: string; created_at: string };
 type Photo = { id: string; path: string; name: string; folder: string };
@@ -62,7 +63,7 @@ export function CustomerPortal({ companyId, leadId, label, address, email, canEd
     const url = `${window.location.origin}/join/${data}`;
     setInviteUrl(url);
     await navigator.clipboard?.writeText(url).catch(() => {});
-    toast.success("Invite link copied — send it to the homeowner");
+    toast.success("Storm Buddy project page link copied. It is not a HarborShield 360 link");
     void load();
   };
 
@@ -100,15 +101,19 @@ export function CustomerPortal({ companyId, leadId, label, address, email, canEd
       <PropertyMonitoring companyId={companyId} leadId={leadId} canEdit={canEdit} />
       <HarborSyncPanel companyId={companyId} leadId={leadId} canEdit={canEdit} />
 
+      <HarborInvite companyId={companyId} leadId={leadId} label={label} address={address} email={inviteEmail} onEmailChange={setInviteEmail} canEdit={canEdit} onChanged={load} />
+
       {canEdit && (
-        <div className="flex flex-wrap items-end gap-2">
-          <Input aria-label="Homeowner email" className="w-64" type="email" placeholder="homeowner@email.com" value={inviteEmail} onChange={(e) => setInviteEmail(e.target.value)} />
-          <Button size="sm" onClick={invite} disabled={!inviteEmail.includes("@")}><Share2 />{active ? "Send a new invite" : "Invite homeowner"}</Button>
-          {active && <Button size="sm" variant="outline" onClick={() => revoke(active.id)}>Remove access</Button>}
-          {inviteUrl && <Button size="sm" variant="ghost" onClick={() => navigator.clipboard?.writeText(inviteUrl)}><Copy />Copy link</Button>}
+        <div className="space-y-2 rounded-md border border-dashed border-border p-3">
+          <p className="text-xs text-muted-foreground"><span className="font-semibold text-foreground">Storm Buddy project page (not the HarborShield 360 app).</span> This older link opens Storm Buddy sign-in and the project page inside this CRM. No email is sent with it.</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button size="sm" variant="outline" onClick={invite} disabled={!inviteEmail.includes("@")}><Share2 />{active ? "Create a new Storm Buddy page link" : "Create Storm Buddy page link"}</Button>
+            {active && <Button size="sm" variant="outline" onClick={() => revoke(active.id)}>Remove access</Button>}
+            {inviteUrl && <Button size="sm" variant="ghost" onClick={() => navigator.clipboard?.writeText(inviteUrl)}><Copy />Copy Storm Buddy page link</Button>}
+          </div>
+          {inviteUrl && <p className="break-all rounded bg-muted p-2 text-xs">{inviteUrl} <span className="text-muted-foreground">· Storm Buddy sign-in link · expires in 14 days, works only for {inviteEmail}</span></p>}
         </div>
       )}
-      {inviteUrl && <p className="break-all rounded bg-muted p-2 text-xs">{inviteUrl} <span className="text-muted-foreground">· expires in 14 days, works only for {inviteEmail}</span></p>}
 
       <div>
         <button type="button" aria-expanded={roadmapOpen} onClick={() => setRoadmapOpen((v) => !v)} className="flex w-full flex-wrap items-center gap-2 text-left">
