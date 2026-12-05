@@ -700,3 +700,6 @@ Approved plan: .lovable/plan/storm-buddy-platform-optimization-plan-2026-11-01.m
 - [x] HARBORSHIELD_PARTNER_SECRET saved here through secure form Dec 2; no value exposed.
 - [ ] HarborShield owner setup: RENQUEST_TENANT_STORMBUDDY + RENQUEST_SECRET_STORMBUDDY (same secret) in the HarborShield 360 project; live synthetic signed read returned 401 unknown partner Dec 2.
 - [ ] After setup: harmless signed read for a made-up customer, then fictional company/homeowner round trip in both apps (send, reply, resend, revoke, second company) and cleanup. NOT VERIFIED until then: any signed call, HarborShield live secrets/partner row, enrolment flow in the live HarborShield app.
+
+## Cybersecurity questionnaire (Dec 5)
+- [x] Cybersecurity questionnaire drafted for all 28 Renquest apps (saved to Files); owner-only items marked CURTIS TO COMPLETE; legacy Cloudways server not reviewed.
