@@ -22,6 +22,7 @@ interface CrmState {
   assign: (kind: CrmKind, id: string, change: Partial<RecordMeta>) => Promise<boolean>;
   /** Persist one record before a workflow announces success; the debounced saver skips it afterward. */
   saveRecord: (kind: CrmKind, id: string, value: unknown) => Promise<boolean>;
+  deleteLead: (id: string) => Promise<boolean>;
   /** Adopt a lead already committed by an authenticated server workflow without inserting it twice. */
   adoptLead: (lead: Lead) => void;
   loaded: boolean;
@@ -139,9 +140,24 @@ export function CrmProvider({ children }: { children: ReactNode }) {
     const query = isNew
       ? supabase.from("crm_records").insert({ company_id: companyId, kind, rec_id: id, data: value as NonNullable<Json> })
       : supabase.from("crm_records").update({ data: value as NonNullable<Json>, updated_at: new Date().toISOString() }).eq("company_id", companyId).eq("kind", kind).eq("rec_id", id);
-    const { error } = await query;
-    if (error) { toast.error("This change was not saved. Check your connection and permissions."); return false; }
+    const { error, data } = await query.select("rec_id");
+    if (error || !data?.some((row) => row.rec_id === id)) { toast.error("This change was not saved. Check your connection and permissions."); return false; }
     before[id] = JSON.stringify(value);
+    return true;
+  }, [companyId, loaded]);
+
+  const deleteLead = useCallback(async (id: string) => {
+    if (!loaded || loadedFor.current !== companyId || !navigator.onLine) return false;
+    const { error, data } = await supabase.from("crm_records").delete()
+      .eq("company_id", companyId).eq("kind", "leads").eq("rec_id", id).select("rec_id");
+    if (error || !data?.some((row) => row.rec_id === id)) return false;
+    delete saved.current.leads[id];
+    setLeads((current) => current.filter((lead) => lead.id !== id));
+    setMeta((current) => {
+      const next = { ...current };
+      delete next[`leads:${id}`];
+      return next;
+    });
     return true;
   }, [companyId, loaded]);
 
@@ -158,7 +174,7 @@ export function CrmProvider({ children }: { children: ReactNode }) {
     return true;
   }, [companyId]);
 
-  return <Context.Provider value={{ leads, setLeads, jobs, setJobs, clients, setClients, events, setEvents, vendors, setVendors, threads, setThreads, meta, assign, saveRecord, adoptLead, loaded }}>{children}</Context.Provider>;
+  return <Context.Provider value={{ leads, setLeads, jobs, setJobs, clients, setClients, events, setEvents, vendors, setVendors, threads, setThreads, meta, assign, saveRecord, deleteLead, adoptLead, loaded }}>{children}</Context.Provider>;
 }
 export function useCrm() {
   const state = useContext(Context);

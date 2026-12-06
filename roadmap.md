@@ -1,5 +1,10 @@
 # Storm Buddy optimization roadmap
 
+## Lead name editing and deletion — Dec 6, 2026
+
+- [x] Add Edit name and confirmed Delete lead to the existing lead header, preserving permissions and related records.
+- [x] Passed 33 focused tests and automatic build; isolated signed-in owner verified name save/reload, delete cancellation, confirmed deletion/list reload, and desktop Modern/mobile Workbench confirmation with zero runtime errors. No platform grants or real customer changes; QA company removed. Preview-only.
+
 ## Lead → Invite to HarborShield 360 — Dec 2, 2026
 
 - [x] Traced the lead invite: it produced a Storm Buddy /join link (Storm Buddy Login) and sent no email; no verification email was ever requested. App email domain is Active.

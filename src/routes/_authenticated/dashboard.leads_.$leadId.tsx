@@ -12,6 +12,7 @@ import { useCompany } from "@/lib/company";
 import { usePerms } from "@/lib/dash-role";
 import { useCrm } from "@/components/app/CrmContext";
 import { LeadPhotos } from "@/components/app/LeadPhotos";
+import { LeadIdentityActions } from "@/components/app/LeadIdentityActions";
 import { CustomerPortal } from "@/components/app/CustomerPortal";
 import { ProjectRooms } from "@/components/app/ProjectRooms";
 import { SalesWorkflow } from "@/components/app/SalesWorkflow";
@@ -82,7 +83,8 @@ function LeadWorkspace() {
   const { leadId } = Route.useParams();
   const { measurements, measurementQuery } = Route.useSearch();
   const roofRef = useRef<HTMLDivElement>(null);
-  const { leads, setLeads, jobs, setJobs, events, setEvents, loaded, saveRecord } = useCrm();
+  const { leads, setLeads, jobs, setJobs, events, setEvents, loaded, saveRecord, deleteLead } = useCrm();
+  const navigate = Route.useNavigate();
   const { active, displayName, userId, isSuperAdmin } = useCompany();
   const perms = usePerms();
   const canEdit = perms("leads", "edit") !== "none";
@@ -424,6 +426,20 @@ function LeadWorkspace() {
             )}
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            <LeadIdentityActions key={`${active.companyId}:${lead.id}`} name={lead.name} address={lead.address} canEdit={canEdit} canDelete={perms("leads", "delete") !== "none"}
+              onSaveName={async (name) => {
+                const renamed = { ...lead, name };
+                if (!await saveRecord("leads", lead.id, renamed)) return false;
+                setLeads((current) => current.map((item) => item.id === lead.id ? { ...item, name } : item));
+                toast.success("Customer name saved");
+                return true;
+              }}
+              onDelete={async () => {
+                if (!await deleteLead(lead.id)) return false;
+                toast.success("Lead deleted");
+                void navigate({ to: "/dashboard/leads" });
+                return true;
+              }} />
             {canEdit ? (
               <select aria-label="Lead status" className="h-9 rounded-md border border-input bg-background px-2 text-sm" value={lead.status} onChange={(e) => { update({ status: e.target.value as LeadStatus }); toast.success(`Status: ${e.target.value}`); }}>
                 {statuses.map((x) => <option key={x}>{x}</option>)}
