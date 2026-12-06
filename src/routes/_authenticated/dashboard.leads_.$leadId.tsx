@@ -97,7 +97,6 @@ function LeadWorkspace() {
   const [urls, setUrls] = useState<Record<string, string>>({});
   const [notes, setNotes] = useState("");
   const [openProp, setOpenProp] = useState<number | null>(null);
-  const [editContact, setEditContact] = useState(false);
   const [editEvent, setEditEvent] = useState<CalendarEvent | null>(null);
   const role = useDashRole();
   const [section, setSection] = useState<Section>(() => defaultSection(role));
@@ -411,27 +410,18 @@ function LeadWorkspace() {
             ) : (
               <p className="mt-1.5 text-xs wbk-muted">{propertyTypeLabel(lead.propertyType)}</p>
             )}
-            {editContact ? (
-              <div className="mt-2 flex flex-wrap items-center gap-2">
-                <Input aria-label="Phone" className="h-8 w-44" placeholder="Phone" defaultValue={lead.phone ?? ""} onBlur={(e) => e.target.value !== (lead.phone ?? "") && update({ phone: e.target.value.trim() })} />
-                <Input aria-label="Email" type="email" className="h-8 w-60" placeholder="Email" defaultValue={lead.email ?? ""} onBlur={(e) => e.target.value !== (lead.email ?? "") && update({ email: e.target.value.trim() })} />
-                <Button size="sm" variant="outline" onClick={() => setEditContact(false)}>Done</Button>
-              </div>
-            ) : (
-              <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
-                {lead.phone ? <a href={`tel:${lead.phone}`} className="inline-flex items-center gap-1 font-medium wbk-link hover:underline"><Phone className="h-4 w-4" />{lead.phone}</a> : null}
-                {lead.email ? <a href={`mailto:${lead.email}`} className="inline-flex items-center gap-1 font-medium wbk-link hover:underline"><Mail className="h-4 w-4" />{lead.email}</a> : null}
-                {canEdit && <button onClick={() => setEditContact(true)} className="inline-flex items-center gap-1 text-xs wbk-muted hover:text-ink"><Pencil className="h-3 w-3" />{lead.phone || lead.email ? "Edit contact" : "Add phone or email"}</button>}
-              </div>
-            )}
+            <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+              {lead.phone ? <a href={`tel:${lead.phone}`} className="inline-flex items-center gap-1 font-medium wbk-link hover:underline"><Phone className="h-4 w-4" />{lead.phone}</a> : null}
+              {lead.email ? <a href={`mailto:${lead.email}`} className="inline-flex items-center gap-1 font-medium wbk-link hover:underline"><Mail className="h-4 w-4" />{lead.email}</a> : null}
+            </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <LeadIdentityActions key={`${active.companyId}:${lead.id}`} name={lead.name} address={lead.address} canEdit={canEdit} canDelete={perms("leads", "delete") !== "none"}
-              onSaveName={async (name) => {
-                const renamed = { ...lead, name };
-                if (!await saveRecord("leads", lead.id, renamed)) return false;
-                setLeads((current) => current.map((item) => item.id === lead.id ? { ...item, name } : item));
-                toast.success("Customer name saved");
+            <LeadIdentityActions key={`${active.companyId}:${lead.id}`} name={lead.name} address={lead.address} {...(lead.phone ? { phone: lead.phone } : {})} {...(lead.email ? { email: lead.email } : {})} canEdit={canEdit} canDelete={perms("leads", "delete") !== "none"}
+              onSaveContact={async (details) => {
+                const updated = { ...lead, ...details };
+                if (!await saveRecord("leads", lead.id, updated)) return false;
+                setLeads((current) => current.map((item) => item.id === lead.id ? { ...item, ...details } : item));
+                toast.success("Contact saved");
                 return true;
               }}
               onDelete={async () => {

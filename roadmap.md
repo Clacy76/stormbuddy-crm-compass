@@ -1,5 +1,10 @@
 # Storm Buddy optimization roadmap
 
+## Unified lead contact editing — Dec 6, 2026
+
+- [x] Reuse the lead editor for name, address, phone and email in one Edit contact action; retain confirmed deletion and saves.
+- [x] Six focused tests and automatic build passed; signed-in lead showed one editor with all four fields, cancel preserved the record. No customer writes or publication.
+
 ## Lead name editing and deletion — Dec 6, 2026
 
 - [x] Add Edit name and confirmed Delete lead to the existing lead header, preserving permissions and related records.

@@ -9,7 +9,7 @@
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
 
-- Lead name/delete actions await confirmed company-scoped CRM writes before updating UI; why: no false saved/deleted state.
+- Lead contact/delete await confirmed company-scoped writes; one name/address/phone/email editor prevents duplicate controls.
 
 - The app is a multi-tenant CRM under /dashboard (/ redirects there), backed by Supabase; CRM state lives in CrmContext and persists to the database.
 - CRM navigation uses src/lib/dashboard-navigation.ts as the canonical inventory, filtered by canSeePage; pins only reorder group items and recent pages stay in search. Why: one compact navigation without duplicate lists or permission drift.
