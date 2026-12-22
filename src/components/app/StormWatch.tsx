@@ -35,6 +35,10 @@ interface StormWatchState {
 export interface HomeBase { address: string; lat: number; lng: number }
 const DEFAULT_HOME: HomeBase = { address: "Washington, DC", lat: 38.9072, lng: -77.0369 };
 const HOME_KEY = "stormbuddy-home-base";
+/** The company home area saved on this device, or null when none was ever set (the built-in default is not a saved area). */
+export function savedHomeBase(): HomeBase | null {
+  try { const v = JSON.parse(localStorage.getItem(HOME_KEY) ?? "null"); return v && typeof v.lat === "number" && typeof v.lng === "number" ? { address: typeof v.address === "string" ? v.address : "", lat: v.lat, lng: v.lng } : null; } catch { return null; }
+}
 const Ctx = createContext<StormWatchState | null>(null);
 
 /** Watches every lead address against today's and yesterday's NOAA hail reports and alerts the roofer on new hits. */

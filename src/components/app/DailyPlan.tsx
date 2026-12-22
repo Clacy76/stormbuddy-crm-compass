@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "@tanstack/react-router";
+import { Link, useSearch } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { CalendarDays, Check, ClipboardList, MapPin, Pencil, Plus } from "lucide-react";
@@ -17,6 +17,7 @@ import { FollowupAssignments, GuidedReview, manualTerritoryIfNeeded, TerritoryAn
 import { TeamScorecardPanel } from "@/components/app/PlanScorecards";
 import { SalesMeetingPanel } from "@/components/app/SalesMeetings";
 import { PersonalRoutePanel } from "@/components/app/PersonalRoutePanel";
+import { ProspectingPanel } from "@/components/app/PlanProspecting";
 import { useCompanyRecord } from "@/lib/company-records";
 import { normalizeTasks, type TaskList } from "@/lib/stormy-finance";
 
@@ -47,8 +48,8 @@ function fromPlan(plan: DailyPlan, memberIds: string[]): DailyPlanInput {
   return { title: plan.title, plan_date: plan.plan_date, start_time: plan.start_time.slice(0, 5), end_time: plan.end_time.slice(0, 5), timezone: plan.timezone, meeting_location: plan.meeting_location, target_area: plan.target_area, target_lat: plan.target_lat, target_lng: plan.target_lng, instructions: plan.instructions, checklist: plan.checklist, materials: plan.materials, audience_type: plan.audience_type, team_id: plan.team_id, member_ids: memberIds, series_id: plan.series_id, week_start: plan.week_start, territory: { ...emptyPlanTerritory(), ...plan.territory }, goals: { ...emptyPlanGoals(), ...plan.goals } };
 }
 
-function PlanEditor({ companyId, workspace, editing, initialMode, onDone }: { companyId: string; workspace: DailyPlanWorkspace; editing: DailyPlan | null; initialMode: "day" | "week"; onDone: () => void }) {
-  const [form, setForm] = useState<DailyPlanInput>(() => editing ? fromPlan(editing, workspace.recipients.filter((recipient) => recipient.plan_id === editing.id).map((recipient) => recipient.user_id)) : blankPlan(workspace));
+function PlanEditor({ companyId, workspace, editing, initialMode, prefill, onDone }: { companyId: string; workspace: DailyPlanWorkspace; editing: DailyPlan | null; initialMode: "day" | "week"; prefill?: DailyPlanInput | null; onDone: () => void }) {
+  const [form, setForm] = useState<DailyPlanInput>(() => editing ? fromPlan(editing, workspace.recipients.filter((recipient) => recipient.plan_id === editing.id).map((recipient) => recipient.user_id)) : prefill ?? blankPlan(workspace));
   const [mode] = useState<"day" | "week">(editing?.series_id && editing.status === "draft" ? "week" : initialMode);
   const [seriesId] = useState(() => editing?.series_id ?? crypto.randomUUID());
   const [weekdays, setWeekdays] = useState<number[]>(() => editing?.series_id ? workspace.plans.filter((plan) => plan.series_id === editing.series_id).map((plan) => (new Date(`${plan.plan_date}T12:00:00Z`).getUTCDay() + 6) % 7) : [0, 1, 2, 3, 4]);
@@ -83,6 +84,7 @@ function PlanEditor({ companyId, workspace, editing, initialMode, onDone }: { co
   const published = editing?.status === "published";
   return <section className="rounded-lg border border-border bg-card p-4" aria-label={editing ? "Edit daily plan" : `Create ${mode} plan`}>
     <div className="mb-4 flex items-center justify-between gap-3"><div><h2 className="font-display text-lg font-bold">{editing ? "Edit Plan" : mode === "week" ? "Create plan for the week" : "Create plan for the day"}</h2><p className="text-xs text-muted-foreground">Complete the guided checklist, review a private draft or explicitly publish to selected teammates.</p></div><Button variant="ghost" size="sm" onClick={onDone}>Cancel</Button></div>
+    {prefill && !editing && <p role="status" className="mb-3 rounded-md border border-primary/30 bg-primary/5 p-3 text-xs">Prefilled from a Stormy prospecting recommendation ({prefill.territory.source}, storm date {prefill.territory.source_date}). Review and edit every section. Nothing is saved, published or sent until you choose Save draft or Publish Plan.</p>}
     <CollapseSection title="1. Meeting & schedule" className="border-t border-border py-3">
       <div className="grid gap-3 md:grid-cols-2">
         <div className="md:col-span-2"><Label htmlFor="plan-title">Plan name</Label><Input id="plan-title" value={form.title} onChange={(event) => set("title", event.target.value)} /></div>
@@ -151,6 +153,8 @@ export function DailyPlanPage() {
   const [editing, setEditing] = useState<DailyPlan | null>(null);
   const [editorOpen, setEditorOpen] = useState(false);
   const [createMode, setCreateMode] = useState<"day" | "week">("day");
+  const [prefill, setPrefill] = useState<DailyPlanInput | null>(null);
+  const search = useSearch({ strict: false }) as { prospect?: string };
   const [ackBusy, setAckBusy] = useState<string | null>(null);
   const acknowledge = useServerFn(acknowledgeDailyPlan);
   const markRead = useServerFn(markDailyPlanRead);
@@ -179,7 +183,8 @@ export function DailyPlanPage() {
     {workspace.data?.manageScope === "managed_teams" && workspace.data.teams.length === 0 && <p role="status" className="rounded-md border border-warning/30 bg-warning/10 p-3 text-sm">No team currently lists you as its manager. An owner can assign your existing manager role to a team before you publish.</p>}
     <PersonalRoutePanel companyId={active.companyId} />
     {workspace.isPending ? <p className="rounded-lg border border-border bg-card p-6 text-sm text-muted-foreground">Loading plans…</p> : workspace.isError ? <div role="alert" className="rounded-lg border border-destructive/30 bg-card p-6"><p className="text-sm text-destructive">Daily plans could not be loaded.</p><Button className="mt-3" variant="outline" onClick={() => void workspace.refetch()}>Try again</Button></div> : workspace.data && <>
-      {workspace.data.canManage && editorOpen && <PlanEditor key={editing?.id ?? createMode} companyId={active.companyId} workspace={workspace.data} editing={editing} initialMode={createMode} onDone={() => { setEditorOpen(false); setEditing(null); void reload(); }} />}
+      {workspace.data.canManage && editorOpen && <PlanEditor key={editing?.id ?? (prefill ? `prospect:${prefill.territory.id}:${prefill.member_ids.join(",")}:${prefill.team_id ?? ""}` : createMode)} companyId={active.companyId} workspace={workspace.data} editing={editing} initialMode={createMode} prefill={prefill} onDone={() => { setEditorOpen(false); setEditing(null); setPrefill(null); void reload(); }} />}
+      {workspace.data.canManage && <ProspectingPanel companyId={active.companyId} workspace={workspace.data} timezone={browserTimezone} initialDate={search.prospect ?? null} onReview={(draft) => { setEditing(null); setCreateMode("day"); setPrefill(draft); setEditorOpen(true); window.scrollTo({ top: 0 }); }} onOpenExisting={(plan) => { setPrefill(null); setEditing(plan); setEditorOpen(true); window.scrollTo({ top: 0 }); }} />}
       {workspace.data.canManage && <TeamScorecardPanel companyId={active.companyId} timezone={browserTimezone} />}
       {workspace.data.canManage && <SalesMeetingPanel companyId={active.companyId} />}
       {workspace.data.plans.length === 0 ? <div className="rounded-lg border border-dashed border-border bg-card p-8 text-center"><ClipboardList className="mx-auto h-8 w-8 text-muted-foreground" /><h2 className="mt-3 font-display text-lg font-bold">{workspace.data.canManage ? "No Daily Team Plan yet" : "No assignments yet"}</h2><p className="mt-1 text-sm text-muted-foreground">{workspace.data.canManage ? "Create a draft, choose an authorized audience, then publish when ready." : "Your owner, administrator or team manager has not published a plan assigned to you."}</p></div> : <div className="space-y-3">{orderedPlans.map((plan) => <PlanCard key={plan.id} plan={plan} workspace={workspace.data!} {...(canEditDailyPlan(workspace.data!, plan) ? { onEdit: () => { setEditing(plan); setEditorOpen(true); } } : {})} onAcknowledge={() => void acknowledgePlan(plan.id)} ackBusy={ackBusy === plan.id} />)}</div>}

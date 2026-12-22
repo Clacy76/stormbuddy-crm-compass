@@ -2,10 +2,12 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { fromHex, tileCells, tilesAround, type HailCell } from "@/lib/mrms";
 import { cleanBounds, largestHailNear, tilesForBounds, viewportCells, type ViewBounds } from "@/lib/hail-cells";
-import { milesBetween, validLatLng } from "@/lib/noaa";
+import { validLatLng } from "@/lib/noaa";
 import { HAIL_BANDS_MILES } from "@/lib/hail-calibrate";
 import { mrmsDayBands } from "@/lib/hail-history";
 import { COMPANY_AREA_MILES } from "@/lib/storm-activity";
+import { cleanKnockSettings } from "@/lib/knock-zones";
+import { loadKnockZones } from "@/lib/knock-zones.server";
 
 /** Radar hail estimated within this distance of a home is flagged as "near" it (a radar estimate, not a confirmed roof hit). */
 export const AT_HOME_MILES = 0.5;
@@ -100,26 +102,10 @@ export const getKnockZones = createServerFn({ method: "POST" })
   .inputValidator((input: { lat: number; lng: number; miles?: number; claimMonths?: number; warnDays?: number }) => {
     const lat = Number(input?.lat), lng = Number(input?.lng);
     if (!validLatLng(lat, lng)) throw new Error("Bad point");
-    const clamp = (v: unknown, lo: number, hi: number, d: number) => { const n = Number(v); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d; };
-    return { lat, lng, miles: clamp(input.miles, 5, 75, 30), claimMonths: clamp(input.claimMonths, 6, 24, 12), warnDays: clamp(input.warnDays, 14, 180, 120) };
+    return { lat, lng, ...cleanKnockSettings(input) };
   })
   .handler(async ({ data, context }) => {
-    const { knockZones, addMonths } = await import("@/lib/knock-zones");
-    const today = new Date().toISOString().slice(0, 10);
-    // Storm days whose deadline lands between today and today + warnDays.
-    const from = addMonths(today, -data.claimMonths);
-    const to = new Date(Date.parse(`${from}T12:00:00Z`) + data.warnDays * 86400_000).toISOString().slice(0, 10);
-    const byDay = new Map<string, HailCell[]>();
-    for (const t of tilesAround(data.lat, data.lng, data.miles)) {
-      const { data: rows, error } = await context.supabase.from("hail_tiles").select("day,cells").eq("tile_lat", t.lat).eq("tile_lon", t.lon).gte("day", from).lte("day", to).limit(1000);
-      if (error) { console.error(error); continue; }
-      for (const r of (rows ?? []) as { day: string; cells: unknown }[]) {
-        const list = byDay.get(r.day) ?? [];
-        for (const c of tileCells(t.lat, t.lon, fromHex(r.cells as string))) if (milesBetween(data.lat, data.lng, c.lat, c.lng) <= data.miles) list.push(c);
-        byDay.set(r.day, list);
-      }
-    }
-    const zones = knockZones([...byDay].map(([day, cells]) => ({ day, cells })), today, data.claimMonths, data.warnDays);
+    const { zones, from, to, today } = await loadKnockZones(context.supabase, data);
     return { zones: zones.slice(0, 40), from, to, today };
   });
 

@@ -1,5 +1,12 @@
 # Storm Buddy optimization roadmap
 
+## Stormy team prospecting (Dec 22, 2026) — preview only
+- [x] Stormy `prospectingPlan` (typed chat and read-only voice) + "Stormy prospecting recommendation" panel on Daily Team Plan; reuses Where to Knock ranking, roster/scorecard reads and the existing Save draft/Publish path. No migration, provider call, send or publish.
+- [x] 16 new tests pass; full suite 1,187 of 1,189 (the two `concept-plan.test.ts` PDF `Blob.arrayBuffer` failures predate this work); typecheck and build OK.
+- [ ] NOT VERIFIED — signed-in click-through (panel, editor prefill, live Stormy answer) was not run: it needs an isolated test company in the live database, which was outside this request's approval.
+- [ ] LIMIT — area names are coordinates or saved list names (no geocoder call); company home area is per-device, so voice and devices without one fall back to the most recent plan's mapped target.
+
+
 ## Plan Builder calibration fixes — Dec 22, 2026
 
 - [x] Scale check recomputed from current wall geometry; cleared when its reference wall is moved, resized, re-pointed or removed, including stale saved checks (read-only).

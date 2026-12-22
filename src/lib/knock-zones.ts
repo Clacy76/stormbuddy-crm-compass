@@ -37,3 +37,12 @@ export function knockZones(days: { day: string; cells: HailCell[] }[], today: st
   // Soonest deadline first, then biggest hail, then widest damage.
   return out.sort((a, b) => a.daysLeft - b.daysLeft || b.inches - a.inches || b.cells - a.cells);
 }
+
+export interface KnockZoneQuery { lat: number; lng: number; miles: number; claimMonths: number; warnDays: number }
+export const KNOCK_DEFAULTS = { miles: 30, claimMonths: 12, warnDays: 120 } as const;
+
+/** The editable Where to Knock assumptions, clamped to the ranges the selector offers. */
+export function cleanKnockSettings(input: { miles?: unknown; claimMonths?: unknown; warnDays?: unknown }) {
+  const clamp = (v: unknown, lo: number, hi: number, d: number) => { const n = v === undefined || v === null || v === "" ? NaN : Number(v); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d; };
+  return { miles: clamp(input.miles, 5, 75, KNOCK_DEFAULTS.miles), claimMonths: clamp(input.claimMonths, 6, 24, KNOCK_DEFAULTS.claimMonths), warnDays: clamp(input.warnDays, 14, 180, KNOCK_DEFAULTS.warnDays) };
+}

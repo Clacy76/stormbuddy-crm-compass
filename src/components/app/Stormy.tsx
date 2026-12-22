@@ -1,6 +1,7 @@
 import { composeAddress, normalizeState, type PropertyType } from "@/lib/lead-address";
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { mergePhotoNames } from "@/lib/proposal-facts";
+import { savedHomeBase } from "@/components/app/StormWatch";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, lastAssistantMessageIsCompleteWithToolCalls, type UIMessage } from "ai";
 import { useNavigate } from "@tanstack/react-router";
@@ -141,7 +142,7 @@ function EnabledStormy() {
 
   const { messages, sendMessage, status, error, stop, setMessages, addToolOutput } = useChat({
     id: "buddy",
-    transport: new DefaultChatTransport({ api: "/api/chat", headers: () => authHeaders(companyId) }),
+    transport: new DefaultChatTransport({ api: "/api/chat", headers: () => authHeaders(companyId), body: () => { const home = savedHomeBase(); return { context: { timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC", ...(home ? { home } : {}) } }; } }),
     sendAutomaticallyWhen: lastAssistantMessageIsCompleteWithToolCalls,
     async onToolCall({ toolCall }) {
       if (toolCall.dynamic) return;

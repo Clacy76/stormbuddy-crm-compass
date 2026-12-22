@@ -22,7 +22,18 @@ const MODEL = "openai/gpt-6-astra";
 const GATEWAY = "https://ai.gateway.lovable.dev/v1";
 const UA = "StormBuddy assistant (support@stormbuddy.co)";
 
-export interface ChatAuth { companyId: string; userId: string; token: string }
+/** Device facts the chat sends with a message: the saved company home area and local timezone. Never trusted for access. */
+export interface ChatClientContext { timezone?: string; home?: { lat: number; lng: number; address?: string } }
+export interface ChatAuth { companyId: string; userId: string; token: string; context?: ChatClientContext }
+
+function clientContext(value: unknown): ChatClientContext {
+  const raw = (value ?? {}) as { timezone?: unknown; home?: { lat?: unknown; lng?: unknown; address?: unknown } | null };
+  const out: ChatClientContext = {};
+  if (typeof raw.timezone === "string" && raw.timezone.length <= 100) out.timezone = raw.timezone;
+  const lat = Number(raw.home?.lat), lng = Number(raw.home?.lng);
+  if (raw.home && Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180) out.home = { lat, lng, ...(typeof raw.home.address === "string" ? { address: raw.home.address.slice(0, 300) } : {}) };
+  return out;
+}
 
 /** Live companies never see built-in sample records (sandboxes keep them). Fails safe by filtering. */
 async function withoutSamples<T extends { kind?: string; data: unknown }>(client: ReturnType<typeof db>, companyId: string, kind: string | null, rows: T[] | null): Promise<T[]> {
@@ -336,6 +347,21 @@ const todayIso = () => new Date().toISOString().slice(0, 10);
 
 function makeReadTools(auth: ChatAuth) {
   return {
+    prospectingPlan: tool({
+      description: "Recommend where the sales team should prospect on a day. Reads the company's real authorized sales roster, the existing Where to Knock ranking of stored NOAA MRMS radar hail areas, saved canvassing lists, plans already on that date and stored activity averages. Read-only: it never saves, publishes, assigns or sends anything. Use for 'where should my salespeople prospect/knock tomorrow?'.",
+      inputSchema: z.object({
+        day: z.string().optional().describe("'today', 'tomorrow' or YYYY-MM-DD. Defaults to tomorrow."),
+        miles: z.number().optional().describe("Distance from the company home area, 5-75. Default 30."),
+        claimMonths: z.number().optional().describe("Assumed claim window in months, 6-24. Default 12. An assumption, not a deadline."),
+        warnDays: z.number().optional().describe("Only areas whose assumed window ends within this many days, 14-180. Default 120."),
+        includeManagers: z.boolean().optional().describe("Also count sales managers as people to assign."),
+        requestedReps: z.number().int().min(1).max(200).optional().describe("How many salespeople the person mentioned, if any."),
+      }),
+      execute: async (input) => {
+        const { loadProspecting } = await import("./stormy-prospecting.server");
+        return loadProspecting(db(auth.token), auth.userId, auth.companyId, { ...input, timezone: auth.context?.timezone, home: auth.context?.home });
+      },
+    }),
     marketingWorkspace: tool({
       description: "Read this company's real marketing drafts, approval status, calendar, proposed package and entitlement/connectivity blockers. Marketing is a separate optional paid add-on; never claim connected performance or publishing.",
       inputSchema: z.object({}),
@@ -553,6 +579,7 @@ Command center — you act, you don't just answer:
 - Never ask 'should I go ahead?' in text for a step that has a tool: call the tool and the chat shows the person a Confirm card. 'Save results' means: addLeadNote with the hail findings (source, dates, sizes) and measureRoofForLead (which saves itself).
 - Hail by address/date -> hailHistory (radar, ~2 yrs). Today's spotter reports -> checkHail. Wind history by address isn't available; say so.
 - Measurements: measureRoofForLead runs the real roof scan and saves it to the lead. Siding, walls, roof lines and solar estimates are done from the lead's "More measurements" panel using that scan — open the lead with section "measurements" and tell them. Never make up measurements.
+- "Where should my (five) salespeople prospect/knock tomorrow?" -> prospectingPlan (pass requestedReps if a number was said). Answer from its result only: per rep, the area label exactly as returned (coordinates or a saved list name — never make up a neighborhood or street), storm date, radar-estimated hail size, and the assumed window/days left. Always say: verify actual individual policy/claim requirements; not established damage or eligibility. Call each area a territory navigation target, not routing or a door list. If a rep has no area or the result has notes, say so plainly — never invent areas, prospects or deadlines. Give the suggested door/call/lead/follow-up targets with their basis note. If ok is false, ask only for what "needs" names. You cannot save or publish a plan: give the reviewPath as a link ("Review in Daily Team Plan") where a manager reviews and chooses Save draft or Publish. For a rep without assign rights, show only their own result.
 - Crews, schedules, material orders, proposals -> operationsLookup. Only the company owner may add, edit, approve, pay, invite or assign crews/vendors; never offer those management actions to another role. "Change status/phone/value on a lead" -> findLead then updateLead.
 `;
 
@@ -589,9 +616,9 @@ Rules:
 // ---------------------------------------------------------------- request handler
 
 export async function handleChat(request: Request, auth: ChatAuth) {
-  let body: { messages?: UIMessage[] };
+  let body: { messages?: UIMessage[]; context?: unknown };
   try {
-    body = (await request.json()) as { messages?: UIMessage[] };
+    body = (await request.json()) as { messages?: UIMessage[]; context?: unknown };
   } catch {
     return Response.json({ error: "Could not read that message." }, { status: 400 });
   }
@@ -617,6 +644,7 @@ export async function handleChat(request: Request, auth: ChatAuth) {
     fetch: runIdFetch.fetch,
   });
 
+  auth = { ...auth, context: clientContext(body.context) };
   const allowed = await permittedTools(auth);
   const instructions = `${BASE_SYSTEM}\n\nYour skills for this user (only claim what is listed as available):\n${skillPrompt(allowed)}`;
   const result = streamText({
@@ -663,7 +691,7 @@ async function latestImportedNavigation(auth: ChatAuth) {
 }
 
 /** Read-only Stormy tools the voice call may use, filtered by the user's permissions. Writes stay in the text chat's Confirm card. */
-export const VOICE_TOOL_NAMES = ["checkHail", "stormSummary", "jobSummaries", "pipelineQuestion", "businessReport", "calendarAvailability", "trainingPaths", "stormResponsePlan", "listLeads", "findLead", "hailHistory", "operationsLookup", "marketingWorkspace"] as const;
+export const VOICE_TOOL_NAMES = ["checkHail", "stormSummary", "jobSummaries", "pipelineQuestion", "businessReport", "calendarAvailability", "trainingPaths", "stormResponsePlan", "listLeads", "findLead", "hailHistory", "operationsLookup", "marketingWorkspace", "prospectingPlan"] as const;
 export async function voiceTools(auth: ChatAuth, emit?: (event: object) => void) {
   const allowed = await permittedTools(auth);
   const listLeadsTool = tool({
