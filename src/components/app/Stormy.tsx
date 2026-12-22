@@ -33,7 +33,8 @@ import { addTask as addTaskRule, completeTask as completeTaskRule, recordPayout 
 import type { Json } from "@/integrations/supabase/types";
 import { measureRoof } from "@/lib/measure.functions";
 import { useServerFn } from "@tanstack/react-start";
-import { stormyMacyStatus, stormyStartMacy } from "@/lib/macy.functions";
+import { getSupplementEvidence, stormyMacyStatus, stormyStartMacy } from "@/lib/macy.functions";
+import { resolveSupplementRequest, supplementConfirmText, supplementTargets, type SupRow } from "@/lib/supplement-evidence";
 import { conflicts, validAppointment } from "@/lib/stormy-insights";
 import { isTrustedStormyLink } from "@/lib/stormy-links";
 import { usePerms } from "@/lib/dash-role";
@@ -95,7 +96,7 @@ const TOOL_TITLES: Record<string, string> = {
   companyReport: "Running the numbers",
   createProposal: "Writing the proposal",
   gatherProposalFacts: "Pulling the lead, photos and hail history",
-  handoffToMacy: "Handing off to Macy Supplements",
+  handoffToMacy: "Preparing your supplement",
   jobSummaries: "Reading your jobs",
   pipelineQuestion: "Counting your pipeline",
   businessReport: "Running the numbers",
@@ -170,7 +171,7 @@ function EnabledStormy() {
           : toolCall.toolName === "updateLead" ? `Update ${crmRef.current.leads.find((l) => l.id === inp["leadId"])?.name ?? inp["leadId"]}: ${Object.entries(inp).filter(([k, v]) => k !== "leadId" && v !== undefined && v !== "").map(([k, v]) => `${k} → ${v}`).join(", ")}?`
           : toolCall.toolName === "measureRoofForLead" ? `Run a roof measurement for ${crmRef.current.leads.find((l) => l.id === inp["leadId"])?.name ?? "this lead"} at ${text(inp["address"])}? It uses the company's included measurement allowance and saves the result to the lead. An active CRM subscription or authorized owner-internal demo grant is verified first.`
           : toolCall.toolName === "addJob" ? `Create a job at ${text(inp["address"])}?`
-          : toolCall.toolName === "startMacyAnalysis" ? `Start Macy's analysis on supplement ${text(inp["label"]) || text(inp["supplementId"])}? It uses AI credits. Nothing is paid, submitted or emailed to an adjuster.`
+          : toolCall.toolName === "startMacyAnalysis" ? supplementConfirmText(text(inp["label"]) || text(inp["supplementId"]), (inp as Record<string, unknown>)["includeMeasurements"] === true)
           : toolCall.toolName === "recordPayroll" ? `Record a ${Number(inp["amount"] ?? 0).toLocaleString("en-US", { style: "currency", currency: "USD" })} payout to ${text(inp["payee"])}${inp["memo"] ? ` (${text(inp["memo"])})` : ""} in the Accounting ledger? It is marked Scheduled — no money is sent.`
           : toolCall.toolName === "addTask" ? `Add task "${text(inp["title"])}"${inp["assignee"] ? ` for ${text(inp["assignee"])}` : ""}${inp["due"] ? ` due ${text(inp["due"])}` : ""}?`
           : toolCall.toolName === "completeTask" ? `Mark task "${text(inp["title"]) || text(inp["id"])}" done?`
@@ -324,27 +325,50 @@ function EnabledStormy() {
 
       if (toolCall.toolName === "startMacyAnalysis") {
         const sid = text((input as { supplementId?: string }).supplementId);
-        toast.message("Macy is analyzing… this can take a minute.");
+        toast.message("Analyzing the supplement… this can take a minute.");
         try {
-          const r = await stormyStartMacy({ data: { supplementId: sid } });
-          if (r.ok) toast.success("Macy finished. Review each line on the Supplements page."); else toast.error(r.reason);
+          const r = await stormyStartMacy({ data: { supplementId: sid, includeMeasurements: (input as { includeMeasurements?: boolean }).includeMeasurements === true } });
+          if (r.ok) toast.success("Analysis finished. Review each line on the Supplements page."); else toast.error(r.reason);
           done(r);
         } catch (e) { const reason = e instanceof Error ? e.message : "Macy couldn't start."; toast.error(reason); done({ ok: false, reason }); }
         return;
       }
 
       if (toolCall.toolName === "handoffToMacy") {
-        const q = text((input as { query?: string }).query).toLowerCase();
+        const q = text((input as { query?: string }).query);
         const { leads: ls, jobs: js } = crmRef.current;
-        const job = q ? js.find((j) => `${j.id} ${j.customer} ${j.address}`.toLowerCase().includes(q)) : undefined;
-        const lead = q && !job ? ls.find((l) => `${l.name} ${l.address}`.toLowerCase().includes(q)) : undefined;
-        navigate({ to: "/dashboard/supplements", search: job ? { job: job.id } : {} } as never);
-        done({
-          ok: true,
-          opened: "Macy Supplements",
-          context: job ? { jobId: job.id, customer: job.customer, address: job.address } : lead ? { customer: lead.name, address: lead.address } : null,
-          note: "Macy page opened. A person reviews and submits any supplement there; nothing was submitted or sent to an adjuster.",
-        });
+        const safe = "A person reviews, approves and submits any supplement; nothing was created, analyzed, paid, submitted or sent to an adjuster.";
+        try {
+          if (!q) { done({ ok: false, needsSelection: true, reason: "Ask which job, customer, address or supplement order number this is for. Nothing was opened." }); return; }
+          const targets = supplementTargets(q, js, ls);
+          const one = targets.length === 1 ? targets[0] : undefined;
+          const found = targets.length > 1 ? { supplements: [] } : await stormyMacyStatus({ data: one ? { companyId, jobRecIds: one.recIds } : { companyId, query: q } });
+          const rows: SupRow[] = found.supplements.map((x) => ({ id: x.id, orderNo: x.orderNo, customer: x.customer, address: x.address, status: x.status, jobRecId: x.jobRecId, items: x.items, paid: x.paid }));
+          const r = resolveSupplementRequest(targets, rows);
+          if (r.kind === "none") { done({ ok: false, reason: "No job, lead or supplement this user can see matches that. Ask for the customer, address or job number. Nothing was opened." }); return; }
+          if (r.kind === "ambiguous") {
+            done({ ok: false, needsSelection: true, reason: "More than one match. Ask the user to pick one; nothing was opened.",
+              jobs: r.targets.map((t) => ({ id: t.primaryId, customer: t.customer, address: t.address })),
+              supplements: r.supplements.map((x) => ({ id: x.id, orderNo: x.orderNo, customer: x.customer, address: x.address, status: x.status })) });
+            return;
+          }
+          if (r.kind === "new") {
+            navigate({ to: "/dashboard/supplements", search: { start: r.target.primaryId } } as never);
+            done({ ok: true, opened: "Stormy Supplements", needsNewDraft: true, context: { customer: r.target.customer, address: r.target.address },
+              note: `There is no open supplement for this job. The page shows a Start supplement draft button the user must press themselves. ${safe}` });
+            return;
+          }
+          navigate({ to: "/dashboard/supplements", search: { id: r.supplement.id } } as never);
+          const ev = await getSupplementEvidence({ data: { supplementId: r.supplement.id } }).catch(() => null);
+          done({
+            ok: true, opened: "Stormy Supplements (existing supplement reopened)", supplementId: r.supplement.id, orderNo: r.supplement.orderNo,
+            customer: r.supplement.customer, address: r.supplement.address, status: r.supplement.status, canStartAnalysis: r.canAnalyze, why: r.why,
+            savedEvidence: ev ? ev.items.map((i) => ({ label: i.label, source: i.source, limitation: i.limitation, contentsExamined: false, canBeSentAsText: i.sendable })) : "Saved evidence could not be checked.",
+            savedMeasurementsAvailable: Boolean(ev?.items.some((i) => i.kind === "measurement" || i.kind === "field_upload")),
+            missing: ev?.missing ?? [], evidenceLink: ev?.linkNote ?? "",
+            note: `Powered by Macy specialist analysis. ${safe}`,
+          });
+        } catch (e) { done({ ok: false, reason: e instanceof Error ? e.message : "Couldn't prepare the supplement." }); }
         return;
       }
 

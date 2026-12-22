@@ -521,13 +521,13 @@ const macyStatus = tool({
 });
 
 const startMacyAnalysis = tool({
-  description: "Start Macy's AI analysis on one saved Draft supplement using the carrier estimate and notes already saved on it. The user must confirm first. Never pays, submits or emails an adjuster; the roofer reviews every line on the Supplements page.",
-  inputSchema: z.object({ supplementId: z.string().describe("Supplement id from macyStatus"), label: z.string().describe("Customer or order number, shown in the confirm card").optional() }),
+  description: "Start the supplement analysis (Macy specialist engine) on one saved Draft supplement. Sends only the carrier estimate and notes saved on that draft, plus the roof measurements saved on its linked lead when includeMeasurements is true and the user asked for them. Photos, files and price sheets are never sent from chat; the user adds them in the editor. The user must confirm first. Never pays, submits or emails an adjuster; the roofer reviews every line on the Supplements page.",
+  inputSchema: z.object({ supplementId: z.string().describe("Supplement id from handoffToMacy or macyStatus"), label: z.string().describe("Customer or order number, shown in the confirm card").optional(), includeMeasurements: z.boolean().describe("True only when handoffToMacy listed saved roof measurements and the user wants them included").optional() }),
 });
 
 const handoffToMacy = tool({
-  description: "Hand a supplement request to Macy Supplements (the user may say Maisie). Opens the Macy page and shares the matching job/lead details this user can already see. Never submits a supplement, pays, or contacts an adjuster.",
-  inputSchema: z.object({ query: z.string().describe("Customer name, address or job id the supplement is for").optional() }),
+  description: "Prepare a supplement (the user may say Macy or Maisie). Finds the ONE exact job or lead this user can see and its open supplement. Reopens an existing draft on the review screen and returns the saved evidence (with source and limits), what is missing, and whether analysis can start. If several jobs or supplements match it returns the choices and opens nothing: ask the user to pick. If there is no supplement yet it opens the Supplements page where the user starts the draft themselves; it never creates one. Never examines photo contents, submits, pays, or contacts an adjuster.",
+  inputSchema: z.object({ query: z.string().describe("Customer name, address, job id, lead id or supplement order number").optional() }),
 });
 
 const recordPayroll = tool({
@@ -609,7 +609,7 @@ Rules:
 - Keep replies to a few sentences unless asked for more. Use short lists for steps.
 - Never invent customer details, prices, or storm results; use only what your tools return.
 - If something is not in your tools, say you cannot do it yet and point at the page or button that can.
-- Supplements belong to Macy Supplements (users may say "Maisie"). Use macyStatus to check progress, startMacyAnalysis (after the person confirms) to run Macy on a saved Draft, and handoffToMacy to open the page. Never write a supplement submission or adjuster email as if it were sent.
+- Supplements: you are the guide for Stormy Supplements (powered by Macy specialist analysis; users may still say "Macy" or "Maisie"). For "review this carrier estimate and prepare my supplement", call handoffToMacy with the job, customer or address. If it returns choices, ask which one and do nothing else. If it says a draft must be started, tell the user to press Start supplement draft on the page; never claim one was created. When it reopens a draft, list the saved evidence with its source, what is missing, and say plainly that photo and file contents were NOT examined. Offer startMacyAnalysis only for a Draft with a saved carrier estimate, and set includeMeasurements only if saved measurements were listed and the user wants them. Results are suggestions: never state coverage, code eligibility or approval as certain, never invent line items or evidence, and say saved measurements are imagery estimates. The roofer approves every quantity, price and line and is responsible for what is submitted. Use macyStatus for progress. Never write a supplement submission or adjuster email as if it were sent.
 - You never send messages, post to social media, place orders, spend money, approve anything, or do anything that cannot be undone. For those, write a draft or open the page and tell the person to review and do it themselves.
 - Social posts and follow-up texts/emails are drafts for the person to copy. Say "draft" plainly.`;
 

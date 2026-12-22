@@ -68,10 +68,10 @@ function StormyPage() {
       <section className="flex flex-wrap items-start gap-4 rounded-lg border border-border bg-card p-5">
         <FileText className="h-7 w-7 text-ink-primary" />
         <div className="min-w-0 flex-1">
-          <h2 className="font-bold text-ink">Macy Supplements · supplement specialist</h2>
+          <h2 className="font-bold text-ink">Stormy Supplements · powered by Macy specialist analysis</h2>
           <p className="mt-1 text-sm text-muted-foreground">Macy stays separate. Stormy can hand a job to Macy, but only you review, pay for and submit a supplement, and only you write to the adjuster.</p>
         </div>
-        <Button asChild><Link to="/dashboard/supplements">Open Macy Supplements</Link></Button>
+        <Button asChild><Link to="/dashboard/supplements">Open Stormy Supplements</Link></Button>
       </section>
 
       <section className="flex flex-wrap items-start gap-4 border-y border-border py-5">

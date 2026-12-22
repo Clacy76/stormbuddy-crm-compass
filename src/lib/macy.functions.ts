@@ -1,5 +1,8 @@
 // Macy, the AI supplement writer — engine copied from Storm Buddy Writer Market (same instructions and output shape).
 import { createServerFn } from "@tanstack/react-start";
+import { macyRunContent } from "@/lib/macy-input";
+import { stormyRunInput } from "@/lib/supplement-evidence";
+import { loadSupplementEvidence } from "@/lib/supplement-evidence.server";
 import { z } from "zod";
 import { createOpenAI } from "@ai-sdk/openai";
 import { streamText, Output } from "ai";
@@ -72,10 +75,7 @@ async function analyze(supabase: Db, sup: Sup, extra: { city: string; county: st
   const started = log(sup.history, startEvent) as unknown;
   if (!apiKey) { await supabase.from("supplements").update({ status: "Draft", history: log(started, "Macy not configured") }).eq("id", sup.id); throw new Error("Macy isn't configured yet (missing AI key)."); }
   await supabase.from("supplements").update({ status: "Macy Analyzing", history: started as never }).eq("id", sup.id);
-  const claim = { address: sup.address, city: extra.city, county: extra.county, state: extra.state, carrier: sup.carrier, claimNumber: sup.claim_number,
-    dateOfLoss: sup.loss_date, workScope: extra.workScope, notes: sup.notes, measurementsFromStormBuddy: extra.measurements, carrierEstimate: sup.carrier_estimate_text, priceSheet: extra.priceSheet };
-  const content: unknown[] = [{ type: "text", text: `Claim details:\n${JSON.stringify(claim, null, 2)}\n\n${photos.length} photos follow, numbered in order.` }];
-  photos.forEach((p, i) => { content.push({ type: "text", text: `Photo ${i + 1}: ${p.name}` }); content.push({ type: "image", image: p.dataUrl }); });
+  const content = macyRunContent(sup, extra, photos);
   const provider = createOpenAI({ baseURL: "https://ai.gateway.lovable.dev/v1", apiKey, headers: { "Lovable-API-Key": apiKey, "X-Lovable-AIG-SDK": "vercel-ai-sdk" }, fetch: createLovableAiGatewayRunIdFetch().fetch });
   let report: MacyReport;
   try {
@@ -128,17 +128,25 @@ export const runMacyOnSupplement = createServerFn({ method: "POST" })
 const statusOf = (s: Sup) => {
   const r = s.report as MacyReport | null;
   return { id: s.id as string, orderNo: s.order_no as string, customer: s.customer as string, address: s.address as string, status: s.status as string,
-    hasCarrierEstimate: Boolean(String(s.carrier_estimate_text ?? "").trim()), items: r?.items.length ?? 0,
+    jobRecId: (s.job_rec_id ?? null) as string | null, hasCarrierEstimate: Boolean(String(s.carrier_estimate_text ?? "").trim()), items: r?.items.length ?? 0,
     missingEvidence: r?.missingEvidence ?? [], approvedByRoofer: Boolean(s.attested), paid: Boolean(s.paid), updatedAt: s.updated_at as string };
 };
 
 /** Stormy read: supplements this user can already see, with Macy's progress. Never returns the cover letter or adjuster email. */
 export const stormyMacyStatus = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ companyId: z.string().uuid(), query: z.string().max(200).optional() }).parse(d))
+  .inputValidator((d: unknown) => z.object({ companyId: z.string().uuid(), query: z.string().max(200).optional(), jobRecIds: z.array(z.string().max(80)).max(40).optional() }).parse(d))
   .handler(async ({ data, context }) => {
     const supabase = context.supabase as unknown as Db;
-    const { data: rows, error } = await supabase.from("supplements").select("id,order_no,customer,address,status,carrier_estimate_text,report,attested,paid,updated_at,job_rec_id")
+    const cols = "id,order_no,customer,address,status,carrier_estimate_text,report,attested,paid,updated_at,job_rec_id";
+    if (data.jobRecIds) {
+      // Exact job/lead lookup for "prepare my supplement": only open supplements started from those records.
+      if (!data.jobRecIds.length) return { supplements: [] };
+      const { data: linked, error: e2 } = await supabase.from("supplements").select(cols).eq("company_id", data.companyId).in("job_rec_id", data.jobRecIds).neq("status", "Closed").order("updated_at", { ascending: false }).limit(20);
+      if (e2) throw new Error("Couldn't read supplements.");
+      return { supplements: (linked as Sup[]).map(statusOf) };
+    }
+    const { data: rows, error } = await supabase.from("supplements").select(cols)
       .eq("company_id", data.companyId).order("updated_at", { ascending: false }).limit(50);
     if (error) throw new Error("Couldn't read supplements.");
     const q = (data.query ?? "").toLowerCase().trim();
@@ -149,7 +157,7 @@ export const stormyMacyStatus = createServerFn({ method: "POST" })
 /** Stormy write (after the in-chat Confirm): starts Macy's analysis from the documents saved on the supplement. No payment, submission or adjuster email. */
 export const stormyStartMacy = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ supplementId: z.string().uuid() }).parse(d))
+  .inputValidator((d: unknown) => z.object({ supplementId: z.string().uuid(), includeMeasurements: z.boolean().optional() }).parse(d))
   .handler(async ({ data, context }) => {
     const supabase = context.supabase as unknown as Db;
     const { data: sup } = await supabase.from("supplements").select("*").eq("id", data.supplementId).maybeSingle();
@@ -159,18 +167,31 @@ export const stormyStartMacy = createServerFn({ method: "POST" })
     const { data: canEdit } = await supabase.rpc("has_perm", { _company: sup.company_id, _area: "jobs", _action: "edit" });
     if (!canEdit) return { ok: false as const, reason: "You need job edit permission to start Macy." };
     if (!String(sup.carrier_estimate_text ?? "").trim()) return { ok: false as const, reason: "This supplement has no carrier estimate saved yet. Add it (and photos) on the Supplements page first." };
+    // Saved evidence is re-read here, as this user, so the chat can never supply its own "measurements".
+    const run = stormyRunInput(await loadSupplementEvidence(supabase, sup), { includeMeasurements: data.includeMeasurements === true });
+    if (data.includeMeasurements && !run.extra.measurements) return { ok: false as const, reason: "There are no saved roof measurements on this supplement's linked lead. Add them in the editor, or confirm again without measurements." };
     const audit = (detail: string) => supabase.from("access_audit").insert({ company_id: sup.company_id, actor: context.userId, action: "stormy_macy", detail });
     const claimed = await claimRun(supabase, sup.id, false);
     if (!claimed) return { ok: false as const, duplicate: true, reason: sup.status === "Draft" ? "Macy is already analyzing this supplement." : `This supplement is already at "${sup.status}". Re-run it on the Supplements page so your reviewed lines aren't overwritten by mistake.`, status: statusOf(sup) };
     await audit(`start ${sup.order_no}`);
     try {
-      const empty = { city: "", county: "", state: "", workScope: "", priceSheet: "", measurements: "" };
-      await analyze(supabase, claimed, empty, [], "Macy analysis started from Stormy (saved documents, no photos)");
+      await analyze(supabase, claimed, run.extra, run.photos, run.startEvent);
     } catch (e) {
       await audit(`failed ${sup.order_no}`);
       return { ok: false as const, reason: e instanceof Error ? e.message : "Macy couldn't finish." };
     }
     await audit(`done ${sup.order_no}`);
     const { data: fresh } = await supabase.from("supplements").select("*").eq("id", sup.id).maybeSingle();
-    return { ok: true as const, status: statusOf(fresh ?? claimed), note: "Ready for roofer review. Nothing was paid, submitted or emailed to an adjuster." };
+    return { ok: true as const, status: statusOf(fresh ?? claimed), included: run.included, notIncluded: run.notIncluded, note: "Ready for roofer review. No photos were examined; any photo-based proof is still needed. Nothing was paid, submitted or emailed to an adjuster." };
+  });
+
+/** Read-only: saved evidence for one supplement's own job/lead, with sources, limits and what is missing. Opens no photo or file contents. */
+export const getSupplementEvidence = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({ supplementId: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const supabase = context.supabase as unknown as Db;
+    const { data: sup } = await supabase.from("supplements").select("id,company_id,job_rec_id,address,carrier_estimate_text,notes").eq("id", data.supplementId).maybeSingle();
+    if (!sup) throw new Error("Supplement not found.");
+    return loadSupplementEvidence(supabase, sup);
   });

@@ -15,16 +15,18 @@ import { runMacyOnSupplement, type MacyReport } from "@/lib/macy.functions";
 import { approvedItems, canPrint, MACY_PRICE_CENTS, SUPPLEMENT_STATUSES, supplementTotal, type ItemDecision } from "@/lib/macy-rules";
 import type { Tables } from "@/integrations/supabase/types";
 import { SupplementCheckout } from "@/components/app/SupplementCheckout";
+import { SupplementEvidence } from "@/components/app/SupplementEvidence";
 
 type Sup = Tables<"supplements">;
 
 export const Route = createFileRoute("/_authenticated/dashboard/supplements")({
-  validateSearch: (s: Record<string, unknown>): { job?: string; id?: string } => ({
+  validateSearch: (s: Record<string, unknown>): { job?: string; id?: string; start?: string } => ({
+    ...(typeof s["start"] === "string" && s["start"] ? { start: s["start"] } : {}),
     ...(typeof s["job"] === "string" && s["job"] ? { job: s["job"] } : {}),
     ...(typeof s["id"] === "string" && s["id"] ? { id: s["id"] } : {}),
   }),
   head: () => ({ meta: [
-    { title: "Supplements with Macy AI — StormBuddy" },
+    { title: "Stormy Supplements — StormBuddy" },
     { name: "description", content: "Prepare, review and track insurance supplements with Macy, StormBuddy's AI supplement writer." },
     { property: "og:title", content: "Supplements with Macy AI — StormBuddy" },
     { property: "og:description", content: "Macy reads the carrier estimate and photos and drafts an itemized supplement for your review." },
@@ -46,7 +48,7 @@ async function shrink(file: File): Promise<{ name: string; dataUrl: string }> {
 }
 
 function Supplements() {
-  const { job, id } = Route.useSearch();
+  const { job, id, start: startFor } = Route.useSearch();
   const nav = Route.useNavigate();
   const { active } = useCompany();
   const { jobs, leads, loaded } = useCrm();
@@ -77,13 +79,16 @@ function Supplements() {
   }, [job, listQ.data, loaded]);
 
   const current = listQ.data?.find((s) => s.id === id);
+  // Sent here by Stormy when the job has no open supplement: the draft starts only when the person presses the button.
+  const pending = startFor ? (() => { const j = jobs.find((x) => x.id === startFor); const l = leads.find((x) => x.id === startFor); return j ? { id: j.id, who: j.customer, where: j.address } : l ? { id: l.id, who: l.name, where: l.address } : null; })() : null;
+  const pendingOpen = pending ? listQ.data?.find((s) => s.job_rec_id === pending.id && s.status !== "Closed") : undefined;
 
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="text-3xl font-extrabold">Supplements</h2>
-          <p className="mt-1 max-w-2xl text-muted-foreground">Macy, your AI supplement writer, reads the carrier estimate and your photos and drafts the supplement. You approve every line before anything goes out.</p>
+          <p className="mt-1 max-w-2xl text-muted-foreground">Stormy guides your supplement, powered by Macy specialist analysis: it reads the carrier estimate and your photos and drafts the supplement. You approve every line before anything goes out.</p>
         </div>
         <div className="flex gap-1">
           <Button variant={tab === "macy" ? "default" : "outline"} onClick={() => setTab("macy")}><Bot />Macy AI Supplements</Button>
@@ -93,6 +98,10 @@ function Supplements() {
 
       {tab === "writers" ? <WritersPanel /> : current ? <Editor sup={current} onBack={() => void nav({ search: {} })} /> : (
         <>
+          {pending && <Card><CardContent className="flex flex-wrap items-center gap-3 p-4">
+            <div className="mr-auto min-w-0"><p className="font-bold">{pendingOpen ? "This job already has an open supplement" : "No open supplement for this job yet"}</p><p className="text-xs text-muted-foreground">{pending.who} · {pending.where}. {pendingOpen ? "Reopen it instead of starting another." : "Nothing is created or analyzed until you start the draft."}</p></div>
+            {pendingOpen ? <Button onClick={() => void nav({ search: { id: pendingOpen.id } })}>Open {pendingOpen.order_no}</Button> : <Button onClick={() => void start(pending.id)}><Plus />Start supplement draft</Button>}
+          </CardContent></Card>}
           <Card><CardContent className="flex flex-wrap items-center gap-3 p-4">
             <div className="mr-auto"><p className="font-bold">Macy AI Supplements · {usd(MACY_PRICE_CENTS / 100)} per supplement</p><p className="text-xs text-muted-foreground">Checkout isn't switched on yet, so nothing is charged.</p></div>
             <select aria-label="Pick a job" className="h-9 rounded-md border border-input bg-background px-2 text-sm" defaultValue="" onChange={(e) => e.target.value && void start(e.target.value)}>
@@ -171,6 +180,9 @@ function Editor({ sup, onBack }: { sup: Sup; onBack: () => void }) {
           <Card><CardHeader><CardTitle className="text-base">Claim details</CardTitle></CardHeader>
             <CardContent className="space-y-3">
               {sup.job_rec_id && <p className="text-xs text-muted-foreground">Customer and address came from job {sup.job_rec_id}. Claim number, carrier and date of loss aren't stored on jobs yet, so enter them once here.</p>}
+              <SupplementEvidence supplementId={sup.id} stamp={sup.updated_at}
+                onUseMeasurements={(t) => { setExtra((p) => ({ ...p, measurements: p.measurements.includes(t) ? p.measurements : [p.measurements.trim(), t].filter(Boolean).join("\n").slice(0, 4000) })); toast.success("Saved measurements added below. Check them before running."); }}
+                onUseLocation={(loc) => setExtra((p) => ({ ...p, city: p.city || loc.city, state: p.state || loc.state }))} />
               <div className="grid gap-3 sm:grid-cols-2">{field("customer", "Customer")}{field("address", "Property address")}{field("carrier", "Insurance carrier")}{field("claim_number", "Claim number")}{field("loss_date", "Date of loss", "date")}{field("adjuster_email", "Adjuster email", "email")}</div>
               <div className="grid gap-3 sm:grid-cols-3">{(["city", "county", "state"] as const).map((k) => <label key={k} className="text-xs font-medium capitalize">{k}<Input className="mt-1 h-9" value={extra[k]} onChange={(e) => setExtra((p) => ({ ...p, [k]: e.target.value }))} /></label>)}</div>
               <label className="block text-xs font-medium">Carrier estimate / loss report (paste the text)<Textarea className="mt-1 min-h-32" value={f.carrier_estimate_text} onChange={(e) => setF((p) => ({ ...p, carrier_estimate_text: e.target.value }))} onBlur={() => void save({ carrier_estimate_text: f.carrier_estimate_text })} /></label>
@@ -184,7 +196,7 @@ function Editor({ sup, onBack }: { sup: Sup; onBack: () => void }) {
                 <Button className="ml-auto" disabled={running} onClick={() => void run()}><Bot />{running ? "Macy is working… (about a minute)" : report ? "Run Macy again" : "Run Macy"}</Button>
               </div>
               {photos.length > 0 && <div className="flex flex-wrap gap-2">{photos.map((p, i) => <figure key={i} className="text-center text-[10px]"><img src={p.dataUrl} alt={p.name} className="h-16 w-16 rounded object-cover" /><figcaption>Photo {i + 1}</figcaption></figure>)}</div>}
-              <p className="text-[11px] text-muted-foreground">Photos are sent to Macy for this run only and aren't saved. Macy reads pasted text; it isn't connected to Xactimate.</p>
+              <p className="text-[11px] text-muted-foreground">Only what is on this screen is sent for analysis. Photos you add here are sent for this run only and aren't saved; saved lead photos are not read unless you add them here. The analysis reads pasted text; it isn't connected to Xactimate. Results are suggestions, not a coverage or code decision.</p>
             </CardContent></Card>
 
           {report && <Card><CardHeader><CardTitle className="text-base">Macy's suggested items: approve or reject each</CardTitle></CardHeader>

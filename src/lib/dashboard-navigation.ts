@@ -46,7 +46,7 @@ const operationsItems: DashboardNavItem[] = [
   { to: "/dashboard/production", label: "Production Schedule", icon: CalendarDays },
   { to: "/dashboard/materials", label: "Material Order", icon: Package },
   { to: "/dashboard/purchasing", label: "Purchasing", icon: Package },
-  { to: "/dashboard/supplements", label: "Macy Supplements", icon: FileText },
+  { to: "/dashboard/supplements", label: "Stormy Supplements", icon: FileText },
   { to: "/dashboard/crews", label: "Crew Portal", icon: HardHat },
   { to: "/dashboard/vendors", label: "My Vendors", icon: Contact },
   { to: "/dashboard/trade-connect", label: "Trade Connect", icon: Handshake },

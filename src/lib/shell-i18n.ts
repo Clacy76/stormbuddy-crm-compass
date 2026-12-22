@@ -28,6 +28,7 @@ const ES: Record<string, string> = {
   "Material Order": "Pedido de materiales",
   Purchasing: "Compras",
   "Macy Supplements": "Suplementos Macy",
+  "Stormy Supplements": "Suplementos Stormy",
   "Crew Portal": "Portal de cuadrillas",
   "My Vendors": "Mis proveedores",
   Communications: "Comunicaciones",
