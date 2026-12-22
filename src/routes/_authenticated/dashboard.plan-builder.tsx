@@ -8,7 +8,6 @@ import { listConceptPlans } from "@/lib/concept-plan.functions";
 import type { PlanSummary } from "@/lib/concept-plan";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { PlanBuilderComingSoon } from "@/components/app/PlanBuilderAccess";
 
 export const Route = createFileRoute("/_authenticated/dashboard/plan-builder")({
   validateSearch: (search: Record<string, unknown>): { plan?: string; lead?: string; new?: boolean } => ({
@@ -28,11 +27,10 @@ export const Route = createFileRoute("/_authenticated/dashboard/plan-builder")({
 });
 
 function PlanBuilderPage() {
-  const { active, isSuperAdmin } = useCompany(), { leads } = useCrm();
+  const { active } = useCompany(), { leads } = useCrm();
   const { plan, lead, new: creating } = Route.useSearch(), navigate = Route.useNavigate();
-  const plans = useQuery({ queryKey: ["concept-plans", active.companyId], queryFn: () => listConceptPlans({ data: { companyId: active.companyId } }), enabled: isSuperAdmin && !plan && !lead && !creating });
+  const plans = useQuery({ queryKey: ["concept-plans", active.companyId], queryFn: () => listConceptPlans({ data: { companyId: active.companyId } }), enabled: !plan && !lead && !creating });
   const editing = !!plan || !!lead || !!creating;
-  if (!isSuperAdmin) return <PlanBuilderComingSoon />;
   return <div className={editing ? "space-y-4 lg:flex lg:min-h-0 lg:flex-1 lg:flex-col lg:space-y-0 lg:gap-4 lg:overflow-hidden" : "space-y-4"}>
     <div className="flex flex-wrap items-start justify-between gap-3 lg:shrink-0"><div><h1 className="flex items-center gap-2 font-display text-xl font-bold text-ink"><DraftingCompass className="h-6 w-6 text-primary" />Plan Builder</h1><p className="mt-1 max-w-3xl text-sm text-muted-foreground">Home additions, multi-story commercial buildings and tower concept drawings for customer review and estimating. Search and edit project-defined floors independently; exact dimensions and underlay calibration still require field verification. These are not structural, code or construction documents.</p></div>{!editing && <Button asChild><Link to="/dashboard/plan-builder" search={{ new: true }}><FilePlus2 className="h-4 w-4" />New blank plan</Link></Button>}</div>
     {editing ? <ConceptPlanEditor key={plan ?? lead ?? "new"} {...(plan ? { planId: plan } : {})} {...(lead ? { leadId: lead } : {})} onCreated={(planId) => void navigate({ search: { plan: planId }, replace: true })} /> : <>

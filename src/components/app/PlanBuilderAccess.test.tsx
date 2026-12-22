@@ -1,17 +1,20 @@
 import { describe, it, expect } from "vitest";
-import { renderToStaticMarkup } from "react-dom/server";
-import { PlanBuilderLink } from "./PlanBuilderAccess";
+import { readFileSync } from "node:fs";
 
-describe("Plan Builder Coming Soon cover", () => {
-  it("is disabled for platform Super Admin", () => {
-    const html = renderToStaticMarkup(<PlanBuilderLink isSuperAdmin leadId="l1" />);
-    expect(html).toContain("disabled");
-    expect(html).toContain("Coming Soon");
-    expect(html).not.toContain("href");
+const read = (path: string) => readFileSync(path, "utf8");
+
+describe("Plan Builder is live", () => {
+  it("offers an active Open Plan Builder link carrying the lead, with no Coming Soon cover", () => {
+    const source = read("src/components/app/PlanBuilderAccess.tsx");
+    expect(source).toContain('to="/dashboard/plan-builder"');
+    expect(source).toContain("{ lead: leadId }");
+    expect(source).not.toMatch(/Coming Soon|disabled/);
   });
-  it("is disabled for standard users", () => {
-    const html = renderToStaticMarkup(<PlanBuilderLink isSuperAdmin={false} />);
-    expect(html).toContain("disabled");
-    expect(html).not.toContain("href");
+  it("no dashboard tile, sidebar, search, guide or page gate still covers it", () => {
+    for (const path of ["src/routes/_authenticated/dashboard.index.tsx", "src/routes/_authenticated/dashboard.tsx", "src/routes/_authenticated/dashboard.plan-builder.tsx", "src/components/app/FeatureInventory.tsx"]) {
+      const source = read(path);
+      expect(source).not.toMatch(/Plan Builder — Coming Soon|PlanBuilderComingSoon|comingSoonPaths=|comingSoon=\{/);
+    }
+    expect(read("src/routes/_authenticated/dashboard.plan-builder.tsx")).not.toContain("isSuperAdmin");
   });
 });
