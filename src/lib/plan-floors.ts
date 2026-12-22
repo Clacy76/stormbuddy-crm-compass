@@ -35,6 +35,36 @@ const round = (value: number) => Math.round(value * 100) / 100;
 const safeId = (value: unknown, fallback = "") => String(value ?? "").replace(/[^A-Za-z0-9_.:-]/g, "").slice(0, 100) || fallback;
 const copy = <T,>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 
+const SCALE_MATCH_TOLERANCE_FT = 0.01;
+function referenceWall(document: PlanDocument, wallId: string) {
+  const wall = document.walls.find((item) => item.id === wallId);
+  const a = wall && document.nodes.find((node) => node.id === wall.a), b = wall && document.nodes.find((node) => node.id === wall.b);
+  return wall && a && b ? { wall, a, b, lengthFt: Math.hypot(b.x - a.x, b.y - a.y) } : null;
+}
+/**
+ * A saved scale check is never trusted as stored: the drawn length, difference and status are always
+ * recomputed from the wall as it is now. A check whose recorded drawn length no longer describes its
+ * reference wall (edited, replaced or removed, including older saved revisions) is dropped so the floor
+ * reads as not verified until it is checked again. Reading never rewrites the stored revision.
+ */
+function currentScaleCheck(document: PlanDocument, input: unknown): FloorScaleCheck | undefined {
+  if (!input || typeof input !== "object") return undefined;
+  const check = input as Partial<FloorScaleCheck>, wallId = safeId(check.wallId), reference = wallId ? referenceWall(document, wallId) : null;
+  const knownLengthFt = Number(check.knownLengthFt), recordedFt = Number(check.drawnLengthFt);
+  if (!reference || !Number.isFinite(knownLengthFt) || !(knownLengthFt > 0) || knownLengthFt > 10000 || !Number.isFinite(recordedFt)) return undefined;
+  if (Math.abs(recordedFt - reference.lengthFt) > 0.0051) return undefined;
+  const differenceFt = reference.lengthFt - knownLengthFt;
+  return {
+    wallId, knownLengthFt: round(knownLengthFt), drawnLengthFt: round(reference.lengthFt), differenceFt: round(differenceFt),
+    status: Math.abs(differenceFt) <= SCALE_MATCH_TOLERANCE_FT ? "match" : "mismatch", checkedAt: String(check.checkedAt ?? "").slice(0, 40),
+  };
+}
+/** True when the reference wall is the same wall, on the same two endpoints, at the same coordinates. */
+function sameReferenceGeometry(before: PlanDocument, after: PlanDocument, wallId: string) {
+  const was = referenceWall(before, wallId), now = referenceWall(after, wallId), near = (m: number, n: number) => Math.abs(m - n) <= 1e-6;
+  return !!was && !!now && was.wall.a === now.wall.a && was.wall.b === now.wall.b && near(was.a.x, now.a.x) && near(was.a.y, now.a.y) && near(was.b.x, now.b.x) && near(was.b.y, now.b.y);
+}
+
 export function ordinalFloorName(level: number) {
   if (level === 0) return "Ground Floor";
   const n = level + 1;
@@ -80,13 +110,8 @@ export function normalizePlanProject(input: unknown): PlanProject {
       elevationFt, heightFt, showBelow: candidate.showBelow === true,
       document: normalizePlanDocument(candidate.document),
     };
-    const check = candidate.scaleCheck;
-    if (check && floor.document.walls.some((wall) => wall.id === check.wallId) && finite(check.knownLengthFt) > 0) {
-      floor.scaleCheck = {
-        wallId: safeId(check.wallId), knownLengthFt: round(check.knownLengthFt), drawnLengthFt: round(finite(check.drawnLengthFt)),
-        differenceFt: round(finite(check.differenceFt)), status: check.status === "match" ? "match" : "mismatch", checkedAt: String(check.checkedAt ?? "").slice(0, 40),
-      };
-    }
+    const check = currentScaleCheck(floor.document, candidate.scaleCheck);
+    if (check) floor.scaleCheck = check;
     floors.push(floor); ids.add(id); levels.add(level);
   }
   if (!levels.has(0)) floors.unshift(groundFloor());
@@ -126,7 +151,13 @@ export function projectFloorByLevel(project: PlanProject, level: number) {
   return project.floors.find((floor) => floor.level === level);
 }
 export function updateFloorDocument(project: PlanProject, floorId: string, document: PlanDocument): PlanProject {
-  return { ...project, floors: project.floors.map((floor) => floor.id === floorId ? { ...floor, document } : floor) };
+  return { ...project, floors: project.floors.map((floor) => {
+    if (floor.id !== floorId) return floor;
+    if (!floor.scaleCheck || sameReferenceGeometry(floor.document, document, floor.scaleCheck.wallId)) return { ...floor, document };
+    // The verified wall was moved, resized, re-pointed or removed: the earlier verification no longer applies.
+    const { scaleCheck: _stale, ...rest } = floor;
+    return { ...rest, document };
+  }) };
 }
 export function updateFloor(project: PlanProject, floorId: string, patch: Partial<Pick<PlanFloor, "name" | "elevationFt" | "heightFt" | "showBelow">>): PlanProject {
   return { ...project, floors: project.floors.map((floor) => floor.id === floorId ? {
@@ -204,10 +235,11 @@ export function verifyFloorScale(project: PlanProject, floorId: string, wallId: 
   const floor = project.floors.find((item) => item.id === floorId), wall = floor?.document.walls.find((item) => item.id === wallId);
   if (!floor || !wall) return { project, error: "Choose a wall on this floor first." };
   if (!(knownLengthFt > 0) || knownLengthFt > 10000) return { project, error: "Enter a known wall length greater than zero." };
-  const a = floor.document.nodes.find((node) => node.id === wall.a), b = floor.document.nodes.find((node) => node.id === wall.b);
-  if (!a || !b) return { project, error: "That wall no longer has two endpoints." };
-  const drawnLengthFt = Math.hypot(b.x - a.x, b.y - a.y), differenceFt = drawnLengthFt - knownLengthFt;
-  const check: FloorScaleCheck = { wallId, knownLengthFt: round(knownLengthFt), drawnLengthFt: round(drawnLengthFt), differenceFt: round(differenceFt), status: Math.abs(differenceFt) <= 0.01 ? "match" : "mismatch", checkedAt };
+  if (!Number.isFinite(knownLengthFt)) return { project, error: "Enter a known wall length greater than zero." };
+  const reference = referenceWall(floor.document, wallId);
+  if (!reference) return { project, error: "That wall no longer has two endpoints." };
+  const drawnLengthFt = reference.lengthFt, differenceFt = drawnLengthFt - knownLengthFt;
+  const check: FloorScaleCheck = { wallId, knownLengthFt: round(knownLengthFt), drawnLengthFt: round(drawnLengthFt), differenceFt: round(differenceFt), status: Math.abs(differenceFt) <= SCALE_MATCH_TOLERANCE_FT ? "match" : "mismatch", checkedAt };
   return { project: { ...project, floors: project.floors.map((item) => item.id === floorId ? { ...item, scaleCheck: check } : item) }, check };
 }
 

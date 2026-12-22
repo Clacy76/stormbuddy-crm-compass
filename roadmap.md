@@ -1,5 +1,11 @@
 # Storm Buddy optimization roadmap
 
+## Plan Builder calibration fixes — Dec 22, 2026
+
+- [x] Scale check recomputed from current wall geometry; cleared when its reference wall is moved, resized, re-pointed or removed, including stale saved checks (read-only).
+- [x] Underlay two-point calibration rejects out-of-range, non-finite and degenerate results instead of clipping; clipped widths never reopen as calibrated.
+- [ ] Not browser-verified: clear-on-edit and underlay calibration in the live editor. Pre-existing: two PDF export tests in concept-plan.test.ts fail on Blob.arrayBuffer in the test environment.
+
 ## Unified lead contact editing — Dec 6, 2026
 
 - [x] Reuse the lead editor for name, address, phone and email in one Edit contact action; retain confirmed deletion and saves.

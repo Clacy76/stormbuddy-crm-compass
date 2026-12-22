@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { closedPlanFaces, formatFeetInches, nearestWall, normalizePlanDocument, openingOnWall, planBounds, snapPlanPoint, summarizePlan, type PlanDocument } from "./concept-plan";
+import { calibrateUnderlay, closedPlanFaces, formatFeetInches, nearestWall, normalizePlanDocument, openingOnWall, planBounds, snapPlanPoint, summarizePlan, type PlanDocument } from "./concept-plan";
 import { planPdfLayout, exportConceptPlanPdf, exportPlanProjectPdf } from "./concept-plan-pdf";
 import { addFloorAtLevel, singleFloorProject, updateFloorDocument } from "./plan-floors";
 
@@ -79,5 +79,55 @@ describe("scaled concept-plan PDF", () => {
     const text = new TextDecoder().decode(await blob.arrayBuffer());
     expect(text).toContain("/Count 2");
     expect(planPdfLayout(project.floors[0]!.document, 4).pointsPerFoot).toBe(18);
+  });
+});
+
+describe("two-point underlay calibration", () => {
+  const underlay = (patch: Partial<NonNullable<PlanDocument["underlay"]>> = {}) => ({ fileId: "synthetic-file", name: "synthetic-grid", x: 0, y: 0, widthFt: 100, aspectRatio: 2, opacity: 0.35, calibrated: false, ...patch });
+
+  it("recalculates width exactly for a valid span and survives save/reopen", () => {
+    const result = calibrateUnderlay(underlay(), [{ x: 10, y: 5 }, { x: 30, y: 5 }], 25);
+    expect(result.error).toBeUndefined();
+    expect(result.underlay).toEqual({ ...underlay(), widthFt: 125, calibrated: true });
+    const diagonal = calibrateUnderlay(underlay(), [{ x: 0, y: 0 }, { x: 3, y: 4 }], 7.5);
+    expect(diagonal.underlay?.widthFt).toBe(150);
+    const reopened = normalizePlanDocument(JSON.parse(JSON.stringify({ ...rectanglePlan(), underlay: result.underlay })));
+    expect(reopened.underlay).toMatchObject({ widthFt: 125, calibrated: true });
+  });
+
+  it("rejects 100 ft width, 1 ft span, known 25 ft (2,500 ft) instead of clipping to 2,000 ft", () => {
+    const before = underlay(), frozen = JSON.stringify(before);
+    const result = calibrateUnderlay(before, [{ x: 10, y: 5 }, { x: 11, y: 5 }], 25);
+    expect(result.underlay).toBeUndefined();
+    expect(result.error).toMatch(/Not applied/);
+    expect(result.error).toMatch(/2,500 ft/);
+    expect(JSON.stringify(before)).toBe(frozen);
+  });
+
+  it("keeps an earlier valid calibration untouched when a later attempt is rejected", () => {
+    const first = calibrateUnderlay(underlay(), [{ x: 10, y: 5 }, { x: 30, y: 5 }], 25).underlay!;
+    expect(calibrateUnderlay(first, [{ x: 10, y: 5 }, { x: 10.5, y: 5 }], 50).underlay).toBeUndefined();
+    expect(first).toMatchObject({ widthFt: 125, calibrated: true });
+    expect(calibrateUnderlay(underlay({ widthFt: 1 }), [{ x: 0, y: 0 }, { x: 1, y: 0 }], 0.05).error).toMatch(/Not applied/);
+  });
+
+  it("rejects degenerate, non-finite and off-underlay input", () => {
+    const u = underlay(), ok = [{ x: 10, y: 5 }, { x: 30, y: 5 }];
+    expect(calibrateUnderlay(null, ok, 25).error).toBeTruthy();
+    expect(calibrateUnderlay(u, [{ x: 10, y: 5 }], 25).error).toMatch(/two points/i);
+    expect(calibrateUnderlay(u, [{ x: 10, y: 5 }, { x: 10, y: 5 }], 25).error).toMatch(/farther apart/);
+    expect(calibrateUnderlay(u, [{ x: 10, y: 5 }, { x: Number.NaN, y: 5 }], 25).error).toMatch(/two points/i);
+    expect(calibrateUnderlay(u, [{ x: 10, y: 5 }, { x: 130, y: 5 }], 25).error).toMatch(/on the reference/);
+    expect(calibrateUnderlay(u, [{ x: 10, y: 5 }, { x: 30, y: 60 }], 25).error).toMatch(/on the reference/);
+    for (const known of [0, -3, Number.NaN, Number.POSITIVE_INFINITY]) expect(calibrateUnderlay(u, ok, known).error).toMatch(/greater than zero/);
+    expect(calibrateUnderlay(underlay({ widthFt: Number.POSITIVE_INFINITY }), ok, 25).error).toMatch(/unusable size/);
+  });
+
+  it("does not reopen a clipped or defaulted width as calibrated", () => {
+    const reopen = (widthFt: unknown) => normalizePlanDocument({ ...rectanglePlan(), underlay: { ...underlay({ calibrated: true }), widthFt } }).underlay;
+    expect(reopen(2500)).toMatchObject({ widthFt: 2000, calibrated: false });
+    expect(reopen(0.01)).toMatchObject({ widthFt: 0.1, calibrated: false });
+    expect(reopen(null)).toMatchObject({ calibrated: false });
+    expect(reopen(2000)).toMatchObject({ widthFt: 2000, calibrated: true });
   });
 });

@@ -157,6 +157,34 @@ export function summarizePlan(document: PlanDocument): PlanSummary {
 }
 
 /** Validates and bounds untrusted revision JSON before it reaches the server or canvas. */
+export const UNDERLAY_MIN_WIDTH_FT = 0.1;
+export const UNDERLAY_MAX_WIDTH_FT = 2000;
+const underlayWidthValid = (value: unknown) => typeof value === "number" && Number.isFinite(value) && value >= UNDERLAY_MIN_WIDTH_FT && value <= UNDERLAY_MAX_WIDTH_FT;
+
+/**
+ * Two-point underlay calibration: width × known ÷ drawn. It resizes only the reference image, never walls.
+ * Anything that cannot be applied exactly (bad points, zero span, non-finite or out-of-range result) is
+ * rejected with a reason and the underlay is returned untouched; nothing is clipped into range.
+ */
+export function calibrateUnderlay(underlay: PlanUnderlay | null | undefined, points: readonly PlanPoint[], knownFt: number): { underlay: PlanUnderlay; error?: undefined } | { underlay?: undefined; error: string } {
+  if (!underlay) return { error: "Add a reference underlay before calibrating." };
+  const [a, b] = points;
+  if (points.length !== 2 || !a || !b || ![a.x, a.y, b.x, b.y].every(Number.isFinite)) return { error: "Click two points on the reference underlay, then apply again." };
+  if (!underlayWidthValid(underlay.widthFt) || !Number.isFinite(underlay.aspectRatio) || !(underlay.aspectRatio > 0)) return { error: "This underlay has an unusable size. Remove it and add the reference again before calibrating." };
+  const height = underlay.widthFt / underlay.aspectRatio, slack = 1e-6;
+  const inside = (p: PlanPoint) => p.x >= underlay.x - slack && p.x <= underlay.x + underlay.widthFt + slack && p.y >= underlay.y - slack && p.y <= underlay.y + height + slack;
+  if (!inside(a) || !inside(b)) return { error: "Both calibration points must be on the reference underlay. Click the two points again." };
+  if (typeof knownFt !== "number" || !Number.isFinite(knownFt) || !(knownFt > 0)) return { error: "Enter the real distance between the two points as a number of feet greater than zero." };
+  const span = Math.hypot(b.x - a.x, b.y - a.y);
+  if (!Number.isFinite(span) || span < 0.01) return { error: "The two points are on top of each other. Click two points that are farther apart." };
+  const widthFt = underlay.widthFt * (knownFt / span);
+  if (!Number.isFinite(widthFt) || widthFt < UNDERLAY_MIN_WIDTH_FT || widthFt > UNDERLAY_MAX_WIDTH_FT) {
+    const shown = Number.isFinite(widthFt) ? `${widthFt.toLocaleString("en-US", { maximumFractionDigits: 2 })} ft` : "an unusable width";
+    return { error: `Not applied: this would make the reference ${shown} wide (allowed ${UNDERLAY_MIN_WIDTH_FT}–${UNDERLAY_MAX_WIDTH_FT.toLocaleString("en-US")} ft). Check the known distance, or pick two points farther apart. The earlier scale is unchanged.` };
+  }
+  return { underlay: { ...underlay, widthFt, calibrated: true } };
+}
+
 export function normalizePlanDocument(input: unknown): PlanDocument {
   const value = (input && typeof input === "object" ? input : {}) as Partial<PlanDocument>;
   const rawNodes = Array.isArray(value.nodes) ? value.nodes.slice(0, 600) : [];
@@ -176,7 +204,9 @@ export function normalizePlanDocument(input: unknown): PlanDocument {
   const rawUnderlay = value.underlay;
   const underlay = rawUnderlay && safeId(rawUnderlay.fileId) ? {
     fileId: safeId(rawUnderlay.fileId), name: String(rawUnderlay.name ?? "Reference").slice(0, 200), x: finite(rawUnderlay.x), y: finite(rawUnderlay.y),
-    widthFt: clamp(finite(rawUnderlay.widthFt, 40), 0.1, 2000), aspectRatio: clamp(finite(rawUnderlay.aspectRatio, 1.4), 0.05, 20), opacity: clamp(finite(rawUnderlay.opacity, 0.35), 0.05, 1), calibrated: rawUnderlay.calibrated === true,
+    widthFt: clamp(finite(rawUnderlay.widthFt, 40), UNDERLAY_MIN_WIDTH_FT, UNDERLAY_MAX_WIDTH_FT), aspectRatio: clamp(finite(rawUnderlay.aspectRatio, 1.4), 0.05, 20), opacity: clamp(finite(rawUnderlay.opacity, 0.35), 0.05, 1),
+    // A width that had to be defaulted or clipped is not the width that was calibrated, so it cannot stay verified.
+    calibrated: rawUnderlay.calibrated === true && underlayWidthValid(rawUnderlay.widthFt),
   } : null;
   const labels = (Array.isArray(value.labels) ? value.labels.slice(0, 60) : []).map((label) => ({ id: safeId(label?.id), x: roundInches(clamp(finite(label?.x), -10000, 10000), 0.01), y: roundInches(clamp(finite(label?.y), -10000, 10000), 0.01), text: String(label?.text ?? "").slice(0, 60), detail: String(label?.detail ?? "").slice(0, 80) })).filter((label) => label.id && label.text);
   const rawConcept = value.concept as Partial<PlanConcept> | null | undefined;

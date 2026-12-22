@@ -106,4 +106,65 @@ describe("multi-floor plan projects", () => {
     expect(planSaveErrorMessage(new Error("413 payload too large"))).toMatch(/edits remain open/);
     expect(planSaveErrorMessage(new Error("Permission denied"))).toBe("Permission denied");
   });
+
+  describe("scale check follows the reference wall", () => {
+    const at = "2026-11-22T00:00:00Z";
+    const verified = () => verifyFloorScale(singleFloorProject(rectangle()), "floor-ground", "ab", 12, at).project;
+    const resized = (width: number) => { const d = rectangle(); return { ...d, nodes: d.nodes.map((n) => n.id === "b" ? { ...n, x: width } : n) }; };
+
+    it("keeps a valid check through unrelated edits, save and reopen", () => {
+      const project = verified(), doc = project.floors[0]!.document;
+      const edited = updateFloorDocument(project, "floor-ground", { ...doc, nodes: doc.nodes.map((n) => n.id === "c" || n.id === "d" ? { ...n, y: 24 } : n), openings: [] });
+      expect(edited.floors[0]!.scaleCheck).toMatchObject({ wallId: "ab", drawnLengthFt: 12, knownLengthFt: 12, status: "match", checkedAt: at });
+      const reopened = normalizePlanProject(JSON.parse(JSON.stringify(serializePlanProject(edited))));
+      expect(reopened.floors[0]!.scaleCheck).toEqual(edited.floors[0]!.scaleCheck);
+    });
+
+    it("clears a matching 12 ft check when the wall becomes 15 ft", () => {
+      const edited = updateFloorDocument(verified(), "floor-ground", resized(15));
+      expect(edited.floors[0]!.scaleCheck).toBeUndefined();
+      expect(normalizePlanProject(JSON.parse(JSON.stringify(serializePlanProject(edited)))).floors[0]!.scaleCheck).toBeUndefined();
+      const again = verifyFloorScale(edited, "floor-ground", "ab", 12);
+      expect(again.check).toMatchObject({ drawnLengthFt: 15, differenceFt: 3, status: "mismatch" });
+    });
+
+    it("clears the check when the wall is moved without changing length, re-pointed or deleted", () => {
+      const project = verified(), doc = project.floors[0]!.document;
+      const moved = { ...doc, nodes: doc.nodes.map((n) => n.id === "a" || n.id === "b" ? { ...n, y: -2 } : n) };
+      expect(updateFloorDocument(project, "floor-ground", moved).floors[0]!.scaleCheck).toBeUndefined();
+      const repointed = { ...doc, walls: doc.walls.map((w) => w.id === "ab" ? { ...w, b: "c" } : w) };
+      expect(updateFloorDocument(project, "floor-ground", repointed).floors[0]!.scaleCheck).toBeUndefined();
+      const deleted = { ...doc, walls: doc.walls.filter((w) => w.id !== "ab"), openings: [] };
+      expect(updateFloorDocument(project, "floor-ground", deleted).floors[0]!.scaleCheck).toBeUndefined();
+      const replaced = { ...deleted, walls: [...deleted.walls, { id: "ab", a: "a", b: "c", kind: "proposed" as const }] };
+      expect(updateFloorDocument(project, "floor-ground", replaced).floors[0]!.scaleCheck).toBeUndefined();
+    });
+
+    it("does not trust a legacy saved 'match' whose wall has since changed, and leaves the saved record alone", () => {
+      const saved = { version: 2, stairs: [], floors: [{ ...singleFloorProject(resized(15)).floors[0]!, scaleCheck: { wallId: "ab", knownLengthFt: 12, drawnLengthFt: 12, differenceFt: 0, status: "match", checkedAt: at } }] };
+      const frozen = JSON.stringify(saved);
+      expect(normalizePlanProject(saved).floors[0]!.scaleCheck).toBeUndefined();
+      expect(JSON.stringify(saved)).toBe(frozen);
+      const missing = { ...saved, floors: [{ ...saved.floors[0]!, scaleCheck: { ...saved.floors[0]!.scaleCheck, wallId: "gone" } }] };
+      expect(normalizePlanProject(missing).floors[0]!.scaleCheck).toBeUndefined();
+    });
+
+    it("recomputes status from current geometry instead of the stored status", () => {
+      const forged = { version: 2, stairs: [], floors: [{ ...singleFloorProject(rectangle()).floors[0]!, scaleCheck: { wallId: "ab", knownLengthFt: 10, drawnLengthFt: 12, differenceFt: 0, status: "match", checkedAt: at } }] };
+      expect(normalizePlanProject(forged).floors[0]!.scaleCheck).toMatchObject({ drawnLengthFt: 12, knownLengthFt: 10, differenceFt: 2, status: "mismatch" });
+      const bad = { ...forged, floors: [{ ...forged.floors[0]!, scaleCheck: { ...forged.floors[0]!.scaleCheck, knownLengthFt: Number.NaN } }] };
+      expect(normalizePlanProject(bad).floors[0]!.scaleCheck).toBeUndefined();
+      expect(verifyFloorScale(singleFloorProject(rectangle()), "floor-ground", "ab", Number.POSITIVE_INFINITY).error).toBeTruthy();
+    });
+
+    it("editing one floor never clears or changes another floor's check", () => {
+      const added = addFloorAtLevel(singleFloorProject(rectangle()), 1);
+      const upperId = added.floor!.id;
+      let project = verifyFloorScale(updateFloorDocument(added.project, upperId, rectangle()), "floor-ground", "ab", 12, at).project;
+      project = verifyFloorScale(project, upperId, "ab", 12, at).project;
+      const edited = normalizePlanProject(updateFloorDocument(project, upperId, resized(15)));
+      expect(edited.floors.find((f) => f.id === upperId)!.scaleCheck).toBeUndefined();
+      expect(edited.floors[0]!.scaleCheck).toMatchObject({ wallId: "ab", drawnLengthFt: 12, status: "match", checkedAt: at });
+    });
+  });
 });
