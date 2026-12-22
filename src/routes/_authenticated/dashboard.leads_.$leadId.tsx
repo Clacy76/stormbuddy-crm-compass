@@ -1,4 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { ProspectDetail } from "@/components/app/SalesProspects";
+import { isInternalSales } from "@/lib/sales-prospects";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AlertTriangle, ArrowLeft, ArrowRight, CalendarDays, Camera, Check, ChevronDown, ChevronRight, ClipboardCheck, DollarSign, FileSignature, FileText, FolderOpen, Hammer, LayoutDashboard, Mail, Package, MapPin, MessageSquare, Pencil, Phone, Printer, ScanLine, CloudLightning, ShieldCheck } from "lucide-react";
 import { AppointmentEditor } from "@/components/app/AppointmentEditor";
@@ -68,7 +70,7 @@ export const Route = createFileRoute("/_authenticated/dashboard/leads_/$leadId")
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
   ] }),
-  component: LeadWorkspace,
+  component: LeadEntry,
 });
 
 const statuses: LeadStatus[] = ["New", "Contacted", "Inspection", "Proposal", "Won", "Lost"];
@@ -78,6 +80,13 @@ const pitchOf = (deg: number) => `${Math.round(Math.tan((deg * Math.PI) / 180) *
 type RoofRow = { squares: number | null; squares_waste: number | null; waste_pct: number; pitch_degrees: number | null; facets: number | null; provider: string; created_at: string };
 type NoteEntry = { at: string; text: string };
 type Note = { notes?: string; noteLog?: NoteEntry[]; phone?: string; email?: string; jobType?: JobType; claimFiled?: boolean };
+
+/** Business prospects never load the roofing lead workspace (roof, inspection, proposal, homeowner invitation). */
+function LeadEntry() {
+  const { leadId } = Route.useParams();
+  const { active } = useCompany();
+  return isInternalSales(active.kind) ? <ProspectDetail leadId={leadId} /> : <LeadWorkspace />;
+}
 
 function LeadWorkspace() {
   const { leadId } = Route.useParams();

@@ -1,6 +1,7 @@
 import { Bot, BookOpen, Building2, CalendarDays, ClipboardCheck, CloudLightning, Contact, DraftingCompass, FileSignature, FileText, Globe, GraduationCap, Handshake, HardHat, Headset, Home, KeyRound, Landmark, LayoutDashboard, Library, Lightbulb, LineChart, Mail, MapPinned, Megaphone, MessageSquare, Package, Phone, Puzzle, ScanLine, Settings, ShieldCheck, Store, UserCog, Users, UsersRound, Wallet, Hammer } from "lucide-react";
 import { canSeePage, type Perms } from "@/lib/permissions";
 import type { DashRole } from "@/lib/dashboard-layout";
+import { INTERNAL_SALES_PAGES, isInternalSales } from "@/lib/sales-prospects";
 
 export interface DashboardNavItem {
   to: string;
@@ -92,7 +93,8 @@ const settingsItems: DashboardNavItem[] = [
 ];
 
 /** One canonical route inventory; permissions only hide entries, never grant new access. */
-export function dashboardNavigationFor(role: DashRole, perms: Perms) {
+export function dashboardNavigationFor(role: DashRole, perms: Perms, kind: string = "contractor") {
+  const internal = isInternalSales(kind);
   const payOnly = perms("accounting") === "none" && perms("payroll") === "none" && perms("commissions") !== "none";
   const includeTeam = role === "pm" || role === "owner" || role === "sales_manager";
   const operations: DashboardNavGroup = { label: "Operations", icon: Hammer, items: includeTeam ? [...operationsItems, teamNavigationItem] : operationsItems };
@@ -101,10 +103,13 @@ export function dashboardNavigationFor(role: DashRole, perms: Perms) {
     items: [analyticsItem, ...(payOnly ? [{ ...accountingItem, label: "My Pay" }] : businessCore), ...businessTools],
   };
   const settings: DashboardNavGroup = { label: "Settings & Admin", icon: Settings, items: payOnly ? [loginAccessItem, settingsPageItem] : settingsItems };
-  const visibleGroup = (group: DashboardNavGroup): DashboardNavGroup => ({ ...group, items: group.items.filter((item) => canSeePage(item.to, perms) && (item.to !== "/dashboard/access" || role === "owner")) });
+  // The internal sales workspace reuses the same inventory with fewer entries and one relabel; it adds no page of its own.
+  const visibleGroup = (group: DashboardNavGroup): DashboardNavGroup => ({ ...group, items: group.items
+    .filter((item) => canSeePage(item.to, perms) && (item.to !== "/dashboard/access" || role === "owner") && (!internal || INTERNAL_SALES_PAGES.includes(item.to)))
+    .map((item) => (internal && item.to === "/dashboard/leads" ? { ...item, label: "Business Prospects" } : item)) });
   const groups = [sales, field, operations, communications, business].map(visibleGroup).filter((group) => group.items.length > 0);
   const visibleSettings = visibleGroup(settings);
-  const direct = directNavigation.filter((item) => canSeePage(item.to, perms));
+  const direct = directNavigation.filter((item) => canSeePage(item.to, perms) && (!internal || INTERNAL_SALES_PAGES.includes(item.to)));
   const all = [...direct, ...groups.flatMap((group) => group.items), ...visibleSettings.items];
   return { direct, groups, settings: visibleSettings, all };
 }

@@ -10,7 +10,7 @@ import { genericCompanyInviteRequest } from "@/lib/crm-access";
 import { canReadPlatform } from "@/lib/platform-admin";
 import { preferredCompanyId } from "@/lib/internal-demo";
 
-export interface Membership { companyId: string; name: string; role: DashRole; isSandbox: boolean }
+export interface Membership { companyId: string; name: string; role: DashRole; isSandbox: boolean; kind: string }
 interface CompanyState {
   userId: string; email: string; displayName: string; isSuperAdmin: boolean;
   companies: Membership[]; active: Membership;
@@ -44,9 +44,9 @@ export function CompanyProvider({ children }: { children: ReactNode }) {
     ]);
     setUser({ id: u.user.id, email: u.user.email ?? "", name: prof?.display_name || u.user.email || "" });
     setPlatformRole(platform?.role ?? null);
-    const { data, error } = await supabase.from("company_members").select("company_id, role, companies(name, is_sandbox)").eq("user_id", u.user.id);
+    const { data, error } = await supabase.from("company_members").select("company_id, role, companies(name, is_sandbox, kind)").eq("user_id", u.user.id);
     if (error) { toast.error("Couldn't load your companies"); return; }
-    const list = (data ?? []).map((m) => { const company = m.companies as { name: string; is_sandbox: boolean } | null; return { companyId: m.company_id, role: m.role as DashRole, name: company?.name ?? "Company", isSandbox: company?.is_sandbox ?? false }; });
+    const list = (data ?? []).map((m) => { const company = m.companies as { name: string; is_sandbox: boolean; kind: string } | null; return { companyId: m.company_id, role: m.role as DashRole, name: company?.name ?? "Company", isSandbox: company?.is_sandbox ?? false, kind: company?.kind ?? "contractor" }; });
     if (!list.length) {
       const { count } = await supabase.from("homeowner_links").select("id", { count: "exact", head: true }).eq("homeowner_id", u.user.id).is("revoked_at", null);
       if (count) { window.location.replace("/home"); return; }

@@ -988,6 +988,13 @@
       "when": 1796228033995,
       "tag": "0140_harborshield_chat_bridge",
       "breakpoints": true
+    },
+    {
+      "idx": 141,
+      "version": "7",
+      "when": 1797956985858,
+      "tag": "0141_internal_sales_workspace",
+      "breakpoints": true
     }
   ]
 }

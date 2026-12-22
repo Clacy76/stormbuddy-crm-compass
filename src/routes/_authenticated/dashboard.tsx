@@ -77,7 +77,8 @@ function WorkspaceShell() {
   const recent = useRecentPages(path);
   const role = useDashRole();
   const perms = usePerms();
-  const navigation = dashboardNavigationFor(role, perms);
+  const workspaceKind = useCompany().active.kind;
+  const navigation = dashboardNavigationFor(role, perms, workspaceKind);
   const shown = navigation.groups;
   const settings = navigation.settings;
   const displayNav = navigation.all.map((item) => ({ ...item, label: t(item.label) }));

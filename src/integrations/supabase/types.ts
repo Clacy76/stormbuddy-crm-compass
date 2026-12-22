@@ -883,6 +883,7 @@ export type Database = {
           email: string
           id: string
           is_sandbox: boolean
+          kind: string
           name: string
           phone: string
           postal_code: string
@@ -898,6 +899,7 @@ export type Database = {
           email?: string
           id?: string
           is_sandbox?: boolean
+          kind?: string
           name: string
           phone?: string
           postal_code?: string
@@ -912,6 +914,7 @@ export type Database = {
           email?: string
           id?: string
           is_sandbox?: boolean
+          kind?: string
           name?: string
           phone?: string
           postal_code?: string
@@ -8752,6 +8755,10 @@ export type Database = {
         Args: { _company: string; _lead: string }
         Returns: boolean
       }
+      is_internal_sales_company: {
+        Args: { _company: string }
+        Returns: boolean
+      }
       is_member: { Args: { _company: string }; Returns: boolean }
       is_sales_meeting_recipient: {
         Args: { _meeting: string }
@@ -8824,6 +8831,7 @@ export type Database = {
         Returns: string
       }
       my_team_users: { Args: { _company: string }; Returns: string[] }
+      open_internal_sales_crm: { Args: { _create?: boolean }; Returns: string }
       open_platform_crm: { Args: Record<PropertyKey, never>; Returns: string }
       prepare_harborshield_binding: {
         Args: { _link: string; _property: string }

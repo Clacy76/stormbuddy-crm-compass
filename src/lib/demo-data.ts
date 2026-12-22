@@ -33,6 +33,17 @@ export interface Lead {
   importRaw?: { type: string; status: string; value: string };
   /** Address lookup result for map pins; needs_review leads never get a guessed pin. */
   geocode?: { status: "matched" | "needs_review"; reason?: string; precision?: string; checkedAt: string };
+  /** Internal Sales workspace only: business prospect fields. Roofing leads never set these. */
+  salesStage?: "New" | "Contacted" | "Follow-up" | "Demo" | "Trial" | "Won" | "Lost";
+  contactName?: string;
+  contactTitle?: string;
+  website?: string;
+  country?: string;
+  companyCategory?: string;
+  campaign?: string;
+  emailStatus?: "ok" | "bounced" | "opted_out";
+  /** Place identifier from an explicit public business search the user ran and saved. */
+  placeId?: string;
 }
 export type MarkerType = "Hot" | "Warm" | "Cold" | "In progress" | "Done";
 

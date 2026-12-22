@@ -12,7 +12,8 @@ import { useCompany } from "@/lib/company";
 import { usePerms } from "@/lib/dash-role";
 import { useGeocodeLead } from "@/lib/lead-geocode";
 import type { Lead } from "@/lib/demo-data";
-import { IMPORT_EXTENSIONS, IMPORT_FIELDS, MAX_IMPORT_ROWS, buildPreview, combineImportSources, findHeaderRow, guessMapping, isImportFileName, parseCsv, summarize, type ImportField, type ImportSourcePart, type Mapping } from "@/lib/lead-csv-import";
+import { IMPORT_EXTENSIONS, IMPORT_FIELDS, MAX_IMPORT_ROWS, buildPreview, combineImportSources, findHeaderRow, guessMapping, isImportFileName, parseCsv, summarize, type ImportSourcePart, type Mapping } from "@/lib/lead-csv-import";
+import { PROSPECT_FIELDS, PROSPECT_SOURCES, buildProspectPreview, findProspectHeaderRow, guessProspectMapping, prospectLocation, type Prospect, type ProspectMapping } from "@/lib/sales-prospects";
 
 const SOURCES = ["Century 21", "Realtor list", "Door knock", "Referral", "Website"];
 const MAX_FILE_BYTES = 5_000_000;
@@ -25,7 +26,10 @@ function hasFilesPayload(e: { dataTransfer: DataTransfer | null }) {
 }
 
 /** Bulk lead import: drop or pick CSV/Excel files, preview + column mapping, duplicate-safe save, then street-level address lookup for map pins. */
-export function LeadCsvImport({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
+export function LeadCsvImport({ open, onOpenChange, mode = "property" }: { open: boolean; onOpenChange: (v: boolean) => void; mode?: "property" | "business" }) {
+  // Business mode (internal sales workspace) shares the parser, file merge, preview and save loop, but never requires an address or looks one up.
+  const business = mode === "business";
+  const fields: { key: string; label: string }[] = business ? PROSPECT_FIELDS : IMPORT_FIELDS;
   const { leads, saveRecord, adoptLead, loaded } = useCrm();
   const { displayName, active } = useCompany();
   const canCreate = usePerms()("leads", "create") !== "none";
@@ -34,8 +38,9 @@ export function LeadCsvImport({ open, onOpenChange }: { open: boolean; onOpenCha
   const [grid, setGrid] = useState<string[][]>([]);
   const [lines, setLines] = useState<number[]>([]);
   const [labels, setLabels] = useState<string[]>([]);
-  const [mapping, setMapping] = useState<Mapping | null>(null);
-  const [source, setSource] = useState("Century 21");
+  const [mapping, setMapping] = useState<Record<string, number> | null>(null);
+  const [source, setSource] = useState(business ? "Apollo" : "Century 21");
+  const [campaign, setCampaign] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [reading, setReading] = useState(false);
@@ -57,10 +62,12 @@ export function LeadCsvImport({ open, onOpenChange }: { open: boolean; onOpenCha
   }, [open]);
 
   const preview = useMemo(() => (mapping && grid.length > 1 && source.trim()
-    ? buildPreview(grid, mapping, { source: source.trim(), existing: leads, rep: displayName || "You", batch, today: new Date().toISOString().slice(0, 10), headerLine, lines, labels })
-    : []), [grid, lines, labels, mapping, source, leads, displayName, batch, headerLine]);
+    ? business
+      ? buildProspectPreview(grid, mapping as ProspectMapping, { source: source.trim(), existing: leads as Prospect[], rep: displayName || "You", batch, today: new Date().toISOString().slice(0, 10), headerLine, lines, labels, campaign: campaign.trim() })
+      : buildPreview(grid, mapping as Mapping, { source: source.trim(), existing: leads, rep: displayName || "You", batch, today: new Date().toISOString().slice(0, 10), headerLine, lines, labels })
+    : []), [grid, lines, labels, mapping, source, leads, displayName, batch, headerLine, business, campaign]);
   const counts = summarize(preview);
-  const hasAddress = mapping && (mapping.address >= 0 || mapping.street >= 0);
+  const hasAddress = !!mapping && (business ? (mapping["company"] ?? -1) >= 0 : (mapping["address"] ?? -1) >= 0 || (mapping["street"] ?? -1) >= 0);
 
   const reset = () => { setFileNames([]); setGrid([]); setLines([]); setLabels([]); setMapping(null); setError(""); setNotice(""); setResult(null); setBusy(null); setReading(false); };
 
@@ -81,7 +88,7 @@ export function LeadCsvImport({ open, onOpenChange }: { open: boolean; onOpenCha
           ? (await import("@/lib/lead-workbook")).readWorkbookGrid(new Uint8Array(await f.arrayBuffer()))
           : parseCsv(await f.text());
         if (raw.error) { unreadable.push({ name: f.name, reason: raw.error }); continue; }
-        const h = findHeaderRow(raw.rows);
+        const h = business ? findProspectHeaderRow(raw.rows) : findHeaderRow(raw.rows);
         parts.push({ name: f.name, rows: raw.rows.slice(h), headerLine: h + 1 });
       } catch {
         unreadable.push({ name: f.name, reason: "The file couldn't be read — save it again from Excel and try once more" });
@@ -101,7 +108,7 @@ export function LeadCsvImport({ open, onOpenChange }: { open: boolean; onOpenCha
       return;
     }
     setHeaderLine(combined.headerLine);
-    setFileNames(combined.names); setGrid(combined.grid); setLines(combined.lines); setLabels(combined.labels); setMapping(guessMapping(combined.grid[0]!));
+    setFileNames(combined.names); setGrid(combined.grid); setLines(combined.lines); setLabels(combined.labels); setMapping(business ? guessProspectMapping(combined.grid[0]!) : guessMapping(combined.grid[0]!));
     setReading(false);
     const notes: string[] = [];
     if (skippedFiles.length) notes.push(`Not imported: ${skippedFiles.map((s) => `${s.name} (${s.reason})`).join("; ")}.`);
@@ -114,15 +121,16 @@ export function LeadCsvImport({ open, onOpenChange }: { open: boolean; onOpenCha
     const res: Result = { imported: 0, pinned: 0, review: 0, duplicate: counts.duplicate, invalid: counts.invalid, failed: 0, batch };
     setBusy({ done: 0, total: ready.length });
     for (const [i, row] of ready.entries()) {
-      const lead = await geocodeLead(row.lead!);
+      // Business prospects are saved exactly as listed: no address lookup, no map pin, nothing sent.
+      const lead = business ? row.lead! : await geocodeLead(row.lead!);
       if (await saveRecord("leads", lead.id, lead)) {
         adoptLead(lead); res.imported++;
-        if (lead.geocode?.status === "matched") res.pinned++; else res.review++;
+        if (business) { /* no map step */ } else if (lead.geocode?.status === "matched") res.pinned++; else res.review++;
       } else res.failed++;
       setBusy({ done: i + 1, total: ready.length });
     }
     setBusy(null); setResult(res);
-    toast.success(`Imported ${res.imported} lead${res.imported === 1 ? "" : "s"} · ${res.pinned} on the map`);
+    toast.success(business ? `Imported ${res.imported} prospect${res.imported === 1 ? "" : "s"}` : `Imported ${res.imported} lead${res.imported === 1 ? "" : "s"} · ${res.pinned} on the map`);
   };
 
   const batchReview = leads.filter((l) => l.importBatch === batch && l.geocode?.status === "needs_review");
@@ -137,19 +145,19 @@ export function LeadCsvImport({ open, onOpenChange }: { open: boolean; onOpenCha
         onDrop={(e) => { if (!hasFilesPayload(e) || busy) return; e.preventDefault(); dragDepth.current = 0; setDragging(false); void onFiles(Array.from(e.dataTransfer?.files ?? [])); }}
       >
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2"><FileUp className="h-5 w-5" />Import leads from CSV or Excel</DialogTitle>
-          <DialogDescription>Storm Buddy CSV exports or Century 21 Excel reports (.xls/.xlsx); report title rows above the header are skipped. Agent columns are ignored. Nothing is sent to customers.{active.isSandbox ? " This is your training sandbox; imported leads stay in it." : ""}</DialogDescription>
+          <DialogTitle className="flex items-center gap-2"><FileUp className="h-5 w-5" />{business ? "Import business prospects from CSV or Excel" : "Import leads from CSV or Excel"}</DialogTitle>
+          <DialogDescription>{business ? "Apollo account or contact exports and other business lists (.csv, .xls, .xlsx). Only the company name is required. Rows are saved as listed: no address lookup, no guessed contacts, and nothing is emailed or sent." : <>Storm Buddy CSV exports or Century 21 Excel reports (.xls/.xlsx); report title rows above the header are skipped. Agent columns are ignored. Nothing is sent to customers.{active.isSandbox ? " This is your training sandbox; imported leads stay in it." : ""}</>}</DialogDescription>
         </DialogHeader>
         {!canCreate ? <p className="rounded-md border border-border bg-muted p-3 text-sm">Your role can't add leads in this company. Ask the company owner for lead create access.</p> : result ? (
           <div className="space-y-3 text-sm">
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-              {([["Imported", result.imported], ["Pinned on map", result.pinned], ["Needs address review", result.review], ["Duplicates skipped", result.duplicate], ["Rows with errors", result.invalid], ["Not saved", result.failed]] as const).map(([k, v]) => <div key={k} className="rounded-md border border-border p-2"><p className="text-xs text-muted-foreground">{k}</p><p className="text-lg font-bold">{v}</p></div>)}
+              {([["Imported", result.imported], ...(business ? [] : [["Pinned on map", result.pinned], ["Needs address review", result.review]] as const), ["Duplicates skipped", result.duplicate], ["Rows with errors", result.invalid], ["Not saved", result.failed]] as const).map(([k, v]) => <div key={k} className="rounded-md border border-border p-2"><p className="text-xs text-muted-foreground">{k}</p><p className="text-lg font-bold">{v}</p></div>)}
             </div>
             {result.failed > 0 && <p className="text-destructive">{result.failed} lead(s) were not saved — check your connection and permissions, then upload again (saved rows will be skipped as duplicates).</p>}
-            {batchReview.length > 0 && <LeadMapReviewList leads={batchReview} />}
+            {!business && batchReview.length > 0 && <LeadMapReviewList leads={batchReview} />}
             <DialogFooter className="gap-2">
               <Button variant="outline" onClick={reset}>Import another file</Button>
-              {result.pinned > 0 && <Button asChild><Link to="/dashboard" search={{ importBatch: result.batch } as never} onClick={() => onOpenChange(false)}><MapPin />Show on map</Link></Button>}
+              {!business && result.pinned > 0 && <Button asChild><Link to="/dashboard" search={{ importBatch: result.batch } as never} onClick={() => onOpenChange(false)}><MapPin />Show on map</Link></Button>}
             </DialogFooter>
           </div>
         ) : (
@@ -169,7 +177,7 @@ export function LeadCsvImport({ open, onOpenChange }: { open: boolean; onOpenCha
                 </button>
                 <input ref={fileInput} id="csv-file" type="file" multiple accept={ACCEPT} className="sr-only" onChange={(e) => { void onFiles(Array.from(e.target.files ?? [])); e.target.value = ""; }} />
               </div>
-              <div><Label htmlFor="csv-source">Source</Label><Input id="csv-source" list="csv-sources" value={source} onChange={(e) => setSource(e.target.value)} /><datalist id="csv-sources">{SOURCES.map((s) => <option key={s} value={s} />)}</datalist></div>
+              <div><Label htmlFor="csv-source">Source</Label><Input id="csv-source" list="csv-sources" value={source} onChange={(e) => setSource(e.target.value)} /><datalist id="csv-sources">{(business ? PROSPECT_SOURCES : SOURCES).map((s) => <option key={s} value={s} />)}</datalist></div>
             </div>
             {error && <p role="alert" className="text-destructive">{error}</p>}
             {reading && <p className="text-muted-foreground">Reading file…</p>}
@@ -177,21 +185,22 @@ export function LeadCsvImport({ open, onOpenChange }: { open: boolean; onOpenCha
             {mapping && grid[0] && <>
               <p className="text-xs text-muted-foreground">{fileNames.join(" + ")} · header on row {headerLine} · {lines.length} rows. Check which column feeds each field.</p>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-                {IMPORT_FIELDS.map((f) => <label key={f.key} className="text-xs font-semibold">{f.label}
-                  <select aria-label={`Column for ${f.label}`} className="mt-1 h-8 w-full rounded-md border border-input bg-background px-1 text-xs font-normal" value={mapping[f.key]} onChange={(e) => setMapping({ ...mapping, [f.key as ImportField]: Number(e.target.value) })}>
+                {fields.map((f) => <label key={f.key} className="text-xs font-semibold">{f.label}
+                  <select aria-label={`Column for ${f.label}`} className="mt-1 h-8 w-full rounded-md border border-input bg-background px-1 text-xs font-normal" value={mapping[f.key] ?? -1} onChange={(e) => setMapping({ ...mapping, [f.key]: Number(e.target.value) })}>
                     <option value={-1}>— not used —</option>
                     {grid[0]!.map((h, i) => <option key={i} value={i}>{h || `Column ${i + 1}`}</option>)}
                   </select></label>)}
               </div>
-              {!hasAddress && <p className="text-destructive">Choose a Full address or Street column.</p>}
+              {!hasAddress && <p className="text-destructive">{business ? "Choose the Company name column." : "Choose a Full address or Street column."}</p>}
+              {business && <div className="max-w-xs"><Label htmlFor="csv-campaign">Campaign tag for this list (optional)</Label><Input id="csv-campaign" value={campaign} onChange={(e) => setCampaign(e.target.value)} maxLength={60} /></div>}
               <div className="flex flex-wrap gap-2"><Badge variant="success">{counts.ready} ready</Badge><Badge variant="secondary">{counts.duplicate} duplicate</Badge><Badge variant="danger">{counts.invalid} errors</Badge><Badge variant="warning">{counts.mappedWithNotes} with field notes</Badge></div>
               <div className="max-h-72 overflow-auto rounded-md border border-border">
-                <table className="w-full text-xs"><thead className="sticky top-0 bg-muted"><tr><th className="p-1.5 text-left">Row</th><th className="p-1.5 text-left">Result</th><th className="p-1.5 text-left">Name</th><th className="p-1.5 text-left">Address</th><th className="p-1.5 text-left">Notes</th></tr></thead>
-                  <tbody>{preview.map((r, i) => <tr key={`${r.line}-${i}`} className="border-t border-border align-top"><td className="p-1.5">{r.label ?? r.line}</td><td className="p-1.5"><Badge variant={r.state === "ready" ? "success" : r.state === "duplicate" ? "secondary" : "danger"}>{r.state === "ready" ? "Ready" : r.state === "duplicate" ? "Duplicate" : "Error"}</Badge></td><td className="p-1.5">{r.lead?.name ?? (mapping.name >= 0 ? grid[i + 1]?.[mapping.name] ?? "" : "")}</td><td className="p-1.5">{r.lead?.address ?? ""}</td><td className="p-1.5 text-muted-foreground">{[...r.reasons, ...r.notes].join(" · ")}</td></tr>)}</tbody></table>
+                <table className="w-full text-xs"><thead className="sticky top-0 bg-muted"><tr><th className="p-1.5 text-left">Row</th><th className="p-1.5 text-left">Result</th><th className="p-1.5 text-left">{business ? "Company" : "Name"}</th><th className="p-1.5 text-left">{business ? "Contact · location" : "Address"}</th><th className="p-1.5 text-left">Notes</th></tr></thead>
+                  <tbody>{preview.map((r, i) => <tr key={`${r.line}-${i}`} className="border-t border-border align-top"><td className="p-1.5">{r.label ?? r.line}</td><td className="p-1.5"><Badge variant={r.state === "ready" ? "success" : r.state === "duplicate" ? "secondary" : "danger"}>{r.state === "ready" ? "Ready" : r.state === "duplicate" ? "Duplicate" : "Error"}</Badge></td><td className="p-1.5">{r.lead?.name ?? ((mapping["name"] ?? -1) >= 0 ? grid[i + 1]?.[mapping["name"]!] ?? "" : "")}</td><td className="p-1.5">{business && r.lead ? [r.lead.contactName, r.lead.email, prospectLocation(r.lead)].filter(Boolean).join(" · ") : r.lead?.address ?? ""}</td><td className="p-1.5 text-muted-foreground">{[...r.reasons, ...r.notes].join(" · ")}</td></tr>)}</tbody></table>
               </div>
             </>}
             <DialogFooter>
-              <Button disabled={!loaded || !!busy || reading || !counts.ready || !hasAddress} onClick={() => void run()}>{busy ? `Saving & locating ${busy.done}/${busy.total}…` : `Import ${counts.ready} lead${counts.ready === 1 ? "" : "s"}`}</Button>
+              <Button disabled={!loaded || !!busy || reading || !counts.ready || !hasAddress} onClick={() => void run()}>{busy ? `${business ? "Saving" : "Saving & locating"} ${busy.done}/${busy.total}…` : `Import ${counts.ready} ${business ? "prospect" : "lead"}${counts.ready === 1 ? "" : "s"}`}</Button>
             </DialogFooter>
           </div>
         )}

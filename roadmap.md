@@ -726,3 +726,8 @@ Approved plan: .lovable/plan/storm-buddy-platform-optimization-plan-2026-11-01.m
 
 ## Cybersecurity questionnaire (Dec 5)
 - [x] Cybersecurity questionnaire drafted for all 28 Renquest apps (saved to Files); owner-only items marked CURTIS TO COMPLETE; legacy Cloudways server not reviewed.
+
+## Internal Sales CRM (Dec 22, 2026)
+- [x] Workspace type (migration 0141), Super Admin entrance, business-prospect list/detail on the existing leads route, Apollo import mode, saved-prospect filters, email outcomes, trimmed menu. Preview only.
+- [ ] Owner action: press Internal Sales CRM on Super Admin and confirm Create (not done by the build); then add team members through the normal team invitation.
+- [ ] NOT VERIFIED: prospect screens against a real workspace, live business search (no lookup was run), calendar/reminder round trip.

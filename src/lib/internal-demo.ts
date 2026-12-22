@@ -19,15 +19,16 @@ export function internalToolAccess(grants: readonly InternalToolGrant[], userId:
     && ((g.scope ?? []).includes("all_tools") || (g.scope ?? []).includes(tool)));
 }
 
-/** An explicit saved selection wins. Otherwise the three named partners land on their authorized internal demo company. */
+/** An explicit saved selection wins (including the internal sales workspace once someone has opened it). Otherwise the three named partners land on their authorized internal demo company. */
 export function preferredCompanyId(
   userId: string,
-  companies: readonly { companyId: string }[],
+  companies: readonly { companyId: string; kind?: string }[],
   savedId: string | null,
 ): string | null {
   if (savedId && companies.some((c) => c.companyId === savedId)) return savedId;
   if (INTERNAL_DEMO_PARTNERS.some((p) => p.userId === userId) && companies.some((c) => c.companyId === INTERNAL_DEMO_COMPANY_ID)) return INTERNAL_DEMO_COMPANY_ID;
-  return companies[0]?.companyId ?? null;
+  // The internal sales workspace is opened on purpose from its entrance, never chosen by default.
+  return (companies.find((c) => c.kind !== "internal_sales") ?? companies[0])?.companyId ?? null;
 }
 
 export interface DemoReadinessInput {

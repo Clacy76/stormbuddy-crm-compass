@@ -25,6 +25,8 @@ import { PROPERTY_TYPES, US_STATES, composeAddress, normalizeState, type Propert
 import { ScreenshotLeadImporter } from "@/components/app/ScreenshotLeadImporter";
 import { LeadCsvImport, LeadMapReviewList } from "@/components/app/LeadCsvImport";
 import { onSharedScreenshot, type SharedScreenshot } from "@/lib/share-intake";
+import { ProspectList } from "@/components/app/SalesProspects";
+import { isInternalSales } from "@/lib/sales-prospects";
 
 export const Route = createFileRoute("/_authenticated/dashboard/leads")({
   head: () => ({ meta: [
@@ -35,8 +37,14 @@ export const Route = createFileRoute("/_authenticated/dashboard/leads")({
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
   ] }),
-  component: Leads,
+  component: LeadsEntry,
 });
+
+/** The internal sales workspace reuses this route and the same records with business-prospect wording. */
+function LeadsEntry() {
+  const { active } = useCompany();
+  return isInternalSales(active.kind) ? <ProspectList /> : <Leads />;
+}
 
 const statuses: LeadStatus[] = ["New", "Contacted", "Inspection", "Proposal", "Won", "Lost"];
 const tone: Record<LeadStatus, "info" | "secondary" | "warning" | "default" | "success" | "danger"> = { New: "info", Contacted: "secondary", Inspection: "warning", Proposal: "default", Won: "success", Lost: "danger" };
