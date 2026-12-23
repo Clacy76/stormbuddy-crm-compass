@@ -1,5 +1,5 @@
 // Pure rules for the company (tenant) email sender. No secrets; safe anywhere.
-import { encodeHeader, isEmail, validateOutgoing, type MailConnector, type OutgoingMail } from "./mail-format";
+import { encodeHeader, GOOGLE_MAIL_SCOPES, isEmail, validateOutgoing, type MailConnector, type OutgoingMail } from "./mail-format";
 
 export type CompanyMailProvider = "smtp" | MailConnector;
 export const COMPANY_MAIL_LABEL: Record<CompanyMailProvider, string> = {
@@ -8,6 +8,12 @@ export const COMPANY_MAIL_LABEL: Record<CompanyMailProvider, string> = {
   microsoft_outlook: "Outlook / Microsoft 365",
 };
 export const COMPANY_MAIL_MANAGER_ROLES = ["owner", "admin"];
+/** Sending and the mailbox's own address only: the company mailbox is never read, searched or synced. */
+export const COMPANY_MAIL_SCOPES: Record<MailConnector, string[]> = {
+  google_mail: [...GOOGLE_MAIL_SCOPES],
+  microsoft_outlook: ["openid", "profile", "email", "offline_access", "User.Read", "Mail.Send"],
+};
+export const isCompanyMailConnector = (value: unknown): value is MailConnector => value === "google_mail" || value === "microsoft_outlook";
 /** Port 25 is not offered: it carries no sign-in protection and is blocked by the hosting network. */
 export const SMTP_PORTS = [465, 587, 2525] as const;
 export type SmtpSecurity = "tls" | "starttls";
@@ -75,23 +81,29 @@ export function smtpDate(at: Date) { return at.toUTCString().replace(/GMT$/, "+0
 export interface CompanyMailRow {
   company_id: string; provider: string; from_email: string;
   smtp_host: string | null; smtp_port: number | null; smtp_security: string | null; smtp_username: string | null;
-  smtp_password_ciphertext: string | null; mailbox_user_id: string | null;
+  smtp_password_ciphertext: string | null; connection_key_ciphertext: string | null; reconnect_required: boolean;
   verified_at: string | null; last_error: string | null; updated_at: string;
 }
 export const isCompanyMailProvider = (value: unknown): value is CompanyMailProvider => value === "smtp" || value === "google_mail" || value === "microsoft_outlook";
 
-/** Whether staff may send from the company address right now, and why not. Only the mail server option is offered company-wide; Gmail and Outlook stay personal. */
+/** Whether staff may send from the company's one sending account right now, and why not. */
 export function companyMailState(row: CompanyMailRow | null): { ready: boolean; reason: string | null } {
-  if (!row || row.provider !== "smtp") return { ready: false, reason: "No company mail server is set up yet. A company owner or admin can add it in Email settings." };
+  if (!row || !isCompanyMailProvider(row.provider)) return { ready: false, reason: "No company email is set up yet. A company owner or admin can add it in Email settings." };
   if (!isEmail(row.from_email)) return { ready: false, reason: "The company sending address is not valid. A company owner or admin must set it up again." };
-  if (!row.smtp_host || !row.smtp_port || !row.smtp_username || !row.smtp_password_ciphertext) return { ready: false, reason: "The company mail server settings are incomplete." };
-  if (!row.verified_at) return { ready: false, reason: "The company mail server has not passed a test yet. A company owner or admin must send a test email first." };
+  if (row.provider === "smtp") {
+    if (!row.smtp_host || !row.smtp_port || !row.smtp_username || !row.smtp_password_ciphertext) return { ready: false, reason: "The company mail server settings are incomplete." };
+  } else {
+    // Only a connection authorized for the company counts; a person's own mailbox connection is never used here.
+    if (!row.connection_key_ciphertext) return { ready: false, reason: "The company mailbox is not connected. A company owner or admin must connect it in Email settings." };
+    if (row.reconnect_required) return { ready: false, reason: "The company mailbox needs to be reconnected. A company owner or admin can do this in Email settings." };
+  }
+  if (!row.verified_at) return { ready: false, reason: "The company email has not passed a test yet. A company owner or admin must send a test email first." };
   return { ready: true, reason: null };
 }
 
 export interface PublicCompanyMail {
   provider: CompanyMailProvider; fromEmail: string; verifiedAt: string | null; lastError: string | null; updatedAt: string;
-  host: string | null; port: number | null; security: string | null; username: string | null; hasPassword: boolean;
+  host: string | null; port: number | null; security: string | null; username: string | null; hasPassword: boolean; reconnectRequired: boolean;
 }
 /** Never includes the password or its ciphertext; server details only for managers. */
 export function publicCompanyMail(row: CompanyMailRow, forManager: boolean): PublicCompanyMail | null {
@@ -101,5 +113,6 @@ export function publicCompanyMail(row: CompanyMailRow, forManager: boolean): Pub
     provider: row.provider, fromEmail: row.from_email, verifiedAt: row.verified_at, lastError: forManager ? row.last_error : null, updatedAt: row.updated_at,
     host: smtp ? row.smtp_host : null, port: smtp ? row.smtp_port : null, security: smtp ? row.smtp_security : null, username: smtp ? row.smtp_username : null,
     hasPassword: row.provider === "smtp" && !!row.smtp_password_ciphertext,
+    reconnectRequired: row.provider !== "smtp" && row.reconnect_required,
   };
 }

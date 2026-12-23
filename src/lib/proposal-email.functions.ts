@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { isCompanyMailProvider } from "./company-mail";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { buildGraphMessage, isMailConnector, isEmail, validateOutgoing, type MailAttachment, type MailConnector } from "./mail-format";
 import { providerCall } from "./mail.functions";
@@ -120,7 +121,7 @@ export const sendProposalEmail = createServerFn({ method: "POST" }).middleware([
       replyTo = connector === "google_mail" ? mailbox.email : options.replyTo ?? mailbox.email;
     } else if (data.mode === "company_mailbox") {
       const company = options.company;
-      if (!company.row || !company.ready || !company.email || company.provider !== "smtp") {
+      if (!company.row || !company.ready || !company.email || !isCompanyMailProvider(company.provider)) {
         return { ok: false, duplicate: false, outcome: "rejected", canFallback: true, error: `${company.reason ?? "Company email is not ready."} Nothing was sent.`, actualSender: null, recipient: recipient, replyTo: null, sentAt: null, providerOutcome: "company_mail_not_ready" };
       }
       connector = company.provider;

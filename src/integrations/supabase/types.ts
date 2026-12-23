@@ -1019,11 +1019,13 @@ export type Database = {
       company_mail_accounts: {
         Row: {
           company_id: string
+          connection_key_ciphertext: string | null
           created_at: string
           from_email: string
           last_error: string | null
           mailbox_user_id: string | null
           provider: string
+          reconnect_required: boolean
           smtp_host: string | null
           smtp_password_ciphertext: string | null
           smtp_port: number | null
@@ -1036,11 +1038,13 @@ export type Database = {
         ComputedFields: never
         Insert: {
           company_id: string
+          connection_key_ciphertext?: string | null
           created_at?: string
           from_email: string
           last_error?: string | null
           mailbox_user_id?: string | null
           provider: string
+          reconnect_required?: boolean
           smtp_host?: string | null
           smtp_password_ciphertext?: string | null
           smtp_port?: number | null
@@ -1052,11 +1056,13 @@ export type Database = {
         }
         Update: {
           company_id?: string
+          connection_key_ciphertext?: string | null
           created_at?: string
           from_email?: string
           last_error?: string | null
           mailbox_user_id?: string | null
           provider?: string
+          reconnect_required?: boolean
           smtp_host?: string | null
           smtp_password_ciphertext?: string | null
           smtp_port?: number | null

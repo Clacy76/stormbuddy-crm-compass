@@ -55,6 +55,7 @@ function PrivacyPolicy() {
             <li>Display the connected, verified sending address to that user.</li>
             <li>Send reviewed proposals, estimates, invoices, contracts, and other business documents as PDFs or selected attachments at that user’s explicit action.</li>
             <li>Maintain an encrypted per-user connection, reconnect status, company-scoped send audit and duplicate-prevention receipt.</li>
+            <li>When a company owner or admin separately connects a company mailbox, send reviewed business documents from that mailbox for authorized staff of that company only, with the same send-only permissions and no inbox access.</li>
             <li>Retain historical saved records without new Gmail sync or thread-sharing operations.</li>
           </ul>
           <p>No Gmail inbox bodies, headers, snippets, threads, or incoming attachments are retrieved by the send-only connection. Outgoing attachments are prepared from authorized saved business records or user-selected files; the send audit stores content hashes and provider receipts, not attachment files. Provider acceptance is not proof of recipient delivery. StormBuddy does not use Gmail data for advertising, sell it, or use it to make eligibility or credit decisions.</p>

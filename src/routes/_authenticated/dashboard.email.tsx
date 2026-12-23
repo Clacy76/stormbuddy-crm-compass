@@ -8,7 +8,7 @@ import { MailConnections } from "@/components/app/PersonalMail";
 import { CompanyMailSettings } from "@/components/app/CompanyMailSettings";
 
 export const Route = createFileRoute("/_authenticated/dashboard/email")({
-  head: () => demoPageMeta("Email", "Send reviewed business documents from your own Gmail; replies stay in Gmail. Outlook reply sync is separate."),
+  head: () => demoPageMeta("Email", "Set up the company sending account or your own mailbox for reviewed business documents."),
   component: EmailPage,
 });
 

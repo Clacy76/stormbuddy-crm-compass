@@ -1,11 +1,18 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { COMPANY_MAIL_MANAGER_ROLES, cleanSmtpPassword, cleanSmtpSettings, publicCompanyMail } from "./company-mail";
+import { getRequest } from "@tanstack/react-start/server";
+import { COMPANY_MAIL_MANAGER_ROLES, COMPANY_MAIL_SCOPES, cleanSmtpPassword, cleanSmtpSettings, isCompanyMailConnector, publicCompanyMail } from "./company-mail";
+import { GOOGLE_IDENTITY_PATH, verifiedGoogleEmail } from "./gmail-send-only";
 import { isEmail, validateOutgoing, type MailAttachment } from "./mail-format";
 import { safeSenderName, settleProviderAttempt } from "./proposal-delivery";
 
 type Ctx = { supabase: any; userId: string };
 const companyInput = (input: { companyId: string }) => ({ companyId: String(input.companyId) });
+const connectorInput = (input: { companyId: string; connector: string }) => {
+  if (!isCompanyMailConnector(input.connector)) throw new Error("Unknown mailbox type.");
+  return { companyId: String(input.companyId), connector: input.connector };
+};
+const clientKey = (connector: "google_mail" | "microsoft_outlook") => process.env[connector === "google_mail" ? "GOOGLE_MAIL_APP_USER_CONNECTOR_CLIENT_API_KEY" : "MICROSOFT_OUTLOOK_APP_USER_CONNECTOR_CLIENT_API_KEY"];
 
 async function isManager(ctx: Ctx, companyId: string) {
   const { data } = await ctx.supabase.rpc("has_company_role", { _company: companyId, _roles: COMPANY_MAIL_MANAGER_ROLES });
@@ -34,6 +41,7 @@ export const getCompanyMail = createServerFn({ method: "POST" }).middleware([req
       canManage, ready, reason,
       account: row ? publicCompanyMail(row, canManage) : null,
       storageReady: !!process.env["APP_USER_CONNECTION_KEY_SECRET"],
+      mailboxTypes: { google_mail: !!clientKey("google_mail"), microsoft_outlook: !!clientKey("microsoft_outlook") },
     };
   });
 
@@ -43,18 +51,72 @@ export const saveCompanySmtp = createServerFn({ method: "POST" }).middleware([re
   }))
   .handler(async ({ data, context }) => {
     await requireManager(context, data.companyId, "saveCompanySmtp");
-    const { loadCompanyMail, saveCompanyMail } = await import("./company-mail.server");
+    const { loadCompanyMail, saveCompanyMail, disconnectCompanyConnection } = await import("./company-mail.server");
     const existing = await loadCompanyMail(data.companyId);
     let ciphertext = existing?.provider === "smtp" && existing.smtp_host === data.settings.host && existing.smtp_username === data.settings.username ? existing.smtp_password_ciphertext : null;
     if (data.password) ciphertext = (await import("./connectionKeyCrypto.server")).encryptConnectionKey(data.password);
     if (!ciphertext) throw new Error("Enter the mail server password or app password.");
+    // The company has one sender: switching to a mail server ends the earlier company mailbox connection.
+    if (existing) await disconnectCompanyConnection(existing).catch(() => console.error("Earlier company mailbox connection could not be ended at the provider."));
     // Any change needs a fresh test before staff can send.
     await saveCompanyMail({
       company_id: data.companyId, provider: "smtp", from_email: data.settings.fromEmail,
       smtp_host: data.settings.host, smtp_port: data.settings.port, smtp_security: data.settings.security, smtp_username: data.settings.username,
-      smtp_password_ciphertext: ciphertext, mailbox_user_id: null, verified_at: null, updated_by: context.userId,
+      smtp_password_ciphertext: ciphertext, connection_key_ciphertext: null, verified_at: null, updated_by: context.userId,
     });
     return { ok: true as const };
+  });
+
+/** Starts a company-owned Gmail or Microsoft authorization, separate from every person's own connection. */
+export const startCompanyMailConnect = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
+  .inputValidator(connectorInput)
+  .handler(async ({ data, context }) => {
+    await requireManager(context, data.companyId, "startCompanyMailConnect");
+    const key = clientKey(data.connector);
+    if (!key) throw new Error("This mailbox type has not been set up by the platform owner yet.");
+    const request = getRequest();
+    if (!request) throw new Error("Connect must start from the app.");
+    const url = new URL(request.url);
+    const sandboxHost = url.hostname === "localhost" ? request.headers.get("x-forwarded-host") : null;
+    const returnUrl = new URL("/api/oauth/mail/return", sandboxHost ? `https://${sandboxHost}` : url.origin).toString();
+    const { companyMailPrincipal, MAIL_GATEWAY } = await import("./company-mail.server");
+    const { authorizeAppUserOAuth } = await import("@/integrations/lovable/appUserConnector");
+    const credentialsConfiguration: Record<string, unknown> = { scopes: COMPANY_MAIL_SCOPES[data.connector] };
+    if (data.connector === "microsoft_outlook") Object.assign(credentialsConfiguration, { domain_hint: "none", prompt: "select_account" });
+    const { authorizationUrl } = await authorizeAppUserOAuth({ gatewayBaseUrl: MAIL_GATEWAY, connectorId: data.connector, appUserId: await companyMailPrincipal(data.companyId), clientAPIKey: key, returnUrl, credentialsConfiguration });
+    return { authorizationUrl };
+  });
+
+/** Saves the company mailbox after the provider confirms its address. A test email is still required before staff can send. */
+export const completeCompanyMailConnect = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
+  .inputValidator((input: { companyId: string; connector: string; code: string }) => ({ ...connectorInput(input), code: String(input.code ?? "").slice(0, 2000) }))
+  .handler(async ({ data, context }) => {
+    await requireManager(context, data.companyId, "completeCompanyMailConnect");
+    const { exchangeAppUserOAuthCode, callAsAppUser, appUserReconnectRequired } = await import("@/integrations/lovable/appUserConnector");
+    const { loadCompanyMail, saveCompanyMail, disconnectCompanyConnection, MAIL_GATEWAY } = await import("./company-mail.server");
+    const { connectionAPIKey, connectorId } = await exchangeAppUserOAuthCode(MAIL_GATEWAY, data.code);
+    if (connectorId !== data.connector) throw new Error("Connection returned the wrong mailbox type. Nothing was saved.");
+    const path = data.connector === "google_mail" ? GOOGLE_IDENTITY_PATH : "/me?$select=mail,userPrincipalName";
+    const res = await callAsAppUser({ gatewayBaseUrl: MAIL_GATEWAY, connectionAPIKey, connectorId, path, requiredScopes: COMPANY_MAIL_SCOPES[data.connector] });
+    if (await appUserReconnectRequired(res) || !res.ok) {
+      console.error(`Company mailbox profile verification failed for ${connectorId} [${res.status}]`);
+      throw new Error("The mailbox did not grant sending access or its address could not be confirmed. Nothing was saved; connect again and allow sending.");
+    }
+    const profile = await res.json() as { mail?: string; userPrincipalName?: string };
+    const email = (data.connector === "google_mail" ? verifiedGoogleEmail(profile) : profile.mail ?? profile.userPrincipalName ?? "").trim().toLowerCase();
+    if (!isEmail(email)) throw new Error("The mailbox address could not be confirmed. Nothing was saved.");
+    const existing = await loadCompanyMail(data.companyId);
+    // One sender per company: a different earlier company mailbox is ended; the same one was replaced by this consent.
+    if (existing && existing.provider !== data.connector) await disconnectCompanyConnection(existing).catch(() => console.error("Earlier company mailbox connection could not be ended at the provider."));
+    const { encryptConnectionKey } = await import("./connectionKeyCrypto.server");
+    await saveCompanyMail({
+      company_id: data.companyId, provider: data.connector, from_email: email,
+      smtp_host: null, smtp_port: null, smtp_security: null, smtp_username: null, smtp_password_ciphertext: null,
+      connection_key_ciphertext: encryptConnectionKey(connectionAPIKey), verified_at: null, updated_by: context.userId,
+    });
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    await supabaseAdmin.from("access_audit").insert({ company_id: data.companyId, actor: context.userId, action: "company_email_connected", detail: JSON.stringify({ provider: data.connector, sender: email }) });
+    return { ok: true as const, email };
   });
 
 /** Sends one test message to the signed-in manager's own sign-in address only. */
@@ -80,7 +142,13 @@ export const removeCompanyMail = createServerFn({ method: "POST" }).middleware([
   .inputValidator(companyInput)
   .handler(async ({ data, context }) => {
     await requireManager(context, data.companyId, "removeCompanyMail");
-    await (await import("./company-mail.server")).removeCompanyMail(data.companyId);
+    const { loadCompanyMail, disconnectCompanyConnection, removeCompanyMail: remove } = await import("./company-mail.server");
+    const existing = await loadCompanyMail(data.companyId);
+    if (existing) {
+      try { await disconnectCompanyConnection(existing); }
+      catch { throw new Error("The company mailbox could not be disconnected at the provider. Nothing was changed; please try again."); }
+    }
+    await remove(data.companyId);
     return { ok: true as const };
   });
 

@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { cleanSmtpHost, cleanSmtpPassword, cleanSmtpSettings, companyFromHeader, companyMailState, companyOutgoing, publicCompanyMail, type CompanyMailRow } from "./company-mail";
+import { COMPANY_MAIL_SCOPES, cleanSmtpHost, cleanSmtpPassword, cleanSmtpSettings, companyFromHeader, companyMailState, companyOutgoing, publicCompanyMail, type CompanyMailRow } from "./company-mail";
 
 const row = (patch: Partial<CompanyMailRow> = {}): CompanyMailRow => ({
   company_id: "company-a", provider: "smtp", from_email: "office@roofco.example.com", smtp_host: "smtp.roofco.example.com", smtp_port: 587, smtp_security: "starttls",
-  smtp_username: "office", smtp_password_ciphertext: "ciphertext", mailbox_user_id: null, verified_at: "2026-12-23T09:00:00Z", last_error: null, updated_at: "2026-12-23T09:00:00Z", ...patch,
+  smtp_username: "office", smtp_password_ciphertext: "ciphertext", connection_key_ciphertext: null, reconnect_required: false, verified_at: "2026-12-23T09:00:00Z", last_error: null, updated_at: "2026-12-23T09:00:00Z", ...patch,
 });
 const good = { host: "SMTP.RoofCo.com.", port: 587, username: " office ", fromEmail: " Office@RoofCo.com " };
 
@@ -47,12 +47,27 @@ describe("company sender readiness", () => {
     expect(companyMailState(row({ verified_at: null }))).toMatchObject({ ready: false, reason: expect.stringMatching(/test/) });
     expect(companyMailState(row({ smtp_password_ciphertext: null })).ready).toBe(false);
   });
-  it("never treats a shared Gmail or Outlook mailbox as the company sender", () => {
-    expect(companyMailState(row({ provider: "google_mail", mailbox_user_id: "owner" })).ready).toBe(false);
-    expect(companyMailState(row({ provider: "microsoft_outlook", mailbox_user_id: "owner" })).ready).toBe(false);
+  it("accepts a company-owned Gmail or Microsoft mailbox only with its own connection and a passed test", () => {
+    const mailbox = { smtp_host: null, smtp_port: null, smtp_security: null, smtp_username: null, smtp_password_ciphertext: null, connection_key_ciphertext: "company-key" };
+    for (const provider of ["google_mail", "microsoft_outlook"]) {
+      expect(companyMailState(row({ provider, ...mailbox }))).toEqual({ ready: true, reason: null });
+      expect(companyMailState(row({ provider, ...mailbox, verified_at: null }))).toMatchObject({ ready: false, reason: expect.stringMatching(/test/) });
+      expect(companyMailState(row({ provider, ...mailbox, reconnect_required: true }))).toMatchObject({ ready: false, reason: expect.stringMatching(/reconnect/) });
+    }
+  });
+  it("never treats a mailbox without a company connection as the company sender", () => {
+    // A saved mail-server password or an unknown type is not a mailbox connection.
+    expect(companyMailState(row({ provider: "google_mail" })).ready).toBe(false);
+    expect(companyMailState(row({ provider: "microsoft_outlook", connection_key_ciphertext: null })).ready).toBe(false);
+    expect(companyMailState(row({ provider: "yahoo", connection_key_ciphertext: "key" })).ready).toBe(false);
+  });
+  it("asks the company mailbox for sending and its address only, never inbox access", () => {
+    expect(COMPANY_MAIL_SCOPES.google_mail).toEqual(["https://www.googleapis.com/auth/gmail.send", "https://www.googleapis.com/auth/userinfo.email"]);
+    expect(COMPANY_MAIL_SCOPES.microsoft_outlook).toContain("Mail.Send");
+    expect(COMPANY_MAIL_SCOPES.microsoft_outlook.some((scope) => /read(?!$)|Mail\.Read|ReadWrite/i.test(scope) && scope !== "User.Read")).toBe(false);
   });
   it("never exposes the password, and hides server details from non-managers", () => {
-    expect(JSON.stringify(publicCompanyMail(row(), true))).not.toContain("ciphertext");
+    expect(JSON.stringify(publicCompanyMail(row({ connection_key_ciphertext: "company-key" }), true))).not.toMatch(/ciphertext|company-key/);
     expect(publicCompanyMail(row({ last_error: "refused" }), false)).toMatchObject({ fromEmail: "office@roofco.example.com", host: null, username: null, lastError: null, hasPassword: true });
   });
 });

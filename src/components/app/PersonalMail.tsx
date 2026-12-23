@@ -20,7 +20,7 @@ export function useMailStatus() {
   return useQuery({ queryKey: STATUS_KEY, queryFn: () => getMailStatus(), staleTime: 30_000 });
 }
 
-function waitForPopup(popup: Window, connector: string) {
+export function waitForPopup(popup: Window, connector: string) {
   return new Promise<string | null>((resolve, reject) => {
     const cleanup = () => { window.removeEventListener("message", onMsg); window.clearInterval(poll); };
     const onMsg = (e: MessageEvent) => {

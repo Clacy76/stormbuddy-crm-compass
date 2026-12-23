@@ -1009,6 +1009,13 @@
       "when": 1798015032978,
       "tag": "0143_mail_messages_allow_smtp",
       "breakpoints": true
+    },
+    {
+      "idx": 144,
+      "version": "7",
+      "when": 1798015652492,
+      "tag": "0144_company_mail_owned_connections",
+      "breakpoints": true
     }
   ]
 }
