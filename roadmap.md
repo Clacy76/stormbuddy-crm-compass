@@ -1,5 +1,12 @@
 # Storm Buddy optimization roadmap
 
+## Company email sending (Dec 23, 2026) — preview only
+- [x] One mail server (SMTP) per company, set up by an owner/admin on Email; encrypted password; test email to the admin's own address required before staff can send.
+- [x] Proposals: "Company email" delivery method (default when ready). Estimates, invoices, contracts: Email PDF now offers Company email, My Gmail or My Outlook.
+- [x] Gmail and Outlook stay each person's own connection (decided Dec 23); no shared mailbox.
+- [ ] NOT VERIFIED — no real mail server was used: sending is proven only against a local fake server in tests. The hosted (published) connection path and a real provider test need an owner to enter real details and press Send test.
+- [ ] Release needs Curtis's sign-off; nothing published.
+
 ## Stormy team prospecting (Dec 22, 2026) — preview only
 - [x] Stormy `prospectingPlan` (typed chat and read-only voice) + "Stormy prospecting recommendation" panel on Daily Team Plan; reuses Where to Knock ranking, roster/scorecard reads and the existing Save draft/Publish path. No migration, provider call, send or publish.
 - [x] 16 new tests pass; full suite 1,187 of 1,189 (the two `concept-plan.test.ts` PDF `Blob.arrayBuffer` failures predate this work); typecheck and build OK.

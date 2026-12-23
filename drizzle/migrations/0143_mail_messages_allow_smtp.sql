@@ -1,0 +1,2 @@
+ALTER TABLE public.mail_messages DROP CONSTRAINT mail_messages_connector_id_check;
+ALTER TABLE public.mail_messages ADD CONSTRAINT mail_messages_connector_id_check CHECK (connector_id = ANY (ARRAY['google_mail'::text, 'microsoft_outlook'::text, 'stormbuddy'::text, 'smtp'::text]));

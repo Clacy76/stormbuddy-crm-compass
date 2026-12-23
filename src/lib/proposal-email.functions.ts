@@ -14,17 +14,20 @@ async function requireProposalAccess(ctx: { supabase: any; userId: string }, com
 }
 
 async function deliveryOptions(ctx: { supabase: any; userId: string }, companyId: string) {
-  const [{ data: company }, { data: settings }, { listConnectionStatus }] = await Promise.all([
+  const [{ data: company }, { data: settings }, { listConnectionStatus }, { resolveCompanyMail }] = await Promise.all([
     ctx.supabase.from("companies").select("name").eq("id", companyId).single(),
     ctx.supabase.from("company_proposal_settings").select("reply_to,reply_to_verified_at").eq("company_id", companyId).maybeSingle(),
     import("./appUserConnections.server"),
+    import("./company-mail.server"),
   ]);
+  const companyMail = await resolveCompanyMail(companyId);
   const connections = await listConnectionStatus(ctx.userId);
   const companyName = safeSenderName(company?.name ?? "");
   const replyTo = verifiedReplyTo(settings?.reply_to, settings?.reply_to_verified_at);
   return {
     companyName,
     replyTo,
+    company: { ready: companyMail.ready, reason: companyMail.reason, email: companyMail.row?.from_email ?? null, provider: companyMail.row?.provider ?? null, row: companyMail.row },
     providers: (["google_mail", "microsoft_outlook"] as const).map((connector) => {
       const connection = connections.find((row) => row.connector_id === connector);
       return { connector, connected: !!connection && !connection.reconnect_required && (connector !== "google_mail" || !!connection.gmail_send_only_at), email: connection?.mailbox_email ?? null, reconnectRequired: !!connection?.reconnect_required || (connector === "google_mail" && !!connection && !connection.gmail_send_only_at) };
@@ -42,7 +45,9 @@ export const getProposalDeliveryOptions = createServerFn({ method: "POST" }).mid
   .inputValidator(companyInput)
   .handler(async ({ data, context }) => {
     await requireProposalAccess(context, data.companyId);
-    return deliveryOptions(context, data.companyId);
+    const { company, ...options } = await deliveryOptions(context, data.companyId);
+    // The saved row holds server-only fields; the browser gets status only.
+    return { ...options, company: { ready: company.ready, reason: company.reason, email: company.email, provider: company.provider } };
   });
 
 export const saveProposalReplyTo = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
@@ -78,7 +83,7 @@ export const sendProposalEmail = createServerFn({ method: "POST" }).middleware([
     await requireProposalAccess(context, data.companyId);
     await (await import("./sandbox.server")).denySandbox(context.userId, "sendProposalEmail", data.companyId);
     if (!/^[A-Za-z0-9_-]{16,100}$/.test(data.idempotencyKey)) throw new Error("The delivery confirmation key is invalid. Reopen the proposal email review.");
-    if (data.mode !== "connected_mailbox" && data.mode !== "stormbuddy") throw new Error("Choose a valid delivery method.");
+    if (data.mode !== "connected_mailbox" && data.mode !== "stormbuddy" && data.mode !== "company_mailbox") throw new Error("Choose a valid delivery method.");
     if (data.mode === "connected_mailbox" && !isMailConnector(data.connector)) throw new Error("Choose the connected Gmail or Outlook mailbox.");
     const msg = validateOutgoing({ to: [data.to], subject: data.subject, text: data.text, attachments: data.attachments ?? [] });
     if (msg.to.length !== 1) throw new Error("Proposal delivery requires exactly one customer recipient.");
@@ -102,7 +107,7 @@ export const sendProposalEmail = createServerFn({ method: "POST" }).middleware([
       .in("outcome", ["sending", "unconfirmed", "accepted"]).maybeSingle();
     if (sameContent) return displayResult(asRecord(sameContent), true);
 
-    let connector: MailConnector | "stormbuddy";
+    let connector: MailConnector | "stormbuddy" | "smtp";
     let actualSender: string;
     let replyTo: string | null;
     if (data.mode === "connected_mailbox") {
@@ -113,6 +118,14 @@ export const sendProposalEmail = createServerFn({ method: "POST" }).middleware([
       }
       actualSender = `${options.companyName} <${mailbox.email}>`;
       replyTo = connector === "google_mail" ? mailbox.email : options.replyTo ?? mailbox.email;
+    } else if (data.mode === "company_mailbox") {
+      const company = options.company;
+      if (!company.row || !company.ready || !company.email || company.provider !== "smtp") {
+        return { ok: false, duplicate: false, outcome: "rejected", canFallback: true, error: `${company.reason ?? "Company email is not ready."} Nothing was sent.`, actualSender: null, recipient: recipient, replyTo: null, sentAt: null, providerOutcome: "company_mail_not_ready" };
+      }
+      connector = company.provider;
+      actualSender = `${options.companyName} <${company.email}>`;
+      replyTo = company.email;
     } else {
       connector = "stormbuddy";
       if (!options.stormBuddy.providerConfigured) throw new Error("Storm Buddy delivery is not configured: the managed email service key is missing. Reconnect a mailbox or ask the platform owner to finish email setup.");
@@ -155,6 +168,11 @@ export const sendProposalEmail = createServerFn({ method: "POST" }).middleware([
           throw error;
         }
       }
+      if (data.mode === "company_mailbox") {
+        const { deliverCompanyMail } = await import("./company-mail.server");
+        if (!options.company.row) throw Object.assign(new Error("Company email is not set up."), { providerStatus: 412 });
+        return deliverCompanyMail(options.company.row, options.companyName, msg);
+      }
       const mailConnector = connector as MailConnector;
       const fromEmail = actualSender.match(/<([^>]+)>$/)?.[1] ?? "";
       const providerMsg = { ...msg, replyTo: replyTo ?? undefined };
@@ -191,7 +209,7 @@ export const sendProposalEmail = createServerFn({ method: "POST" }).middleware([
         company_id: data.companyId, user_id: context.userId, connector_id: connector,
         provider_message_id: settlement.providerMessageId ?? `stormbuddy-${delivery.id}`, provider_thread_id: null,
         direction: "out" as const, from_addr: actualSender, to_addrs: recipient, subject: msg.subject, snippet: msg.text.slice(0, 200),
-        sent_at: completedAt, lead_id: data.leadId, shared: connector !== "google_mail" && !!data.share,
+        sent_at: completedAt, lead_id: data.leadId, shared: (data.mode === "company_mailbox" || connector !== "google_mail") && !!data.share,
       });
       if (copyError) { saved = false; console.error(`Proposal provider accepted delivery ${delivery.id}, but CRM copy failed: ${copyError.message}`); }
     }

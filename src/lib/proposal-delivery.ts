@@ -1,6 +1,6 @@
 import { isEmail } from "./mail-format";
 
-export type ProposalDeliveryMode = "connected_mailbox" | "stormbuddy";
+export type ProposalDeliveryMode = "connected_mailbox" | "stormbuddy" | "company_mailbox";
 export type ProposalDeliveryOutcome = "sending" | "accepted" | "rejected" | "suppressed" | "unconfirmed";
 
 export type ProposalDeliveryRecord = {
@@ -50,7 +50,7 @@ export function duplicateDelivery(record: ProposalDeliveryRecord | null | undefi
     ok: record.outcome === "accepted",
     duplicate: true as const,
     outcome: record.outcome,
-    canFallback: record.delivery_mode === "connected_mailbox" && record.outcome === "rejected",
+    canFallback: record.delivery_mode !== "stormbuddy" && record.outcome === "rejected",
     deliveryId: record.id,
     actualSender: record.actual_sender,
     recipient: record.recipient,
@@ -88,6 +88,6 @@ export async function settleProviderAttempt(
     return { outcome: "accepted", providerOutcome: receipt.providerOutcome, providerMessageId: receipt.providerMessageId, error: null, canFallback: false };
   } catch (error) {
     const failure = classifyProviderFailure(error);
-    return { outcome: failure.outcome, providerOutcome: failure.outcome === "rejected" ? "provider_rejected" : "provider_unconfirmed", providerMessageId: null, error: failure.message, canFallback: mode === "connected_mailbox" && failure.canFallback };
+    return { outcome: failure.outcome, providerOutcome: failure.outcome === "rejected" ? "provider_rejected" : "provider_unconfirmed", providerMessageId: null, error: failure.message, canFallback: mode !== "stormbuddy" && failure.canFallback };
   }
 }

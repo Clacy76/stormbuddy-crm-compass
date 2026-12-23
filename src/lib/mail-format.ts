@@ -97,9 +97,10 @@ export const encodeHeader = (v: string) => (/^[\x20-\x7E]*$/.test(v) ? v : `=?UT
 const safeName = (n: string) => n.replace(/["\r\n\\]/g, "_").slice(0, 150) || "attachment";
 const wrap76 = (s: string) => s.replace(/.{1,76}/g, "$&\r\n").trimEnd();
 
-/** RFC 2822 message with attachments, base64url encoded for Gmail's send endpoint. */
-export function buildGmailRaw(m: OutgoingMail, boundary = `sb_${Math.random().toString(36).slice(2)}`): string {
+/** RFC 2822 message with attachments as raw text (CRLF line endings). */
+export function buildMimeMessage(m: OutgoingMail, boundary = `sb_${Math.random().toString(36).slice(2)}`, extraHeaders: string[] = []): string {
   const head = [
+    ...extraHeaders,
     ...(m.from ? [`From: ${m.from}`] : []),
     `To: ${m.to.join(", ")}`,
     ...(m.cc?.length ? [`Cc: ${m.cc.join(", ")}`] : []),
@@ -109,19 +110,21 @@ export function buildGmailRaw(m: OutgoingMail, boundary = `sb_${Math.random().to
     "MIME-Version: 1.0",
   ];
   const text = wrap76(utf8b64(bodyWithSignature(m.text, m.signature)));
-  let msg: string;
   if (!m.attachments?.length) {
-    msg = [...head, 'Content-Type: text/plain; charset="UTF-8"', "Content-Transfer-Encoding: base64", "", text].join("\r\n");
-  } else {
-    const parts = [`--${boundary}`, 'Content-Type: text/plain; charset="UTF-8"', "Content-Transfer-Encoding: base64", "", text];
-    for (const a of m.attachments) {
-      const name = encodeHeader(safeName(a.name));
-      parts.push(`--${boundary}`, `Content-Type: ${a.type || "application/octet-stream"}; name="${name}"`, `Content-Disposition: attachment; filename="${name}"`, "Content-Transfer-Encoding: base64", "", wrap76(a.base64));
-    }
-    parts.push(`--${boundary}--`);
-    msg = [...head, `Content-Type: multipart/mixed; boundary="${boundary}"`, "", ...parts].join("\r\n");
+    return [...head, 'Content-Type: text/plain; charset="UTF-8"', "Content-Transfer-Encoding: base64", "", text].join("\r\n");
   }
-  return utf8b64(msg).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  const parts = [`--${boundary}`, 'Content-Type: text/plain; charset="UTF-8"', "Content-Transfer-Encoding: base64", "", text];
+  for (const a of m.attachments) {
+    const name = encodeHeader(safeName(a.name));
+    parts.push(`--${boundary}`, `Content-Type: ${a.type || "application/octet-stream"}; name="${name}"`, `Content-Disposition: attachment; filename="${name}"`, "Content-Transfer-Encoding: base64", "", wrap76(a.base64));
+  }
+  parts.push(`--${boundary}--`);
+  return [...head, `Content-Type: multipart/mixed; boundary="${boundary}"`, "", ...parts].join("\r\n");
+}
+
+/** The same message, base64url encoded for Gmail's send endpoint. */
+export function buildGmailRaw(m: OutgoingMail, boundary?: string): string {
+  return utf8b64(buildMimeMessage(m, boundary)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
 /** Microsoft Graph sendMail payload. */

@@ -133,6 +133,10 @@ export const sendMail = createServerFn({ method: "POST" }).middleware([requireSu
       const { authorizeBusinessMail } = await import("./business-document.server");
       await authorizeBusinessMail(context, data.companyId, data.document, data.leadId);
       await (await import("./sandbox.server")).denySandbox(context.userId, "sendMail", data.companyId);
+    } else if (data.document) {
+      const { authorizeBusinessMail } = await import("./business-document.server");
+      await authorizeBusinessMail(context, data.companyId, data.document, data.leadId);
+      await (await import("./sandbox.server")).denySandbox(context.userId, "sendMail", data.companyId);
     }
     const { data: sig } = await context.supabase.from("mail_settings").select("signature").eq("user_id", context.userId).eq("connector_id", data.connector).maybeSingle();
     const msg = validateOutgoing({ ...data, signature: sig?.signature ?? "" });

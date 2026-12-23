@@ -5,6 +5,7 @@ import { DemoSection } from "@/components/app/DemoSection";
 import { demoPageMeta } from "@/lib/page-meta";
 import { useCompany } from "@/lib/company";
 import { MailConnections } from "@/components/app/PersonalMail";
+import { CompanyMailSettings } from "@/components/app/CompanyMailSettings";
 
 export const Route = createFileRoute("/_authenticated/dashboard/email")({
   head: () => demoPageMeta("Email", "Send reviewed business documents from your own Gmail; replies stay in Gmail. Outlook reply sync is separate."),
@@ -14,9 +15,11 @@ export const Route = createFileRoute("/_authenticated/dashboard/email")({
 function EmailPage() {
   const { active } = useCompany();
   if (!active.isSandbox) return <section className="max-w-3xl space-y-4 rounded-lg border border-border bg-card p-6">
-    <div className="flex items-center gap-2"><Mail className="h-6 w-6 text-ink-primary" /><h2 className="font-display text-2xl font-bold">My email</h2></div>
+    <div className="flex items-center gap-2"><Mail className="h-6 w-6 text-ink-primary" /><h2 className="font-display text-2xl font-bold">Email</h2></div>
+    <CompanyMailSettings companyId={active.companyId} />
+    <h3 className="font-display text-lg font-bold">My email</h3>
     <MailConnections companyId={active.companyId} />
-    <p className="text-sm text-muted-foreground">Open a lead's Email section, attach a saved proposal PDF, or use Email PDF via Gmail on saved estimates, invoices and contracts. Replies arrive in Gmail. Signing links and team invitations still use the app's notification email.</p>
+    <p className="text-sm text-muted-foreground">Open a lead's Email section, attach a saved proposal PDF, or use Email PDF on saved estimates, invoices and contracts. Replies go to the address you send from. Signing links and team invitations still use the app's notification email.</p>
     <Button asChild variant="outline"><Link to="/dashboard/leads">Open leads</Link></Button>
   </section>;
   return <DemoSection title="Email · sandbox demonstration" intro="Illustrative mailbox only; no email is sent or received." action="Compose email" metrics={[

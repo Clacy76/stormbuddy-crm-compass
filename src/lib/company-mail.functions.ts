@@ -1,0 +1,116 @@
+import { createServerFn } from "@tanstack/react-start";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { COMPANY_MAIL_MANAGER_ROLES, cleanSmtpPassword, cleanSmtpSettings, publicCompanyMail } from "./company-mail";
+import { isEmail, validateOutgoing, type MailAttachment } from "./mail-format";
+import { safeSenderName, settleProviderAttempt } from "./proposal-delivery";
+
+type Ctx = { supabase: any; userId: string };
+const companyInput = (input: { companyId: string }) => ({ companyId: String(input.companyId) });
+
+async function isManager(ctx: Ctx, companyId: string) {
+  const { data } = await ctx.supabase.rpc("has_company_role", { _company: companyId, _roles: COMPANY_MAIL_MANAGER_ROLES });
+  return !!data;
+}
+async function requireManager(ctx: Ctx, companyId: string, action: string) {
+  if (!(await isManager(ctx, companyId))) throw new Error("Only a company owner or admin can change company email.");
+  await (await import("./sandbox.server")).denySandbox(ctx.userId, action, companyId);
+}
+async function companyName(ctx: Ctx, companyId: string) {
+  const { data, error } = await ctx.supabase.from("companies").select("name").eq("id", companyId).single();
+  if (error || !data) throw new Error("Company is not available.");
+  return safeSenderName(data.name ?? "");
+}
+
+/** Status for the Email page and the send dialogs. Never returns a password. */
+export const getCompanyMail = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
+  .inputValidator(companyInput)
+  .handler(async ({ data, context }) => {
+    const { data: member } = await context.supabase.rpc("is_member", { _company: data.companyId });
+    if (!member) throw new Error("You are not a member of this company.");
+    const canManage = await isManager(context, data.companyId);
+    const { resolveCompanyMail } = await import("./company-mail.server");
+    const { row, ready, reason } = await resolveCompanyMail(data.companyId);
+    return {
+      canManage, ready, reason,
+      account: row ? publicCompanyMail(row, canManage) : null,
+      storageReady: !!process.env["APP_USER_CONNECTION_KEY_SECRET"],
+    };
+  });
+
+export const saveCompanySmtp = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
+  .inputValidator((input: { companyId: string; host: string; port: number; username: string; password?: string; fromEmail: string }) => ({
+    companyId: String(input.companyId), settings: cleanSmtpSettings(input), password: input.password ? cleanSmtpPassword(input.password) : null,
+  }))
+  .handler(async ({ data, context }) => {
+    await requireManager(context, data.companyId, "saveCompanySmtp");
+    const { loadCompanyMail, saveCompanyMail } = await import("./company-mail.server");
+    const existing = await loadCompanyMail(data.companyId);
+    let ciphertext = existing?.provider === "smtp" && existing.smtp_host === data.settings.host && existing.smtp_username === data.settings.username ? existing.smtp_password_ciphertext : null;
+    if (data.password) ciphertext = (await import("./connectionKeyCrypto.server")).encryptConnectionKey(data.password);
+    if (!ciphertext) throw new Error("Enter the mail server password or app password.");
+    // Any change needs a fresh test before staff can send.
+    await saveCompanyMail({
+      company_id: data.companyId, provider: "smtp", from_email: data.settings.fromEmail,
+      smtp_host: data.settings.host, smtp_port: data.settings.port, smtp_security: data.settings.security, smtp_username: data.settings.username,
+      smtp_password_ciphertext: ciphertext, mailbox_user_id: null, verified_at: null, updated_by: context.userId,
+    });
+    return { ok: true as const };
+  });
+
+/** Sends one test message to the signed-in manager's own sign-in address only. */
+export const testCompanyMail = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
+  .inputValidator(companyInput)
+  .handler(async ({ data, context }) => {
+    await requireManager(context, data.companyId, "testCompanyMail");
+    const to = typeof context.claims["email"] === "string" ? context.claims["email"] : "";
+    if (!isEmail(to)) throw new Error("Your sign-in has no email address to send the test to.");
+    const { loadCompanyMail, deliverCompanyMail, recordCompanyMailCheck } = await import("./company-mail.server");
+    const row = await loadCompanyMail(data.companyId);
+    if (!row) throw new Error("Save the company email settings first.");
+    const name = await companyName(context, data.companyId);
+    const settled = await settleProviderAttempt(() => deliverCompanyMail(row, name, {
+      to: [to], subject: `${name}: company email test`,
+      text: `This is a test from Storm Buddy.\n\nIf you received it, documents sent from ${name} will come from ${row.from_email}.`,
+    }), "company_mailbox");
+    await recordCompanyMailCheck(data.companyId, settled.outcome === "accepted", settled.error);
+    return { ok: settled.outcome === "accepted", to, error: settled.error };
+  });
+
+export const removeCompanyMail = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
+  .inputValidator(companyInput)
+  .handler(async ({ data, context }) => {
+    await requireManager(context, data.companyId, "removeCompanyMail");
+    await (await import("./company-mail.server")).removeCompanyMail(data.companyId);
+    return { ok: true as const };
+  });
+
+type DocumentMailInput = { companyId: string; document: { kind: "estimate" | "invoice" | "document"; id: string }; to: string; subject: string; text: string; attachments?: MailAttachment[]; idempotencyKey: string };
+
+/** Emails a saved estimate, invoice or contract from the company address. */
+export const sendCompanyDocumentMail = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
+  .inputValidator((input: DocumentMailInput) => ({
+    companyId: String(input.companyId), document: { kind: input.document?.kind, id: String(input.document?.id ?? "") },
+    idempotencyKey: String(input.idempotencyKey ?? ""),
+    message: validateOutgoing({ to: [String(input.to ?? "")], subject: String(input.subject ?? ""), text: String(input.text ?? ""), attachments: input.attachments ?? [] }),
+  }))
+  .handler(async ({ data, context }) => {
+    const { authorizeBusinessMail } = await import("./business-document.server");
+    await authorizeBusinessMail(context, data.companyId, data.document);
+    await (await import("./sandbox.server")).denySandbox(context.userId, "sendCompanyDocumentMail", data.companyId);
+    const { resolveCompanyMail, deliverCompanyMail } = await import("./company-mail.server");
+    const { row, ready, reason } = await resolveCompanyMail(data.companyId);
+    if (!row || !ready) throw new Error(`${reason ?? "Company email is not ready."} Nothing was sent.`);
+    const name = await companyName(context, data.companyId);
+    const { sendMailOnce } = await import("./gmail-outbox.server");
+    const result = await sendMailOnce({
+      userId: context.userId, companyId: data.companyId, key: data.idempotencyKey, sender: row.from_email, mode: "company_mailbox", service: "Company email",
+      hashInput: { company: data.companyId, sender: row.from_email, provider: row.provider, document: data.document, message: data.message },
+    }, () => deliverCompanyMail(row, name, data.message));
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    if (!result.duplicate) await supabaseAdmin.from("access_audit").insert({
+      company_id: data.companyId, actor: context.userId, action: "company_email_delivery",
+      detail: JSON.stringify({ document: data.document, provider: row.provider, sender: row.from_email, recipient: data.message.to[0], outcome: result.outcome }),
+    });
+    if (!result.ok) throw new Error(result.error ?? "This send is already being processed. Check the company mailbox's Sent folder; no duplicate was sent.");
+    return { ok: true as const, duplicate: result.duplicate, sender: row.from_email };
+  });

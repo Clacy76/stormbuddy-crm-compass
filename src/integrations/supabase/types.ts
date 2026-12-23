@@ -1016,6 +1016,66 @@ export type Database = {
           },
         ]
       }
+      company_mail_accounts: {
+        Row: {
+          company_id: string
+          created_at: string
+          from_email: string
+          last_error: string | null
+          mailbox_user_id: string | null
+          provider: string
+          smtp_host: string | null
+          smtp_password_ciphertext: string | null
+          smtp_port: number | null
+          smtp_security: string | null
+          smtp_username: string | null
+          updated_at: string
+          updated_by: string
+          verified_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          company_id: string
+          created_at?: string
+          from_email: string
+          last_error?: string | null
+          mailbox_user_id?: string | null
+          provider: string
+          smtp_host?: string | null
+          smtp_password_ciphertext?: string | null
+          smtp_port?: number | null
+          smtp_security?: string | null
+          smtp_username?: string | null
+          updated_at?: string
+          updated_by: string
+          verified_at?: string | null
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          from_email?: string
+          last_error?: string | null
+          mailbox_user_id?: string | null
+          provider?: string
+          smtp_host?: string | null
+          smtp_password_ciphertext?: string | null
+          smtp_port?: number | null
+          smtp_security?: string | null
+          smtp_username?: string | null
+          updated_at?: string
+          updated_by?: string
+          verified_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "company_mail_accounts_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: true
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       company_meeting_connections: {
         Row: {
           account_label: string | null
