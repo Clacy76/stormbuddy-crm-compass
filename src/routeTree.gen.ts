@@ -117,6 +117,8 @@ import { Route as ApiPublicRenquestAccessRouteImport } from './routes/api/public
 import { Route as ApiPublicRenquestCapabilitiesRouteImport } from './routes/api/public/renquest/capabilities'
 import { Route as ApiPublicRenquestStatusRouteImport } from './routes/api/public/renquest/status'
 import { Route as ApiPublicSuppliersCallbackRouteImport } from './routes/api/public/suppliers/callback'
+import { Route as LovableEmailAuthPreviewRouteImport } from './routes/lovable/email/auth/preview'
+import { Route as LovableEmailAuthWebhookRouteImport } from './routes/lovable/email/auth/webhook'
 import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
 import { Route as AuthenticatedDashboardLeadGenerationProvidersProviderIdRouteImport } from './routes/_authenticated/dashboard.lead-generation.providers.$providerId'
 
@@ -737,6 +739,16 @@ const ApiPublicSuppliersCallbackRoute =
     path: '/api/public/suppliers/callback',
     getParentRoute: () => rootRouteImport,
   } as any)
+const LovableEmailAuthPreviewRoute = LovableEmailAuthPreviewRouteImport.update({
+  id: '/lovable/email/auth/preview',
+  path: '/lovable/email/auth/preview',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LovableEmailAuthWebhookRoute = LovableEmailAuthWebhookRouteImport.update({
+  id: '/lovable/email/auth/webhook',
+  path: '/lovable/email/auth/webhook',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LovableEmailTransactionalPreviewRoute =
   LovableEmailTransactionalPreviewRouteImport.update({
     id: '/lovable/email/transactional/preview',
@@ -857,6 +869,8 @@ export interface FileRoutesByFullPath {
   '/api/public/renquest/capabilities': typeof ApiPublicRenquestCapabilitiesRoute
   '/api/public/renquest/status': typeof ApiPublicRenquestStatusRoute
   '/api/public/suppliers/callback': typeof ApiPublicSuppliersCallbackRoute
+  '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
+  '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/dashboard/lead-generation/': typeof AuthenticatedDashboardLeadGenerationIndexRoute
   '/dashboard/lead-generation/providers/$providerId': typeof AuthenticatedDashboardLeadGenerationProvidersProviderIdRoute
@@ -967,6 +981,8 @@ export interface FileRoutesByTo {
   '/api/public/renquest/capabilities': typeof ApiPublicRenquestCapabilitiesRoute
   '/api/public/renquest/status': typeof ApiPublicRenquestStatusRoute
   '/api/public/suppliers/callback': typeof ApiPublicSuppliersCallbackRoute
+  '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
+  '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/dashboard/lead-generation': typeof AuthenticatedDashboardLeadGenerationIndexRoute
   '/dashboard/lead-generation/providers/$providerId': typeof AuthenticatedDashboardLeadGenerationProvidersProviderIdRoute
@@ -1080,6 +1096,8 @@ export interface FileRoutesById {
   '/api/public/renquest/capabilities': typeof ApiPublicRenquestCapabilitiesRoute
   '/api/public/renquest/status': typeof ApiPublicRenquestStatusRoute
   '/api/public/suppliers/callback': typeof ApiPublicSuppliersCallbackRoute
+  '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
+  '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/_authenticated/dashboard/lead-generation/': typeof AuthenticatedDashboardLeadGenerationIndexRoute
   '/_authenticated/dashboard/lead-generation/providers/$providerId': typeof AuthenticatedDashboardLeadGenerationProvidersProviderIdRoute
@@ -1193,6 +1211,8 @@ export interface FileRouteTypes {
     | '/api/public/renquest/capabilities'
     | '/api/public/renquest/status'
     | '/api/public/suppliers/callback'
+    | '/lovable/email/auth/preview'
+    | '/lovable/email/auth/webhook'
     | '/lovable/email/transactional/preview'
     | '/dashboard/lead-generation/'
     | '/dashboard/lead-generation/providers/$providerId'
@@ -1303,6 +1323,8 @@ export interface FileRouteTypes {
     | '/api/public/renquest/capabilities'
     | '/api/public/renquest/status'
     | '/api/public/suppliers/callback'
+    | '/lovable/email/auth/preview'
+    | '/lovable/email/auth/webhook'
     | '/lovable/email/transactional/preview'
     | '/dashboard/lead-generation'
     | '/dashboard/lead-generation/providers/$providerId'
@@ -1415,6 +1437,8 @@ export interface FileRouteTypes {
     | '/api/public/renquest/capabilities'
     | '/api/public/renquest/status'
     | '/api/public/suppliers/callback'
+    | '/lovable/email/auth/preview'
+    | '/lovable/email/auth/webhook'
     | '/lovable/email/transactional/preview'
     | '/_authenticated/dashboard/lead-generation/'
     | '/_authenticated/dashboard/lead-generation/providers/$providerId'
@@ -1458,6 +1482,8 @@ export interface RootRouteChildren {
   ApiPublicRenquestCapabilitiesRoute: typeof ApiPublicRenquestCapabilitiesRoute
   ApiPublicRenquestStatusRoute: typeof ApiPublicRenquestStatusRoute
   ApiPublicSuppliersCallbackRoute: typeof ApiPublicSuppliersCallbackRoute
+  LovableEmailAuthPreviewRoute: typeof LovableEmailAuthPreviewRoute
+  LovableEmailAuthWebhookRoute: typeof LovableEmailAuthWebhookRoute
   LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
 }
 
@@ -2219,6 +2245,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicSuppliersCallbackRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/lovable/email/auth/preview': {
+      id: '/lovable/email/auth/preview'
+      path: '/lovable/email/auth/preview'
+      fullPath: '/lovable/email/auth/preview'
+      preLoaderRoute: typeof LovableEmailAuthPreviewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/lovable/email/auth/webhook': {
+      id: '/lovable/email/auth/webhook'
+      path: '/lovable/email/auth/webhook'
+      fullPath: '/lovable/email/auth/webhook'
+      preLoaderRoute: typeof LovableEmailAuthWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/lovable/email/transactional/preview': {
       id: '/lovable/email/transactional/preview'
       path: '/lovable/email/transactional/preview'
@@ -2471,6 +2511,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicRenquestCapabilitiesRoute: ApiPublicRenquestCapabilitiesRoute,
   ApiPublicRenquestStatusRoute: ApiPublicRenquestStatusRoute,
   ApiPublicSuppliersCallbackRoute: ApiPublicSuppliersCallbackRoute,
+  LovableEmailAuthPreviewRoute: LovableEmailAuthPreviewRoute,
+  LovableEmailAuthWebhookRoute: LovableEmailAuthWebhookRoute,
   LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,
 }
 export const routeTree = rootRouteImport
