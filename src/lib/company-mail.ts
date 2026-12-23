@@ -2,6 +2,11 @@
 import { encodeHeader, GOOGLE_MAIL_SCOPES, isEmail, validateOutgoing, type MailConnector, type OutgoingMail } from "./mail-format";
 
 export type CompanyMailProvider = "smtp" | MailConnector;
+export type LeadMailSender = "company" | MailConnector;
+/** A tested company sender leads; personal mail remains the fallback and an explicit alternative. */
+export function defaultLeadMailSender(companyReady: boolean, personal: readonly MailConnector[]): LeadMailSender | null {
+  return companyReady ? "company" : personal[0] ?? null;
+}
 export const COMPANY_MAIL_LABEL: Record<CompanyMailProvider, string> = {
   smtp: "Company mail server (SMTP)",
   google_mail: "Gmail / Google Workspace",

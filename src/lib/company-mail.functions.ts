@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { getRequest } from "@tanstack/react-start/server";
-import { COMPANY_MAIL_MANAGER_ROLES, COMPANY_MAIL_SCOPES, cleanSmtpPassword, cleanSmtpSettings, isCompanyMailConnector, publicCompanyMail } from "./company-mail";
+import { COMPANY_MAIL_MANAGER_ROLES, COMPANY_MAIL_SCOPES, cleanSmtpPassword, cleanSmtpSettings, companyFromHeader, isCompanyMailConnector, publicCompanyMail } from "./company-mail";
 import { GOOGLE_IDENTITY_PATH, verifiedGoogleEmail } from "./gmail-send-only";
 import { isEmail, validateOutgoing, type MailAttachment } from "./mail-format";
 import { safeSenderName, settleProviderAttempt } from "./proposal-delivery";
@@ -150,6 +150,47 @@ export const removeCompanyMail = createServerFn({ method: "POST" }).middleware([
     }
     await remove(data.companyId);
     return { ok: true as const };
+  });
+
+type LeadMailInput = { companyId: string; leadId: string; to: string[]; subject: string; text: string; attachments?: MailAttachment[]; share?: boolean; idempotencyKey: string };
+
+/** Sends a general customer email from the tested company sender for an authorized lead. */
+export const sendCompanyLeadMail = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
+  .inputValidator((input: LeadMailInput) => ({
+    companyId: String(input.companyId), leadId: String(input.leadId), share: !!input.share, idempotencyKey: String(input.idempotencyKey ?? ""),
+    message: validateOutgoing({ to: input.to, subject: String(input.subject ?? ""), text: String(input.text ?? ""), attachments: input.attachments ?? [] }),
+  }))
+  .handler(async ({ data, context }) => {
+    const { authorizeBusinessMail } = await import("./business-document.server");
+    await authorizeBusinessMail(context, data.companyId, undefined, data.leadId);
+    await (await import("./sandbox.server")).denySandbox(context.userId, "sendCompanyLeadMail", data.companyId);
+    const { resolveCompanyMail, deliverCompanyMail } = await import("./company-mail.server");
+    const { row, ready, reason } = await resolveCompanyMail(data.companyId);
+    if (!row || !ready) throw new Error(`${reason ?? "Company email is not ready."} Nothing was sent.`);
+    const name = await companyName(context, data.companyId);
+    const sender = companyFromHeader(name, row.from_email);
+    const { sendMailOnce } = await import("./gmail-outbox.server");
+    const result = await sendMailOnce({
+      userId: context.userId, companyId: data.companyId, key: data.idempotencyKey, sender: row.from_email, mode: "company_mailbox", service: "Company email",
+      hashInput: { company: data.companyId, lead: data.leadId, sender: row.from_email, provider: row.provider, message: data.message },
+    }, () => deliverCompanyMail(row, name, data.message));
+    if (!result.ok) throw new Error(result.error ?? "This send is already being processed. Check the company mailbox's Sent folder; no duplicate was sent.");
+    if (result.duplicate) return { ok: true as const, providerAccepted: true as const, saved: true, duplicate: true, sender: row.from_email };
+
+    const sentAt = new Date().toISOString();
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    await supabaseAdmin.from("access_audit").insert({
+      company_id: data.companyId, lead_rec_id: data.leadId, actor: context.userId, action: "company_email_lead_delivery",
+      detail: JSON.stringify({ provider: row.provider, sender: row.from_email, recipients: data.message.to, outcome: result.outcome, at: sentAt }),
+    });
+    const { error: saveError } = await context.supabase.from("mail_messages").insert({
+      company_id: data.companyId, user_id: context.userId, connector_id: row.provider,
+      provider_message_id: result.providerId ?? `company-${crypto.randomUUID()}`, provider_thread_id: null,
+      direction: "out", from_addr: sender, to_addrs: [...data.message.to, ...(data.message.cc ?? [])].join(", "),
+      subject: data.message.subject, snippet: data.message.text.slice(0, 200), sent_at: sentAt, lead_id: data.leadId, shared: data.share,
+    });
+    if (saveError) console.error(`Company provider accepted lead mail, but its CRM copy failed to save: ${saveError.message}`);
+    return { ok: true as const, providerAccepted: true as const, saved: !saveError, duplicate: false, sender: row.from_email };
   });
 
 type DocumentMailInput = { companyId: string; document: { kind: "estimate" | "invoice" | "document"; id: string }; to: string; subject: string; text: string; attachments?: MailAttachment[]; idempotencyKey: string };

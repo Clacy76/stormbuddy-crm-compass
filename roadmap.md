@@ -1,5 +1,11 @@
 # Storm Buddy optimization roadmap
 
+## Company email default for lead messages (Dec 23, 2026) — preview only
+- [x] Added the ready Company email as the default sender for general lead emails, retaining personal Gmail/Outlook choices, lead authorization, idempotent delivery and saved history.
+- [x] 38 focused tests passed, including a rendered lead-composer check that Company email wins over personal Gmail without sending; automatic build is clean. Signed-in browser confirmed the active company's no-sender state without sending.
+- [ ] BLOCKED ON COMPANY SETUP — no test proposal was sent. Muhammad's login has only Satanic Roofers, and that company has no Company email or personal mailbox connected. Connect and test a company-owned sender there before the requested proposal can be sent; no other tenant's mailbox or proposal was used.
+- [x] Preview only: no publishing.
+
 ## Company email sending (Dec 23, 2026) — preview only
 - [x] One mail server (SMTP) per company, set up by an owner/admin on Email; encrypted password; test email to the admin's own address required before staff can send.
 - [x] Proposals: "Company email" delivery method (default when ready). Estimates, invoices, contracts: Email PDF now offers Company email, My Gmail or My Outlook.

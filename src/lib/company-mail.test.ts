@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { COMPANY_MAIL_SCOPES, cleanSmtpHost, cleanSmtpPassword, cleanSmtpSettings, companyFromHeader, companyMailState, companyOutgoing, publicCompanyMail, type CompanyMailRow } from "./company-mail";
+import { COMPANY_MAIL_SCOPES, cleanSmtpHost, cleanSmtpPassword, cleanSmtpSettings, companyFromHeader, companyMailState, companyOutgoing, defaultLeadMailSender, publicCompanyMail, type CompanyMailRow } from "./company-mail";
 
 const row = (patch: Partial<CompanyMailRow> = {}): CompanyMailRow => ({
   company_id: "company-a", provider: "smtp", from_email: "office@roofco.example.com", smtp_host: "smtp.roofco.example.com", smtp_port: 587, smtp_security: "starttls",
@@ -24,6 +24,16 @@ describe("company mail server settings", () => {
     expect(() => cleanSmtpSettings({ ...good, fromEmail: "not-an-address" })).toThrow();
     expect(() => cleanSmtpPassword("secret\r\nQUIT")).toThrow();
     expect(() => cleanSmtpPassword("")).toThrow();
+  });
+});
+
+describe("lead sender default", () => {
+  it("chooses a ready company sender ahead of personal mailboxes", () => {
+    expect(defaultLeadMailSender(true, ["google_mail", "microsoft_outlook"])).toBe("company");
+  });
+  it("falls back to the first personal mailbox only when company email is not ready", () => {
+    expect(defaultLeadMailSender(false, ["google_mail", "microsoft_outlook"])).toBe("google_mail");
+    expect(defaultLeadMailSender(false, [])).toBeNull();
   });
 });
 

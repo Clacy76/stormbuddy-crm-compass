@@ -14,6 +14,8 @@ import { checkMailConnection, completeMailConnect, deleteSavedMailboxData, disco
 import { MAIL_LABEL, MAX_ATTACHMENT_BYTES, involvesAddress, mailConnectError, type MailAttachment, type MailConnector } from "@/lib/mail-format";
 import { openMailOAuthWindow } from "@/lib/mail-oauth-window";
 import { ProposalEmailComposer } from "./ProposalEmailComposer";
+import { getCompanyMail, sendCompanyLeadMail } from "@/lib/company-mail.functions";
+import { defaultLeadMailSender, type LeadMailSender } from "@/lib/company-mail";
 
 const STATUS_KEY = ["mail-status"];
 export function useMailStatus() {
@@ -163,12 +165,17 @@ type Row = { id: string; user_id: string; connector_id: string; provider_message
 
 const readFile = (f: File) => new Promise<MailAttachment>((res, rej) => { const r = new FileReader(); r.onload = () => res({ name: f.name, type: f.type, base64: String(r.result).split(",")[1] ?? "" }); r.onerror = () => rej(r.error); r.readAsDataURL(f); });
 
-/** Lead email panel: compose/reply from connected address, list private + shared conversations. */
+/** Lead email panel: company sender first, with personal compose/reply and private + shared conversations. */
 export function LeadEmail({ companyId, leadId, leadEmail, userId, initialSubject = "", initialBody = "", proposalId }: { companyId: string; leadId: string; leadEmail?: string | undefined; userId?: string | undefined; initialSubject?: string; initialBody?: string; proposalId?: number }) {
   const qc = useQueryClient();
   const { data: status } = useMailStatus();
+  const { data: companyStatus, isLoading: companyLoading, error: companyStatusError } = useQuery({
+    queryKey: ["company-mail", companyId], queryFn: () => getCompanyMail({ data: { companyId } }), staleTime: 30_000,
+  });
   const connected = status?.providers.filter((p) => p.connected && !p.reconnectRequired && !p.sendOnlyReconnect) ?? [];
-  const [from, setFrom] = useState<MailConnector | "">("");
+  const companyAccount = companyStatus?.account ?? null;
+  const companyReady = !!companyStatus?.ready && !!companyAccount;
+  const [from, setFrom] = useState<LeadMailSender | "">("");
   const [to, setTo] = useState(leadEmail ?? "");
   const [subject, setSubject] = useState(initialSubject);
   const [text, setText] = useState(initialBody);
@@ -179,7 +186,11 @@ export function LeadEmail({ companyId, leadId, leadEmail, userId, initialSubject
   const [sendError, setSendError] = useState<string | null>(null);
   const [rows, setRows] = useState<Row[]>([]);
   const sendAttempt = useRef<{ fingerprint: string; key: string } | null>(null);
-  useEffect(() => { if (!from && connected[0]) setFrom(connected[0].connector); }, [connected, from]);
+  useEffect(() => {
+    if (from || !status || companyLoading) return;
+    const preferred = defaultLeadMailSender(companyReady, connected.map((p) => p.connector));
+    if (preferred) setFrom(preferred);
+  }, [connected, companyLoading, companyReady, from, status]);
 
   const load = useCallback(async () => {
     const { data } = await supabase.from("mail_messages").select("*").eq("company_id", companyId).order("sent_at", { ascending: false }).limit(200);
@@ -188,7 +199,7 @@ export function LeadEmail({ companyId, leadId, leadEmail, userId, initialSubject
   useEffect(() => { void load(); }, [load]);
 
   async function send() {
-    if (!from) return;
+    if (!from || (from === "company" && !companyReady)) return;
     const size = files.reduce((n, f) => n + f.size, 0);
     if (size > MAX_ATTACHMENT_BYTES) { toast.error("Attachments are larger than 10 MB in total."); return; }
     setSending(true);
@@ -197,9 +208,13 @@ export function LeadEmail({ companyId, leadId, leadEmail, userId, initialSubject
       const attachments = await Promise.all(files.map(readFile));
       const fingerprint = JSON.stringify([from, companyId, leadId, to, subject, text, attachments]);
       if (sendAttempt.current?.fingerprint !== fingerprint) sendAttempt.current = { fingerprint, key: crypto.randomUUID() };
-      const result = await sendMail({ data: { connector: from, companyId, leadId, share: from !== "google_mail" && share, to: to.split(/[,;]/), subject, text, attachments, idempotencyKey: sendAttempt.current.key, replyToProviderId: from === "microsoft_outlook" && reply?.connector_id === from ? reply.provider_message_id : null, threadId: from === "microsoft_outlook" && reply?.connector_id === from ? reply.provider_thread_id : null } });
-      if (result.saved) toast.success("Email accepted by your mail provider and saved in StormBuddy");
-      else toast.warning("Your mail provider accepted the email, but StormBuddy could not save its CRM copy. Check Sent before retrying so you do not send a duplicate.");
+      const common = { companyId, leadId, share: from !== "google_mail" && share, to: to.split(/[,;]/), subject, text, attachments, idempotencyKey: sendAttempt.current.key };
+      const result = from === "company"
+        ? await sendCompanyLeadMail({ data: common })
+        : await sendMail({ data: { connector: from, ...common, replyToProviderId: from === "microsoft_outlook" && reply?.connector_id === from ? reply.provider_message_id : null, threadId: from === "microsoft_outlook" && reply?.connector_id === from ? reply.provider_thread_id : null } });
+      if (result.duplicate) toast.success("This email was already accepted; no duplicate was sent.");
+      else if (result.saved) toast.success(`Email accepted by ${from === "company" ? "the company email provider" : "your mail provider"} and saved in StormBuddy`);
+      else toast.warning("The mail provider accepted the email, but StormBuddy could not save its CRM copy. Check Sent before retrying so you do not send a duplicate.");
       setText(""); setFiles([]); setReply(null); setSubject("");
       await load();
     } catch (e) {
@@ -221,10 +236,10 @@ export function LeadEmail({ companyId, leadId, leadEmail, userId, initialSubject
     catch (e) { toast.error((e as Error).message); }
   }
 
-  if (!status) return null;
   if (proposalId) return <ProposalEmailComposer companyId={companyId} proposalId={proposalId} leadId={leadId} leadEmail={leadEmail} initialSubject={initialSubject} initialBody={initialBody} />;
-  if (!connected.length) return <div className="text-sm text-muted-foreground">
-    {status.providers.some((p) => p.reconnectRequired) ? "Your mailbox access needs to be renewed. " : "Connect your Gmail or Outlook to email this customer from your own address. "}
+  if (!status || companyLoading) return null;
+  if (!connected.length && !companyAccount) return <div className="text-sm text-muted-foreground">
+    {companyStatusError ? "Company email status could not be loaded. " : status.providers.some((p) => p.reconnectRequired) ? "Your mailbox access needs to be renewed. " : "Set up Company email, or connect your Gmail or Outlook to email this customer. "}
     <Link to="/dashboard/email" className="wbk-link underline">Open email settings</Link>
   </div>;
 
@@ -232,20 +247,23 @@ export function LeadEmail({ companyId, leadId, leadEmail, userId, initialSubject
     <div className="space-y-4">
       <div className="grid gap-2 sm:grid-cols-2">
         <div><Label htmlFor="mail-from">From</Label>
-          <select id="mail-from" className="mt-1 h-9 w-full rounded-md border border-input bg-background px-2 text-sm" value={from} onChange={(e) => setFrom(e.target.value as MailConnector)}>
-            {connected.map((p) => <option key={p.connector} value={p.connector}>{p.email ?? MAIL_LABEL[p.connector]}</option>)}
+          <select id="mail-from" className="mt-1 h-9 w-full rounded-md border border-input bg-background px-2 text-sm" value={from} onChange={(e) => setFrom(e.target.value as LeadMailSender)}>
+            {companyAccount && <option value="company">Company email · {companyAccount.fromEmail}</option>}
+            {connected.map((p) => <option key={p.connector} value={p.connector}>{p.email ?? MAIL_LABEL[p.connector]} · My email</option>)}
           </select></div>
         <div><Label htmlFor="mail-to">To</Label><Input id="mail-to" value={to} onChange={(e) => setTo(e.target.value)} /></div>
       </div>
+      {from === "company" && !companyReady && <div role="alert" className="rounded-md border border-warning/30 bg-warning/10 p-3 text-sm">{companyStatus?.reason ?? "Company email is not ready."} <Link to="/dashboard/email" className="underline">Open Email settings</Link></div>}
+      {from === "company" && companyAccount && <p className="text-sm text-muted-foreground">Sending from the company address. Replies go to {companyAccount.fromEmail}.</p>}
       {from === "google_mail" && <p className="text-sm text-muted-foreground">Replies arrive in Gmail. Storm Buddy sends new messages and PDFs only.</p>}
       {reply && <p className="text-xs text-muted-foreground">Replying to “{reply.subject}” · <button className="underline" onClick={() => setReply(null)}>cancel</button></p>}
       <div><Label htmlFor="mail-subject">Subject</Label><Input id="mail-subject" value={subject} onChange={(e) => setSubject(e.target.value)} /></div>
-      <div><Label htmlFor="mail-body">Message</Label><Textarea id="mail-body" rows={5} value={text} onChange={(e) => setText(e.target.value)} /><p className="mt-1 text-xs text-muted-foreground">Your saved signature is added automatically.</p></div>
+      <div><Label htmlFor="mail-body">Message</Label><Textarea id="mail-body" rows={5} value={text} onChange={(e) => setText(e.target.value)} /><p className="mt-1 text-xs text-muted-foreground">{from === "company" ? "This message uses the company sender, not a personal mailbox signature." : "Your saved signature is added automatically."}</p></div>
       <div className="flex flex-wrap items-center gap-3">
         <label className="inline-flex cursor-pointer items-center gap-1 text-sm"><Paperclip className="h-4 w-4" />Attach<input type="file" multiple className="sr-only" onChange={(e) => setFiles(Array.from(e.target.files ?? []))} /></label>
         {files.length > 0 && <span className="text-xs text-muted-foreground">{files.map((f) => f.name).join(", ")}</span>}
         {from !== "google_mail" && <label className="inline-flex items-center gap-1 text-sm"><input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} />Share this conversation to the lead</label>}
-        <Button className="ml-auto" size="sm" disabled={sending || !to || !subject} onClick={send}><Send className="h-4 w-4" />{sending ? "Sending…" : "Send"}</Button>
+        <Button className="ml-auto" size="sm" disabled={sending || !from || !to || !subject || (from === "company" && !companyReady)} onClick={send}><Send className="h-4 w-4" />{sending ? "Sending…" : "Send"}</Button>
       </div>
       {sendError && <div role="alert" className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive"><p className="font-semibold">Email was not reported as sent</p><p className="mt-1">{sendError}</p><p className="mt-2 text-xs">Open Email settings to check or reconnect the mailbox. Do not retry an unconfirmed provider response until you have checked the mailbox's Sent folder.</p></div>}
       <div className="flex items-center justify-between border-t border-border pt-3">
