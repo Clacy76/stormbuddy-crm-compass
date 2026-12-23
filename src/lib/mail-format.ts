@@ -15,6 +15,8 @@ export const GOOGLE_MAIL_SCOPES = [
 export function mailConnectError(connector: MailConnector, failure: unknown) {
   const raw = failure instanceof Error ? failure.message : String(failure ?? "Connection failed");
   const code = raw.replace(/^MAIL_OAUTH:/, "").toLowerCase();
+  // Short provider reason codes only; never descriptions, tokens or addresses.
+  const reason = raw.startsWith("MAIL_OAUTH:") && /^[a-z0-9_.-]{2,60}$/.test(code) ? ` Reason reported: ${code}.` : "";
   if (raw.includes("lasting access") || raw.includes("offline access")) return raw;
   if (raw.startsWith("MAIL_PROFILE:")) return connector === "google_mail"
     ? "Google authorized the account, but StormBuddy could not verify its sending address. Nothing was saved. Reconnect after the owner confirms Google account identity access and send-only approval."
@@ -26,13 +28,13 @@ export function mailConnectError(connector: MailConnector, failure: unknown) {
     if (code.includes("unverified_app")) return "Google reports that this app's verification is incomplete. The Google Cloud project owner must complete Google's Gmail API verification; do not bypass the warning. No mailbox was connected.";
     if (code.includes("verification") || code.includes("testing")) return "Google blocked this connection because its audience or Gmail verification is incomplete. The Google Cloud project owner must review Testing/Test users or publish and verify the app. No mailbox was connected.";
     if (code.includes("closed before finishing")) return `${raw} If Google showed “Access blocked” or “Access unavailable” (even if it names lovable.dev, the secure callback address), Storm Buddy's own Google app has not allowed the account you chose yet; use the Google setup help below before reconnecting. If your business address is on Microsoft 365, use Connect Outlook instead.`;
-    return "Google could not connect this mailbox, and nothing was saved. Use the Google setup help below; the Google Cloud project owner may need to correct the app's audience or Gmail verification.";
+    return `Google could not connect this mailbox, and nothing was saved.${reason} The Google Cloud project owner may need to correct the app's audience, Gmail verification or client secret.`;
   }
   if (code.includes("redirect_uri_mismatch")) return `Microsoft's OAuth app does not recognize its callback. The Microsoft app owner must register exactly ${GOOGLE_APP_USER_CALLBACK}; do not substitute a StormBuddy domain.`;
   if (code.includes("invalid_scope")) return "Microsoft rejected the requested permissions. The Microsoft app owner must confirm delegated openid, profile, email, offline_access, User.Read, Mail.Read, and Mail.Send. No mailbox was connected.";
   if (code.includes("access_denied")) return "Microsoft denied this account before connection. Confirm the app supports this work, school, or personal account and whether the organization requires administrator consent. No mailbox was connected.";
   if (code.includes("aadsts50194")) return "Microsoft reports that this app is configured for a single organization. The Microsoft app owner must either set the connector's exact tenant ID or enable multi-tenant and personal accounts as intended. No mailbox was connected.";
-  return "Microsoft could not connect this mailbox, and nothing was saved. Ask the account owner to check the Microsoft OAuth app, supported account types, callback, and delegated permissions before trying again.";
+  return `Microsoft could not connect this mailbox, and nothing was saved.${reason} Ask the account owner to check the Microsoft OAuth app, supported account types, callback, and delegated permissions before trying again.`;
 }
 
 /** Safe send/sync/connection-check errors. Raw gateway/provider bodies remain server-side. */
@@ -138,7 +140,7 @@ export function buildGraphMessage(m: OutgoingMail) {
       body: { contentType: "Text", content: bodyWithSignature(m.text, m.signature) },
       toRecipients: m.to.map(rcpt),
       ccRecipients: (m.cc ?? []).map(rcpt),
-      ...(m.replyTo ? { replyToRecipients: [rcpt(m.replyTo)] } : {}),
+      ...(m.replyTo ? { replyTo: [rcpt(m.replyTo)] } : {}),
       attachments: (m.attachments ?? []).map((a) => ({ "@odata.type": "#microsoft.graph.fileAttachment", name: safeName(a.name), contentType: a.type || "application/octet-stream", contentBytes: a.base64 })),
     },
     saveToSentItems: true,

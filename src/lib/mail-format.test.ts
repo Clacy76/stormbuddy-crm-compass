@@ -98,7 +98,7 @@ describe("mail format", () => {
   it("builds Graph payload with signature and attachment", () => {
     const g = buildGraphMessage({ to: ["a@b.co"], replyTo: "office@company.com", subject: "S", text: "Body", signature: "Sig", attachments: [{ name: "a.png", type: "image/png", base64: "AA==" }] });
     expect(g.message.body.content).toBe("Body\n\n-- \nSig");
-    expect(g.message.replyToRecipients?.[0]?.emailAddress.address).toBe("office@company.com");
+    expect(g.message.replyTo?.[0]?.emailAddress.address).toBe("office@company.com");
     expect(g.message.attachments[0]?.contentBytes).toBe("AA==");
   });
   it("matches customer address in from/to only", () => {
