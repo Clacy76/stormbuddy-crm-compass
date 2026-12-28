@@ -1,5 +1,11 @@
 # Storm Buddy optimization roadmap
 
+
+## Proactive Outreach (Dec 28, 2026, isolated draft)
+- [x] Phase 1: Field entry, territory handoff, six editable layouts, two-sided sample proof PDF, illustrative cost, on-device drafts. Not published, not merged.
+- [ ] Phase 2 (waits on Curtis and print provider terms): vendor sandbox, verified address counts, real quote.
+- [ ] Phase 3 (waits on Curtis): campaign QR links, inspection attribution, analytics.
+
 ## Company email default for lead messages (Dec 23, 2026) — preview only
 - [x] Added the ready Company email as the default sender for general lead emails, retaining personal Gmail/Outlook choices, lead authorization, idempotent delivery and saved history.
 - [x] 38 focused tests passed, including a rendered lead-composer check that Company email wins over personal Gmail without sending; automatic build is clean. Signed-in browser confirmed the active company's no-sender state without sending.

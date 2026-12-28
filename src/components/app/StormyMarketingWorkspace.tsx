@@ -9,13 +9,12 @@ import { Textarea } from "@/components/ui/textarea";
 import { CollapseSection } from "./CollapseSection";
 import { useCompany } from "@/lib/company";
 import { usePerms } from "@/lib/dash-role";
-import { CHANNELS, MARKETING_PACKAGES, REVIEW_CHECKS, contentWarnings, liveMarketingAccess, seoReview } from "@/lib/stormy-marketing";
+import { CHANNELS, MARKETING_PACKAGES, REVIEW_CHECKS, REVIEW_CHECK_LABELS as checkLabels, contentWarnings, liveMarketingAccess, seoReview } from "@/lib/stormy-marketing";
 import { createMarketingAI, exportMarketingDraft, getStormyMarketing, marketingVersionHistory, reviewMarketingDraft, saveMarketingDraft, saveMarketingOnboarding, selectMarketingPackage } from "@/lib/stormy-marketing.functions";
 import type { Tables } from "@/integrations/supabase/types";
 
 type Content = Tables<"marketing_content">;
 const empty = { id: undefined as string | undefined, revision: undefined as number | undefined, title: "", body: "", kind: "social_post" as Content["kind"], channel: "manual", facts: "", aiDisclosure: false, planned: "", timezone: "America/Chicago" };
-const checkLabels = { facts: "Facts and weather evidence verified", rights: "Original content and approved asset rights", privacy: "Privacy, consent and no fabricated reviews", platform: "Platform rules and no misleading claims", disclosure: "AI disclosure reviewed where required" };
 export function StormyMarketingWorkspace() {
   const { active } = useCompany();
   const perms = usePerms();

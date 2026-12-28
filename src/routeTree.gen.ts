@@ -72,6 +72,7 @@ import { Route as AuthenticatedDashboardOutboundCallsRouteImport } from './route
 import { Route as AuthenticatedDashboardPhoneDemoRouteImport } from './routes/_authenticated/dashboard.phone-demo'
 import { Route as AuthenticatedDashboardPlanRouteImport } from './routes/_authenticated/dashboard.plan'
 import { Route as AuthenticatedDashboardPlanBuilderRouteImport } from './routes/_authenticated/dashboard.plan-builder'
+import { Route as AuthenticatedDashboardProactiveOutreachRouteImport } from './routes/_authenticated/dashboard.proactive-outreach'
 import { Route as AuthenticatedDashboardProductionRouteImport } from './routes/_authenticated/dashboard.production'
 import { Route as AuthenticatedDashboardProposalsRouteImport } from './routes/_authenticated/dashboard.proposals'
 import { Route as AuthenticatedDashboardPurchasingRouteImport } from './routes/_authenticated/dashboard.purchasing'
@@ -479,6 +480,12 @@ const AuthenticatedDashboardPlanBuilderRoute =
     path: '/plan-builder',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
+const AuthenticatedDashboardProactiveOutreachRoute =
+  AuthenticatedDashboardProactiveOutreachRouteImport.update({
+    id: '/proactive-outreach',
+    path: '/proactive-outreach',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
 const AuthenticatedDashboardProductionRoute =
   AuthenticatedDashboardProductionRouteImport.update({
     id: '/production',
@@ -824,6 +831,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/phone-demo': typeof AuthenticatedDashboardPhoneDemoRoute
   '/dashboard/plan': typeof AuthenticatedDashboardPlanRoute
   '/dashboard/plan-builder': typeof AuthenticatedDashboardPlanBuilderRoute
+  '/dashboard/proactive-outreach': typeof AuthenticatedDashboardProactiveOutreachRoute
   '/dashboard/production': typeof AuthenticatedDashboardProductionRoute
   '/dashboard/proposals': typeof AuthenticatedDashboardProposalsRoute
   '/dashboard/purchasing': typeof AuthenticatedDashboardPurchasingRoute
@@ -936,6 +944,7 @@ export interface FileRoutesByTo {
   '/dashboard/phone-demo': typeof AuthenticatedDashboardPhoneDemoRoute
   '/dashboard/plan': typeof AuthenticatedDashboardPlanRoute
   '/dashboard/plan-builder': typeof AuthenticatedDashboardPlanBuilderRoute
+  '/dashboard/proactive-outreach': typeof AuthenticatedDashboardProactiveOutreachRoute
   '/dashboard/production': typeof AuthenticatedDashboardProductionRoute
   '/dashboard/proposals': typeof AuthenticatedDashboardProposalsRoute
   '/dashboard/purchasing': typeof AuthenticatedDashboardPurchasingRoute
@@ -1051,6 +1060,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/phone-demo': typeof AuthenticatedDashboardPhoneDemoRoute
   '/_authenticated/dashboard/plan': typeof AuthenticatedDashboardPlanRoute
   '/_authenticated/dashboard/plan-builder': typeof AuthenticatedDashboardPlanBuilderRoute
+  '/_authenticated/dashboard/proactive-outreach': typeof AuthenticatedDashboardProactiveOutreachRoute
   '/_authenticated/dashboard/production': typeof AuthenticatedDashboardProductionRoute
   '/_authenticated/dashboard/proposals': typeof AuthenticatedDashboardProposalsRoute
   '/_authenticated/dashboard/purchasing': typeof AuthenticatedDashboardPurchasingRoute
@@ -1166,6 +1176,7 @@ export interface FileRouteTypes {
     | '/dashboard/phone-demo'
     | '/dashboard/plan'
     | '/dashboard/plan-builder'
+    | '/dashboard/proactive-outreach'
     | '/dashboard/production'
     | '/dashboard/proposals'
     | '/dashboard/purchasing'
@@ -1278,6 +1289,7 @@ export interface FileRouteTypes {
     | '/dashboard/phone-demo'
     | '/dashboard/plan'
     | '/dashboard/plan-builder'
+    | '/dashboard/proactive-outreach'
     | '/dashboard/production'
     | '/dashboard/proposals'
     | '/dashboard/purchasing'
@@ -1392,6 +1404,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard/phone-demo'
     | '/_authenticated/dashboard/plan'
     | '/_authenticated/dashboard/plan-builder'
+    | '/_authenticated/dashboard/proactive-outreach'
     | '/_authenticated/dashboard/production'
     | '/_authenticated/dashboard/proposals'
     | '/_authenticated/dashboard/purchasing'
@@ -1930,6 +1943,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardPlanBuilderRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
     }
+    '/_authenticated/dashboard/proactive-outreach': {
+      id: '/_authenticated/dashboard/proactive-outreach'
+      path: '/proactive-outreach'
+      fullPath: '/dashboard/proactive-outreach'
+      preLoaderRoute: typeof AuthenticatedDashboardProactiveOutreachRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
     '/_authenticated/dashboard/production': {
       id: '/_authenticated/dashboard/production'
       path: '/production'
@@ -2317,6 +2337,7 @@ interface AuthenticatedDashboardRouteChildren {
   AuthenticatedDashboardPhoneDemoRoute: typeof AuthenticatedDashboardPhoneDemoRoute
   AuthenticatedDashboardPlanRoute: typeof AuthenticatedDashboardPlanRoute
   AuthenticatedDashboardPlanBuilderRoute: typeof AuthenticatedDashboardPlanBuilderRoute
+  AuthenticatedDashboardProactiveOutreachRoute: typeof AuthenticatedDashboardProactiveOutreachRoute
   AuthenticatedDashboardProductionRoute: typeof AuthenticatedDashboardProductionRoute
   AuthenticatedDashboardProposalsRoute: typeof AuthenticatedDashboardProposalsRoute
   AuthenticatedDashboardPurchasingRoute: typeof AuthenticatedDashboardPurchasingRoute
@@ -2399,6 +2420,8 @@ const AuthenticatedDashboardRouteChildren: AuthenticatedDashboardRouteChildren =
     AuthenticatedDashboardPlanRoute: AuthenticatedDashboardPlanRoute,
     AuthenticatedDashboardPlanBuilderRoute:
       AuthenticatedDashboardPlanBuilderRoute,
+    AuthenticatedDashboardProactiveOutreachRoute:
+      AuthenticatedDashboardProactiveOutreachRoute,
     AuthenticatedDashboardProductionRoute:
       AuthenticatedDashboardProductionRoute,
     AuthenticatedDashboardProposalsRoute: AuthenticatedDashboardProposalsRoute,

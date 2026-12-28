@@ -85,7 +85,7 @@ export function permsFor(role: Role, overrides: Override[]): Perms {
 export const PAGE_NEEDS: Partial<Record<string, Area>> = {
   "/dashboard/leads": "leads", "/dashboard/first-on-the-door": "leads", "/dashboard/canvassing": "leads", "/dashboard/lead-generation": "leads",
   "/dashboard/buddyscope": "leads", "/dashboard/measurements": "leads", "/dashboard/estimates": "proposals", "/dashboard/plan-builder": "proposals", "/dashboard/proposals": "proposals", "/dashboard/agreements": "proposals",
-  "/dashboard/campaigns": "campaigns", "/dashboard/health-reports": "health_reports",
+  "/dashboard/campaigns": "campaigns", "/dashboard/proactive-outreach": "campaigns", "/dashboard/health-reports": "health_reports",
   "/dashboard/jobs": "jobs", "/dashboard/crews": "jobs", "/dashboard/production": "schedule", "/dashboard/materials": "purchasing",
   "/dashboard/purchasing": "purchasing", "/dashboard/supplements": "jobs", "/dashboard/commercial": "jobs", "/dashboard/vendors": "vendors", "/dashboard/trade-connect": "vendors",
   "/dashboard/chat": "messages", "/dashboard/email": "messages", "/dashboard/customer-progress": "customers",
@@ -101,6 +101,8 @@ export const canManageVendors = (p: Perms): boolean => p("vendors", "manage") ==
 export function canSeePage(path: string, p: Perms): boolean {
   if ((VENDOR_MANAGEMENT_PATHS as readonly string[]).includes(path)) return canManageVendors(p);
   if (path === "/dashboard/accounting") return p("accounting") !== "none" || p("payroll") !== "none" || p("commissions") !== "none";
+  // Planning a mailer is for the owner and people allowed to edit campaigns; view-only roles do not get the page.
+  if (path.startsWith("/dashboard/proactive-outreach")) return p("campaigns", "edit") !== "none";
   const need = PAGE_NEEDS[path] ?? PAGE_NEEDS[path.split("/").slice(0, 3).join("/")];
   return !need || p(need) !== "none";
 }

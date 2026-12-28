@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { DoorOpen, Hourglass, BookmarkPlus, Check, Trash2, ListChecks, Search, MapPin } from "lucide-react";
+import { DoorOpen, Hourglass, BookmarkPlus, Check, Trash2, ListChecks, Mailbox, Search, MapPin } from "lucide-react";
+import { Link } from "@tanstack/react-router";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import { useCompany } from "@/lib/company";
@@ -11,6 +12,9 @@ import { getKnockZones } from "@/lib/hail.functions";
 import { reverseGeocode, geocodeAddress } from "@/lib/geocode.functions";
 import { daysBetween, type KnockZone } from "@/lib/knock-zones";
 import {currentLocation} from '@/lib/mobile';
+import { canSeePage } from "@/lib/permissions";
+import { usePerms } from "@/lib/dash-role";
+import { outreachLink } from "@/lib/outreach";
 
 export interface KnockList { id: string; place: string; lat: number; lng: number; day: string; inches: number; deadline: string; savedBy: string; savedAt: string; done: boolean }
 export type KnockSelection = Pick<KnockZone, "id" | "lat" | "lng" | "day" | "inches" | "deadline"> & { place: string };
@@ -29,6 +33,8 @@ export function KnockFinder({ home, onZones, onGo, onSelect }: { home: { lat: nu
   const center = manual ?? home;
   const { displayName } = useCompany();
   const [lists, setLists] = useCompanyRecord<KnockList[]>("knock_lists", []);
+  // The storm screen hands an area to Proactive Outreach; the Daily Team Plan picker keeps its single choice.
+  const canOutreach = canSeePage("/dashboard/proactive-outreach", usePerms()) && !onSelect;
   const today = new Date().toISOString().slice(0, 10);
   const save = (z: KnockZone & { place: string }) => {
     if (lists.some((l) => l.id === z.id)) return;
@@ -41,12 +47,13 @@ export function KnockFinder({ home, onZones, onGo, onSelect }: { home: { lat: nu
       <CardContent className="space-y-1 text-sm">
         {[...lists].sort((a, b) => Number(a.done) - Number(b.done) || a.deadline.localeCompare(b.deadline)).map((l) => {
           const left = daysBetween(today, l.deadline);
-          return <div key={l.id} className={`flex items-center gap-2 rounded-md border border-border p-2 ${l.done ? "opacity-50" : ""}`}>
-            <button className="min-w-0 flex-1 text-left hover:underline" onClick={() => onGo(l.lat, l.lng)}>
+          return <div key={l.id} className={`flex flex-wrap items-center gap-2 rounded-md border border-border p-2 ${l.done ? "opacity-50" : ""}`}>
+            <button className="min-w-[180px] flex-1 text-left hover:underline" onClick={() => onGo(l.lat, l.lng)}>
               <strong className="block truncate">{l.place}</strong>
               <span className="text-xs text-muted-foreground">{l.inches.toFixed(2)}" hail {fmtDay(l.day)} · {left < 0 ? "deadline passed" : `${left} days left`} · saved by {l.savedBy || "team"}</span>
             </button>
             {onSelect && <Button size="sm" variant="default" onClick={() => onSelect(l)}>Use in Daily Team Plan</Button>}
+            {canOutreach && <Button asChild size="sm" variant="outline"><Link to="/dashboard/proactive-outreach" search={outreachLink(l, "saved")}><Mailbox />Plan a mailer</Link></Button>}
             <Button size="sm" variant={l.done ? "secondary" : "outline"} onClick={() => setLists((p) => p.map((x) => x.id === l.id ? { ...x, done: !x.done } : x))}><Check />{l.done ? "Worked" : "Mark worked"}</Button>
             <Button size="icon" variant="ghost" aria-label={`Remove ${l.place}`} onClick={() => setLists((p) => p.filter((x) => x.id !== l.id))}><Trash2 /></Button>
           </div>;
@@ -132,6 +139,7 @@ export function KnockFinder({ home, onZones, onGo, onSelect }: { home: { lat: nu
                 ? <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground"><Check className="h-3 w-3" />Saved</p>
                 : <Button size="sm" variant="outline" className="mt-1 h-7 w-full" onClick={() => save(z)}><BookmarkPlus />Save as canvassing list</Button>}
               {onSelect && <Button size="sm" className="mt-1 h-7 w-full" onClick={() => onSelect(z)}>Use in Daily Team Plan</Button>}
+              {canOutreach && <Button asChild size="sm" variant="outline" className="mt-1 h-7 w-full"><Link to="/dashboard/proactive-outreach" search={outreachLink(z, "knock")}><Mailbox />Plan a mailer here</Link></Button>}
             </div>))}</div>}
         {q.data && q.data.total > q.data.zones.length && <p className="text-[11px] text-muted-foreground">Showing the 12 most urgent of {q.data.total} areas.</p>}
         <p className="text-[11px] text-muted-foreground">Source: NOAA radar hail maps (MRMS). Radar estimates hail size; verify damage on site.</p>

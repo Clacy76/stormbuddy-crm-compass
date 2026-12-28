@@ -1444,3 +1444,10 @@ html[data-theme="dark"] .google-sign-in-button:hover { background: #131314 !impo
 .sb-briefing-unread-label { color: var(--color-kpi-green); }
 @keyframes sb-briefing-blue-pulse { 0%, 100% { box-shadow: 0 0 0 1px color-mix(in oklab, var(--color-kpi-blue) 10%, transparent); } 50% { box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-kpi-blue) 18%, transparent), 0 0 16px color-mix(in oklab, var(--color-kpi-blue) 18%, transparent); } }
 @media (prefers-reduced-motion: reduce) { .sb-briefing-tasks { animation: none; box-shadow: 0 0 0 2px color-mix(in oklab, var(--color-kpi-blue) 20%, transparent) !important; } }
+
+/* Proactive Outreach: chevron steps, planning circle and hazard stripe, all from the active theme's tokens. */
+.outreach-step { clip-path: polygon(0 0, calc(100% - 0.9rem) 0, 100% 50%, calc(100% - 0.9rem) 100%, 0 100%, 0.9rem 50%); }
+.outreach-step:first-child { clip-path: polygon(0 0, calc(100% - 0.9rem) 0, 100% 50%, calc(100% - 0.9rem) 100%, 0 100%); border-radius: var(--radius-md) 0 0 var(--radius-md); }
+.outreach-step:last-child { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 0.9rem 50%); border-radius: 0 var(--radius-md) var(--radius-md) 0; }
+.outreach-area { stroke: var(--accent); stroke-width: 4; fill: var(--accent); fill-opacity: 0.28; }
+.outreach-stripes { background: repeating-linear-gradient(118deg, var(--accent) 0 14px, transparent 14px 26px); }

@@ -15,6 +15,7 @@ export const marketingDraftSchema = z.object({
 });
 export const marketingGenerateSchema = z.object({ companyId: z.string().uuid(), requestKey: z.string().uuid(), kind: z.enum(["social_post", "blog", "service_page", "email_template"]), channel: z.enum(CHANNELS), topic: z.string().trim().min(3).max(500), facts: z.string().max(6000) });
 export const REVIEW_CHECKS = ["facts", "rights", "privacy", "platform", "disclosure"] as const;
+export const REVIEW_CHECK_LABELS = { facts: "Facts and weather evidence verified", rights: "Original content and approved asset rights", privacy: "Privacy, consent and no fabricated reviews", platform: "Platform rules and no misleading claims", disclosure: "AI disclosure reviewed where required" } as const;
 export function contentWarnings(body: string, facts: string): string[] {
   const issues: string[] = [];
   if (/guaranteed.{0,20}(rank|traffic|lead)|number one on google|fake testimonial|act now.{0,30}storm/i.test(body)) issues.push("Remove misleading guarantees, fabricated testimonials or storm urgency.");

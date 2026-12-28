@@ -5,6 +5,7 @@ const ES: Record<string, string> = {
   "Command Center": "Centro de comando",
   "Storm Intelligence & Canvassing": "Inteligencia de tormentas y prospección",
   "First on the Door": "Primero en la puerta",
+  "Proactive Outreach": "Alcance proactivo",
   Calendar: "Calendario",
   "System Analytics": "Analítica del sistema",
   Sales: "Ventas",
