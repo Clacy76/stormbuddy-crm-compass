@@ -1,13 +1,19 @@
 import { createServerFn } from '@tanstack/react-start';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { z } from 'zod';
-import { canReadPlatform, canManagePlatform, summarizeStatuses } from './platform-admin';
+import { canReadPlatform, canManagePlatform, requirePlatformSuperAdmin, summarizeStatuses } from './platform-admin';
 import { effectiveControls } from './operational-controls';
 
 export const getPlatformRole = createServerFn({method:'GET'}).middleware([requireSupabaseAuth]).handler(async ({context}) => {
   const {data,error} = await context.supabase.from('platform_roles').select('role').eq('user_id',context.userId).maybeSingle();
   if(error) throw new Error('Unable to verify platform access');
   return canReadPlatform(data?.role) ? data?.role ?? null : null;
+});
+
+/** Opens the Partner Office walkthrough: the signed-in user's own platform role is read from the database on every call. */
+export const verifyPartnerOfficeAccess = createServerFn({method:'GET'}).middleware([requireSupabaseAuth]).handler(async ({context}) => {
+  await requirePlatformSuperAdmin(context);
+  return {allowed:true as const};
 });
 
 export const getPlatformOverview = createServerFn({method:'GET'}).middleware([requireSupabaseAuth]).handler(async ({context}) => {

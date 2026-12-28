@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { applyAction, canOpen, demoOffice, illustrativeShareCents, isPartnerPreviewHost, letterDraft, serviceInvoiceLedger, sharedWork, viewsFor, visibleWork, type OfficeAction, type OfficeState, type Persona } from "./partner-office";
+import { applyAction, canOpen, demoOffice, illustrativeShareCents, letterDraft, serviceInvoiceLedger, sharedWork, viewsFor, visibleWork, type OfficeAction, type OfficeState, type Persona } from "./partner-office";
 
 const NOW = 1_800_000_000_000;
 const manager: Persona = { kind: "manager" };
@@ -134,11 +134,6 @@ describe("partner correspondence", () => {
 });
 
 describe("partner office isolation", () => {
-  it("stays off the published site", () => {
-    for (const h of ["newlook.stormbuddy.co", "stormbuddy-crm-compass.lovable.app", "preview--x.example.com"]) expect(isPartnerPreviewHost(h)).toBe(false);
-    for (const h of ["localhost", "id-preview-2--57bab958-80ba-4682-a74a-cdec72e772d6.lovable.app", "57bab958-80ba-4682-a74a-cdec72e772d6.lovableproject.com"]) expect(isPartnerPreviewHost(h)).toBe(true);
-  });
-
   it("has no database, server function, network or browser-storage call in its files", () => {
     for (const f of ["src/lib/partner-office.ts", "src/components/app/PartnerOffice.tsx", "src/components/app/PartnerOfficeBilling.tsx", "src/components/app/PartnerOfficeShell.tsx", "src/routes/_authenticated/partner-office.tsx"]) {
       expect(readFileSync(f, "utf8"), f).not.toMatch(/integrations\/supabase|useServerFn|createServerFn|fetch\(|localStorage|useCrm|useCompany/);

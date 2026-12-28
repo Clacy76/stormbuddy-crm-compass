@@ -755,5 +755,6 @@ Approved plan: .lovable/plan/storm-buddy-platform-optimization-plan-2026-11-01.m
 - [x] Isolated `/partner-office` demo in the native shell with fictional in-memory data; manager, writer and contractor views. Draft preview only, not merged or published.
 - [x] Demo My Profile and shared-only contractor job/documents links; editable example initials, no logo upload or real branding.
 - [x] Demo logo picker, service invoice tied to the approved quote, and branded correspondence drafts; browser-only, nothing sent, stored or billed.
+- [x] Super Admin entrance, server-checked super-admin gate on every address, return link and sample-data label. Waiting on Curtis to accept the draft and publish.
 - [ ] Waiting on Curtis: approve building real partner accounts, a per-job sharing contract, staff access, file sharing, sending and any referral terms.
 - [ ] Live-version gaps and approvals: `docs/partner-office-production-gaps.md`.

@@ -260,19 +260,6 @@ export function illustrativeShareCents(referrals: Referral[], tier: keyof typeof
   return Math.round((collected * REFERRAL_RATES[tier]) / 100);
 }
 
-/** The demo opens only on this computer and on Lovable preview addresses, never on the published site. */
-export function isPartnerPreviewHost(hostname: string): boolean {
-  const h = hostname.toLowerCase();
-  if (h === "localhost" || h === "127.0.0.1") return true;
-  if (/\.(lovableproject|lovableproject-dev)\.com$/.test(h)) return true;
-  const suffix = /\.(lovable\.app|gpt-eng\.com|gptengineer\.run)$/;
-  if (!suffix.test(h)) return false;
-  const labels = h.replace(suffix, "").split(".");
-  const first = labels[0] ?? "";
-  if (/^(?:id-preview|preview)(?:-[a-z0-9]+)?--.+$/.test(first) || /^project--[0-9a-f-]{36}-dev$/.test(first)) return true;
-  return labels.length === 2 && /^live--[0-9a-f-]{36}(?:-thr[_-][a-z0-9]+)?$/.test(first);
-}
-
 const H = 3600_000;
 
 /** Fictional starting records. Addresses use invented streets and example.com contacts. */

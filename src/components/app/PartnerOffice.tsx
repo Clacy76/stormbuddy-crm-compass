@@ -45,11 +45,11 @@ export function PartnerOffice({ view: asked, jobId, contractorId }: { view: Part
   const job = jobId ? visibleWork(state, persona).find((w) => w.id === jobId) : undefined;
   const picked = persona.kind === "manager" ? "manager" : `${persona.kind}:${persona.id}`;
 
-  const controls = <label className="flex items-center gap-2 text-xs font-medium"><span className="shrink-0">View as</span>
-    <select aria-label="View the demo as" className={selectCls} value={picked} onChange={(e) => { const [kind, id = ""] = e.target.value.split(":"); setPersona(kind === "writer" ? { kind, id } : kind === "contractor" ? { kind, id } : { kind: "manager" }); }}>
-      <option value="manager">Office manager</option>
-      {state.writers.map((w) => <option key={w.id} value={`writer:${w.id}`}>{w.name}</option>)}
-      {state.contractors.filter((c) => c.state === "active").map((c) => <option key={c.id} value={`contractor:${c.id}`}>{c.company}</option>)}
+  const controls = <label className="flex min-w-0 items-center gap-2 text-xs font-medium"><span className="shrink-0">View as</span>
+    <select aria-label="View the demo as" className={`${selectCls} min-w-0`} value={picked} onChange={(e) => { const [kind, id = ""] = e.target.value.split(":"); setPersona(kind === "writer" ? { kind, id } : kind === "contractor" ? { kind, id } : { kind: "manager" }); }}>
+      <option value="manager">Supplementer: office manager</option>
+      {state.writers.map((w) => <option key={w.id} value={`writer:${w.id}`}>Supplementer: {w.name}</option>)}
+      {state.contractors.filter((c) => c.state === "active").map((c) => <option key={c.id} value={`contractor:${c.id}`}>Contractor: {c.company}</option>)}
     </select></label>;
 
   // Billing and letters need the manager's view and a job that contractor still shares.

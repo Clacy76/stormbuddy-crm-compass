@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import { Check, ChevronRight, FlaskConical, FolderOpen, Handshake, LayoutDashboard, ListChecks, Palette, ReceiptText, UsersRound, Wallet } from "lucide-react";
+import { ArrowLeft, Check, ChevronRight, FlaskConical, FolderOpen, Handshake, LayoutDashboard, ListChecks, Palette, ReceiptText, UsersRound, Wallet } from "lucide-react";
 import { Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarTrigger, useSidebar } from "@/components/ui/sidebar";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -88,12 +88,12 @@ export function PartnerOfficeShell({ view, views, controls, children }: { view: 
           <header className="crm-topbar sticky top-0 z-30 flex h-14 items-center gap-3 overflow-x-auto px-4 shadow-sm md:overflow-visible">
             <SidebarTrigger className="text-foreground hover:bg-accent" />
             <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-sm"><Link to="/partner-office" search={{}} className="text-muted-foreground hover:text-foreground">Partner Office</Link><ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground" /><span className="truncate font-semibold text-ink">{label(view)}</span></nav>
-            <div className="ml-auto flex items-center gap-2 [&>*]:shrink-0"><AppearanceMenu /><ThemeToggle /></div>
+            <div className="ml-auto flex items-center gap-2 [&>*]:shrink-0"><Button asChild size="sm" variant="outline"><Link to="/super-admin" aria-label="Return to Super Admin"><ArrowLeft /><span><span className="hidden sm:inline">Return to </span>Super Admin</span></Link></Button><AppearanceMenu /><ThemeToggle /></div>
           </header>
           <main className="min-w-0 flex-1 p-4 md:p-5">
             <div role="note" className="mb-4 flex flex-wrap items-center gap-2 rounded-lg border border-primary/40 bg-primary/10 px-3 py-2 text-sm">
-              <FlaskConical className="h-4 w-4 text-primary" /><span className="font-semibold">DEMO PREVIEW</span>
-              <span className="min-w-0 text-muted-foreground">Fictional companies and jobs. Nothing is saved, sent or charged. Reloading starts over.</span>
+              <FlaskConical className="h-4 w-4 text-primary" /><strong className="min-w-0 flex-1 font-semibold sm:flex-none">Admin walkthrough / sample data — not connected to live contractors</strong>
+              <span className="min-w-0 text-muted-foreground">Fictional companies and jobs. You stay signed in as yourself. Nothing is saved, sent or charged. Reloading starts over.</span>
               <div className="min-w-0 sm:ml-auto">{controls}</div>
             </div>
             {children}

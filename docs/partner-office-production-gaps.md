@@ -1,6 +1,6 @@
 # Partner Office: what a live version still needs
 
-Status December 28, 2026: `/partner-office` is a demo on preview addresses only. Data, roles and permissions are simulated in the browser and reset on reload. None of the items below exist yet; each needs Curtis's approval before work starts.
+Status December 28, 2026: `/partner-office` is a sample-data walkthrough that only a server-verified platform super admin can open, on every address. Data, roles and permissions are simulated in the browser and reset on reload. None of the items below exist yet; each needs Curtis's approval before work starts.
 
 | Area | Demo today | Needed before real use |
 | --- | --- | --- |
