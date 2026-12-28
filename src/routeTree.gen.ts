@@ -19,6 +19,7 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as DotwellKnownAppleAppSiteAssociationRouteImport } from './routes/[.]well-known/apple-app-site-association'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedHomeRouteImport } from './routes/_authenticated/home'
+import { Route as AuthenticatedPartnerOfficeRouteImport } from './routes/_authenticated/partner-office'
 import { Route as AuthenticatedSuperAdminRouteImport } from './routes/_authenticated/super-admin'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as ApiTranscribeRouteImport } from './routes/api/transcribe'
@@ -173,6 +174,12 @@ const AuthenticatedHomeRoute = AuthenticatedHomeRouteImport.update({
   path: '/home',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedPartnerOfficeRoute =
+  AuthenticatedPartnerOfficeRouteImport.update({
+    id: '/partner-office',
+    path: '/partner-office',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedSuperAdminRoute = AuthenticatedSuperAdminRouteImport.update({
   id: '/super-admin',
   path: '/super-admin',
@@ -779,6 +786,7 @@ export interface FileRoutesByFullPath {
   '/.well-known/apple-app-site-association': typeof DotwellKnownAppleAppSiteAssociationRoute
   '/dashboard': typeof AuthenticatedDashboardRouteWithChildren
   '/home': typeof AuthenticatedHomeRoute
+  '/partner-office': typeof AuthenticatedPartnerOfficeRoute
   '/super-admin': typeof AuthenticatedSuperAdminRoute
   '/api/chat': typeof ApiChatRoute
   '/api/transcribe': typeof ApiTranscribeRoute
@@ -892,6 +900,7 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/.well-known/apple-app-site-association': typeof DotwellKnownAppleAppSiteAssociationRoute
   '/home': typeof AuthenticatedHomeRoute
+  '/partner-office': typeof AuthenticatedPartnerOfficeRoute
   '/super-admin': typeof AuthenticatedSuperAdminRoute
   '/api/chat': typeof ApiChatRoute
   '/api/transcribe': typeof ApiTranscribeRoute
@@ -1008,6 +1017,7 @@ export interface FileRoutesById {
   '/.well-known/apple-app-site-association': typeof DotwellKnownAppleAppSiteAssociationRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRouteWithChildren
   '/_authenticated/home': typeof AuthenticatedHomeRoute
+  '/_authenticated/partner-office': typeof AuthenticatedPartnerOfficeRoute
   '/_authenticated/super-admin': typeof AuthenticatedSuperAdminRoute
   '/api/chat': typeof ApiChatRoute
   '/api/transcribe': typeof ApiTranscribeRoute
@@ -1124,6 +1134,7 @@ export interface FileRouteTypes {
     | '/.well-known/apple-app-site-association'
     | '/dashboard'
     | '/home'
+    | '/partner-office'
     | '/super-admin'
     | '/api/chat'
     | '/api/transcribe'
@@ -1237,6 +1248,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/.well-known/apple-app-site-association'
     | '/home'
+    | '/partner-office'
     | '/super-admin'
     | '/api/chat'
     | '/api/transcribe'
@@ -1352,6 +1364,7 @@ export interface FileRouteTypes {
     | '/.well-known/apple-app-site-association'
     | '/_authenticated/dashboard'
     | '/_authenticated/home'
+    | '/_authenticated/partner-office'
     | '/_authenticated/super-admin'
     | '/api/chat'
     | '/api/transcribe'
@@ -1570,6 +1583,13 @@ declare module '@tanstack/react-router' {
       path: '/home'
       fullPath: '/home'
       preLoaderRoute: typeof AuthenticatedHomeRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/partner-office': {
+      id: '/_authenticated/partner-office'
+      path: '/partner-office'
+      fullPath: '/partner-office'
+      preLoaderRoute: typeof AuthenticatedPartnerOfficeRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/super-admin': {
@@ -2466,6 +2486,7 @@ const AuthenticatedDashboardRouteWithChildren =
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRouteWithChildren
   AuthenticatedHomeRoute: typeof AuthenticatedHomeRoute
+  AuthenticatedPartnerOfficeRoute: typeof AuthenticatedPartnerOfficeRoute
   AuthenticatedSuperAdminRoute: typeof AuthenticatedSuperAdminRoute
   AuthenticatedAdminInviteTokenRoute: typeof AuthenticatedAdminInviteTokenRoute
   AuthenticatedSuperAdminAccessRequestsRoute: typeof AuthenticatedSuperAdminAccessRequestsRoute
@@ -2479,6 +2500,7 @@ interface AuthenticatedRouteRouteChildren {
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedDashboardRoute: AuthenticatedDashboardRouteWithChildren,
   AuthenticatedHomeRoute: AuthenticatedHomeRoute,
+  AuthenticatedPartnerOfficeRoute: AuthenticatedPartnerOfficeRoute,
   AuthenticatedSuperAdminRoute: AuthenticatedSuperAdminRoute,
   AuthenticatedAdminInviteTokenRoute: AuthenticatedAdminInviteTokenRoute,
   AuthenticatedSuperAdminAccessRequestsRoute:

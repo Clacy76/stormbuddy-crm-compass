@@ -750,3 +750,7 @@ Approved plan: .lovable/plan/storm-buddy-platform-optimization-plan-2026-11-01.m
 - [x] Workspace type (migration 0141), Super Admin entrance, business-prospect list/detail on the existing leads route, Apollo import mode, saved-prospect filters, email outcomes, trimmed menu. Preview only.
 - [ ] Owner action: press Internal Sales CRM on Super Admin and confirm Create (not done by the build); then add team members through the normal team invitation.
 - [ ] NOT VERIFIED: prospect screens against a real workspace, live business search (no lookup was run), calendar/reminder round trip.
+
+## Supplement Partner Office demo (Dec 28, 2026)
+- [x] Isolated `/partner-office` demo in the native shell with fictional in-memory data; manager, writer and contractor views. Draft preview only, not merged or published.
+- [ ] Waiting on Curtis: approve building real partner accounts, a per-job sharing contract, staff access, file sharing, sending and any referral terms.
