@@ -10,9 +10,10 @@ import { CollapseSection } from "@/components/app/CollapseSection";
 import { MetricRow } from "@/components/app/CrmUi";
 import { PageHead, Panel } from "@/components/app/P2";
 import { PartnerOfficeShell } from "@/components/app/PartnerOfficeShell";
+import { BrandMark, InsurerPermissionForm, InvoiceEditor, Invoices, LetterEditor, LogoPicker, useLocalLogo, type Brand, type OfficeCtx } from "@/components/app/PartnerOfficeBilling";
 import { approvedItems, supplementTotal } from "@/lib/macy-rules";
 import { avgPitchDegrees, fmtPitch, fmtSqft, fmtSquares, sqftFromM2, squares, squaresWithWaste } from "@/lib/roof-math";
-import { applyAction, canOpen, demoOffice, illustrativeShareCents, officeCounts, sharedWork, REFERRAL_RATES, STATUS_LABEL, viewsFor, visibleWork, type OfficeAction, type OfficeState, type PartnerView, type Persona, type Work } from "@/lib/partner-office";
+import { applyAction, canOpen, demoOffice, illustrativeShareCents, officeCounts, sharedWork, REFERRAL_RATES, STATUS_LABEL, viewsFor, visibleWork, type OfficeAction, type OfficeProfile, type OfficeState, type PartnerView, type Persona, type Work } from "@/lib/partner-office";
 
 const usd = (n: number) => n.toLocaleString("en-US", { style: "currency", currency: "USD" });
 const cents = (n: number) => usd(n / 100);
@@ -24,12 +25,14 @@ const dueText = (w: Work, now: number) => {
 };
 const selectCls = "h-9 max-w-full rounded-md border border-input bg-background px-2 text-sm text-foreground";
 
-type Ctx = { state: OfficeState; persona: Persona; now: number; act: (a: OfficeAction, ok: string) => boolean };
+type Ctx = OfficeCtx;
 
 export function PartnerOffice({ view: asked, jobId, contractorId }: { view: PartnerView; jobId: string | undefined; contractorId: string | undefined }) {
   const [now] = useState(() => Date.now());
   const [state, setState] = useState(() => demoOffice(now));
-  const [profile, setProfile] = useState({ name: "Veristra (Demo)", logo: "VD", business: "Supplement and estimate partner office — fictional business information.", specialties: "Supplements, residential estimates, commercial takeoffs", area: "Example service area: Texas and Oklahoma", contact: "Office team · office@example.com · (202) 555-0148", turnaround: "Supplement: 48 hours · estimate: 3 business days", pricing: "Illustrative only: supplement $250 · estimate $400 · commercial takeoff quoted per job" });
+  const [profile, setProfile] = useState<OfficeProfile>({ name: "Veristra (Demo)", logo: "VD", business: "Supplement and estimate partner office — fictional business information.", specialties: "Supplements, residential estimates, commercial takeoffs", area: "Example service area: Texas and Oklahoma", contact: "Office team · office@example.com · (202) 555-0148", turnaround: "Supplement: 48 hours · estimate: 3 business days", pricing: "Illustrative only: supplement $250 · estimate $400 · commercial takeoff quoted per job" });
+  const [logoUrl, setLogo] = useLocalLogo();
+  const brand: Brand = { profile, logoUrl };
   const [persona, setPersona] = useState<Persona>({ kind: "manager" });
   const act = (a: OfficeAction, ok: string) => {
     const r = applyAction(state, persona, a, Date.now());
@@ -49,10 +52,13 @@ export function PartnerOffice({ view: asked, jobId, contractorId }: { view: Part
       {state.contractors.filter((c) => c.state === "active").map((c) => <option key={c.id} value={`contractor:${c.id}`}>{c.company}</option>)}
     </select></label>;
 
-  return <PartnerOfficeShell view={jobId ? "queue" : view} views={views} controls={controls}>
-    {jobId ? (job ? <JobOffice key={job.id} ctx={ctx} w={job} /> : <Locked text="This job isn't part of the view you picked." />)
-      : view === "profile" ? <Profile profile={profile} save={setProfile} ctx={ctx} /> : view === "home" ? <Home ctx={ctx} /> : view === "contractors" ? <Contractors ctx={ctx} /> : view === "writers" ? <Writers ctx={ctx} />
-      : view === "documents" ? <Documents ctx={ctx} contractorId={contractorId} /> : view === "referrals" ? <Referrals ctx={ctx} /> : <Queue ctx={ctx} contractorId={contractorId} />}
+  // Billing and letters need the manager's view and a job that contractor still shares.
+  const desk = job && persona.kind === "manager" && canOpen(state, persona, job) && (view === "invoices" || view === "documents") ? view : null;
+
+  return <PartnerOfficeShell view={jobId ? desk ?? "queue" : view} views={views} controls={controls}>
+    {jobId ? (job && desk === "invoices" ? <InvoiceEditor key={job.id} ctx={ctx} w={job} brand={brand} /> : job && desk === "documents" ? <LetterEditor key={job.id} ctx={ctx} w={job} brand={brand} /> : job ? <JobOffice key={job.id} ctx={ctx} w={job} /> : <Locked text="This job isn't part of the view you picked." />)
+      : view === "profile" ? <Profile brand={brand} setLogo={setLogo} save={setProfile} ctx={ctx} /> : view === "home" ? <Home ctx={ctx} /> : view === "contractors" ? <Contractors ctx={ctx} /> : view === "writers" ? <Writers ctx={ctx} />
+      : view === "documents" ? <Documents ctx={ctx} contractorId={contractorId} /> : view === "invoices" ? <Invoices ctx={ctx} /> : view === "referrals" ? <Referrals ctx={ctx} /> : <Queue ctx={ctx} contractorId={contractorId} />}
   </PartnerOfficeShell>;
 }
 
@@ -100,21 +106,21 @@ function Home({ ctx }: { ctx: Ctx }) {
   </div>;
 }
 
-type DemoProfile = { name: string; logo: string; business: string; specialties: string; area: string; contact: string; turnaround: string; pricing: string };
-function Profile({ profile, save, ctx }: { profile: DemoProfile; save: (p: DemoProfile) => void; ctx: Ctx }) {
+function Profile({ brand, setLogo, save, ctx }: { brand: Brand; setLogo: (url: string) => void; save: (p: OfficeProfile) => void; ctx: Ctx }) {
+  const { profile } = brand;
   const [draft, setDraft] = useState(profile);
-  const labels: Record<keyof DemoProfile, string> = { name: "Company name", logo: "Example logo initials", business: "Business information", specialties: "Specialties", area: "Service area", contact: "Business contact", turnaround: "Turnaround", pricing: "Illustrative pricing" };
+  const labels: Record<keyof OfficeProfile, string> = { name: "Company name", logo: "Initials when there is no logo", business: "Business information", specialties: "Specialties", area: "Service area", contact: "Business contact", turnaround: "Turnaround", pricing: "Illustrative pricing" };
   return <div className="space-y-5">
     <Head title="My Profile" sub="Your partner company profile. Example branding only; changes stay in this demo until reload." />
     <div className="grid gap-4 lg:grid-cols-2">
-      <Panel title="Company profile"><form className="space-y-3" onSubmit={(e) => { e.preventDefault(); save(draft); toast.success("Profile updated (demo only)"); }}>
-        {(Object.keys(labels) as (keyof DemoProfile)[]).map((k) => <label key={k} className="block text-xs font-medium">{labels[k]}<Input className="mt-1" required={k === "name" || k === "logo"} maxLength={k === "logo" ? 4 : 300} value={draft[k]} onChange={(e) => setDraft((p) => ({ ...p, [k]: e.target.value }))} /></label>)}
+      <Panel title="Company profile"><LogoPicker brand={brand} setLogo={setLogo} /><form className="space-y-3" onSubmit={(e) => { e.preventDefault(); save(draft); toast.success("Profile updated (demo only)"); }}>
+        {(Object.keys(labels) as (keyof OfficeProfile)[]).map((k) => <label key={k} className="block text-xs font-medium">{labels[k]}<Input className="mt-1" required={k === "name" || k === "logo"} maxLength={k === "logo" ? 4 : 300} value={draft[k]} onChange={(e) => setDraft((p) => ({ ...p, [k]: e.target.value }))} /></label>)}
         <Button type="submit" size="sm">Update demo profile</Button>
       </form></Panel>
       <div className="space-y-4"><Panel title="Profile preview" action={<Badge variant="outline">Example only</Badge>}>
-        <div className="mb-4 flex items-center gap-3"><span role="img" aria-label="Example company logo" className="grid h-16 w-16 shrink-0 place-items-center rounded-lg bg-primary text-xl font-bold text-primary-foreground">{profile.logo}</span><p className="font-display text-xl font-bold text-ink">{profile.name}</p></div>
-        <dl className="space-y-3 text-sm">{(Object.keys(labels) as (keyof DemoProfile)[]).filter((k) => k !== "name" && k !== "logo").map((k) => <div key={k}><dt className="text-xs text-muted-foreground">{labels[k]}</dt><dd className="break-words">{profile[k]}</dd></div>)}</dl>
-        <p className="mt-4 text-xs text-muted-foreground">No actual Veristra logo is used. Pricing and turnaround are fictional, not commitments. Provider invoices contractors directly.</p>
+        <div className="mb-4 flex items-center gap-3"><BrandMark brand={brand} /><p className="font-display text-xl font-bold text-ink">{profile.name}</p></div>
+        <dl className="space-y-3 text-sm">{(Object.keys(labels) as (keyof OfficeProfile)[]).filter((k) => k !== "name" && k !== "logo").map((k) => <div key={k}><dt className="text-xs text-muted-foreground">{labels[k]}</dt><dd className="break-words">{profile[k]}</dd></div>)}</dl>
+        <p className="mt-4 text-xs text-muted-foreground">No actual Veristra logo is used. Pricing and turnaround are fictional, not commitments. Your logo and contact details also appear on invoices and letters.</p>
       </Panel><Panel title="Connected contractors"><ul className="space-y-2">{ctx.state.contractors.map((c) => <li key={c.id}><Link className="text-sm font-medium text-primary underline" to="/partner-office" search={{ view: "queue", contractor: c.id }}>{c.company}</Link><span className="ml-2 text-xs text-muted-foreground">{c.state} · {sharedWork(ctx.state, ctx.persona, c.id).length} shared jobs</span></li>)}</ul></Panel></div>
     </div>
   </div>;
@@ -180,8 +186,8 @@ function Documents({ ctx, contractorId }: { ctx: Ctx; contractorId: string | und
   return <div className="space-y-5">
     <Head title="Documents & Messages" sub="Files and notes from shared jobs only. File names are examples, so there is nothing to download." />
     {rows.length === 0 && <p className="text-sm text-muted-foreground">No shared jobs in this view.</p>}
-    {rows.map((w) => <Panel key={w.id} title={`${w.id} · ${w.customer}`} action={<Button size="sm" variant="outline" asChild><Link to="/partner-office" search={{ job: w.id }}>Open {w.id}</Link></Button>}>
-      <div className="grid gap-4 md:grid-cols-2"><DocList w={w} /><Notes w={w} /></div></Panel>)}
+    {rows.map((w) => <Panel key={w.id} title={`${w.id} · ${w.customer}`} action={<div className="flex flex-wrap gap-2">{ctx.persona.kind === "manager" && <Button size="sm" asChild><Link to="/partner-office" search={{ view: "documents", job: w.id }} aria-label={`Draft correspondence for ${w.id}`}>Draft correspondence</Link></Button>}<Button size="sm" variant="outline" asChild><Link to="/partner-office" search={{ job: w.id }}>Open {w.id}</Link></Button></div>}>
+      <div className="grid gap-4 md:grid-cols-2"><DocList w={w} /><Notes w={w} /></div>{ctx.persona.kind === "contractor" && <InsurerPermissionForm ctx={ctx} w={w} />}</Panel>)}
   </div>;
 }
 const DocList = ({ w }: { w: Work }) => w.documents.length ? <ul className="space-y-2 text-sm">{w.documents.map((d) => <li key={d.name} className="flex items-start gap-2"><FileText className="mt-0.5 h-4 w-4 shrink-0 text-ink-primary" /><span className="min-w-0"><span className="block break-words font-medium">{d.name}</span><span className="text-xs text-muted-foreground">{d.kind} · from {d.from}</span></span></li>)}</ul> : <p className="text-sm text-muted-foreground">No files listed.</p>;
@@ -241,6 +247,7 @@ function JobOffice({ ctx, w }: { ctx: Ctx; w: Work }) {
             <p className="text-xs text-muted-foreground">{{ none: "No quote prepared.", awaiting: "Waiting for contractor approval.", approved: "Approved by the contractor.", changes: "Contractor asked for a different quote." }[w.quote]}</p>
             {manager && !closed && w.status !== "delivered" && <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); act({ type: "quote", id: w.id, cents: Math.round(Number(quote) * 100) }, "Quote ready for approval"); }}><Input aria-label="Quote in dollars" className="h-9" type="number" min={1} step="0.01" value={quote} onChange={(e) => setQuote(e.target.value)} /><Button size="sm" variant="outline" type="submit">{w.quoteCents ? "Revise quote" : "Prepare quote"}</Button></form>}
             {mine && w.quote === "awaiting" && <div className="flex flex-wrap gap-2"><Button size="sm" onClick={() => act({ type: "approveQuote", id: w.id }, "Quote approved")}>Approve quote</Button><Button size="sm" variant="outline" onClick={() => act({ type: "changeQuote", id: w.id }, "Different quote requested")}>Ask for changes</Button></div>}
+            {manager && w.quote === "approved" && <Button size="sm" variant="outline" className="w-full" asChild><Link to="/partner-office" search={{ view: "invoices", job: w.id }}><FileText />{w.invoice ? "Open service invoice" : "Draft service invoice"}</Link></Button>}
             <p className="text-xs text-muted-foreground">The office invoices the contractor directly. StormBuddy doesn't hold or move this money. Amounts are examples.</p>
           </div>
         </Panel>

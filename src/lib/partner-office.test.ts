@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { applyAction, canOpen, demoOffice, illustrativeShareCents, isPartnerPreviewHost, sharedWork, viewsFor, visibleWork, type OfficeAction, type OfficeState, type Persona } from "./partner-office";
+import { applyAction, canOpen, demoOffice, illustrativeShareCents, isPartnerPreviewHost, letterDraft, serviceInvoiceLedger, sharedWork, viewsFor, visibleWork, type OfficeAction, type OfficeState, type Persona } from "./partner-office";
 
 const NOW = 1_800_000_000_000;
 const manager: Persona = { kind: "manager" };
@@ -75,6 +75,64 @@ describe("partner office role boundary", () => {
   });
 });
 
+describe("partner service invoice", () => {
+  const today = "2026-12-28";
+  const save = (id: string, lines: { description: string; qty: number; unitCents: number }[]): OfficeAction => ({ type: "saveInvoice", id, lines, terms: "net15", today });
+
+  it("bills exactly the quote the contractor approved, in whole cents", () => {
+    const s = demoOffice(NOW);
+    expect(run(s, manager, save("PO-1001", [{ description: "Service", qty: 1, unitCents: 15001 }])).error).toContain("approved quote of $150.00");
+    expect(run(s, manager, save("PO-1001", [{ description: "Service", qty: 0, unitCents: 15000 }])).error).toBeTruthy();
+    expect(run(s, manager, save("PO-1003", [{ description: "Service", qty: 1, unitCents: 40000 }])).error).toContain("approve the service quote");
+    const saved = run(s, manager, save("PO-1001", [{ description: "Review", qty: 1.5, unitCents: 8000 }, { description: "Report", qty: 3, unitCents: 1000 }])).state;
+    expect(job(saved, "PO-1001").invoice).toMatchObject({ number: "DEMO-INV-1001", due: "2027-01-12", paidOn: null });
+    expect(serviceInvoiceLedger(job(saved, "PO-1001"), "Lone Pine")).toMatchObject({ billed: 150, paid: 0, jobId: "PO-1001" });
+  });
+
+  it("stops matching when the quote changes, and only simulates payment", () => {
+    const s = run(demoOffice(NOW), manager, save("PO-1001", [{ description: "Service", qty: 1, unitCents: 15000 }])).state;
+    const paid = run(s, manager, { type: "markPaid", id: "PO-1001", on: today }).state;
+    expect(serviceInvoiceLedger(job(paid, "PO-1001"), "Lone Pine")?.paid).toBe(150);
+    expect(job(paid, "PO-1001").audit.at(-1)?.event).toContain("no money moved");
+    const requoted = run(s, manager, { type: "quote", id: "PO-1001", cents: 20000 }).state;
+    expect(serviceInvoiceLedger(job(requoted, "PO-1001"), "Lone Pine")).toBeNull();
+  });
+
+  it("is office-manager only and closes with job sharing", () => {
+    const s = demoOffice(NOW), a = save("PO-1001", [{ description: "Service", qty: 1, unitCents: 15000 }]);
+    expect(run(s, writerA, a).error).toBeTruthy();
+    expect(run(s, lonePine, a).error).toBeTruthy();
+    expect(viewsFor(writerA)).not.toContain("invoices");
+    const off = run(s, lonePine, { type: "consent", id: "PO-1001", value: "withdrawn" }).state;
+    expect(run(off, manager, a).error).toContain("isn't shared");
+  });
+});
+
+describe("partner correspondence", () => {
+  const permission = { document: "demo-authorization.pdf", signedOn: "2026-12-20", professional: "Demo Licensed Adjuster", license: "Demo license 000, TX" };
+  const insurer = { company: "Sample Mutual (fictional)", contact: "Demo Desk", email: "desk@insurer.example.com" };
+
+  it("always addresses a contractor letter to that job's contractor", () => {
+    const s = run(demoOffice(NOW), manager, { type: "letter", id: "PO-1002", kind: "request", insurer, subject: "Files", body: "Please add them." }).state;
+    expect(job(s, "PO-1002").letters[0]?.to.email).toBe("office@bluebird.example.com");
+    const w = job(s, "PO-1002");
+    expect(letterDraft("request", w, s.contractors[1]!, "Office").body).toContain("Shingle color and product choice");
+    expect(run(s, manager, { type: "letter", id: "PO-1004", kind: "general", subject: "x", body: "x" }).error).toContain("isn't shared");
+  });
+
+  it("keeps insurer drafts locked until the contractor records complete permission", () => {
+    const s = demoOffice(NOW), letter: OfficeAction = { type: "letter", id: "PO-1001", kind: "insurer", insurer, subject: "Documents", body: "Attached." };
+    expect(run(s, manager, letter).error).toContain("signed authorization");
+    expect(run(s, manager, { type: "insurerPermission", id: "PO-1001", value: permission }).error).toBeTruthy();
+    expect(run(s, lonePine, { type: "insurerPermission", id: "PO-1001", value: { ...permission, license: " " } }).error).toBeTruthy();
+    const ok = run(s, lonePine, { type: "insurerPermission", id: "PO-1001", value: permission }).state;
+    expect(job(run(ok, manager, letter).state, "PO-1001").letters).toHaveLength(1);
+    expect(run(ok, manager, { ...letter, insurer: { company: "", contact: "", email: "" } }).error).toBeTruthy();
+    const withdrawn = run(ok, lonePine, { type: "insurerPermission", id: "PO-1001", value: null }).state;
+    expect(run(withdrawn, manager, letter).error).toBeTruthy();
+  });
+});
+
 describe("partner office isolation", () => {
   it("stays off the published site", () => {
     for (const h of ["newlook.stormbuddy.co", "stormbuddy-crm-compass.lovable.app", "preview--x.example.com"]) expect(isPartnerPreviewHost(h)).toBe(false);
@@ -82,7 +140,7 @@ describe("partner office isolation", () => {
   });
 
   it("has no database, server function, network or browser-storage call in its files", () => {
-    for (const f of ["src/lib/partner-office.ts", "src/components/app/PartnerOffice.tsx", "src/components/app/PartnerOfficeShell.tsx", "src/routes/_authenticated/partner-office.tsx"]) {
+    for (const f of ["src/lib/partner-office.ts", "src/components/app/PartnerOffice.tsx", "src/components/app/PartnerOfficeBilling.tsx", "src/components/app/PartnerOfficeShell.tsx", "src/routes/_authenticated/partner-office.tsx"]) {
       expect(readFileSync(f, "utf8"), f).not.toMatch(/integrations\/supabase|useServerFn|createServerFn|fetch\(|localStorage|useCrm|useCompany/);
     }
   });

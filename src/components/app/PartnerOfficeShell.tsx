@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import { Check, ChevronRight, FlaskConical, FolderOpen, Handshake, LayoutDashboard, ListChecks, Palette, UsersRound, Wallet } from "lucide-react";
+import { Check, ChevronRight, FlaskConical, FolderOpen, Handshake, LayoutDashboard, ListChecks, Palette, ReceiptText, UsersRound, Wallet } from "lucide-react";
 import { Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarTrigger, useSidebar } from "@/components/ui/sidebar";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -19,6 +19,7 @@ export const PARTNER_NAV: Record<PartnerView, { label: string; icon: typeof Pale
   queue: { label: "Work Queue", icon: ListChecks },
   writers: { label: "My Writers", icon: UsersRound },
   documents: { label: "Documents & Messages", icon: FolderOpen },
+  invoices: { label: "Invoices", icon: ReceiptText },
   referrals: { label: "Referrals & Earnings", icon: Wallet },
 };
 

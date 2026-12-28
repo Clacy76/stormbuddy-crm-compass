@@ -573,6 +573,13 @@ html[data-native="true"] body {padding-top:env(safe-area-inset-top);padding-bott
   .printing[id^="proposal-print"], .printing[id^="proposal-print"] * { visibility: visible; }
   .printing[id^="proposal-print"] { position: absolute; inset: 0; padding: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+/* Partner Office demo samples only. */
+@media print {
+  body:has(.printing[id^="partner-print"]) * { visibility: hidden; }
+  body:has(.printing[id^="partner-print"]) .crm-workspace, body:has(.printing[id^="partner-print"]) .group\/sidebar-wrapper { height: 0; min-height: 0; overflow: hidden; }
+  body .printing[id^="partner-print"], body .printing[id^="partner-print"] * { visibility: visible; }
+  body .printing[id^="partner-print"] { position: absolute; inset: 0 0 auto; overflow: visible; print-color-adjust: exact; }
+}
 @media print {
   body:has(#po-print) * { visibility: hidden; }
   #po-print, #po-print * { visibility: visible; }
