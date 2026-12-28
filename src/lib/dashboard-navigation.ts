@@ -1,4 +1,4 @@
-import { Bot, BookOpen, Building2, CalendarDays, ClipboardCheck, CloudLightning, Contact, DraftingCompass, FileSignature, FileText, Globe, GraduationCap, Handshake, HardHat, Headset, Home, KeyRound, Landmark, LayoutDashboard, Library, Lightbulb, LineChart, Mail, Mailbox, MapPinned, Megaphone, MessageSquare, Package, Phone, Puzzle, ScanLine, Settings, ShieldCheck, Store, UserCog, Users, UsersRound, Wallet, Hammer } from "lucide-react";
+import { Bot, BookOpen, Building2, CalendarDays, ClipboardCheck, CloudLightning, Contact, DraftingCompass, FileSignature, FileText, Globe, GraduationCap, Handshake, HardHat, Headset, Home, KeyRound, Landmark, LayoutDashboard, Library, Lightbulb, LineChart, Mail, MapPinned, Megaphone, MessageSquare, Package, Phone, Puzzle, ScanLine, Settings, ShieldCheck, Store, UserCog, Users, UsersRound, Wallet, Hammer } from "lucide-react";
 import { canSeePage, type Perms } from "@/lib/permissions";
 import type { DashRole } from "@/lib/dashboard-layout";
 import { INTERNAL_SALES_PAGES, isInternalSales } from "@/lib/sales-prospects";
@@ -37,7 +37,6 @@ const field: DashboardNavGroup = {
   items: [
     { to: "/dashboard/storm", label: "Storm Intelligence & Canvassing", icon: CloudLightning },
     { to: "/dashboard/first-on-the-door", label: "First on the Door", icon: ShieldCheck },
-    { to: "/dashboard/proactive-outreach", label: "Proactive Outreach", icon: Mailbox },
     { to: "/dashboard/measurements", label: "Measurements", icon: ScanLine },
     { to: "/dashboard/buddy-build", label: "Buddy Build", icon: Globe },
   ],

@@ -61,12 +61,12 @@ describe("Proactive Outreach", () => {
     expect(writeStore({ setItem: () => { throw new Error("full"); } }, "a", "b", { working: null, drafts: [] })).toBe(false);
   });
 
-  it("opens only for the owner and roles allowed to edit campaigns, right after First on the Door", () => {
+  it("opens only for the owner and roles allowed to edit campaigns, with no sidebar entry of its own", () => {
     const path = "/dashboard/proactive-outreach";
     expect(ALL_ROLES.filter((r) => canSeePage(path, permsFor(r, [])))).toEqual(["owner", "sales_manager"]);
     expect(canSeePage(path, permsFor("office", [{ role: "office", area: "campaigns", action: "edit", scope: "company" }]))).toBe(true);
     const field = dashboardNavigationFor("owner", permsFor("owner", [])).groups.find((g) => g.label === "Field")!.items.map((i) => i.label);
-    expect(field).toEqual(["Storm Intelligence & Canvassing", "First on the Door", "Proactive Outreach", "Measurements", "Buddy Build"]);
+    expect(field).toEqual(["Storm Intelligence & Canvassing", "First on the Door", "Measurements", "Buddy Build"]);
   });
 
   it("carries a Where to Knock area across and rejects bad coordinates", () => {

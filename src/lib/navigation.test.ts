@@ -14,10 +14,10 @@ describe("shared CRM navigation", () => {
   it("finds the current parent entry", () => {
     expect(currentNavigationEntry([{ to: "/dashboard" }, { to: "/dashboard/leads" }], "/dashboard/leads/lead-123")?.to).toBe("/dashboard/leads");
   });
-  it("keeps all 49 navigation capabilities exactly once, including separate estimates, plans and account access", () => {
+  it("keeps all 48 navigation capabilities exactly once, including separate estimates, plans and account access", () => {
     const paths = allNavigationItems.map((item) => item.to);
-    expect(paths).toHaveLength(49);
-    expect(new Set(paths).size).toBe(49);
+    expect(paths).toHaveLength(48);
+    expect(new Set(paths).size).toBe(48);
     expect(paths).toContain("/dashboard/login-access");
     expect(paths).toContain("/dashboard/estimates");
     expect(paths).toContain("/dashboard/plan-builder");
@@ -27,7 +27,7 @@ describe("shared CRM navigation", () => {
     const owner = dashboardNavigationFor("owner", permsFor("owner", []));
     expect(owner.groups.map((group) => group.label)).toEqual(["Sales", "Field", "Operations", "Communications", "Business"]);
     expect(owner.direct.map((item) => item.label)).toEqual(["Command Center", "Calendar"]);
-    expect(owner.all).toHaveLength(49);
+    expect(owner.all).toHaveLength(48);
     expect(owner.settings.items.map((item) => item.to)).toEqual(["/dashboard/login-access", "/dashboard/integrations", "/dashboard/audit", "/dashboard/access", "/dashboard/admin"]);
     const sales = dashboardNavigationFor("sales", permsFor("sales", []));
     expect(sales.settings.items.map((item) => item.to)).toEqual(["/dashboard/login-access", "/dashboard/admin"]);

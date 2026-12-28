@@ -95,7 +95,7 @@ export const BLANK: Template = { id: "blank", name: "Design your own", use: "Sta
   elements: [shape("paper", "front", "paper", 0, 0, 6, 4), shape("band", "front", "primary", 0, 3, 6, 1), text("headline", "front", "ink", 34, 0.3, 0.4, 5.2, 1.3), text("cta", "front", "ink", 16, 0.3, 1.9, 4, 0.4), logo("front", "onPrimary", 0.3, 3.14, 1.8, 0.7), qr(4.95, 2.91), ...back("primary", "rect")] };
 export const templateFor = (id: TemplateId): Template => TEMPLATES.find((t) => t.id === id) ?? BLANK;
 
-export const DEFAULT_COLORS = { primary: "#1f2023", accent: "#f5b01b" } as const;
+export const DEFAULT_COLORS = { primary: "#172c47", accent: "#ff783d" } as const;
 export function newMailer(company: string, brand: Partial<Mailer["brand"]> = {}): Mailer {
   const t = templateFor("inspection");
   return { template: t.id, size: "6x9", copy: { ...t.copy }, base: { ...t.copy }, brand: { company, phone: "", ...DEFAULT_COLORS, logo: null, ...brand }, art: null, artPx: 0, elements: t.elements.map((e) => ({ ...e })) };
@@ -116,7 +116,7 @@ export function readableOn(color: string): string {
   return l > 0.19 ? "#141414" : "#ffffff";
 }
 export function toneColor(t: Tone, b: Mailer["brand"]): string {
-  return { ink: "#161616", white: "#ffffff", paper: "#f4efe4", primary: b.primary, accent: b.accent, onPrimary: readableOn(b.primary), onAccent: readableOn(b.accent) }[t];
+  return { ink: "#161616", white: "#ffffff", paper: "#f0f4f9", primary: b.primary, accent: b.accent, onPrimary: readableOn(b.primary), onAccent: readableOn(b.accent) }[t];
 }
 
 /** Width in base inches of one line at a point size. The browser supplies real font metrics; tests supply a stand-in. */
@@ -205,20 +205,21 @@ export const dollars = (cents: number) => (cents / 100).toLocaleString("en-US", 
 
 export const territorySchema = z.object({ place: z.string().min(1).max(160), lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180), miles: z.number().min(0.25).max(25), source: z.enum(["search", "map", "knock", "saved"]) });
 export type Territory = z.infer<typeof territorySchema>;
-export interface OutreachSearch { step?: 1 | 2 | 3; lat?: number; lng?: number; place?: string; from?: "knock" | "saved" }
+export type AreaFrom = "knock" | "saved" | "search";
+export interface OutreachSearch { view?: "review"; lat?: number; lng?: number; place?: string; from?: AreaFrom }
 export function parseOutreachSearch(s: Record<string, unknown>): OutreachSearch {
   const out: OutreachSearch = {};
-  const step = Number(s["step"]), lat = Number(s["lat"]), lng = Number(s["lng"]);
-  if (step === 1 || step === 2 || step === 3) out.step = step;
+  const lat = Number(s["lat"]), lng = Number(s["lng"]);
+  if (s["view"] === "review") out.view = "review";
   if (s["lat"] != null && s["lng"] != null && Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180) {
     out.lat = lat; out.lng = lng;
     if (typeof s["place"] === "string" && s["place"].trim()) out.place = s["place"].trim().slice(0, 160);
-    if (s["from"] === "knock" || s["from"] === "saved") out.from = s["from"];
+    if (s["from"] === "knock" || s["from"] === "saved" || s["from"] === "search") out.from = s["from"];
   }
   return out;
 }
 export const territoryFromSearch = (s: OutreachSearch): Territory | null => s.lat == null || s.lng == null ? null : { place: s.place ?? `${s.lat.toFixed(3)}, ${s.lng.toFixed(3)}`, lat: s.lat, lng: s.lng, miles: 1, source: s.from ?? "search" };
-export const outreachLink = (z: { place: string; lat: number; lng: number }, from: "knock" | "saved"): OutreachSearch => ({ lat: z.lat, lng: z.lng, place: z.place, from });
+export const outreachLink = (z: { place: string; lat: number; lng: number }, from: AreaFrom): OutreachSearch => ({ lat: z.lat, lng: z.lng, place: z.place, from });
 /** "123 Main St, Coppell, TX 75019" -> "Coppell". A street address is never put on a card. */
 export function areaName(place: string): string {
   const parts = place.split(",").map((p) => p.trim()).filter(Boolean);
@@ -247,7 +248,7 @@ export function suggestCopy(prompt: string, place: string | null): { template: T
 
 export const draftSchema = z.object({
   id: z.string().max(60), name: z.string().min(1).max(120), status: z.enum(["working", "needs_review"]), updatedAt: z.string().max(40),
-  territory: territorySchema.nullable(), quantity: z.string().max(12), checks: z.array(z.string().max(20)).max(5), mailer: mailerSchema,
+  territory: territorySchema.nullable(), quantity: z.string().max(12), allEligible: z.boolean().optional(), checks: z.array(z.string().max(20)).max(5), mailer: mailerSchema,
 });
 export type OutreachDraft = z.infer<typeof draftSchema>;
 export interface OutreachStore { working: OutreachDraft | null; drafts: OutreachDraft[] }

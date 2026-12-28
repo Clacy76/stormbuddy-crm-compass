@@ -2,7 +2,7 @@
 
 
 ## Proactive Outreach (Dec 28, 2026, isolated draft)
-- [x] Phase 1: Field entry, territory handoff, six editable layouts, two-sided sample proof PDF, illustrative cost, on-device drafts. Not published, not merged.
+- [x] Phase 1: button in Storm Intelligence & Canvassing, area handoff, six editable layouts, two-sided sample proof PDF, illustrative cost, on-device drafts. Not published, not merged.
 - [ ] Phase 2 (waits on Curtis and print provider terms): vendor sandbox, verified address counts, real quote.
 - [ ] Phase 3 (waits on Curtis): campaign QR links, inspection attribution, analytics.
 
