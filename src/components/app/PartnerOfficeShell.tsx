@@ -13,6 +13,7 @@ import rooferArt from "@/assets/roofer-sidebar-mockup.jpg";
 import type { PartnerView } from "@/lib/partner-office";
 
 export const PARTNER_NAV: Record<PartnerView, { label: string; icon: typeof Palette }> = {
+  profile: { label: "My Profile", icon: Palette },
   home: { label: "Office Home", icon: LayoutDashboard },
   contractors: { label: "My Contractors", icon: Handshake },
   queue: { label: "Work Queue", icon: ListChecks },

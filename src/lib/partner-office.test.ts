@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { applyAction, canOpen, demoOffice, illustrativeShareCents, isPartnerPreviewHost, viewsFor, visibleWork, type OfficeAction, type OfficeState, type Persona } from "./partner-office";
+import { applyAction, canOpen, demoOffice, illustrativeShareCents, isPartnerPreviewHost, sharedWork, viewsFor, visibleWork, type OfficeAction, type OfficeState, type Persona } from "./partner-office";
 
 const NOW = 1_800_000_000_000;
 const manager: Persona = { kind: "manager" };
@@ -50,6 +50,15 @@ describe("partner office role boundary", () => {
     expect(job(s, "PO-1003").status).toBe("delivered");
     s = run(s, lonePine, { type: "revise", id: "PO-1003" }).state;
     expect(job(s, "PO-1003")).toMatchObject({ status: "accepted", revisions: 1 });
+  });
+
+  it("contractor drill-down and documents exclude unshared and unrelated jobs", () => {
+    const s = demoOffice(NOW);
+    expect(sharedWork(s, manager, "bluebird").map((w) => w.id)).toEqual(["PO-1002"]);
+    expect(sharedWork(s, writerA, "bluebird")).toEqual([]);
+    expect(sharedWork(s, bluebird, "lone-pine")).toEqual([]);
+    const off = run(s, manager, { type: "contractorState", id: "bluebird", value: "deactivated" }).state;
+    expect(sharedWork(off, manager, "bluebird")).toEqual([]);
   });
 
   it("sends work back and records who did it", () => {

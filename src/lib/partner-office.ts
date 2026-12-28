@@ -9,7 +9,7 @@ import type { ItemDecision } from "@/lib/macy-rules";
 import type { HealthReport } from "@/lib/inspections";
 import type { Segment } from "@/lib/roof-math";
 
-export const PARTNER_VIEWS = ["home", "contractors", "queue", "writers", "documents", "referrals"] as const;
+export const PARTNER_VIEWS = ["home", "profile", "contractors", "queue", "writers", "documents", "referrals"] as const;
 export type PartnerView = (typeof PARTNER_VIEWS)[number];
 
 /** Order states reused from Storm Buddy Writer Market, plus "needs_info" for work sent back to the contractor. */
@@ -61,6 +61,11 @@ export function canOpen(s: OfficeState, p: Persona, w: Work): boolean {
   const active = s.contractors.find((c) => c.id === w.contractorId)?.state === "active";
   if (!active || w.consent !== "granted") return false;
   return p.kind === "manager" || w.writerId === p.id;
+}
+
+/** Shared-only rows for contractor and document drill-downs in this demo. */
+export function sharedWork(s: OfficeState, p: Persona, contractorId?: string): Work[] {
+  return visibleWork(s, p).filter((w) => canOpen(s, p, w) && (!contractorId || w.contractorId === contractorId));
 }
 
 export type OfficeAction =

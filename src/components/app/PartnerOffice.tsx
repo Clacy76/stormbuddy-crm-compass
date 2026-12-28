@@ -12,7 +12,7 @@ import { PageHead, Panel } from "@/components/app/P2";
 import { PartnerOfficeShell } from "@/components/app/PartnerOfficeShell";
 import { approvedItems, supplementTotal } from "@/lib/macy-rules";
 import { avgPitchDegrees, fmtPitch, fmtSqft, fmtSquares, sqftFromM2, squares, squaresWithWaste } from "@/lib/roof-math";
-import { applyAction, canOpen, demoOffice, illustrativeShareCents, officeCounts, REFERRAL_RATES, STATUS_LABEL, viewsFor, visibleWork, type OfficeAction, type OfficeState, type PartnerView, type Persona, type Work } from "@/lib/partner-office";
+import { applyAction, canOpen, demoOffice, illustrativeShareCents, officeCounts, sharedWork, REFERRAL_RATES, STATUS_LABEL, viewsFor, visibleWork, type OfficeAction, type OfficeState, type PartnerView, type Persona, type Work } from "@/lib/partner-office";
 
 const usd = (n: number) => n.toLocaleString("en-US", { style: "currency", currency: "USD" });
 const cents = (n: number) => usd(n / 100);
@@ -26,9 +26,10 @@ const selectCls = "h-9 max-w-full rounded-md border border-input bg-background p
 
 type Ctx = { state: OfficeState; persona: Persona; now: number; act: (a: OfficeAction, ok: string) => boolean };
 
-export function PartnerOffice({ view: asked, jobId }: { view: PartnerView; jobId: string | undefined }) {
+export function PartnerOffice({ view: asked, jobId, contractorId }: { view: PartnerView; jobId: string | undefined; contractorId: string | undefined }) {
   const [now] = useState(() => Date.now());
   const [state, setState] = useState(() => demoOffice(now));
+  const [profile, setProfile] = useState({ name: "Veristra (Demo)", logo: "VD", business: "Supplement and estimate partner office — fictional business information.", specialties: "Supplements, residential estimates, commercial takeoffs", area: "Example service area: Texas and Oklahoma", contact: "Office team · office@example.com · (202) 555-0148", turnaround: "Supplement: 48 hours · estimate: 3 business days", pricing: "Illustrative only: supplement $250 · estimate $400 · commercial takeoff quoted per job" });
   const [persona, setPersona] = useState<Persona>({ kind: "manager" });
   const act = (a: OfficeAction, ok: string) => {
     const r = applyAction(state, persona, a, Date.now());
@@ -50,8 +51,8 @@ export function PartnerOffice({ view: asked, jobId }: { view: PartnerView; jobId
 
   return <PartnerOfficeShell view={jobId ? "queue" : view} views={views} controls={controls}>
     {jobId ? (job ? <JobOffice key={job.id} ctx={ctx} w={job} /> : <Locked text="This job isn't part of the view you picked." />)
-      : view === "home" ? <Home ctx={ctx} /> : view === "contractors" ? <Contractors ctx={ctx} /> : view === "writers" ? <Writers ctx={ctx} />
-      : view === "documents" ? <Documents ctx={ctx} /> : view === "referrals" ? <Referrals ctx={ctx} /> : <Queue ctx={ctx} />}
+      : view === "profile" ? <Profile profile={profile} save={setProfile} ctx={ctx} /> : view === "home" ? <Home ctx={ctx} /> : view === "contractors" ? <Contractors ctx={ctx} /> : view === "writers" ? <Writers ctx={ctx} />
+      : view === "documents" ? <Documents ctx={ctx} contractorId={contractorId} /> : view === "referrals" ? <Referrals ctx={ctx} /> : <Queue ctx={ctx} contractorId={contractorId} />}
   </PartnerOfficeShell>;
 }
 
@@ -99,6 +100,26 @@ function Home({ ctx }: { ctx: Ctx }) {
   </div>;
 }
 
+type DemoProfile = { name: string; logo: string; business: string; specialties: string; area: string; contact: string; turnaround: string; pricing: string };
+function Profile({ profile, save, ctx }: { profile: DemoProfile; save: (p: DemoProfile) => void; ctx: Ctx }) {
+  const [draft, setDraft] = useState(profile);
+  const labels: Record<keyof DemoProfile, string> = { name: "Company name", logo: "Example logo initials", business: "Business information", specialties: "Specialties", area: "Service area", contact: "Business contact", turnaround: "Turnaround", pricing: "Illustrative pricing" };
+  return <div className="space-y-5">
+    <Head title="My Profile" sub="Your partner company profile. Example branding only; changes stay in this demo until reload." />
+    <div className="grid gap-4 lg:grid-cols-2">
+      <Panel title="Company profile"><form className="space-y-3" onSubmit={(e) => { e.preventDefault(); save(draft); toast.success("Profile updated (demo only)"); }}>
+        {(Object.keys(labels) as (keyof DemoProfile)[]).map((k) => <label key={k} className="block text-xs font-medium">{labels[k]}<Input className="mt-1" required={k === "name" || k === "logo"} maxLength={k === "logo" ? 4 : 300} value={draft[k]} onChange={(e) => setDraft((p) => ({ ...p, [k]: e.target.value }))} /></label>)}
+        <Button type="submit" size="sm">Update demo profile</Button>
+      </form></Panel>
+      <div className="space-y-4"><Panel title="Profile preview" action={<Badge variant="outline">Example only</Badge>}>
+        <div className="mb-4 flex items-center gap-3"><span role="img" aria-label="Example company logo" className="grid h-16 w-16 shrink-0 place-items-center rounded-lg bg-primary text-xl font-bold text-primary-foreground">{profile.logo}</span><p className="font-display text-xl font-bold text-ink">{profile.name}</p></div>
+        <dl className="space-y-3 text-sm">{(Object.keys(labels) as (keyof DemoProfile)[]).filter((k) => k !== "name" && k !== "logo").map((k) => <div key={k}><dt className="text-xs text-muted-foreground">{labels[k]}</dt><dd className="break-words">{profile[k]}</dd></div>)}</dl>
+        <p className="mt-4 text-xs text-muted-foreground">No actual Veristra logo is used. Pricing and turnaround are fictional, not commitments. Provider invoices contractors directly.</p>
+      </Panel><Panel title="Connected contractors"><ul className="space-y-2">{ctx.state.contractors.map((c) => <li key={c.id}><Link className="text-sm font-medium text-primary underline" to="/partner-office" search={{ view: "queue", contractor: c.id }}>{c.company}</Link><span className="ml-2 text-xs text-muted-foreground">{c.state} · {sharedWork(ctx.state, ctx.persona, c.id).length} shared jobs</span></li>)}</ul></Panel></div>
+    </div>
+  </div>;
+}
+
 function Contractors({ ctx }: { ctx: Ctx }) {
   const [f, setF] = useState({ company: "", contact: "", email: "" });
   const [preview, setPreview] = useState<typeof f | null>(null);
@@ -109,7 +130,7 @@ function Contractors({ ctx }: { ctx: Ctx }) {
       <ul className="divide-y divide-border">{ctx.state.contractors.map((c) => {
         const shared = ctx.state.work.filter((w) => w.contractorId === c.id && canOpen(ctx.state, ctx.persona, w)).length;
         return <li key={c.id} className="grid gap-2 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"><div className="min-w-0"><p className="font-semibold text-ink">{c.company}</p><p className="break-words text-xs text-muted-foreground">{c.contact} · {c.email} · {c.since}</p><p className="text-xs text-muted-foreground">{shared} {shared === 1 ? "job" : "jobs"} shared with you</p></div>
-          <div className="flex flex-wrap items-center gap-2"><Badge variant={c.state === "active" ? "secondary" : "outline"} className="capitalize">{c.state}</Badge>
+          <div className="flex flex-wrap items-center gap-2"><Button size="sm" variant="outline" asChild><Link to="/partner-office" search={{ view: "queue", contractor: c.id }} aria-label={`View shared jobs for ${c.company}`}>Shared jobs</Link></Button><Button size="sm" variant="outline" asChild><Link to="/partner-office" search={{ view: "documents", contractor: c.id }} aria-label={`Documents and messages for ${c.company}`}>Documents & Messages</Link></Button><Badge variant={c.state === "active" ? "secondary" : "outline"} className="capitalize">{c.state}</Badge>
             {c.state === "pending" && <Button size="sm" variant="outline" onClick={() => ctx.act({ type: "contractorState", id: c.id, value: "active" }, `${c.company} joined`)}>Simulate joining</Button>}
             {c.state === "active" && <Button size="sm" variant="ghost" onClick={() => ctx.act({ type: "contractorState", id: c.id, value: "deactivated" }, "Contractor deactivated, job access closed")}>Deactivate</Button>}</div></li>; })}</ul>
     </Panel>
@@ -130,13 +151,14 @@ function Contractors({ ctx }: { ctx: Ctx }) {
   </div>;
 }
 
-function Queue({ ctx }: { ctx: Ctx }) {
+function Queue({ ctx, contractorId }: { ctx: Ctx; contractorId: string | undefined }) {
   const [filter, setFilter] = useState("all");
-  const all = visibleWork(ctx.state, ctx.persona);
+  const all = contractorId ? sharedWork(ctx.state, ctx.persona, contractorId) : visibleWork(ctx.state, ctx.persona);
   const rows = filter === "all" ? all : all.filter((w) => w.status === filter);
   const sub = ctx.persona.kind === "manager" ? "Every request sent to your office. Details open only for jobs the contractor shared." : ctx.persona.kind === "writer" ? "Only the work assigned to you." : "Your own requests. You control what the office can open.";
   return <div className="space-y-5">
-    <Head title="Work Queue" sub={sub} />
+    <Head title="Work Queue" sub={contractorId ? `${company(ctx.state, contractorId)} · Permitted shared jobs only.` : sub} />
+    {contractorId && <Button variant="outline" size="sm" asChild><Link to="/partner-office" search={{ view: "documents", contractor: contractorId }}>Documents & Messages for this contractor</Link></Button>}
     <Panel title={`${rows.length} ${rows.length === 1 ? "request" : "requests"}`} action={<select aria-label="Filter by status" className={selectCls} value={filter} onChange={(e) => setFilter(e.target.value)}><option value="all">All statuses</option>{(["requested", "accepted", "needs_info", "delivered", "declined"] as const).map((s) => <option key={s} value={s}>{STATUS_LABEL[s]}</option>)}</select>}>
       <WorkList ctx={ctx} rows={rows} empty="Nothing here with that status." />
     </Panel>
@@ -153,8 +175,8 @@ function Writers({ ctx }: { ctx: Ctx }) {
   </div>;
 }
 
-function Documents({ ctx }: { ctx: Ctx }) {
-  const rows = visibleWork(ctx.state, ctx.persona).filter((w) => canOpen(ctx.state, ctx.persona, w));
+function Documents({ ctx, contractorId }: { ctx: Ctx; contractorId: string | undefined }) {
+  const rows = sharedWork(ctx.state, ctx.persona, contractorId);
   return <div className="space-y-5">
     <Head title="Documents & Messages" sub="Files and notes from shared jobs only. File names are examples, so there is nothing to download." />
     {rows.length === 0 && <p className="text-sm text-muted-foreground">No shared jobs in this view.</p>}
@@ -192,7 +214,7 @@ function JobOffice({ ctx, w }: { ctx: Ctx; w: Work }) {
   if (!canOpen(state, persona, w)) return <div className="space-y-4"><Locked text={`${company(state, w.contractorId)} hasn't shared ${w.id} with your office. Only the contractor can open it.`} /></div>;
   const closed = w.status === "declined" || w.status === "cancelled";
   return <div className="space-y-4">
-    <div className="flex flex-wrap items-center gap-2"><Button variant="outline" size="sm" asChild><Link to="/partner-office" search={{ view: "queue" }}>← Work Queue</Link></Button><StatusBadge w={w} /><span className="text-sm text-muted-foreground">{dueText(w, ctx.now)} · {w.turnaround} turnaround</span></div>
+    <div className="flex flex-wrap items-center gap-2"><Button variant="outline" size="sm" asChild><Link to="/partner-office" search={{ view: "queue" }}>← Work Queue</Link></Button><Button size="sm" variant="outline" asChild><Link to="/partner-office" search={{ view: "documents", contractor: w.contractorId }}>Documents & Messages</Link></Button><StatusBadge w={w} /><span className="text-sm text-muted-foreground">{dueText(w, ctx.now)} · {w.turnaround} turnaround</span></div>
     <Head title={`${w.type} · ${w.customer}`} sub={`${w.id} · ${w.address} · ${company(state, w.contractorId)}`} />
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
       <div className="min-w-0 space-y-4"><EvidencePanel ctx={ctx} w={w} /></div>
