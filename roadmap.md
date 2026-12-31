@@ -758,3 +758,9 @@ Approved plan: .lovable/plan/storm-buddy-platform-optimization-plan-2026-11-01.m
 - [x] Super Admin entrance, server-checked super-admin gate on every address, return link and sample-data label. Waiting on Curtis to accept the draft and publish.
 - [ ] Waiting on Curtis: approve building real partner accounts, a per-job sharing contract, staff access, file sharing, sending and any referral terms.
 - [ ] Live-version gaps and approvals: `docs/partner-office-production-gaps.md`.
+
+## Approved corporate logo update — Dec 31, 2026
+- [x] Import exact local industrial wordmark and unused protection shield; retain previous artwork for rollback.
+- [x] Replace corporate imagery in QXO demo, dashboard sidebar, Partner Office shell, Gmail information page, shared auth email image and browser icons only. Preserve all partner/customer branding and behavior.
+- [x] Public QXO/Gmail desktop/mobile light/dark and synthetic Partner Office expanded/collapsed/mobile checks passed; typecheck exit 0; 28 focused tests passed. Details: docs/corporate-logo-update-2026-12-31.md.
+- Publication remains owner-controlled; no deployment or backend changes authorized. Authenticated dashboard/partner routes not exercised with live data.

@@ -17,7 +17,7 @@ import { CrmProvider } from "@/components/app/CrmContext";
 import { SupportWidget } from "@/components/app/SupportWidget";
 import { Stormy } from "@/components/app/Stormy";
 import { CreateMenu, GlobalSearch, usePins, useRecentPages } from "@/components/app/GlobalNav";
-import logoMark from "@/assets/stormbuddy-logo-cropped.png";
+import logoMark from "@/assets/stormbuddy-industrial-wordmark.png";
 import rooferArt from "@/assets/roofer-sidebar-mockup.jpg";
 import { ThemeToggle } from "@/components/site/ThemeToggle";
 import { StormWatchProvider, StormBell } from "@/components/app/StormWatch";
@@ -107,9 +107,8 @@ function WorkspaceShell() {
               <img src={rooferArt} alt="" loading="lazy" width={500} height={800} className="sb-bg-img" />
             </div>
             <SidebarHeader className="gap-0 p-0">
-              <Link to="/dashboard" className="sb-brand-bar flex h-14 items-center gap-2.5 px-2.5 py-0 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
-                <img src={logoMark} alt="" aria-hidden="true" width={224} height={233} className="h-[52px] w-auto shrink-0 group-data-[collapsible=icon]:h-9 group-data-[collapsible=icon]:w-9 group-data-[collapsible=icon]:object-contain" />
-                <span translate="no" className="font-display text-xl font-extrabold group-data-[collapsible=icon]:hidden">Storm<span className="sb-brand-accent">Buddy</span></span>
+              <Link to="/dashboard" aria-label="StormBuddy dashboard home" className="sb-brand-bar flex h-14 items-center gap-2.5 px-2.5 py-0 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
+                <img src={logoMark} alt="" aria-hidden="true" width={1983} height={793} className="h-auto max-h-[52px] w-[128px] max-w-full object-contain group-data-[collapsible=icon]:h-auto group-data-[collapsible=icon]:w-10" />
               </Link>
               <svg viewBox="0 0 256 36" preserveAspectRatio="none" aria-hidden="true" className="sb-cut group-data-[collapsible=icon]:hidden">
                 <defs>

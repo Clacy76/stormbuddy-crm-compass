@@ -27,9 +27,9 @@ function GmailIntegrationPage() {
     <main className="min-h-screen bg-background text-foreground">
       <header className="border-b bg-card">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-5 py-4">
-          <a href="https://stormbuddy.co/" className="flex items-center gap-3" aria-label="StormBuddy public homepage">
-            <img src="/oauth-app-logo.png" alt="StormBuddy" className="h-14 w-14 object-contain" />
-            <span><span className="block text-lg font-extrabold tracking-tight">StormBuddy CRM</span><span className="text-sm text-muted-foreground">Construction Intelligence Platform</span></span>
+          <a href="https://stormbuddy.co/" className="flex min-w-0 items-center gap-3" aria-label="StormBuddy public homepage">
+            <img src="/oauth-app-logo.png" alt="StormBuddy" width={1983} height={793} fetchPriority="high" className="h-auto w-[116px] shrink-0 rounded-sm p-1 object-contain sm:w-[160px]" style={{ backgroundColor: "var(--brand-navy)" }} />
+            <span className="min-w-0"><span className="block text-lg font-extrabold tracking-tight">StormBuddy CRM</span><span className="text-sm text-muted-foreground">Construction Intelligence Platform</span></span>
           </a>
           <Button asChild variant="outline"><Link to="/auth">Sign in</Link></Button>
         </div>

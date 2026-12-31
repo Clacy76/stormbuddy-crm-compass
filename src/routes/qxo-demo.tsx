@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import { completeQxoEnrollment, requestQxoMagicLink } from "@/lib/qxo-enrollment.functions";
-import logo from "@/assets/stormbuddy-logo-cropped.png";
+import logo from "@/assets/stormbuddy-industrial-wordmark.png";
 
 export const Route = createFileRoute("/qxo-demo")({
   head: () => ({ meta: [
@@ -62,7 +62,7 @@ function Welcome() {
   };
 
   return <div className="min-h-screen bg-background text-foreground">
-    <header className="bg-sidebar text-sidebar-foreground"><div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-4 sm:px-5"><img src={logo} alt="StormBuddy" className="h-9 w-auto" /><span className="text-base font-bold sm:text-lg">× QXO Partner Demo</span></div></header>
+    <header className="bg-sidebar text-sidebar-foreground"><div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-4 sm:px-5"><img src={logo} alt="StormBuddy" width={1983} height={793} fetchPriority="high" className="h-auto w-[136px] shrink-0 rounded-sm p-1 object-contain sm:w-[180px]" style={{ backgroundColor: "var(--brand-navy)" }} /><span className="text-base font-bold sm:text-lg">× QXO Partner Demo</span></div></header>
     <main className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-5 sm:py-8">
       <section className="grid gap-6 lg:grid-cols-[1fr_24rem] lg:items-start">
         <div className="space-y-4 lg:order-first"><div className="inline-flex items-center gap-2 rounded-full border border-border bg-muted px-3 py-1 text-xs font-semibold"><FlaskConical className="h-4 w-4 shrink-0 text-primary" />ISOLATED SIMULATION — NO REAL QXO ACTIONS</div><h1 className="font-display text-3xl font-bold sm:text-4xl">Your private QXO demo.</h1><p className="max-w-2xl text-muted-foreground sm:text-lg">Verify your work email to open a separate workspace with fictional customers and jobs. Returning reps use the same email.</p><ol className="space-y-2 text-sm">{["Enter your QXO corporate email.", "Open its expiring one-time link.", "Your fictional workspace opens automatically."].map((s, i) => <li key={s} className="flex items-center gap-3"><span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-muted font-bold text-primary">{i + 1}</span>{s}</li>)}</ol></div>

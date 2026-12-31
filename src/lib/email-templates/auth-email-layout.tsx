@@ -32,7 +32,7 @@ export const AuthEmailLayout = ({ preview, siteName, siteUrl, children }: AuthEm
           <Img
             src={`${siteUrl.replace(/\/+$/, '')}/oauth-app-logo.png`}
             alt=""
-            width="64"
+            width="160"
             height="64"
             style={logo}
           />
@@ -112,7 +112,7 @@ const brandBar = {
   borderRadius: '11px 11px 0 0',
   textAlign: 'center' as const,
 }
-const logo = { display: 'block', margin: '0 auto 12px', borderRadius: '10px' }
+const logo = { display: 'block', height: 'auto', margin: '0 auto 12px', borderRadius: '10px' }
 const brandName = {
   color: '#ffffff',
   fontSize: '23px',
